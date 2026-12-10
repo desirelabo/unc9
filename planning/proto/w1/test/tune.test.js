@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { TUNABLE_RANGES, formatTunables } from '../src/core/tunables.js';
 import { applyConstants, runEpisode, scoreOf, search, simulate } from '../tools/tune-lib.mjs';
+import { visiblePeople } from '../tools/tune-vis.mjs';
 
 const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', import.meta.url), 'utf8'));
 const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20 };
@@ -25,7 +26,7 @@ describe('runEpisode', () => {
     expect(runEpisode(SHORT, 3, DT)).toEqual(runEpisode(SHORT, 3, DT));
   });
 
-  it('7 つの指標を返し、culpritInView は 0〜1 に収まる', () => {
+  it('8 つの指標（visibleCrowd を含む）を返し、culpritInView は 0〜1 に収まる', () => {
     const m = runEpisode(SHORT, 1, DT);
     expect(Object.keys(m).sort()).toEqual(Object.keys(config.metrics).sort());
     expect(m.culpritInView).toBeGreaterThanOrEqual(0);
@@ -114,5 +115,55 @@ describe('--apply', () => {
     expect(out).toContain(`?t=${formatTunables(saved.best.tunables)}`);
     execFileSync('node', [...args, '--apply'], { encoding: 'utf8' });
     expect(readFileSync(copy, 'utf8')).toContain(`crowdCount: ${saved.best.tunables.crowdCount},`);
-  }, 60000);
+  }, 120000);
+});
+
+describe('visiblePeople', () => {
+  const stateOf = (people) => ({
+    player: { x: 0, z: 0 },
+    people: people.map(([id, x, z]) => ({ id, kind: 'crowd', x, z, speed: 0 })),
+  });
+
+  it('手前の人は常に見え、真後ろに完全に重なった人は隠れる', () => {
+    const seen = visiblePeople(
+      stateOf([
+        [1, 0, 2],
+        [2, 0, 2.2],
+      ]),
+    );
+    expect(seen.has(1)).toBe(true);
+    expect(seen.has(2)).toBe(false);
+  });
+
+  it('横に十分ずれていれば、奥の人も見える', () => {
+    const seen = visiblePeople(
+      stateOf([
+        [1, 0, 2],
+        [2, 1.5, 2.2],
+      ]),
+    );
+    expect(seen.has(1)).toBe(true);
+    expect(seen.has(2)).toBe(true);
+  });
+
+  it('近すぎる人（near 未満）と遠すぎる人（14m 超）は見えていない扱い', () => {
+    const seen = visiblePeople(
+      stateOf([
+        [1, 0, 0.3],
+        [2, 0, 15],
+        [3, 1, 5],
+      ]),
+    );
+    expect([...seen]).toEqual([3]);
+  });
+
+  it('入力を書き換えず、runEpisode の visibleCrowd は人数以下になる', () => {
+    const s = stateOf([[1, 0, 2]]);
+    const copy = JSON.stringify(s);
+    visiblePeople(s);
+    expect(JSON.stringify(s)).toBe(copy);
+    const m = runEpisode(SHORT, 1, DT);
+    expect(m.visibleCrowd).toBeGreaterThan(0);
+    expect(m.visibleCrowd).toBeLessThanOrEqual(SHORT.crowdCount + 1);
+  });
 });

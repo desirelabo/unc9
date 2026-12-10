@@ -6,6 +6,7 @@ import { blurForDepth } from '../src/core/focus.js';
 import { createInitialState } from '../src/core/state.js';
 import { TUNABLE_KEYS, TUNABLE_RANGES, clampTunable, formatTunables } from '../src/core/tunables.js';
 import { update } from '../src/core/update.js';
+import { visiblePeople } from './tune-vis.mjs';
 
 const MAX_ROUND_SECONDS = 120;
 /** 上位何件を山登りの出発点にするか */
@@ -22,11 +23,15 @@ function measureFrame(s) {
   const eye = s.player.z;
   const culprit = s.people.find((p) => p.kind === 'culprit');
   const latest = s.trail.at(-1);
+  const seen = visiblePeople(s);
   const ambiguity = latest
-    ? s.people.filter((p) => within(p.z - latest.z, 0, 1.5) && Math.abs(p.x - latest.x) <= 0.5).length
+    ? s.people.filter(
+        (p) => seen.has(p.id) && within(p.z - latest.z, 0, 1.5) && Math.abs(p.x - latest.x) <= 0.5,
+      ).length
     : null;
   return {
     ambiguity,
+    visible: seen.size,
     inView: culprit !== undefined && within(culprit.z - eye, 2, 12),
     trailVisible: s.trail.filter((t) => within(t.z - eye, 0.5, 6)).length,
   };
@@ -72,6 +77,7 @@ function tally(sum, f) {
   }
   if (f.inView) sum.inView++;
   sum.trail += f.trailVisible;
+  sum.vis += f.visible;
 }
 
 /**
@@ -87,7 +93,7 @@ export function simulate(tunables, seed, dt, player = {}) {
   const frames = Math.round(Math.min(tunables.roundSeconds, MAX_ROUND_SECONDS) / dt);
   let state = createInitialState(seed, tunables);
   const sidestepTimes = [];
-  const sum = { amb: 0, ambFrames: 0, inView: 0, trail: 0 };
+  const sum = { amb: 0, ambFrames: 0, inView: 0, trail: 0, vis: 0 };
   for (let i = 0; i < frames; i++) {
     const last = sidestepTimes.at(-1);
     const ready = last === undefined || state.time - last >= bot.reactionSec;
@@ -116,6 +122,7 @@ export function runEpisode(tunables, seed, dt, player = {}) {
     culpritInView: frames ? sum.inView / frames : 0,
     steppedPerMin: state.player.stepped / minutes,
     trailVisible: frames ? sum.trail / frames : 0,
+    visibleCrowd: frames ? sum.vis / frames : 0,
     focusContrast: Math.min(blurForDepth(1, 6, s), blurForDepth(6, 1, s)),
     dodgesPerMin: dodger ? sidestepTimes.length / minutes : 0,
     steppedWhenDodging: dodger ? state.player.stepped / minutes : 0,
