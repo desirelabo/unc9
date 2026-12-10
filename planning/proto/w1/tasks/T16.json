@@ -1,0 +1,15 @@
+{
+  "id": "T16",
+  "title": "紛らわしさの数える範囲を設定で変えられるようにする",
+  "depends": ["T15"],
+  "owns": ["tools/tune-lib.mjs", "tools/tune-targets.json", "test/tune.test.js"],
+  "reads": ["src/core/constants.js"],
+  "goal": "紛らわしさ（ambiguity）を数える範囲を、人の間隔の規則（CROWD_GAP）と矛盾しない広さにし、設定ファイルで変えられるようにする",
+  "steps": [
+    "tools/tune-lib.mjs 29 行目付近の ambiguity の判定で、手書きの 0, 1.5（奥行き）と 0.5（横）を、tune-targets.json の ambiguityWindow から読むように変える",
+    "tune-targets.json に \"ambiguityWindow\": { \"zMin\": -1, \"zMax\": 2.5, \"x\": 1.4 } を追加する（最新の跡の点から奥行き −1〜2.5m、横 ±1.4m）。理由：人同士は横 1.1m・奥行き 0.9m 以内に近づかない規則なので、従来の横 0.5m では犯人以外がほぼ入れない",
+    "ambiguityWindow が設定にないときは、この既定値を使う",
+    "test/tune.test.js に、範囲を広げると ambiguity が同じか増えること（同じ調整値・シード）を確かめるテストを足す"
+  ],
+  "done": ["npm run verify が合格", "npm run tune -- --quick が 60 秒以内に終わる"]
+}
