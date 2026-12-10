@@ -1,7 +1,10 @@
-// 人（群衆と犯人は同じ見た目）を奥から手前へ描く。ぼかしは距離が近いものをまとめて設定する。
+// 人（群衆と犯人は同じ見た目）を奥から手前へ描く。ぼかし済みの絵を置くだけ。
 import { blurForDepth } from '../core/focus.js';
 import { project } from '../core/perspective.js';
 import { GRAY } from './floor.js';
+import { drawSprite, registerPainter } from './sprites.js';
+
+const BODY_H = 330; // 胴体の高さ（scale 1 のとき）[px]
 
 /**
  * 奥から手前に並べ、ぼかし量（整数 px）が同じ連続区間にまとめる。
@@ -25,40 +28,41 @@ export function blurRuns(items, focus, strength) {
 }
 
 /**
+ * 胴体（角丸長方形）＋頭（円）＋足元の影。モックの person() と同じ寸法。足元が原点、size は胴体の高さ。
  * @param {CanvasRenderingContext2D} ctx
- * @param {number} blur
+ * @param {number} size
  */
-export function setBlur(ctx, blur) {
-  ctx.filter = blur > 0 ? `blur(${blur}px)` : 'none';
-}
-
-/**
- * 胴体（角丸長方形）＋頭（円）＋足元の影。モックの person() と同じ寸法。
- * @param {CanvasRenderingContext2D} ctx
- * @param {{ sx: number, sy: number, scale: number }} s
- */
-function drawPerson(ctx, { sx, sy, scale: k }) {
+function paintPerson(ctx, size) {
+  const k = size / BODY_H;
   const bw = 120 * k;
-  const bh = 330 * k;
+  const bh = size;
   const hr = 34 * k;
   ctx.globalAlpha = 0.15;
   ctx.fillStyle = '#000';
   ctx.beginPath();
-  ctx.ellipse(sx, sy, bw * 0.55, bw * 0.12, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, bw * 0.55, bw * 0.12, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
   ctx.fillStyle = GRAY.crowd;
   ctx.strokeStyle = GRAY.crowdLine;
   ctx.lineWidth = Math.max(1, 3 * k);
   ctx.beginPath();
-  ctx.roundRect(sx - bw / 2, sy - bh, bw, bh, bw * 0.35);
+  ctx.roundRect(-bw / 2, -bh, bw, bh, bw * 0.35);
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(sx, sy - bh - hr * 0.7, hr, 0, Math.PI * 2);
+  ctx.arc(0, -bh - hr * 0.7, hr, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 }
+
+registerPainter('person', {
+  bounds: (size) => {
+    const k = size / BODY_H;
+    return { l: 66 * k + 2, r: 66 * k + 2, u: size + 58 * k + 2, d: 15 * k + 2 };
+  },
+  paint: paintPerson,
+});
 
 /**
  * @param {CanvasRenderingContext2D} ctx
@@ -73,8 +77,9 @@ export function drawPeople(ctx, state, tunables) {
     if (s) items.push({ dz, s });
   }
   for (const run of blurRuns(items, state.player.focus, tunables.blurStrength)) {
-    setBlur(ctx, run.blur);
-    for (const it of run.items) drawPerson(ctx, it.s);
+    for (const it of run.items) {
+      const sprite = { kind: 'person', size: BODY_H * it.s.scale, blur: run.blur };
+      drawSprite(ctx, sprite, { x: it.s.sx, y: it.s.sy });
+    }
   }
-  setBlur(ctx, 0);
 }
