@@ -1,0 +1,17 @@
+{
+  "id": "T6",
+  "title": "ルールと結果画面",
+  "depends": ["T4", "T5"],
+  "owns": ["src/core/rules.js", "src/render/result.js", "test/rules.test.js"],
+  "goal": "制限時間内に犯人を指名する1プレイを成立させ、結果を表示する",
+  "steps": [
+    "applyRuleAction / evaluateRound / drawResult の形は変えない",
+    "accuse：犯人なら score.accused=true にして phase='result'。違えば wrongAccusations を1増やす（3回で phase='result'、accused=false）",
+    "restart：createInitialState(state.seed + 1, tunables) で始め直す",
+    "evaluateRound：time が tunables.roundSeconds を超えたら phase='result'",
+    "drawResult：白地に黒文字で、結果・踏んだ回数・誤指名の数・「タップでもう一度」を表示",
+    "test/rules.test.js に、正解・誤答3回・時間切れ・やり直しのテストを書く"
+  ],
+  "done": ["npm run verify が合格", "test/rules.test.js が 4 件以上あり合格"],
+  "reads": []
+}

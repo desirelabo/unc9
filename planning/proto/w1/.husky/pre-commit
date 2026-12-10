@@ -1,0 +1,4 @@
+# 試作フォルダの変更だけを検査する（他のフォルダのコミットには影響しない）
+cd planning/proto/w1 || exit 0
+[ -d node_modules ] || exit 0
+npx --no-install lint-staged --relative

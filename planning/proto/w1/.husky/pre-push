@@ -1,0 +1,4 @@
+# プッシュ前に、タスク定義の整合性と全検査を通す
+cd planning/proto/w1 || exit 0
+[ -d node_modules ] || exit 0
+node tools/task.mjs validate && npm run verify --silent

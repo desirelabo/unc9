@@ -1,0 +1,35 @@
+# 関数の約束（形を変えてはいけないもの）
+
+作業者は、ここに書かれた**関数の名前・引数・戻り値の形を変えない**。中身だけを実装する。
+形を変える必要があると思ったら、変えずに報告すること（指揮役が判断する）。
+
+## 座標系
+
+- 世界座標：`x`＝横（右が正）、`z`＝奥行き（前が正）。単位はメートル。
+- 投影：`project(x, dz)`（`dz` は目からの奥行き＝`z − player.z`）→ `{ sx, sy, scale }`。手前 0.5m 未満は `null`。
+- 画面：論理解像度 390×844。ゲーム画面は上 633px（`THUMB_ZONE_TOP`）、下は操作域。
+
+## 担当ごとの関数
+
+| ファイル                | 関数                                                                                                   | 担当 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ | ---- |
+| `src/app/loop.js`       | `startLoop({ step(dt), render() }) → { stop() }`                                                       | T1   |
+| `src/render/scene.js`   | `drawScene(ctx, state, tunables) → void`                                                               | T2   |
+| `src/core/focus.js`     | `blurForDepth(depth, focus, strength) → number`（px, 0〜12）                                           | T3   |
+| `src/input/gestures.js` | `attachGestures(canvas, dispatch) → detach()`                                                          | T4   |
+| `src/core/pick.js`      | `pickPerson(state, sx, sy) → number \| null`                                                           | T4   |
+| `src/core/sim.js`       | `advance(state, dt, tunables) → WorldState`                                                            | T5   |
+| `src/core/rules.js`     | `applyRuleAction(state, action, tunables) → WorldState`、`evaluateRound(state, tunables) → WorldState` | T6   |
+| `src/render/result.js`  | `drawResult(ctx, state) → void`                                                                        | T6   |
+| `src/debug/panel.js`    | `createDebugPanel(container, initial, onChange) → detach()`                                            | T7   |
+
+## 指揮役だけが変更するファイル
+
+`tasks/_protected.json` を参照（型・定数・投影・初期状態・update・main.js・床の描画・タスク管理ツール・土台のテスト）。
+
+## 守ること
+
+- core の関数は引数の状態を書き換えず、新しい状態を返す。
+- render / input は状態を読むだけ。
+- 犯人と群衆は描画で区別しない（`kind` は判定にだけ使う）。
+- 色は白黒のみ（`src/render/floor.js` の `GRAY` を使う）。

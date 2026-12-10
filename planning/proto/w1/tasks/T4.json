@@ -1,0 +1,16 @@
+{
+  "id": "T4",
+  "title": "入力（焦点の操作と指名）",
+  "depends": [],
+  "owns": ["src/input/gestures.js", "src/core/pick.js", "test/pick.test.js"],
+  "reads": ["src/core/perspective.js"],
+  "goal": "上下スワイプとホイールで焦点を動かし、タップで人を指名できるようにする",
+  "steps": [
+    "attachGestures(canvas, dispatch) の形は変えない。Action を作って dispatch するだけで、状態に触れない",
+    "上方向へのスワイプで焦点が遠く、下方向で近くなる（40px で 1m）。pointer イベントで実装し、マウスでも動く",
+    "動きが 10px 未満で離したらタップとみなし、pickPerson で人を探して見つかれば { type: 'accuse', personId } を送る",
+    "pickPerson(state, sx, sy)：project() で各人の胴体の画面上の長方形を求め、手前の人を優先して当たりを返す",
+    "test/pick.test.js に、人の胴体の中心を押すとその id、何もない場所は null、重なりでは手前優先のテストを書く"
+  ],
+  "done": ["npm run verify が合格", "test/pick.test.js が 3 件以上あり合格"]
+}

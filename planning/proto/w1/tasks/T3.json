@@ -1,0 +1,15 @@
+{
+  "id": "T3",
+  "title": "ピント（距離ごとのぼかし量）",
+  "depends": [],
+  "owns": ["src/core/focus.js", "test/focus.test.js"],
+  "goal": "焦点距離から離れるほどぼける量を、純粋関数として正しく計算する",
+  "steps": [
+    "blurForDepth(depth, focus, strength) の形は変えない",
+    "ぼかし量 = strength × |1/depth − 1/focus| × focus を基本とし、0〜12px に収める（近い側ほど強くぼける写真の性質に合わせる）",
+    "depth か focus が 0 以下なら 0 を返す",
+    "test/focus.test.js に、焦点上で 0、焦点から離れるほど単調に増える、上限 12 を超えない、などのテストを書く"
+  ],
+  "done": ["npm run verify が合格", "test/focus.test.js が 4 件以上あり合格"],
+  "reads": []
+}

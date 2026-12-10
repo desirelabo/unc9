@@ -1,0 +1,15 @@
+{
+  "id": "T7",
+  "title": "デバッグ用スライダー",
+  "depends": [],
+  "owns": ["src/debug/panel.js"],
+  "goal": "コードを書き換えずに、調整用の数値を画面上で変えられるようにする",
+  "steps": [
+    "createDebugPanel(container, initial, onChange) の形は変えない",
+    "Tunables の各項目に input type=range を1つずつ作り、変更のたびに新しいオブジェクトで onChange を呼ぶ（initial を書き換えない）",
+    "範囲：crowdCount 3〜20、culpritSpeed 0.5〜2、trailInterval 0.1〜1、blurStrength 0〜6、roundSeconds 20〜120",
+    "戻り値の解除関数で、作った要素とイベントを取り除く"
+  ],
+  "done": ["npm run verify が合格", "ファイル 200 行以内"],
+  "reads": []
+}

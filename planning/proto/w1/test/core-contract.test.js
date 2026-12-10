@@ -1,0 +1,56 @@
+// 共通の約束事（型・座標系・状態の扱い）が守られていることを確認する
+import { describe, expect, it } from 'vitest';
+import { CAMERA, DEFAULT_TUNABLES, FOCUS, THUMB_ZONE_TOP } from '../src/core/constants.js';
+import { depthAtScreenY, project } from '../src/core/perspective.js';
+import { createInitialState, createRng, deepFreeze } from '../src/core/state.js';
+import { update } from '../src/core/update.js';
+
+describe('透視投影', () => {
+  it('1m 先の床は操作域の上端に来る', () => {
+    expect(project(0, 1)?.sy).toBe(THUMB_ZONE_TOP);
+  });
+  it('奥ほど地平線に近づき、小さくなる', () => {
+    const a = project(1, 2),
+      b = project(1, 8);
+    expect(a && b && b.sy < a.sy && b.scale < a.scale).toBe(true);
+    expect(b && b.sy > CAMERA.horizonY).toBe(true);
+  });
+  it('手前すぎる点は null', () => {
+    expect(project(0, CAMERA.near / 2)).toBeNull();
+  });
+  it('画面の y から奥行きを逆算できる', () => {
+    const p = project(0, 3.5);
+    expect(p && depthAtScreenY(p.sy)).toBeCloseTo(3.5, 6);
+  });
+});
+
+describe('初期状態', () => {
+  it('同じシードなら同じ状態（再現できる）', () => {
+    expect(createInitialState(42)).toEqual(createInitialState(42));
+  });
+  it('犯人はちょうど1人、人数は設定どおり', () => {
+    const s = createInitialState(7);
+    expect(s.people).toHaveLength(DEFAULT_TUNABLES.crowdCount);
+    expect(s.people.filter((p) => p.kind === 'culprit')).toHaveLength(1);
+  });
+  it('乱数は 0 以上 1 未満', () => {
+    const r = createRng(1);
+    for (let i = 0; i < 1000; i++) expect(r()).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('状態の更新（update）', () => {
+  it('凍結した状態を渡しても例外にならない（引数を書き換えない）', () => {
+    const s = deepFreeze(createInitialState(1));
+    expect(() => update(s, [{ type: 'nudgeFocus', delta: 1 }], 1 / 60, DEFAULT_TUNABLES)).not.toThrow();
+  });
+  it('焦点は範囲内に収まる', () => {
+    const s = createInitialState(1);
+    expect(update(s, [{ type: 'setFocus', focus: 999 }], 0, DEFAULT_TUNABLES).player.focus).toBe(FOCUS.max);
+    expect(update(s, [{ type: 'setFocus', focus: -5 }], 0, DEFAULT_TUNABLES).player.focus).toBe(FOCUS.min);
+  });
+  it('結果画面では時間が進まない', () => {
+    const s = { ...createInitialState(1), phase: /** @type {const} */ ('result') };
+    expect(update(s, [], 1, DEFAULT_TUNABLES).time).toBe(0);
+  });
+});

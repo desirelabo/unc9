@@ -1,0 +1,15 @@
+{
+  "id": "T8",
+  "title": "自動確認スクリプト",
+  "depends": ["T2", "T6"],
+  "owns": ["tools/check-visual.mjs"],
+  "goal": "試作を自動で動かし、画面と速度を記録して、指揮役とユーザーが確認できるようにする",
+  "steps": [
+    "Playwright で index.html を開く（npx serve などのローカルサーバーを起動して使う）",
+    "0・10・30 秒の時点で画面を撮影し、../../mocks/proto-w1/ に保存（deviceScaleFactor: 2）",
+    "30 秒間のフレーム数から fps を計算し、console のエラーとあわせて JSON で保存",
+    "window.__w1 の state から踏んだ回数と経過時間も記録する"
+  ],
+  "done": ["node tools/check-visual.mjs が例外なく終わり、画像3枚と JSON が出る", "npm run verify が合格"],
+  "reads": []
+}

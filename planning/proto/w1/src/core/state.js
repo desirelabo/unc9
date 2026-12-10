@@ -1,0 +1,59 @@
+// 初期状態の生成と、乱数（シード固定で再現できる）。
+import { DEFAULT_TUNABLES } from './constants.js';
+
+/**
+ * 再現可能な乱数（mulberry32）。
+ * @param {number} seed
+ * @returns {() => number} 0 以上 1 未満
+ */
+export function createRng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * @param {number} seed
+ * @param {import('./types.js').Tunables} [tunables]
+ * @returns {import('./types.js').WorldState}
+ */
+export function createInitialState(seed, tunables = DEFAULT_TUNABLES) {
+  const rnd = createRng(seed);
+  const culpritIndex = Math.floor(rnd() * tunables.crowdCount);
+  /** @type {import('./types.js').Person[]} */
+  const people = Array.from({ length: tunables.crowdCount }, (_, id) => ({
+    id,
+    kind: id === culpritIndex ? 'culprit' : 'crowd',
+    x: -1.3 + rnd() * 3.2,
+    z: 2.5 + rnd() * 9,
+    speed: id === culpritIndex ? tunables.culpritSpeed : 0.8 + rnd() * 0.6,
+  }));
+  return {
+    time: 0,
+    seed,
+    phase: 'playing',
+    player: { x: 0, z: 0, focus: 4, stepped: 0 },
+    people,
+    trail: [],
+    score: { accused: null, wrongAccusations: 0 },
+  };
+}
+
+/**
+ * 開発中に「描画が状態を書き換えていない」ことを保証するための深い凍結。
+ * @template T
+ * @param {T} obj
+ * @returns {Readonly<T>}
+ */
+export function deepFreeze(obj) {
+  if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
+    Object.freeze(obj);
+    for (const v of Object.values(obj)) deepFreeze(v);
+  }
+  return obj;
+}

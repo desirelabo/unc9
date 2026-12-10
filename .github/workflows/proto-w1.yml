@@ -1,0 +1,26 @@
+# W1 試作の検査（試作フォルダが変わったときだけ動く）
+name: proto-w1
+on:
+  push:
+    paths: ['planning/proto/w1/**', '.github/workflows/proto-w1.yml']
+  pull_request:
+    paths: ['planning/proto/w1/**', '.github/workflows/proto-w1.yml']
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: planning/proto/w1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: planning/proto/w1/package-lock.json
+      - run: git config --global user.name ci && git config --global user.email ci@example.invalid
+      - run: npm ci
+      - run: node tools/task.mjs validate
+      - run: npm run verify

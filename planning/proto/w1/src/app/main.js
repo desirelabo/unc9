@@ -1,0 +1,46 @@
+// 組み立ての起点（composition root）。各層をつなぐのはこのファイルだけ。指揮役だけが変更する。
+import { DEFAULT_TUNABLES, SCREEN, THUMB_ZONE_TOP } from '../core/constants.js';
+import { createInitialState, deepFreeze } from '../core/state.js';
+import { update } from '../core/update.js';
+import { attachGestures } from '../input/gestures.js';
+import { drawScene } from '../render/scene.js';
+import { drawResult } from '../render/result.js';
+import { createDebugPanel } from '../debug/panel.js';
+import { startLoop } from './loop.js';
+
+const DEV = new URLSearchParams(location.search).get('dev') !== '0';
+const params = new URLSearchParams(location.search);
+const seed = Number(params.get('seed') ?? 1);
+
+const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('game'));
+const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+const dpr = window.devicePixelRatio || 1;
+canvas.width = SCREEN.width * dpr;
+canvas.height = THUMB_ZONE_TOP * dpr;
+ctx.scale(dpr, dpr);
+
+/** @type {import('../core/types.js').Tunables} */
+let tunables = { ...DEFAULT_TUNABLES };
+let state = createInitialState(seed, tunables);
+/** @type {import('../core/types.js').Action[]} */
+let queue = [];
+
+attachGestures(canvas, (a) => queue.push(a));
+const panel = document.getElementById('debug');
+if (DEV && panel) createDebugPanel(panel, tunables, (t) => (tunables = t));
+
+startLoop({
+  step(dt) {
+    const actions = queue;
+    queue = [];
+    state = update(state, actions, dt, tunables);
+    if (DEV) deepFreeze(state); // 描画側が状態を書き換えたら即エラーにする
+  },
+  render() {
+    drawScene(ctx, state, tunables);
+    if (state.phase === 'result') drawResult(ctx, state);
+  },
+});
+
+// 自動確認（Playwright）用に読み取り専用で公開
+Object.defineProperty(window, '__w1', { get: () => ({ state, tunables }) });

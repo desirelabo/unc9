@@ -1,0 +1,19 @@
+{
+  "id": "T1",
+  "title": "固定時間ステップのゲームループ",
+  "depends": [],
+  "owns": ["src/app/loop.js", "test/loop.test.js"],
+  "goal": "描画の速さに関係なく、状態の更新が常に 1/60 秒刻みで進むようにする",
+  "steps": [
+    "startLoop({ step, render }) の形は変えずに、内部を固定時間ステップ（1/60秒、蓄積方式）にする",
+    "1フレームで step を呼ぶ回数の上限を 5 回にし、タブ復帰時の暴走を防ぐ",
+    "時間の取得と予約（performance.now と requestAnimationFrame）を引数で差し替えられるようにし、テストで偽の時計を使えるようにする（既定値は本物）",
+    "test/loop.test.js に、偽の時計で 0.1 秒進めたとき step が 6 回呼ばれることなどを検証するテストを書く"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "test/loop.test.js が 3 件以上あり合格",
+    "startLoop の引数と戻り値の形が CONTRACT.md と一致"
+  ],
+  "reads": []
+}

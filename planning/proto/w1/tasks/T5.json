@@ -1,0 +1,17 @@
+{
+  "id": "T5",
+  "title": "群衆の移動と跡の生成",
+  "depends": [],
+  "owns": ["src/core/sim.js", "test/sim.test.js"],
+  "goal": "群衆と犯人が前へ歩き、犯人の足元にだけ跡が残り、プレイヤーが踏むと数える",
+  "steps": [
+    "advance(state, dt, tunables) の形は変えない。新しい状態を返し、引数の state は書き換えない",
+    "各人は z を speed×dt だけ進める。プレイヤーは 1.0 m/s で前進する",
+    "犯人は tunables.trailInterval 秒ごとに足元へ TrailStamp を1つ追加する",
+    "プレイヤーの足元から 0.25m 以内の跡に新しく触れたら player.stepped を 1 増やす（同じ跡で二重に数えない）",
+    "プレイヤーより 2m 以上後ろになった跡と人は取り除くか、前方に配置し直す（人数は一定に保つ）",
+    "test/sim.test.js に、時間が進む、犯人だけが跡を出す、踏んだ回数、引数の state を変えないことのテストを書く"
+  ],
+  "done": ["npm run verify が合格", "test/sim.test.js が 4 件以上あり合格"],
+  "reads": []
+}

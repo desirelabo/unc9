@@ -1,0 +1,26 @@
+{
+  "id": "T2",
+  "title": "一人称の場面描画",
+  "depends": [],
+  "owns": ["src/render/scene.js", "src/render/people.js", "src/render/trail.js", "src/render/toes.js"],
+  "reads": [
+    "src/render/floor.js",
+    "src/core/perspective.js",
+    "src/core/focus.js",
+    "../../mocks/src/build3.mjs"
+  ],
+  "goal": "W1 モック（planning/mocks/v3/W1.png）と同じ構図を Canvas で描く",
+  "steps": [
+    "drawScene(ctx, state, tunables) の形は変えない。drawFloor を最初に呼ぶ",
+    "people.js：人を奥から手前の順に描く。見た目は build3.mjs の person() と同じ（胴体の角丸長方形＋頭の円、灰色）。犯人と群衆を描き分けない",
+    "trail.js：state.trail の各点を床に描く。古いほど薄く、靴底の模様（欠けあり）を一定間隔で入れる",
+    "toes.js：画面下に自分のつま先2つ（黒＋白縁）",
+    "人と跡を描くとき、目からの距離ごとに blurForDepth(depth, state.player.focus, tunables.blurStrength) の値で ctx.filter = 'blur(Npx)' を設定する。距離の近いものはまとめて描いて filter の切り替え回数を減らす",
+    "state を書き換えない（開発中は凍結された state が渡される）"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "各ファイル 200 行以内",
+    "?seed=1 で開いた画面が W1 モックとほぼ同じ構図（指揮役が画像で確認）"
+  ]
+}
