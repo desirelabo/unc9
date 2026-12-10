@@ -66,6 +66,8 @@
  * @property {number} trailInterval [s]
  * @property {number} blurStrength  ぼかしの強さ [px]（blurForDepth の係数。焦点の2倍の距離でおよそ strength/2 px）
  * @property {number} roundSeconds
+ * @property {number} culpritSway  犯人が進路の左右に揺れる幅 [m]（大きいほど跡が自分の進路から外れる）
+ * @property {number} crowdWidth   群衆が歩く帯の横幅 [m]（狭いほど犯人の近くに人が集まり紛らわしい）
  */
 
 export {};

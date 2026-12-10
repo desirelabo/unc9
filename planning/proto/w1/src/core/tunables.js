@@ -12,6 +12,8 @@ export const TUNABLE_RANGES = Object.freeze({
   trailInterval: { min: 0.1, max: 1, step: 0.05 },
   blurStrength: { min: 0, max: 6, step: 0.25 },
   roundSeconds: { min: 20, max: 120, step: 5 },
+  culpritSway: { min: 0, max: 1.5, step: 0.05 },
+  crowdWidth: { min: 0.8, max: 3.2, step: 0.1 },
 });
 
 /** @type {(keyof import('./types.js').Tunables)[]} */

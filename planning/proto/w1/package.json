@@ -19,7 +19,8 @@
     "knip": "knip",
     "dup": "jscpd",
     "commitlint": "commitlint",
-    "tune": "node tools/tune.mjs"
+    "tune": "node tools/tune.mjs",
+    "visual": "node tools/check-visual.mjs"
   },
   "lint-staged": {
     "*.{js,mjs}": [

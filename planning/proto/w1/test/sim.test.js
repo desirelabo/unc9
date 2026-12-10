@@ -22,14 +22,21 @@ describe('群衆の移動（advance）', () => {
 describe('跡の生成', () => {
   it('犯人だけが trailInterval ごとに跡を出し、群衆は跡を出さない', () => {
     const s = { ...createInitialState(9), trail: [] };
-    const culprit = culpritOf(s);
     // dt を 0.25 にすると trailInterval（0.25）の境目がずれず、1 秒で 4 個になる
+    // 犯人は横に揺れるので、各跡はその時点の犯人の足元にある
     let next = s;
-    for (let i = 0; i < 4; i++) next = advance(next, 0.25, DEFAULT_TUNABLES);
-    expect(next.trail).toHaveLength(4);
-    for (const stamp of next.trail) {
-      expect(stamp.x).toBeCloseTo(culprit.x, 9);
+    /** @type {{ x: number, z: number }[]} */
+    const feet = [];
+    const t = { ...DEFAULT_TUNABLES, trailInterval: 0.25 };
+    for (let i = 0; i < 4; i++) {
+      next = advance(next, 0.25, t);
+      feet.push({ x: culpritOf(next).x, z: culpritOf(next).z });
     }
+    expect(next.trail).toHaveLength(4);
+    next.trail.forEach((stamp, i) => {
+      expect(stamp.x).toBeCloseTo(feet[i].x, 9);
+      expect(stamp.z).toBeCloseTo(feet[i].z, 9);
+    });
     expect(next.trail.map((t) => t.bornAt)).toEqual([0.25, 0.5, 0.75, 1]);
   });
 });
