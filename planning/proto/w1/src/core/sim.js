@@ -1,7 +1,7 @@
 // 【T5 担当】群衆の移動・跡の生成・踏んだ判定（純粋関数）。
 // 引数の状態は書き換えず、新しい状態を返す。
 
-import { createRng } from './state.js';
+import { createRng, crowdX } from './state.js';
 
 /** プレイヤーの前進速度 [m/s] */
 const PLAYER_SPEED = 1.0;
@@ -9,12 +9,13 @@ const PLAYER_SPEED = 1.0;
 const STEP_RADIUS = 0.25;
 /** プレイヤーより、これ以上後ろになった人と跡は取り除く／前へ配置し直す [m] */
 const BEHIND_LIMIT = 2;
-/** 前へ配置し直すときの奥行き [m]（最小値と幅） */
-const SPAWN_NEAR = 2.5;
-const SPAWN_SPAN = 9;
-/** 前へ配置し直すときの横位置 [m]（最小値と幅）。初期配置と同じ範囲 */
-const SPAWN_LEFT = -1.3;
-const SPAWN_WIDTH = 3.2;
+/** 追い越した人は遠く（見え始める距離）へ、遠ざかりすぎた人は真後ろへ置き直す [m] */
+const AHEAD_LIMIT = 14;
+const SPAWN_FAR = 10;
+const SPAWN_SPAN = 3;
+const SPAWN_BEHIND = 1.5;
+/** 犯人はプレイヤーの進路の付近を左右に揺れながら歩く（跡が自分の進路を横切る） */
+const SWAY_OMEGA = 0.55; // 揺れの角速度 [rad/s]。揺れ幅は tunables.culpritSway
 
 /**
  * 1 フレーム分、世界を進める。
@@ -25,7 +26,7 @@ const SPAWN_WIDTH = 3.2;
  */
 export function advance(state, dt, tunables) {
   const time = state.time + dt;
-  const people = moveCrowd(state.people, dt);
+  const people = moveCrowd(state.people, dt, state, tunables.culpritSway);
   const born = culpritTrail(state, people, dt, tunables.trailInterval);
   const player = { ...state.player, z: state.player.z + PLAYER_SPEED * dt };
   const { trail, stepped } = stepOnTrail([...state.trail, ...born], player);
@@ -34,19 +35,22 @@ export function advance(state, dt, tunables) {
     ...state,
     time,
     player: { ...player, stepped: player.stepped + stepped },
-    people: recycleBehind(people, player.z, rnd),
+    people: recycleBehind(people, player.z, rnd, tunables.crowdWidth),
     trail: trail.filter((t) => t.z > player.z - BEHIND_LIMIT),
   };
 }
 
 /**
- * 全員を速度ぶん前へ進める（新しい配列を返す）。
+ * 全員を速度ぶん前へ進める（新しい配列を返す）。犯人は横にも揺れる。
  * @param {import('./types.js').Person[]} people
  * @param {number} dt
+ * @param {import('./types.js').WorldState} state 移動前の状態（時刻とシード）
+ * @param {number} amplitude 犯人の揺れ幅 [m]
  * @returns {import('./types.js').Person[]}
  */
-function moveCrowd(people, dt) {
-  return people.map((p) => ({ ...p, z: p.z + p.speed * dt }));
+function moveCrowd(people, dt, state, amplitude) {
+  const sway = amplitude * Math.sin(SWAY_OMEGA * (state.time + dt) + state.seed);
+  return people.map((p) => ({ ...p, z: p.z + p.speed * dt, ...(p.kind === 'culprit' ? { x: sway } : {}) }));
 }
 
 /**
@@ -85,26 +89,33 @@ function stepOnTrail(trail, player) {
 }
 
 /**
- * プレイヤーより 2m 以上後ろになった人は、前方へ配置し直す（人数は変えない）。
+ * 追い越した人（2m 以上後ろ）は遠くへ、遠ざかりすぎた人（14m 超）は真後ろへ置き直す（人数は変えない）。
+ * 真後ろに置かれた速い人は、やがてプレイヤーを追い越して画面に入ってくる。
  * @param {import('./types.js').Person[]} people
  * @param {number} playerZ
  * @param {() => number} rnd
+ * @param {number} width 群衆の帯の横幅 [m]
  * @returns {import('./types.js').Person[]}
  */
-function recycleBehind(people, playerZ, rnd) {
-  return people.map((p) => (p.z > playerZ - BEHIND_LIMIT ? p : placeAhead(p, playerZ, rnd)));
+function recycleBehind(people, playerZ, rnd, width) {
+  return people.map((p) => {
+    if (p.z <= playerZ - BEHIND_LIMIT) return placeAhead(p, playerZ, rnd, width);
+    if (p.z > playerZ + AHEAD_LIMIT) return { ...p, z: playerZ - SPAWN_BEHIND };
+    return p;
+  });
 }
 
 /**
  * @param {import('./types.js').Person} p
  * @param {number} playerZ
  * @param {() => number} rnd
+ * @param {number} width
  * @returns {import('./types.js').Person}
  */
-function placeAhead(p, playerZ, rnd) {
+function placeAhead(p, playerZ, rnd, width) {
   return {
     ...p,
-    x: SPAWN_LEFT + rnd() * SPAWN_WIDTH,
-    z: playerZ + SPAWN_NEAR + rnd() * SPAWN_SPAN,
+    x: crowdX(rnd, width),
+    z: playerZ + SPAWN_FAR + rnd() * SPAWN_SPAN,
   };
 }

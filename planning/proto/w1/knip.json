@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["src/app/main.js", "test/**/*.test.js", "*.config.js"],
-  "project": ["src/**/*.js", "tools/**/*.mjs", "test/**/*.js"]
+  "project": ["src/**/*.js", "tools/**/*.mjs", "test/**/*.js"],
+  "ignoreDependencies": ["playwright"]
 }

@@ -1,5 +1,5 @@
 // 初期状態の生成と、乱数（シード固定で再現できる）。
-import { DEFAULT_TUNABLES } from './constants.js';
+import { DEFAULT_TUNABLES, LANE_CENTER_X } from './constants.js';
 
 /**
  * 再現可能な乱数（mulberry32）。
@@ -29,7 +29,7 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES) {
   const people = Array.from({ length: tunables.crowdCount }, (_, id) => ({
     id,
     kind: id === culpritIndex ? 'culprit' : 'crowd',
-    x: -1.3 + rnd() * 3.2,
+    x: crowdX(rnd, tunables.crowdWidth),
     z: 2.5 + rnd() * 9,
     speed: id === culpritIndex ? tunables.culpritSpeed : 0.8 + rnd() * 0.6,
   }));
@@ -42,6 +42,15 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES) {
     trail: [],
     score: { accused: null, wrongAccusations: 0 },
   };
+}
+
+/**
+ * 群衆の横位置。帯の中心から ±width/2 の一様分布。
+ * @param {() => number} rnd
+ * @param {number} width [m]
+ */
+export function crowdX(rnd, width) {
+  return LANE_CENTER_X + (rnd() - 0.5) * width;
 }
 
 /**

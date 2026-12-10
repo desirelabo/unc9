@@ -1,0 +1,165 @@
+// 自動調整の部品（DOM なしの純粋関数＋定数ファイルの書き換え）。
+// 乱数は createRng（シード固定）だけを使うので、同じ引数なら同じ結果になる。
+import { readFileSync, writeFileSync } from 'node:fs';
+import { DEFAULT_TUNABLES } from '../src/core/constants.js';
+import { blurForDepth } from '../src/core/focus.js';
+import { createInitialState } from '../src/core/state.js';
+import { TUNABLE_KEYS, TUNABLE_RANGES, clampTunable, formatTunables } from '../src/core/tunables.js';
+import { update } from '../src/core/update.js';
+
+const MAX_ROUND_SECONDS = 120;
+/** 上位何件を山登りの出発点にするか */
+const CLIMB_STARTS = 3;
+
+/** @param {number} v @param {number} lo @param {number} hi */
+const within = (v, lo, hi) => v >= lo && v <= hi;
+
+/**
+ * 1フレームぶんの計測値（人数・個数）を返す。
+ * @param {import('../src/core/types.js').WorldState} s
+ */
+function measureFrame(s) {
+  const eye = s.player.z;
+  const culprit = s.people.find((p) => p.kind === 'culprit');
+  const latest = s.trail.at(-1);
+  const ambiguity = latest
+    ? s.people.filter((p) => within(p.z - latest.z, 0, 1.5) && Math.abs(p.x - latest.x) <= 0.5).length
+    : null;
+  return {
+    ambiguity,
+    inView: culprit !== undefined && within(culprit.z - eye, 2, 12),
+    trailVisible: s.trail.filter((t) => within(t.z - eye, 0.5, 6)).length,
+  };
+}
+
+/**
+ * プレイヤーは操作せず（まっすぐ歩くだけ）、roundSeconds 秒（最大 120 秒）ぶん進めて指標を返す。
+ * @param {import('../src/core/types.js').Tunables} tunables
+ * @param {number} seed
+ * @param {number} dt
+ */
+export function runEpisode(tunables, seed, dt) {
+  const frames = Math.round(Math.min(tunables.roundSeconds, MAX_ROUND_SECONDS) / dt);
+  let state = createInitialState(seed, tunables);
+  let ambSum = 0;
+  let ambFrames = 0;
+  let inView = 0;
+  let trailSum = 0;
+  for (let i = 0; i < frames; i++) {
+    state = update(state, [], dt, tunables);
+    const f = measureFrame(state);
+    if (f.ambiguity !== null) {
+      ambSum += f.ambiguity;
+      ambFrames++;
+    }
+    if (f.inView) inView++;
+    trailSum += f.trailVisible;
+  }
+  const s = tunables.blurStrength;
+  return {
+    ambiguity: ambFrames ? ambSum / ambFrames : 0,
+    culpritInView: frames ? inView / frames : 0,
+    steppedPerMin: state.player.stepped / ((frames * dt) / 60),
+    trailVisible: frames ? trailSum / frames : 0,
+    focusContrast: Math.min(blurForDepth(1, 6, s), blurForDepth(6, 1, s)),
+  };
+}
+
+/**
+ * 小さいほど良い。Σ weight × ((指標 − 目標) / scale)²
+ * @param {Record<string, number>} metrics
+ * @param {Record<string, { target: number, scale: number, weight: number }>} targets
+ */
+export function scoreOf(metrics, targets) {
+  return Object.entries(targets).reduce(
+    (sum, [k, t]) => sum + t.weight * ((metrics[k] - t.target) / t.scale) ** 2,
+    0,
+  );
+}
+
+/** @param {Record<string, number>[]} list */
+function meanMetrics(list) {
+  const keys = Object.keys(list[0]);
+  return Object.fromEntries(keys.map((k) => [k, list.reduce((a, m) => a + m[k], 0) / list.length]));
+}
+
+/**
+ * 複数シードの指標を平均してから採点する。
+ * @param {import('../src/core/types.js').Tunables} tunables
+ * @param {{ seeds: number[], dt: number, metrics: Parameters<typeof scoreOf>[1] }} config
+ */
+function evaluate(tunables, config) {
+  const metrics = meanMetrics(config.seeds.map((seed) => runEpisode(tunables, seed, config.dt)));
+  return { tunables, metrics, score: scoreOf(metrics, config.metrics) };
+}
+
+/** 範囲内を n 点に等分した値（刻みに丸める） */
+function axisPoints(key, n) {
+  const { min, max } = TUNABLE_RANGES[key];
+  const values = Array.from({ length: n }, (_, i) => clampTunable(key, min + ((max - min) * i) / (n - 1)));
+  return [...new Set(values)];
+}
+
+/** 各項目の点の全組み合わせ */
+function gridOf(keys, points, base) {
+  return keys.reduce(
+    (acc, key) => acc.flatMap((t) => axisPoints(key, points).map((v) => ({ ...t, [key]: v }))),
+    [base],
+  );
+}
+
+/** 小さい得点が先。同点は文字列順で決める（結果を毎回同じにする） */
+const byScore = (a, b) =>
+  a.score - b.score || formatTunables(a.tunables).localeCompare(formatTunables(b.tunables));
+
+/** 1項目ずつ ±1 刻み動かし、良くならなくなるまで改善する */
+function climb(start, keys, run) {
+  let best = start;
+  for (;;) {
+    const near = keys.flatMap((k) =>
+      [-1, 1].map((d) => ({
+        ...best.tunables,
+        [k]: clampTunable(k, best.tunables[k] + d * TUNABLE_RANGES[k].step),
+      })),
+    );
+    const better = near.map(run).sort(byScore)[0];
+    if (!better || better.score >= best.score) return best;
+    best = better;
+  }
+}
+
+/**
+ * ①格子で全組み合わせを評価 ②上位3つの周りを山登り。
+ * @param {{ seeds: number[], dt: number, tunables: string[], metrics: Parameters<typeof scoreOf>[1] }} config
+ * @param {{ points: number, base?: import('../src/core/types.js').Tunables }} options
+ */
+export function search(config, options) {
+  const base = options.base ?? DEFAULT_TUNABLES;
+  const keys = /** @type {any[]} */ (config.tunables);
+  const seen = new Map();
+  const run = (t) => {
+    const id = formatTunables(t);
+    if (!seen.has(id)) seen.set(id, evaluate(t, config));
+    return seen.get(id);
+  };
+  const grid = gridOf(keys, options.points, base).map(run).sort(byScore);
+  for (const start of grid.slice(0, CLIMB_STARTS)) climb(start, keys, run);
+  return { ranked: [...seen.values()].sort(byScore), gridBest: grid[0], evaluated: seen.size };
+}
+
+/** constants.js の DEFAULT_TUNABLES の本体（そのまま貼れる JS） */
+export function formatConstants(t) {
+  const lines = TUNABLE_KEYS.map((k) => `  ${k}: ${t[k]},`);
+  return ['export const DEFAULT_TUNABLES = Object.freeze({', ...lines, '});'].join('\n');
+}
+
+/** DEFAULT_TUNABLES の部分だけを最良値で書き換える（他の行は変えない） */
+export function applyConstants(file, tunables) {
+  const source = readFileSync(file, 'utf8');
+  const pattern = /export const DEFAULT_TUNABLES = Object\.freeze\(\{[\s\S]*?\}\);/;
+  if (!pattern.test(source)) throw new Error(`DEFAULT_TUNABLES が見つかりません: ${file}`);
+  writeFileSync(
+    file,
+    source.replace(pattern, () => formatConstants(tunables)),
+  );
+}
