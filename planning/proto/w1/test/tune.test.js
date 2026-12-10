@@ -26,11 +26,21 @@ describe('runEpisode', () => {
     expect(runEpisode(SHORT, 3, DT)).toEqual(runEpisode(SHORT, 3, DT));
   });
 
-  it('8 つの指標（visibleCrowd を含む）を返し、culpritInView は 0〜1 に収まる', () => {
+  it('9 つの指標（visibleCrowd・culpritVisible を含む）を返し、culpritInView は 0〜1 に収まる', () => {
     const m = runEpisode(SHORT, 1, DT);
     expect(Object.keys(m).sort()).toEqual(Object.keys(config.metrics).sort());
     expect(m.culpritInView).toBeGreaterThanOrEqual(0);
     expect(m.culpritInView).toBeLessThanOrEqual(1);
+  });
+
+  it('culpritVisible は 0〜1 に収まり、同じ入力なら同じ値になる', () => {
+    for (const seed of [1, 2, 3]) {
+      const v = runEpisode(SHORT, seed, DT).culpritVisible;
+      expect(typeof v).toBe('number');
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(1);
+      expect(runEpisode(SHORT, seed, DT).culpritVisible).toBe(v);
+    }
   });
 
   it('focusContrast は blurStrength 0 で 0、強いほど大きい', () => {
