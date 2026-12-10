@@ -1,7 +1,7 @@
 // 自動調整の部品（DOM なしの純粋関数＋定数ファイルの書き換え）。
 // 乱数は createRng（シード固定）だけを使うので、同じ引数なら同じ結果になる。
 import { readFileSync, writeFileSync } from 'node:fs';
-import { DEFAULT_TUNABLES } from '../src/core/constants.js';
+import { DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
 import { blurForDepth } from '../src/core/focus.js';
 import { createInitialState } from '../src/core/state.js';
 import { TUNABLE_KEYS, TUNABLE_RANGES, clampTunable, formatTunables } from '../src/core/tunables.js';
@@ -32,37 +32,101 @@ function measureFrame(s) {
   };
 }
 
+/** 'dodger' の既定（tune-targets.json の bot で上書きする） */
+const DEFAULT_BOT = { lookAhead: 2, reactionSec: 0.6 };
+/** 跡がこの横幅以内なら自分の進路にあるとみなす [m] */
+const LANE_HALF = 0.3;
+/** これより近い跡は、もう間に合わないので見ない [m] */
+const MIN_AHEAD = 0.5;
+
+/** 跡から遠ざかる向き（同じ位置なら空いている側）。壁に当たるなら逆向き */
+function dodgeDir(targetX, trailX) {
+  const away =
+    Math.abs(targetX - trailX) < 1e-9
+      ? (SIDESTEP.minX + SIDESTEP.maxX) / 2 > targetX
+        ? 1
+        : -1
+      : Math.sign(targetX - trailX);
+  const next = targetX + away * SIDESTEP.step;
+  return next < SIDESTEP.minX || next > SIDESTEP.maxX ? -away : away;
+}
+
 /**
- * プレイヤーは操作せず（まっすぐ歩くだけ）、roundSeconds 秒（最大 120 秒）ぶん進めて指標を返す。
+ * 進路上の近い跡があれば、よける Action を返す（なければ null）。
+ * @param {import('../src/core/types.js').WorldState} s
+ * @param {number} lookAhead
+ */
+function dodgeAction(s, lookAhead) {
+  const { z, targetX } = s.player;
+  const ahead = s.trail
+    .filter((t) => within(t.z - z, MIN_AHEAD, lookAhead) && Math.abs(t.x - targetX) < LANE_HALF)
+    .sort((a, b) => a.z - b.z)[0];
+  return ahead ? { type: 'sidestep', dir: dodgeDir(targetX, ahead.x) } : null;
+}
+
+/** 1フレームの計測値を合計に足す */
+function tally(sum, f) {
+  if (f.ambiguity !== null) {
+    sum.amb += f.ambiguity;
+    sum.ambFrames++;
+  }
+  if (f.inView) sum.inView++;
+  sum.trail += f.trailVisible;
+}
+
+/**
+ * 模擬プレイヤーで roundSeconds 秒（最大 120 秒）進める。
+ * kind: 'straight'＝何もしない、'dodger'＝近い跡をよける（人の反応を模して reactionSec 空ける）
  * @param {import('../src/core/types.js').Tunables} tunables
  * @param {number} seed
  * @param {number} dt
+ * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number } }} [player]
  */
-export function runEpisode(tunables, seed, dt) {
+export function simulate(tunables, seed, dt, player = {}) {
+  const { kind = 'straight', bot = DEFAULT_BOT } = player;
   const frames = Math.round(Math.min(tunables.roundSeconds, MAX_ROUND_SECONDS) / dt);
   let state = createInitialState(seed, tunables);
-  let ambSum = 0;
-  let ambFrames = 0;
-  let inView = 0;
-  let trailSum = 0;
+  const sidestepTimes = [];
+  const sum = { amb: 0, ambFrames: 0, inView: 0, trail: 0 };
   for (let i = 0; i < frames; i++) {
-    state = update(state, [], dt, tunables);
-    const f = measureFrame(state);
-    if (f.ambiguity !== null) {
-      ambSum += f.ambiguity;
-      ambFrames++;
-    }
-    if (f.inView) inView++;
-    trailSum += f.trailVisible;
+    const last = sidestepTimes.at(-1);
+    const ready = last === undefined || state.time - last >= bot.reactionSec;
+    const act = kind === 'dodger' && ready ? dodgeAction(state, bot.lookAhead) : null;
+    if (act) sidestepTimes.push(state.time);
+    state = update(state, act ? [act] : [], dt, tunables);
+    tally(sum, measureFrame(state));
   }
+  return { state, frames, sidestepTimes, sum };
+}
+
+/**
+ * 指標を返す。dodger の dodgesPerMin・steppedWhenDodging は dodger のときだけ入る（straight は 0）。
+ * @param {import('../src/core/types.js').Tunables} tunables
+ * @param {number} seed
+ * @param {number} dt
+ * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number } }} [player]
+ */
+export function runEpisode(tunables, seed, dt, player = {}) {
+  const { state, frames, sidestepTimes, sum } = simulate(tunables, seed, dt, player);
+  const minutes = (frames * dt) / 60;
+  const dodger = player.kind === 'dodger';
   const s = tunables.blurStrength;
   return {
-    ambiguity: ambFrames ? ambSum / ambFrames : 0,
-    culpritInView: frames ? inView / frames : 0,
-    steppedPerMin: state.player.stepped / ((frames * dt) / 60),
-    trailVisible: frames ? trailSum / frames : 0,
+    ambiguity: sum.ambFrames ? sum.amb / sum.ambFrames : 0,
+    culpritInView: frames ? sum.inView / frames : 0,
+    steppedPerMin: state.player.stepped / minutes,
+    trailVisible: frames ? sum.trail / frames : 0,
     focusContrast: Math.min(blurForDepth(1, 6, s), blurForDepth(6, 1, s)),
+    dodgesPerMin: dodger ? sidestepTimes.length / minutes : 0,
+    steppedWhenDodging: dodger ? state.player.stepped / minutes : 0,
   };
+}
+
+/** straight と dodger の両方を走らせ、dodger だけの指標を足した1組にする */
+function runBoth(tunables, seed, config) {
+  const straight = runEpisode(tunables, seed, config.dt);
+  const d = runEpisode(tunables, seed, config.dt, { kind: 'dodger', bot: config.bot });
+  return { ...straight, dodgesPerMin: d.dodgesPerMin, steppedWhenDodging: d.steppedWhenDodging };
 }
 
 /**
@@ -86,10 +150,10 @@ function meanMetrics(list) {
 /**
  * 複数シードの指標を平均してから採点する。
  * @param {import('../src/core/types.js').Tunables} tunables
- * @param {{ seeds: number[], dt: number, metrics: Parameters<typeof scoreOf>[1] }} config
+ * @param {{ seeds: number[], dt: number, bot?: { lookAhead: number, reactionSec: number }, metrics: Parameters<typeof scoreOf>[1] }} config
  */
 function evaluate(tunables, config) {
-  const metrics = meanMetrics(config.seeds.map((seed) => runEpisode(tunables, seed, config.dt)));
+  const metrics = meanMetrics(config.seeds.map((seed) => runBoth(tunables, seed, config)));
   return { tunables, metrics, score: scoreOf(metrics, config.metrics) };
 }
 

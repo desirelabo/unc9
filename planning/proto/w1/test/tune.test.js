@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { TUNABLE_RANGES, formatTunables } from '../src/core/tunables.js';
-import { applyConstants, runEpisode, scoreOf, search } from '../tools/tune-lib.mjs';
+import { applyConstants, runEpisode, scoreOf, search, simulate } from '../tools/tune-lib.mjs';
 
 const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', import.meta.url), 'utf8'));
 const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20 };
@@ -25,7 +25,7 @@ describe('runEpisode', () => {
     expect(runEpisode(SHORT, 3, DT)).toEqual(runEpisode(SHORT, 3, DT));
   });
 
-  it('5 つの指標を返し、culpritInView は 0〜1 に収まる', () => {
+  it('7 つの指標を返し、culpritInView は 0〜1 に収まる', () => {
     const m = runEpisode(SHORT, 1, DT);
     expect(Object.keys(m).sort()).toEqual(Object.keys(config.metrics).sort());
     expect(m.culpritInView).toBeGreaterThanOrEqual(0);
@@ -36,6 +36,32 @@ describe('runEpisode', () => {
     expect(runEpisode({ ...SHORT, blurStrength: 0 }, 1, DT).focusContrast).toBe(0);
     const weak = runEpisode({ ...SHORT, blurStrength: 1 }, 1, DT).focusContrast;
     expect(runEpisode({ ...SHORT, blurStrength: 3 }, 1, DT).focusContrast).toBeGreaterThan(weak);
+  });
+});
+
+describe('dodger', () => {
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60 };
+  const seeds = [1, 2, 3];
+
+  it('同じ調整値とシードで、straight より踏む回数が少ない', () => {
+    const sum = (kind) => seeds.reduce((a, s) => a + simulate(LONG, s, DT, { kind }).state.player.stepped, 0);
+    expect(sum('straight')).toBeGreaterThan(0);
+    expect(sum('dodger')).toBeLessThan(sum('straight'));
+  });
+
+  it('sidestep の間隔は reactionSec 以上で、実際によけている', () => {
+    const bot = { lookAhead: 2, reactionSec: 0.6 };
+    const times = seeds.flatMap((s) => {
+      const t = simulate(LONG, s, DT, { kind: 'dodger', bot }).sidestepTimes;
+      return t.slice(1).map((v, i) => v - t[i]);
+    });
+    expect(times.length).toBeGreaterThan(0);
+    for (const gap of times) expect(gap).toBeGreaterThanOrEqual(bot.reactionSec - 1e-9);
+    expect(runEpisode(LONG, 1, DT, { kind: 'dodger' }).dodgesPerMin).toBeGreaterThan(0);
+  });
+
+  it('straight は sidestep を送らない', () => {
+    expect(simulate(LONG, 1, DT, { kind: 'straight' }).sidestepTimes).toEqual([]);
   });
 });
 

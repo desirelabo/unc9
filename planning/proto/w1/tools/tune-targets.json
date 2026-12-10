@@ -2,6 +2,10 @@
   "seeds": [1, 2, 3, 4, 5],
   "dt": 0.03333333333333333,
   "tunables": ["crowdCount", "culpritSpeed", "trailInterval", "blurStrength", "culpritSway", "crowdWidth"],
+  "bot": {
+    "lookAhead": 2.0,
+    "reactionSec": 0.6
+  },
   "metrics": {
     "ambiguity": {
       "target": 2.5,
@@ -16,7 +20,7 @@
     "steppedPerMin": {
       "target": 8,
       "scale": 4,
-      "weight": 0.5
+      "weight": 0.3
     },
     "trailVisible": {
       "target": 10,
@@ -25,6 +29,16 @@
     },
     "focusContrast": {
       "target": 4,
+      "scale": 1,
+      "weight": 1
+    },
+    "dodgesPerMin": {
+      "target": 8,
+      "scale": 4,
+      "weight": 1
+    },
+    "steppedWhenDodging": {
+      "target": 1,
       "scale": 1,
       "weight": 1
     }
