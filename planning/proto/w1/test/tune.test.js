@@ -1,0 +1,92 @@
+// 自動調整（tools/tune-lib.mjs・tools/tune.mjs）の振る舞いを確かめる
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_TUNABLES } from '../src/core/constants.js';
+import { TUNABLE_RANGES, formatTunables } from '../src/core/tunables.js';
+import { applyConstants, runEpisode, scoreOf, search } from '../tools/tune-lib.mjs';
+
+const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', import.meta.url), 'utf8'));
+const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20 };
+const DT = 1 / 30;
+
+describe('scoreOf', () => {
+  it('目標どおりの指標なら 0、ずれると正になる', () => {
+    const exact = Object.fromEntries(Object.entries(config.metrics).map(([k, m]) => [k, m.target]));
+    expect(scoreOf(exact, config.metrics)).toBe(0);
+    expect(scoreOf({ ...exact, ambiguity: exact.ambiguity + 1 }, config.metrics)).toBeGreaterThan(0);
+  });
+});
+
+describe('runEpisode', () => {
+  it('同じ入力なら同じ指標を返す', () => {
+    expect(runEpisode(SHORT, 3, DT)).toEqual(runEpisode(SHORT, 3, DT));
+  });
+
+  it('5 つの指標を返し、culpritInView は 0〜1 に収まる', () => {
+    const m = runEpisode(SHORT, 1, DT);
+    expect(Object.keys(m).sort()).toEqual(Object.keys(config.metrics).sort());
+    expect(m.culpritInView).toBeGreaterThanOrEqual(0);
+    expect(m.culpritInView).toBeLessThanOrEqual(1);
+  });
+
+  it('focusContrast は blurStrength 0 で 0、強いほど大きい', () => {
+    expect(runEpisode({ ...SHORT, blurStrength: 0 }, 1, DT).focusContrast).toBe(0);
+    const weak = runEpisode({ ...SHORT, blurStrength: 1 }, 1, DT).focusContrast;
+    expect(runEpisode({ ...SHORT, blurStrength: 3 }, 1, DT).focusContrast).toBeGreaterThan(weak);
+  });
+});
+
+describe('search', () => {
+  const small = { ...config, seeds: [1], tunables: ['crowdCount', 'blurStrength'] };
+  const result = search(small, { points: 3, base: SHORT });
+
+  it('結果はすべて範囲内で、得点の小さい順に並ぶ', () => {
+    for (const r of result.ranked) {
+      for (const [k, { min, max }] of Object.entries(TUNABLE_RANGES)) {
+        expect(r.tunables[k]).toBeGreaterThanOrEqual(min);
+        expect(r.tunables[k]).toBeLessThanOrEqual(max);
+      }
+    }
+    const scores = result.ranked.map((r) => r.score);
+    expect(scores).toEqual([...scores].sort((a, b) => a - b));
+  });
+
+  it('最良の得点は格子の最良以下で、同じ引数なら同じ結果になる', () => {
+    expect(result.ranked[0].score).toBeLessThanOrEqual(result.gridBest.score);
+    expect(search(small, { points: 3, base: SHORT }).ranked[0]).toEqual(result.ranked[0]);
+  });
+});
+
+describe('--apply', () => {
+  const real = new URL('../src/core/constants.js', import.meta.url).pathname;
+  const best = { ...DEFAULT_TUNABLES, crowdCount: 7, culpritSpeed: 1.25, blurStrength: 4 };
+
+  it('一時ファイルの DEFAULT_TUNABLES の部分だけを書き換える', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tune-'));
+    const copy = join(dir, 'constants.js');
+    copyFileSync(real, copy);
+    applyConstants(copy, best);
+    const before = readFileSync(real, 'utf8').split('\n');
+    const after = readFileSync(copy, 'utf8').split('\n');
+    expect(after.join('\n')).toContain('crowdCount: 7,');
+    const changed = after.filter((line, i) => line !== before[i]);
+    expect(changed.every((l) => /^ {2}\w+: [\d.]+,$/.test(l))).toBe(true);
+    expect(after.length).toBe(before.length);
+  });
+
+  it('CLI は --apply を付けたときだけ書き換え、?t= の文字列を表示する', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tune-'));
+    const copy = join(dir, 'constants.js');
+    copyFileSync(real, copy);
+    const args = ['tools/tune.mjs', '--quick', '--out', join(dir, 'r.json'), '--constants', copy];
+    const out = execFileSync('node', args, { encoding: 'utf8' });
+    expect(readFileSync(copy, 'utf8')).toBe(readFileSync(real, 'utf8'));
+    const saved = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8'));
+    expect(out).toContain(`?t=${formatTunables(saved.best.tunables)}`);
+    execFileSync('node', [...args, '--apply'], { encoding: 'utf8' });
+    expect(readFileSync(copy, 'utf8')).toContain(`crowdCount: ${saved.best.tunables.crowdCount},`);
+  }, 60000);
+});
