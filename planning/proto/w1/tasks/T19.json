@@ -1,0 +1,20 @@
+{
+  "id": "T19",
+  "title": "操作域の表示（焦点の目盛り・残り時間・踏んだ回数）",
+  "depends": ["T17"],
+  "owns": ["src/render/hud.js"],
+  "reads": ["src/core/constants.js", "src/render/floor.js", "src/core/types.js"],
+  "goal": "画面の下 1/4（操作域）に、今の焦点距離と残り時間・踏んだ回数を、白黒で控えめに表示する",
+  "steps": [
+    "drawHud(ctx, state, tunables) の形は変えない。最初に操作域（y = THUMB_ZONE_TOP 〜 SCREEN.height）を GRAY.white で塗り、上端に 1.5px の黒線を引く（今の仮実装と同じ）",
+    "焦点の目盛り：操作域の右端から 36px の位置に縦の線（上端 THUMB_ZONE_TOP+24、下端 SCREEN.height−24）。目盛りは 1・2・4・8m の4つで、位置は 1/距離 に比例させる（上が遠い＝8m、下が近い＝1m。FOCUS.min〜max を線の両端に対応させる）。各目盛りに短い横線と「1m」などの小さい文字（11px、GRAY.sole）",
+    "今の焦点 state.player.focus の位置に、黒い三角（幅 10px）を線の左に描き、その左に焦点距離を「4.0m」の形で 13px の太字で書く",
+    "左上（x=20, y=THUMB_ZONE_TOP+30）に残り時間「残り 42秒」（tunables.roundSeconds − state.time を切り上げ、0 未満は 0）、その下に「踏んだ 3回」（state.player.stepped）を 13px で書く",
+    "中央下（y=SCREEN.height−20）に今の案内文「上下＝焦点／左右＝よける／タップ＝指名」を 11px・GRAY.sole で書く",
+    "色は GRAY だけを使う。state を書き換えない。ファイルは 200 行以内"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "ブラウザで操作域に目盛り・焦点距離・残り時間・踏んだ回数が出る（指揮役が画像で確認）"
+  ]
+}

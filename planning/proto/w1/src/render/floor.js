@@ -1,5 +1,5 @@
 // 床・線路・点字ブロック（指揮役が用意する土台。T2 はこれを使う）
-import { PLATFORM, SCREEN } from '../core/constants.js';
+import { CAMERA, PLATFORM, SCREEN } from '../core/constants.js';
 import { project } from '../core/perspective.js';
 
 export const GRAY = Object.freeze({
@@ -13,6 +13,7 @@ export const GRAY = Object.freeze({
   crowdLine: '#6a6a6a',
   trail: '#353535',
   sole: '#6e6e6e',
+  light: '#e8e8e8',
   black: '#111111',
   white: '#ffffff',
 });
@@ -31,15 +32,52 @@ function band(ctx, x0, x1, color) {
   ctx.fill();
 }
 
+/** 天井の照明：3m おきの細長い光。歩くと手前へ流れ、前に進んでいる感覚を出す */
+const LIGHT = Object.freeze({
+  every: 3,
+  length: 0.6,
+  halfWidth: 0.5,
+  ceilingScale: CAMERA.horizonY,
+  far: 30,
+});
+
+/**
+ * 天井の照明を奥から手前へ描く。天井は床を地平線で折り返した面として投影する。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} camX
+ * @param {number} camZ
+ */
+function drawCeilingLights(ctx, camX, camZ) {
+  const first = Math.ceil(camZ / LIGHT.every) * LIGHT.every;
+  const up = (/** @type {number} */ dz) => CAMERA.horizonY - LIGHT.ceilingScale / dz;
+  const side = (/** @type {number} */ x, /** @type {number} */ dz) =>
+    SCREEN.width / 2 + ((x - camX) * CAMERA.lateralScale) / dz;
+  ctx.fillStyle = GRAY.light;
+  for (let z = first + LIGHT.far; z >= first; z -= LIGHT.every) {
+    const d0 = z - camZ;
+    const d1 = d0 + LIGHT.length;
+    if (d0 < 1) continue;
+    ctx.beginPath();
+    ctx.moveTo(side(-LIGHT.halfWidth, d0), up(d0));
+    ctx.lineTo(side(LIGHT.halfWidth, d0), up(d0));
+    ctx.lineTo(side(LIGHT.halfWidth, d1), up(d1));
+    ctx.lineTo(side(-LIGHT.halfWidth, d1), up(d1));
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
 /**
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} [camX] 目（プレイヤー）の横位置 [m]。床はこの分だけ逆にずれて見える
+ * @param {number} [camZ] 目の奥行き位置 [m]。天井の照明がこの分だけ手前へ流れる
  */
-export function drawFloor(ctx, camX = 0) {
+export function drawFloor(ctx, camX = 0, camZ = 0) {
   ctx.fillStyle = GRAY.wall;
   ctx.fillRect(0, 0, SCREEN.width, SCREEN.height);
   ctx.fillStyle = GRAY.ceil;
-  ctx.fillRect(0, 0, SCREEN.width, 215);
+  ctx.fillRect(0, 0, SCREEN.width, CAMERA.horizonY);
+  drawCeilingLights(ctx, camX, camZ);
   const e = PLATFORM.trackEdgeX - camX;
   band(ctx, -8 - camX, e, GRAY.track);
   band(ctx, e, e + PLATFORM.tactileWidth, GRAY.edge);

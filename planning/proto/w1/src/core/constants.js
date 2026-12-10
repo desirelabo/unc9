@@ -7,9 +7,11 @@ export const SCREEN = Object.freeze({ width: 390, height: 844 });
 export const THUMB_ZONE_TOP = Math.round(SCREEN.height * 0.75);
 
 /** 透視投影のパラメータ（モック build3.mjs と同じ見え方） */
+const HORIZON_Y = 185; // 地平線（天井と床の境）の高さ [px]。上げるほど床が広く見える
+
 export const CAMERA = Object.freeze({
-  horizonY: 215,
-  floorScale: THUMB_ZONE_TOP - 215, // z=1m の床が操作域の上端に来る
+  horizonY: HORIZON_Y,
+  floorScale: THUMB_ZONE_TOP - HORIZON_Y, // z=1m の床が操作域の上端に来る
   lateralScale: 95,
   near: 0.5, // これより手前は描かない [m]
 });

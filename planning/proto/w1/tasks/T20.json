@@ -1,0 +1,16 @@
+{
+  "id": "T20",
+  "title": "自動調整の高速化（隠れ判定を間引く）",
+  "depends": ["T17"],
+  "owns": ["tools/tune-lib.mjs", "tools/tune-targets.json", "test/tune.test.js"],
+  "reads": ["tools/tune-vis.mjs"],
+  "goal": "重い隠れ判定（visiblePeople）を毎フレームではなく数フレームおきにして、自動調整の時間を半分以下にする",
+  "steps": [
+    "tune-targets.json に \"visEvery\": 3 を追加する（隠れ判定を何フレームに1回行うか）。ない場合は 1",
+    "tune-lib.mjs の毎フレーム計測で、visiblePeople を呼ぶのはフレーム番号が visEvery の倍数のときだけにする。ambiguity・visibleCrowd・culpritVisible は、判定したフレームだけで平均する（判定しないフレームを 0 として数えない）",
+    "他の指標（跡の数・踏んだ回数など）は今までどおり毎フレーム数える",
+    "変更前後で npm run tune -- --quick の所要時間を測り、報告に書く",
+    "test/tune.test.js：visEvery 1 と 3 で visibleCrowd の差が小さい（相対 15% 以内）、を追加"
+  ],
+  "done": ["npm run verify が合格", "npm run tune -- --quick の所要時間が変更前の半分以下"]
+}

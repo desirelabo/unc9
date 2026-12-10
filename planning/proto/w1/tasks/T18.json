@@ -1,0 +1,17 @@
+{
+  "id": "T18",
+  "title": "焦点の操作を「見え方」に比例させる",
+  "depends": ["T17"],
+  "owns": ["src/input/gestures.js", "test/gestures.test.js"],
+  "reads": ["src/core/focus.js", "src/core/constants.js"],
+  "goal": "ぼけ方は 1/距離 で変わるので、スワイプも 1/距離（ディオプター）で動かし、近くは細かく・遠くは大きく焦点が動くようにする",
+  "steps": [
+    "gestures.js に純粋関数 focusAfterDrag(focus, dyPx) を export する：d = 1/focus − (−dyPx) / PX_PER_DIOPTER を計算し、1/d を返す（上へ動かす＝dyPx が負のとき遠くなる）。PX_PER_DIOPTER は 160。d は 1/FOCUS.max 〜 1/FOCUS.min に収めてから逆数にする（FOCUS は constants.js）",
+    "上下ドラッグの処理を、nudgeFocus をやめて { type: 'setFocus', focus: focusAfterDrag(getState().player.focus, dy) } を送る形に変える（dy は前回の位置からの差）",
+    "ホイールも同じく focusAfterDrag を使い setFocus を送る（今の PX_PER_METER と LINE_PX の扱いはそのまま dy として渡す）",
+    "矢印キー ↑ ↓ は focusAfterDrag(focus, ∓40) 相当の setFocus を送る（attachKeys に getState を渡せない場合は、attachKeys の引数に getState を足してよい。attachGestures の形は変えない）",
+    "使わなくなった PX_PER_METER・KEY_FOCUS_STEP は消す",
+    "test/gestures.test.js：同じ 40px でも焦点 1m 付近の変化が焦点 8m 付近の変化より小さい、上へ動かすと遠くなる、FOCUS の範囲を超えない、を追加"
+  ],
+  "done": ["npm run verify が合格", "追加したテストが合格"]
+}

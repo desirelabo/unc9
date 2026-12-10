@@ -1,11 +1,12 @@
 // 組み立ての起点（composition root）。各層をつなぐのはこのファイルだけ。指揮役だけが変更する。
-import { DEFAULT_TUNABLES, SCREEN, THUMB_ZONE_TOP } from '../core/constants.js';
+import { DEFAULT_TUNABLES, SCREEN } from '../core/constants.js';
 import { createInitialState, deepFreeze } from '../core/state.js';
 import { parseTunables } from '../core/tunables.js';
 import { update } from '../core/update.js';
 import { attachGestures } from '../input/gestures.js';
 import { drawScene } from '../render/scene.js';
 import { drawResult } from '../render/result.js';
+import { drawHud } from '../render/hud.js';
 import { createDebugPanel } from '../debug/panel.js';
 import { startLoop } from './loop.js';
 
@@ -17,7 +18,7 @@ const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('game')
 const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
 const dpr = window.devicePixelRatio || 1;
 canvas.width = SCREEN.width * dpr;
-canvas.height = THUMB_ZONE_TOP * dpr;
+canvas.height = SCREEN.height * dpr; // 操作域（下 1/4）も同じキャンバスに描き、そこでもスワイプを受ける
 ctx.scale(dpr, dpr);
 
 /** @type {import('../core/types.js').Tunables} */
@@ -43,6 +44,7 @@ startLoop({
   },
   render() {
     drawScene(ctx, state, tunables);
+    drawHud(ctx, state, tunables);
     if (state.phase === 'result') drawResult(ctx, state);
   },
 });

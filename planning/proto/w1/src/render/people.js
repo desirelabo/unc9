@@ -35,7 +35,7 @@ function paintPerson(ctx, size) {
   const k = size / PERSON_BODY.height;
   const bw = 2 * PERSON_BODY.halfWidth * k;
   const bh = size;
-  const hr = PERSON_BODY.halfWidth * 0.62 * k;
+  const hr = PERSON_BODY.halfWidth * 0.567 * k;
   ctx.globalAlpha = 0.15;
   ctx.fillStyle = '#000';
   ctx.beginPath();
