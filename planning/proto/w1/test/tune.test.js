@@ -212,3 +212,32 @@ describe('visiblePeople', () => {
     expect(m.visibleCrowd).toBeLessThanOrEqual(SHORT.crowdCount + 1);
   });
 });
+
+describe('visEvery（隠れ判定を間引く）', () => {
+  it('tune-targets.json の visEvery は 3', () => {
+    expect(config.visEvery).toBe(3);
+  });
+
+  it('隠れ判定は visEvery フレームに1回だけ行い、判定したフレームだけを数える', () => {
+    const every = simulate(SHORT, 1, DT, { visEvery: 1 });
+    const third = simulate(SHORT, 1, DT, { visEvery: 3 });
+    expect(every.sum.judged).toBe(every.frames);
+    expect(third.sum.judged).toBe(Math.ceil(third.frames / 3));
+  });
+
+  it('visEvery 1 と 3 で visibleCrowd の差は相対 15% 以内', () => {
+    for (const seed of [1, 2, 3]) {
+      const every = runEpisode(SHORT, seed, DT, { visEvery: 1 }).visibleCrowd;
+      const third = runEpisode(SHORT, seed, DT, { visEvery: 3 }).visibleCrowd;
+      expect(Math.abs(third - every)).toBeLessThanOrEqual(0.15 * every);
+    }
+  });
+
+  it('隠れ判定以外の指標（踏んだ回数・跡の数・犯人が見える割合）は visEvery で変わらない', () => {
+    const every = runEpisode(SHORT, 2, DT, { visEvery: 1 });
+    const third = runEpisode(SHORT, 2, DT, { visEvery: 3 });
+    expect(third.steppedPerMin).toBe(every.steppedPerMin);
+    expect(third.trailVisible).toBe(every.trailVisible);
+    expect(third.culpritInView).toBe(every.culpritInView);
+  });
+});

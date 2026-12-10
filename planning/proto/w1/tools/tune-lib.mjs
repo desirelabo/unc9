@@ -26,29 +26,38 @@ export function ambiguityWindowOf(targets) {
   return { ...AMBIGUITY_DEFAULT, ...targets.ambiguityWindow };
 }
 
-/**
- * 1フレームぶんの計測値（人数・個数）を返す。
- * @param {import('../src/core/types.js').WorldState} s
- * @param {typeof AMBIGUITY_DEFAULT} win
- */
-function measureFrame(s, win) {
-  const eye = s.player.z;
-  const culprit = s.people.find((p) => p.kind === 'culprit');
-  const latest = s.trail.at(-1);
+/** 隠れ判定（visiblePeople）を使う指標。判定したフレームだけ計算する */
+function visibilityOf(s, win) {
   const seen = visiblePeople(s);
+  const latest = s.trail.at(-1);
   const ambiguity = latest
     ? s.people.filter(
         (p) =>
           seen.has(p.id) && within(p.z - latest.z, win.zMin, win.zMax) && Math.abs(p.x - latest.x) <= win.x,
       ).length
     : null;
+  const culprit = s.people.find((p) => p.kind === 'culprit');
   return {
     ambiguity,
     visible: seen.size,
-    inView: culprit !== undefined && within(culprit.z - eye, 2, 12),
     culpritSeen: culprit !== undefined && seen.has(culprit.id),
+  };
+}
+
+/**
+ * 1フレームぶんの計測値（人数・個数）を返す。隠れ判定は judge のフレームだけ行う。
+ * @param {import('../src/core/types.js').WorldState} s
+ * @param {typeof AMBIGUITY_DEFAULT} win
+ * @param {boolean} judge
+ */
+function measureFrame(s, win, judge) {
+  const eye = s.player.z;
+  const culprit = s.people.find((p) => p.kind === 'culprit');
+  const base = {
+    inView: culprit !== undefined && within(culprit.z - eye, 2, 12),
     trailVisible: s.trail.filter((t) => within(t.z - eye, 0.5, 6)).length,
   };
+  return judge ? { ...base, judged: true, ...visibilityOf(s, win) } : { ...base, judged: false };
 }
 
 /** 'dodger' の既定（tune-targets.json の bot で上書きする） */
@@ -83,16 +92,24 @@ function dodgeAction(s, lookAhead) {
   return ahead ? { type: 'sidestep', dir: dodgeDir(targetX, ahead.x) } : null;
 }
 
-/** 1フレームの計測値を合計に足す */
+/** 1フレームの計測値を合計に足す。隠れ判定の値は、判定したフレームだけ足す */
 function tally(sum, f) {
+  if (f.inView) sum.inView++;
+  sum.trail += f.trailVisible;
+  if (!f.judged) return;
+  sum.judged++;
+  sum.vis += f.visible;
+  if (f.culpritSeen) sum.culpritSeen++;
   if (f.ambiguity !== null) {
     sum.amb += f.ambiguity;
     sum.ambFrames++;
   }
-  if (f.inView) sum.inView++;
-  if (f.culpritSeen) sum.culpritSeen++;
-  sum.trail += f.trailVisible;
-  sum.vis += f.visible;
+}
+
+/** 模擬プレイヤーの今フレームの Action（よけない・反応時間内なら null）。last は直前によけた時刻 */
+function botAction(state, kind, bot, last) {
+  const ready = last === undefined || state.time - last >= bot.reactionSec;
+  return kind === 'dodger' && ready ? dodgeAction(state, bot.lookAhead) : null;
 }
 
 /**
@@ -101,22 +118,21 @@ function tally(sum, f) {
  * @param {import('../src/core/types.js').Tunables} tunables
  * @param {number} seed
  * @param {number} dt
- * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number }, window?: typeof AMBIGUITY_DEFAULT }} [player]
+ * visEvery: 隠れ判定を何フレームに1回行うか（既定 1）
+ * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number }, window?: typeof AMBIGUITY_DEFAULT, visEvery?: number }} [player]
  */
 export function simulate(tunables, seed, dt, player = {}) {
-  const { kind = 'straight', bot = DEFAULT_BOT } = player;
+  const { kind = 'straight', bot = DEFAULT_BOT, visEvery = 1 } = player;
   const win = { ...AMBIGUITY_DEFAULT, ...player.window };
   const frames = Math.round(Math.min(tunables.roundSeconds, MAX_ROUND_SECONDS) / dt);
   let state = createInitialState(seed, tunables);
   const sidestepTimes = [];
-  const sum = { amb: 0, ambFrames: 0, inView: 0, culpritSeen: 0, trail: 0, vis: 0 };
+  const sum = { amb: 0, ambFrames: 0, inView: 0, judged: 0, culpritSeen: 0, trail: 0, vis: 0 };
   for (let i = 0; i < frames; i++) {
-    const last = sidestepTimes.at(-1);
-    const ready = last === undefined || state.time - last >= bot.reactionSec;
-    const act = kind === 'dodger' && ready ? dodgeAction(state, bot.lookAhead) : null;
+    const act = botAction(state, kind, bot, sidestepTimes.at(-1));
     if (act) sidestepTimes.push(state.time);
     state = update(state, act ? [act] : [], dt, tunables);
-    tally(sum, measureFrame(state, win));
+    tally(sum, measureFrame(state, win, i % visEvery === 0));
   }
   return { state, frames, sidestepTimes, sum };
 }
@@ -126,7 +142,7 @@ export function simulate(tunables, seed, dt, player = {}) {
  * @param {import('../src/core/types.js').Tunables} tunables
  * @param {number} seed
  * @param {number} dt
- * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number }, window?: typeof AMBIGUITY_DEFAULT }} [player]
+ * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number }, window?: typeof AMBIGUITY_DEFAULT, visEvery?: number }} [player]
  */
 export function runEpisode(tunables, seed, dt, player = {}) {
   const { state, frames, sidestepTimes, sum } = simulate(tunables, seed, dt, player);
@@ -136,10 +152,10 @@ export function runEpisode(tunables, seed, dt, player = {}) {
   return {
     ambiguity: sum.ambFrames ? sum.amb / sum.ambFrames : 0,
     culpritInView: frames ? sum.inView / frames : 0,
-    culpritVisible: frames ? sum.culpritSeen / frames : 0,
+    culpritVisible: sum.judged ? sum.culpritSeen / sum.judged : 0,
     steppedPerMin: state.player.stepped / minutes,
     trailVisible: frames ? sum.trail / frames : 0,
-    visibleCrowd: frames ? sum.vis / frames : 0,
+    visibleCrowd: sum.judged ? sum.vis / sum.judged : 0,
     focusContrast: Math.min(blurForDepth(1, 6, s), blurForDepth(6, 1, s)),
     dodgesPerMin: dodger ? sidestepTimes.length / minutes : 0,
     steppedWhenDodging: dodger ? state.player.stepped / minutes : 0,
@@ -149,8 +165,9 @@ export function runEpisode(tunables, seed, dt, player = {}) {
 /** straight と dodger の両方を走らせ、dodger だけの指標を足した1組にする */
 function runBoth(tunables, seed, config) {
   const window = ambiguityWindowOf(config);
-  const straight = runEpisode(tunables, seed, config.dt, { window });
-  const d = runEpisode(tunables, seed, config.dt, { kind: 'dodger', bot: config.bot, window });
+  const visEvery = config.visEvery ?? 1;
+  const straight = runEpisode(tunables, seed, config.dt, { window, visEvery });
+  const d = runEpisode(tunables, seed, config.dt, { kind: 'dodger', bot: config.bot, window, visEvery });
   return { ...straight, dodgesPerMin: d.dodgesPerMin, steppedWhenDodging: d.steppedWhenDodging };
 }
 

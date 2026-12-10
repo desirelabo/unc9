@@ -2,6 +2,7 @@
   "seeds": [1, 2, 3, 4, 5],
   "dt": 0.03333333333333333,
   "ambiguityWindow": { "zMin": -1, "zMax": 2.5, "x": 1.4 },
+  "visEvery": 3,
   "tunables": ["crowdCount", "culpritSpeed", "trailInterval", "blurStrength", "culpritSway", "crowdWidth"],
   "bot": {
     "lookAhead": 2.0,
