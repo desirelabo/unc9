@@ -2,6 +2,7 @@
 // 引数の状態は書き換えず、新しい状態を返す。
 
 import { SIDESTEP } from './constants.js';
+import { separate } from './crowd.js';
 import { createRng, crowdX } from './state.js';
 
 /** プレイヤーの前進速度 [m/s] */
@@ -27,7 +28,8 @@ const SWAY_OMEGA = 0.55; // 揺れの角速度 [rad/s]。揺れ幅は tunables.c
  */
 export function advance(state, dt, tunables) {
   const time = state.time + dt;
-  const people = moveCrowd(state.people, dt, state, tunables.culpritSway);
+  const moved = moveCrowd(state.people, dt, state, tunables.culpritSway);
+  const people = separate(moved, dt, { minX: SIDESTEP.minX, maxX: SIDESTEP.maxX });
   const born = culpritTrail(state, people, dt, tunables.trailInterval);
   const player = { ...state.player, x: approachX(state.player, dt), z: state.player.z + PLAYER_SPEED * dt };
   const { trail, stepped } = stepOnTrail([...state.trail, ...born], player);
@@ -92,12 +94,14 @@ function culpritTrail(state, people, dt, interval) {
  * @returns {{ trail: import('./types.js').TrailStamp[], stepped: number }}
  */
 function stepOnTrail(trail, player) {
-  /** @param {import('./types.js').TrailStamp} t */
-  const touching = (t) => Math.hypot(t.x - player.x, t.z - player.z) <= STEP_RADIUS;
-  return {
-    trail: trail.filter((t) => !touching(t)),
-    stepped: trail.filter(touching).length,
-  };
+  /** @type {import('./types.js').TrailStamp[]} */
+  const kept = [];
+  for (const t of trail) {
+    const dx = t.x - player.x;
+    const dz = t.z - player.z;
+    if (dx * dx + dz * dz > STEP_RADIUS * STEP_RADIUS) kept.push(t);
+  }
+  return { trail: kept, stepped: trail.length - kept.length };
 }
 
 /**
