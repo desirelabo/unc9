@@ -65,9 +65,11 @@ describe('separate（群衆の間隔）', () => {
 
 describe('advance に組み込まれた間隔', () => {
   it('60 秒進めた後、CROWD_GAP より近い組がほぼない', () => {
-    let s = createInitialState(7);
+    // 調整値の既定は自動調整で変わるので、人数を固定して確かめる
+    const t = { ...DEFAULT_TUNABLES, crowdCount: 10 };
+    let s = createInitialState(7, t);
     const dt = 1 / 60;
-    for (let i = 0; i < 3600; i++) s = advance(s, dt, DEFAULT_TUNABLES);
+    for (let i = 0; i < 3600; i++) s = advance(s, dt, t);
     let close = 0;
     for (const [i, a] of s.people.entries()) {
       for (const b of s.people.slice(i + 1)) {
