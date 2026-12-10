@@ -3,15 +3,17 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { TUNABLE_RANGES, formatTunables } from '../src/core/tunables.js';
 import {
   ambiguityWindowOf,
   applyConstants,
+  evaluate,
   runEpisode,
   scoreOf,
   search,
+  searchAsync,
   simulate,
 } from '../tools/tune-lib.mjs';
 import { visiblePeople } from '../tools/tune-vis.mjs';
@@ -113,7 +115,10 @@ describe('ambiguityWindow', () => {
 
 describe('search', () => {
   const small = { ...config, seeds: [1], tunables: ['crowdCount', 'blurStrength'] };
-  const result = search(small, { points: 3, base: SHORT });
+  let result;
+  beforeAll(async () => {
+    result = await search(small, { points: 3, base: SHORT });
+  });
 
   it('結果はすべて範囲内で、得点の小さい順に並ぶ', () => {
     for (const r of result.ranked) {
@@ -126,9 +131,31 @@ describe('search', () => {
     expect(scores).toEqual([...scores].sort((a, b) => a - b));
   });
 
-  it('最良の得点は格子の最良以下で、同じ引数なら同じ結果になる', () => {
+  it('最良の得点は格子の最良以下で、同じ引数なら同じ結果になる', async () => {
     expect(result.ranked[0].score).toBeLessThanOrEqual(result.gridBest.score);
-    expect(search(small, { points: 3, base: SHORT }).ranked[0]).toEqual(result.ranked[0]);
+    expect((await search(small, { points: 3, base: SHORT })).ranked[0]).toEqual(result.ranked[0]);
+  });
+});
+
+describe('searchAsync', () => {
+  const small = { ...config, seeds: [1], tunables: ['crowdCount', 'blurStrength'] };
+  const batches = [];
+  const evalMany = (list) => {
+    batches.push(list);
+    return Promise.resolve(list.map((t) => evaluate(t, small)));
+  };
+
+  it('格子は1回の evalMany でまとめて渡し、同じ候補は2回渡さない', async () => {
+    batches.length = 0;
+    await searchAsync(small, { points: 3, base: SHORT }, evalMany);
+    expect(batches[0]).toHaveLength(9);
+    const ids = batches.flat().map((t) => formatTunables(t));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('同期版 search と同じ結果になる', async () => {
+    const viaAsync = await searchAsync(small, { points: 3, base: SHORT }, evalMany);
+    expect(viaAsync).toEqual(await search(small, { points: 3, base: SHORT }));
   });
 });
 
