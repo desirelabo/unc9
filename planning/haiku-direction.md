@@ -97,3 +97,15 @@
 - 一時リポジトリで、並行2タスクの順次取り込み・担当外の変更検出・検査失敗時の取り込み拒否・同時取り込みのロック・中止と再着手・共有 node_modules の保護を確認
 - 実リポジトリで、着手→指示文の生成→担当外変更の検出→中止 を確認
 - ブラウザで骨組みが起動し、エラーなし・時間が進む・ホイールで焦点が変わる・状態が凍結されることを確認
+
+---
+
+## 8. 公開ライブラリとスキルの導入（追補）
+
+調査と判断の詳細は `planning/proto/w1/docs/TOOLING.md`。
+
+- **構造の検査を強化**：eslint-plugin-boundaries（層の依存方向）、dependency-cruiser（循環・孤立・逆流をグラフ全体で）、knip（未使用）、jscpd（重複）を `npm run verify` に追加
+- **git の運用を強化**：commitlint（Conventional Commits、範囲はタスクID等）。husky のフックをタスクの作業フォルダにも共有し、作業者のコミットも検査
+- **スキル**：`.claude/skills/w1-director`（指揮役）・`w1-worker`（作業者）を自作。obra/superpowers から `test-driven-development`・`verification-before-completion` を無改変で取り込み（MIT）
+- **superpowers から取り入れた考え方**：作業者の詳しい報告はファイルへ、レビューには差分ファイルのパスを渡す（`task review`）、作業者にサブエージェントを起動させない、モデルを必ず明示する
+- **見送ったもの**：Mergiraf・Worktrunk などの単体ツール（使い捨て環境で毎回導入が必要、機能が重なる）、superpowers の worktree 系スキル本体（手順が二重になる）
