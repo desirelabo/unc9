@@ -7,7 +7,7 @@ import { DEFAULT_TUNABLES } from './constants.js';
  * @type {Readonly<Record<keyof import('./types.js').Tunables, { min: number, max: number, step: number }>>}
  */
 export const TUNABLE_RANGES = Object.freeze({
-  crowdCount: { min: 3, max: 20, step: 1 },
+  crowdCount: { min: 3, max: 30, step: 1 },
   culpritSpeed: { min: 0.5, max: 2, step: 0.05 },
   trailInterval: { min: 0.1, max: 1, step: 0.05 },
   blurStrength: { min: 0, max: 16, step: 0.5 },

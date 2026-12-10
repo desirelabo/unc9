@@ -22,7 +22,7 @@ describe('調整値', () => {
   });
   it('不正な項目は無視し、範囲外は収める', () => {
     const t = parseTunables('crowdCount:99,foo:1,culpritSpeed:abc,blurStrength:1.13');
-    expect(t.crowdCount).toBe(20);
+    expect(t.crowdCount).toBe(30);
     expect(t.culpritSpeed).toBe(DEFAULT_TUNABLES.culpritSpeed);
     expect(t.blurStrength).toBe(1);
   });
