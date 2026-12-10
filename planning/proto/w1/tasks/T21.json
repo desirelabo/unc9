@@ -1,0 +1,26 @@
+{
+  "id": "T21",
+  "title": "自動調整を CPU の全コアで並列に回す",
+  "depends": ["T20"],
+  "owns": [
+    "tools/tune-lib.mjs",
+    "tools/tune.mjs",
+    "tools/tune-worker.mjs",
+    "tools/tune-pool.mjs",
+    "test/tune.test.js",
+    "test/tune-pool.test.js"
+  ],
+  "reads": ["tools/tune-vis.mjs"],
+  "goal": "調整の評価（1候補＝数シード×2種の模擬プレイ）を worker_threads で並列に実行し、4コアの環境で所要時間を半分以下にする",
+  "steps": [
+    "tune-lib.mjs：evaluate(tunables, config) を export する。search を searchAsync(config, options, evalMany) に作り替える。evalMany(list) は候補の配列を受け取り、同じ順の評価結果の配列を Promise で返す関数。格子の全候補は1回の evalMany でまとめて評価し、山登りは各段の近傍（near の配列）を1回の evalMany で評価する。評価済み（seen）の候補は渡さない",
+    "同期版の search(config, options) は、evalMany = (list) => Promise.resolve(list.map((t) => evaluate(t, config))) で searchAsync を呼ぶ async 関数として残す（テストと1スレッド実行用）",
+    "tools/tune-worker.mjs：worker_threads の worker。parentPort で { id, tunables, config } を受け取り evaluate して { id, result } を返す",
+    "tools/tune-pool.mjs：createPool(size) → { evalMany(list, config), close() }。size 個の worker に候補を順に配り、結果を元の順に並べて返す。size が 1 のときは worker を作らずその場で evaluate する",
+    "tune.mjs：--workers N（既定は os.availableParallelism()）を受け取り、createPool で searchAsync を呼ぶ。終わったら close する。所要時間の表示の横に使ったワーカー数を出す",
+    "結果は並列でも1スレッドと完全に同じになること（候補の評価は乱数をシードで固定しているので順番に依存しない。並べ替えは score が同じなら formatTunables の文字列順で決める）",
+    "test/tune-pool.test.js：workers 1 と 2 で上位5件が完全に一致する、close 後に worker が残らない、を確かめる（候補の少ない小さな設定で）。test/tune.test.js は search が async になった分を直す",
+    "変更前後の npm run tune -- --quick の所要時間を報告に書く"
+  ],
+  "done": ["npm run verify が合格", "npm run tune -- --quick の所要時間が 20 秒以下（4コア）"]
+}
