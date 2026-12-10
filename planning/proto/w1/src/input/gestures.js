@@ -57,7 +57,9 @@ export function attachGestures(canvas, dispatch, getState) {
     const p = press;
     press = null;
     if (p.moved || distanceFromDown(p, e) >= TAP_PX) return;
-    const id = pickPerson(getState(), p.sx, p.sy);
+    const state = getState();
+    if (state.phase === 'result') return dispatch({ type: 'restart' }); // 結果画面ではタップでもう一度
+    const id = pickPerson(state, p.sx, p.sy);
     if (id !== null) dispatch({ type: 'accuse', personId: id });
   };
 
