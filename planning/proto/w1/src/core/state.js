@@ -1,6 +1,9 @@
 // 初期状態の生成と、乱数（シード固定で再現できる）。
 import { DEFAULT_TUNABLES, LANE_CENTER_X } from './constants.js';
 
+/** 犯人は 3〜5m 先から歩き始める（群衆より手前寄りにいて、跡の先として見つけられる距離） */
+const CULPRIT_START_Z = 3;
+
 /**
  * 再現可能な乱数（mulberry32）。
  * @param {number} seed
@@ -30,7 +33,7 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES) {
     id,
     kind: id === culpritIndex ? 'culprit' : 'crowd',
     x: crowdX(rnd, tunables.crowdWidth),
-    z: 2.5 + rnd() * 9,
+    z: id === culpritIndex ? CULPRIT_START_Z + rnd() * 2 : 2.5 + rnd() * 9,
     speed: id === culpritIndex ? tunables.culpritSpeed : 0.8 + rnd() * 0.6,
   }));
   return {

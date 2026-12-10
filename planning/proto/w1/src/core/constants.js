@@ -34,8 +34,9 @@ export const LANE_CENTER_X = 0.3;
 /** よける操作：1回で半歩横へ。点字ブロックより線路側には出ない [m, m/s] */
 export const SIDESTEP = Object.freeze({ step: 0.5, speed: 2.5, minX: -1.35, maxX: 1.9 });
 
-/** 人の胴体の画面上の大きさ（dz = 1m のときの px。実際は scale 倍）。当たり判定・隠れ判定で共通 */
-export const PERSON_BODY = Object.freeze({ halfWidth: 60, height: 330 });
+/** 人の胴体の画面上の大きさ（dz = 1m のときの px。実際は scale 倍）。描画・当たり判定・隠れ判定で共通。
+ * 幅 84px は世界で約 0.9m（横の縮尺 95px/m）。モックの 120px（1.26m）だと手前の人が奥をすべて隠すため細くした */
+export const PERSON_BODY = Object.freeze({ halfWidth: 42, height: 330 });
 
 /** 人同士が保つ間隔 [m]（横・奥行き）。これより近いと横へよけ、よけきれなければ後ろの人が詰まる */
 export const CROWD_GAP = Object.freeze({ x: 1.1, z: 0.9 });

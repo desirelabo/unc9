@@ -1,0 +1,15 @@
+{
+  "id": "T17",
+  "title": "人の描画を共通の胴体寸法に合わせる",
+  "depends": ["T16"],
+  "owns": ["src/render/people.js"],
+  "reads": ["src/core/constants.js", "src/render/sprites.js"],
+  "goal": "描画の人の幅を当たり判定・隠れ判定と同じ PERSON_BODY（constants.js）から求め、見た目と判定を一致させる",
+  "steps": [
+    "src/render/people.js の胴体の幅 `120 * k` を `2 * PERSON_BODY.halfWidth * k` に、BODY_H（330）を PERSON_BODY.height に置き換える（constants.js から import）",
+    "頭の半径 `34 * k` は胴体の幅に比例させ、`PERSON_BODY.halfWidth * 0.62 * k` にする（今の 34/60 とほぼ同じ比率を保つ）",
+    "足元の影（ellipse）と角丸の半径は bw に比例しているのでそのままでよい",
+    "キャッシュ（sprites）のキーや絵の大きさが幅に依存している場合は、同じく新しい幅で計算されることを確認する"
+  ],
+  "done": ["npm run verify が合格", "people.js に 120・34・330 の数値が残っていない"]
+}
