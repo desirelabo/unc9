@@ -6,7 +6,14 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { TUNABLE_RANGES, formatTunables } from '../src/core/tunables.js';
-import { applyConstants, runEpisode, scoreOf, search, simulate } from '../tools/tune-lib.mjs';
+import {
+  ambiguityWindowOf,
+  applyConstants,
+  runEpisode,
+  scoreOf,
+  search,
+  simulate,
+} from '../tools/tune-lib.mjs';
 import { visiblePeople } from '../tools/tune-vis.mjs';
 
 const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', import.meta.url), 'utf8'));
@@ -73,6 +80,34 @@ describe('dodger', () => {
 
   it('straight は sidestep を送らない', () => {
     expect(simulate(LONG, 1, DT, { kind: 'straight' }).sidestepTimes).toEqual([]);
+  });
+});
+
+describe('ambiguityWindow', () => {
+  const narrow = { zMin: 0, zMax: 1.5, x: 0.5 };
+  const seeds = [1, 2, 3];
+  const ambiguitySum = (window) =>
+    seeds.reduce((a, s) => a + runEpisode(SHORT, s, DT, { window }).ambiguity, 0);
+
+  it('tune-targets.json に既定の範囲が書かれている', () => {
+    expect(config.ambiguityWindow).toEqual({ zMin: -1, zMax: 2.5, x: 1.4 });
+  });
+
+  it('設定がないときは既定の範囲を使い、一部だけ書けば残りは既定値', () => {
+    expect(ambiguityWindowOf({})).toEqual({ zMin: -1, zMax: 2.5, x: 1.4 });
+    expect(ambiguityWindowOf({ ambiguityWindow: { x: 0.5 } })).toEqual({ zMin: -1, zMax: 2.5, x: 0.5 });
+  });
+
+  it('範囲を広げると ambiguity は同じか増える（同じ調整値・シード）', () => {
+    for (const s of seeds) {
+      const a = runEpisode(SHORT, s, DT, { window: narrow }).ambiguity;
+      const b = runEpisode(SHORT, s, DT, { window: config.ambiguityWindow }).ambiguity;
+      expect(b).toBeGreaterThanOrEqual(a);
+    }
+  });
+
+  it('範囲の設定は実際に数に効く（広げた方が合計が増える）', () => {
+    expect(ambiguitySum(config.ambiguityWindow)).toBeGreaterThan(ambiguitySum(narrow));
   });
 });
 

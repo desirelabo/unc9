@@ -15,18 +15,31 @@ const CLIMB_STARTS = 3;
 /** @param {number} v @param {number} lo @param {number} hi */
 const within = (v, lo, hi) => v >= lo && v <= hi;
 
+/** 紛らわしさを数える範囲の既定値（最新の跡の点から。人同士の間隔の規則 CROWD_GAP に合わせる） */
+const AMBIGUITY_DEFAULT = Object.freeze({ zMin: -1, zMax: 2.5, x: 1.4 });
+
+/**
+ * tune-targets.json の ambiguityWindow を、書かれていない項目だけ既定値で補って返す。
+ * @param {{ ambiguityWindow?: Partial<typeof AMBIGUITY_DEFAULT> }} targets
+ */
+export function ambiguityWindowOf(targets) {
+  return { ...AMBIGUITY_DEFAULT, ...targets.ambiguityWindow };
+}
+
 /**
  * 1フレームぶんの計測値（人数・個数）を返す。
  * @param {import('../src/core/types.js').WorldState} s
+ * @param {typeof AMBIGUITY_DEFAULT} win
  */
-function measureFrame(s) {
+function measureFrame(s, win) {
   const eye = s.player.z;
   const culprit = s.people.find((p) => p.kind === 'culprit');
   const latest = s.trail.at(-1);
   const seen = visiblePeople(s);
   const ambiguity = latest
     ? s.people.filter(
-        (p) => seen.has(p.id) && within(p.z - latest.z, 0, 1.5) && Math.abs(p.x - latest.x) <= 0.5,
+        (p) =>
+          seen.has(p.id) && within(p.z - latest.z, win.zMin, win.zMax) && Math.abs(p.x - latest.x) <= win.x,
       ).length
     : null;
   return {
@@ -88,10 +101,11 @@ function tally(sum, f) {
  * @param {import('../src/core/types.js').Tunables} tunables
  * @param {number} seed
  * @param {number} dt
- * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number } }} [player]
+ * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number }, window?: typeof AMBIGUITY_DEFAULT }} [player]
  */
 export function simulate(tunables, seed, dt, player = {}) {
   const { kind = 'straight', bot = DEFAULT_BOT } = player;
+  const win = { ...AMBIGUITY_DEFAULT, ...player.window };
   const frames = Math.round(Math.min(tunables.roundSeconds, MAX_ROUND_SECONDS) / dt);
   let state = createInitialState(seed, tunables);
   const sidestepTimes = [];
@@ -102,7 +116,7 @@ export function simulate(tunables, seed, dt, player = {}) {
     const act = kind === 'dodger' && ready ? dodgeAction(state, bot.lookAhead) : null;
     if (act) sidestepTimes.push(state.time);
     state = update(state, act ? [act] : [], dt, tunables);
-    tally(sum, measureFrame(state));
+    tally(sum, measureFrame(state, win));
   }
   return { state, frames, sidestepTimes, sum };
 }
@@ -112,7 +126,7 @@ export function simulate(tunables, seed, dt, player = {}) {
  * @param {import('../src/core/types.js').Tunables} tunables
  * @param {number} seed
  * @param {number} dt
- * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number } }} [player]
+ * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number }, window?: typeof AMBIGUITY_DEFAULT }} [player]
  */
 export function runEpisode(tunables, seed, dt, player = {}) {
   const { state, frames, sidestepTimes, sum } = simulate(tunables, seed, dt, player);
@@ -134,8 +148,9 @@ export function runEpisode(tunables, seed, dt, player = {}) {
 
 /** straight と dodger の両方を走らせ、dodger だけの指標を足した1組にする */
 function runBoth(tunables, seed, config) {
-  const straight = runEpisode(tunables, seed, config.dt);
-  const d = runEpisode(tunables, seed, config.dt, { kind: 'dodger', bot: config.bot });
+  const window = ambiguityWindowOf(config);
+  const straight = runEpisode(tunables, seed, config.dt, { window });
+  const d = runEpisode(tunables, seed, config.dt, { kind: 'dodger', bot: config.bot, window });
   return { ...straight, dodgesPerMin: d.dodgesPerMin, steppedWhenDodging: d.steppedWhenDodging };
 }
 
