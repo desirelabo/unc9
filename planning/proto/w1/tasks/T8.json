@@ -8,7 +8,8 @@
     "Playwright で index.html を開く（npx serve などのローカルサーバーを起動して使う）",
     "0・10・30 秒の時点で画面を撮影し、../../mocks/proto-w1/ に保存（deviceScaleFactor: 2）",
     "30 秒間のフレーム数から fps を計算し、console のエラーとあわせて JSON で保存",
-    "window.__w1 の state から踏んだ回数と経過時間も記録する"
+    "window.__w1 の state から踏んだ回数と経過時間も記録する",
+    "引数 --t <文字列> を受け取ったら URL に ?t=<文字列> を付けて開く（自動調整の結果を画面で確かめるため）。--seed も同様"
   ],
   "done": ["node tools/check-visual.mjs が例外なく終わり、画像3枚と JSON が出る", "npm run verify が合格"],
   "reads": []

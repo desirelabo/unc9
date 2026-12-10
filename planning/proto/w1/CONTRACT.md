@@ -22,6 +22,13 @@
 | `src/core/rules.js`     | `applyRuleAction(state, action, tunables) → WorldState`、`evaluateRound(state, tunables) → WorldState` | T6   |
 | `src/render/result.js`  | `drawResult(ctx, state) → void`                                                                        | T6   |
 | `src/debug/panel.js`    | `createDebugPanel(container, initial, onChange) → detach()`                                            | T7   |
+| `tools/tune-lib.mjs`    | `runEpisode(tunables, seed, dt) → metrics`、`scoreOf(metrics, targets) → number`                       | T9   |
+
+## 調整値（指揮役が管理）
+
+- `src/core/tunables.js`：`TUNABLE_RANGES`（範囲と刻み）、`formatTunables(t)`、`parseTunables(text, base)`、`clampTunable(key, v)`。
+- 文字列の形は `crowdCount:10,culpritSpeed:1.1,...`。URL の `?t=`、デバッグパネルの書き出し、`npm run tune` の出力で共通。
+- 範囲や刻みを数値で書き写さず、必ず `TUNABLE_RANGES` を読む。
 
 ## 指揮役だけが変更するファイル
 

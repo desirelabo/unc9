@@ -6,6 +6,7 @@
     "src/core/perspective.js",
     "src/core/state.js",
     "src/core/update.js",
+    "src/core/tunables.js",
     "src/app/main.js",
     "src/render/floor.js",
     "tools/task.mjs",
@@ -14,6 +15,7 @@
     "tools/brief.mjs",
     "test/architecture.test.js",
     "test/task-tool.test.js",
-    "test/core-contract.test.js"
+    "test/core-contract.test.js",
+    "test/tunables.test.js"
   ]
 }

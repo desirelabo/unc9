@@ -1,0 +1,30 @@
+{
+  "id": "T9",
+  "title": "自動調整（最適値の一括抽出）",
+  "depends": ["T3", "T5", "T6"],
+  "owns": ["tools/tune.mjs", "tools/tune-lib.mjs", "tools/tune-targets.json", "test/tune.test.js"],
+  "reads": [
+    "src/core/tunables.js",
+    "src/core/update.js",
+    "src/core/state.js",
+    "src/core/focus.js",
+    "src/core/sim.js"
+  ],
+  "goal": "`npm run tune` の1回で、目標の遊び心地に最も近い調整値を探し出し、そのまま使える形（?t= の文字列・URL・定数の書き換え）で出力する",
+  "steps": [
+    "tools/tune-lib.mjs に純粋関数を置く（DOM なし）：runEpisode(tunables, seed, dt) は createInitialState と update(state, [], dt, tunables) で roundSeconds 秒ぶん（最大 120 秒）進め、毎フレームの計測から指標を返す。プレイヤーは操作しない（まっすぐ歩くだけ）",
+    "指標は5つ：ambiguity＝最新の跡の点から前方 0〜1.5m・横 0.5m 以内にいる人数の平均（犯人を含む。跡がない間は数えない）／culpritInView＝犯人の目からの距離が 2〜12m にあるフレームの割合／steppedPerMin＝player.stepped を1分あたりに換算／trailVisible＝目からの距離 0.5〜6m にある跡の数の平均／focusContrast＝min(blurForDepth(1, 6, s), blurForDepth(6, 1, s))（s は blurStrength。足元と群衆を同時にはっきり見られないことの強さ）",
+    "tools/tune-targets.json に指標ごとの { target, scale, weight } と、調整する項目の一覧（既定：crowdCount・culpritSpeed・trailInterval・blurStrength。roundSeconds は固定）と seeds（既定 [1,2,3,4,5]）、dt（既定 1/30）を書く。初期の目標：ambiguity 2.5、culpritInView 0.95、steppedPerMin 4、trailVisible 10、focusContrast 4",
+    "scoreOf(metrics, targets) = Σ weight × ((metric − target) / scale)²。小さいほど良い。複数シードの指標は平均してから採点する",
+    "探索は2段：①各項目を範囲内で 4 点に分けた格子で全組み合わせを評価 ②上位3つの周りを、TUNABLE_RANGES の刻みで1項目ずつ±に動かす山登りで、良くならなくなるまで改善。範囲と刻みは TUNABLE_RANGES を使い、値は clampTunable で丸める",
+    "tools/tune.mjs（CLI）：上位5件を表（各項目・各指標・得点）で表示し、最良値を formatTunables の文字列、`http://localhost:5174/?t=...` の URL、src/core/constants.js の DEFAULT_TUNABLES にそのまま貼れる JS で表示する。同じ内容を ../../mocks/proto-w1/tune-result.json にも保存する",
+    "--apply を付けたときだけ src/core/constants.js の `export const DEFAULT_TUNABLES = Object.freeze({` から `});` までを最良値で書き換える（他の行は変えない）。--quick は seeds を先頭2つ・格子を3点にする。所要時間を最後に表示する",
+    "同じ引数なら必ず同じ結果になる（乱数はシード固定の createRng だけ）",
+    "test/tune.test.js：scoreOf が目標どおりの指標で 0、runEpisode が同じ入力で同じ指標、culpritInView が 0〜1、探索結果が範囲内で格子の最良以下の得点、--apply の書き換えが一時ファイル上で DEFAULT_TUNABLES の部分だけを変えること、を確かめる"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "test/tune.test.js が 5 件以上あり合格",
+    "npm run tune -- --quick が 60 秒以内に終わり、上位5件と最良値の3形式を表示する"
+  ]
+}

@@ -18,7 +18,8 @@
     "deps:graph": "depcruise src --config .dependency-cruiser.cjs --output-type mermaid > docs/dependency-graph.mmd",
     "knip": "knip",
     "dup": "jscpd",
-    "commitlint": "commitlint"
+    "commitlint": "commitlint",
+    "tune": "node tools/tune.mjs"
   },
   "lint-staged": {
     "*.{js,mjs}": [

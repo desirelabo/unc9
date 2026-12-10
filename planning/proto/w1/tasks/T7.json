@@ -3,13 +3,19 @@
   "title": "デバッグ用スライダー",
   "depends": [],
   "owns": ["src/debug/panel.js"],
-  "goal": "コードを書き換えずに、調整用の数値を画面上で変えられるようにする",
+  "goal": "コードを書き換えずに調整値を画面上で変え、決まった値をそのまま書き出せるようにする",
   "steps": [
     "createDebugPanel(container, initial, onChange) の形は変えない",
-    "Tunables の各項目に input type=range を1つずつ作り、変更のたびに新しいオブジェクトで onChange を呼ぶ（initial を書き換えない）",
-    "範囲：crowdCount 3〜20、culpritSpeed 0.5〜2、trailInterval 0.1〜1、blurStrength 0〜6、roundSeconds 20〜120",
+    "Tunables の各項目に input type=range を1つずつ作る。範囲と刻みは src/core/tunables.js の TUNABLE_RANGES を使う（数値を手で書かない）。各スライダーの横に現在値を表示する",
+    "変更のたびに新しいオブジェクトで onChange を呼ぶ（initial を書き換えない）",
+    "パネル下部に、formatTunables(現在値) の文字列を読み取り専用の欄に常に表示し、「URLをコピー」ボタンで location の ?t= をその文字列にした URL を navigator.clipboard.writeText で写す（失敗しても例外を出さない）",
+    "「既定値に戻す」ボタンで initial の値に戻し onChange を呼ぶ",
     "戻り値の解除関数で、作った要素とイベントを取り除く"
   ],
-  "done": ["npm run verify が合格", "ファイル 200 行以内"],
-  "reads": []
+  "done": [
+    "npm run verify が合格",
+    "ファイル 200 行以内",
+    "ブラウザでスライダーを動かすと表示中の文字列が変わる（指揮役が確認）"
+  ],
+  "reads": ["src/core/tunables.js"]
 }

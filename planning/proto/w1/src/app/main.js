@@ -1,6 +1,7 @@
 // 組み立ての起点（composition root）。各層をつなぐのはこのファイルだけ。指揮役だけが変更する。
 import { DEFAULT_TUNABLES, SCREEN, THUMB_ZONE_TOP } from '../core/constants.js';
 import { createInitialState, deepFreeze } from '../core/state.js';
+import { parseTunables } from '../core/tunables.js';
 import { update } from '../core/update.js';
 import { attachGestures } from '../input/gestures.js';
 import { drawScene } from '../render/scene.js';
@@ -20,7 +21,7 @@ canvas.height = THUMB_ZONE_TOP * dpr;
 ctx.scale(dpr, dpr);
 
 /** @type {import('../core/types.js').Tunables} */
-let tunables = { ...DEFAULT_TUNABLES };
+let tunables = parseTunables(params.get('t'), DEFAULT_TUNABLES); // ?t=crowdCount:10,... で上書き
 let state = createInitialState(seed, tunables);
 /** @type {import('../core/types.js').Action[]} */
 let queue = [];
