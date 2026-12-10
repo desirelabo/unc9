@@ -1,0 +1,17 @@
+{
+  "id": "T12",
+  "title": "自動調整に「よける人」を追加",
+  "depends": ["T11", "T9"],
+  "owns": ["tools/tune-lib.mjs", "tools/tune.mjs", "tools/tune-targets.json", "test/tune.test.js"],
+  "reads": ["src/core/update.js", "src/core/constants.js", "src/core/sim.js"],
+  "goal": "自動調整の模擬プレイヤーが跡をよけるようにし、「よければ踏まずに済むが、気を抜くと踏む」難しさを目標にして最適値を出せるようにする",
+  "steps": [
+    "runEpisode に模擬プレイヤーの種類を引数で渡せるようにする：'straight'（今までどおり何もしない）と 'dodger'",
+    "'dodger'：毎フレーム、自分の進路（|跡.x − player.targetX| < 0.3）にあって目から 0.5〜lookAhead m 先の跡があれば、その跡から遠ざかる向き（同じなら空いている側）へ sidestep を1回送る。前回の sidestep から reactionSec 秒は送らない。lookAhead と reactionSec は tune-targets.json の bot に書く（既定 2.0m・0.6秒。人の反応を模す）",
+    "指標を追加：dodgesPerMin（dodger の sidestep 回数/分＝忙しさ）、steppedWhenDodging（dodger の踏んだ回数/分＝よけきれない度）。既存の steppedPerMin は straight の値のまま残す",
+    "tune-targets.json の初期目標を追加：dodgesPerMin 8（scale 4, weight 1）、steppedWhenDodging 1（scale 1, weight 1）。steppedPerMin の weight は 0.3 にする",
+    "表の列と tune-result.json に新しい指標を出す。--quick が 60 秒以内に終わること",
+    "test/tune.test.js：dodger は straight より踏む回数が少ない（同じ調整値とシードで）、dodger の sidestep 間隔が reactionSec 以上、を追加"
+  ],
+  "done": ["npm run verify が合格", "npm run tune -- --quick が 60 秒以内に終わり、新しい指標が表に出る"]
+}

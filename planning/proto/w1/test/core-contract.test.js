@@ -1,6 +1,6 @@
 // 共通の約束事（型・座標系・状態の扱い）が守られていることを確認する
 import { describe, expect, it } from 'vitest';
-import { CAMERA, DEFAULT_TUNABLES, FOCUS, THUMB_ZONE_TOP } from '../src/core/constants.js';
+import { CAMERA, DEFAULT_TUNABLES, FOCUS, SIDESTEP, THUMB_ZONE_TOP } from '../src/core/constants.js';
 import { depthAtScreenY, project } from '../src/core/perspective.js';
 import { createInitialState, createRng, deepFreeze } from '../src/core/state.js';
 import { update } from '../src/core/update.js';
@@ -52,5 +52,16 @@ describe('状態の更新（update）', () => {
   it('結果画面では時間が進まない', () => {
     const s = { ...createInitialState(1), phase: /** @type {const} */ ('result') };
     expect(update(s, [], 1, DEFAULT_TUNABLES).time).toBe(0);
+  });
+});
+
+describe('よける操作（sidestep）', () => {
+  it('半歩ずつ目標位置が動き、範囲の外には出ない', () => {
+    let s = createInitialState(1);
+    s = update(s, [{ type: 'sidestep', dir: 1 }], 0, DEFAULT_TUNABLES);
+    expect(s.player.targetX).toBe(SIDESTEP.step);
+    const many = Array.from({ length: 20 }, () => /** @type {const} */ ({ type: 'sidestep', dir: -1 }));
+    s = update(s, many, 0, DEFAULT_TUNABLES);
+    expect(s.player.targetX).toBe(SIDESTEP.minX);
   });
 });

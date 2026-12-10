@@ -31,5 +31,8 @@ export const DEFAULT_TUNABLES = Object.freeze({
 /** 群衆が歩く帯の中心 [m]（線路側の点字ブロックと右端の間） */
 export const LANE_CENTER_X = 0.3;
 
+/** よける操作：1回で半歩横へ。点字ブロックより線路側には出ない [m, m/s] */
+export const SIDESTEP = Object.freeze({ step: 0.5, speed: 2.5, minX: -1.35, maxX: 1.9 });
+
 /** 焦点距離の範囲 [m] */
 export const FOCUS = Object.freeze({ min: 0.8, max: 12 });

@@ -18,7 +18,7 @@ export const GRAY = Object.freeze({
 });
 
 /**
- * 床の上の帯（X0〜X1、手前1m〜奥40m）を塗る
+ * 床の上の帯（X0〜X1、手前1m〜奥40m）を塗る。X は目からの相対位置
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} x0 @param {number} x1 @param {string} color
  */
@@ -31,13 +31,17 @@ function band(ctx, x0, x1, color) {
   ctx.fill();
 }
 
-/** @param {CanvasRenderingContext2D} ctx */
-export function drawFloor(ctx) {
+/**
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} [camX] 目（プレイヤー）の横位置 [m]。床はこの分だけ逆にずれて見える
+ */
+export function drawFloor(ctx, camX = 0) {
   ctx.fillStyle = GRAY.wall;
   ctx.fillRect(0, 0, SCREEN.width, SCREEN.height);
   ctx.fillStyle = GRAY.ceil;
   ctx.fillRect(0, 0, SCREEN.width, 215);
-  band(ctx, -6, PLATFORM.trackEdgeX, GRAY.track);
-  band(ctx, PLATFORM.trackEdgeX, PLATFORM.trackEdgeX + PLATFORM.tactileWidth, GRAY.edge);
-  band(ctx, PLATFORM.trackEdgeX + PLATFORM.tactileWidth, PLATFORM.rightX, GRAY.floor);
+  const e = PLATFORM.trackEdgeX - camX;
+  band(ctx, -8 - camX, e, GRAY.track);
+  band(ctx, e, e + PLATFORM.tactileWidth, GRAY.edge);
+  band(ctx, e + PLATFORM.tactileWidth, PLATFORM.rightX - camX, GRAY.floor);
 }

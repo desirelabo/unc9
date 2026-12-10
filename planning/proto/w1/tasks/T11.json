@@ -1,0 +1,28 @@
+{
+  "id": "T11",
+  "title": "よける操作（横への半歩移動）",
+  "depends": ["T10"],
+  "owns": [
+    "src/core/sim.js",
+    "src/core/pick.js",
+    "src/input/gestures.js",
+    "test/sim.test.js",
+    "test/pick.test.js",
+    "test/gestures.test.js"
+  ],
+  "reads": ["src/core/update.js", "src/core/constants.js", "src/render/floor.js", "src/render/people.js"],
+  "goal": "左右スワイプ（と矢印キー）で半歩横へよけられるようにし、自分の進路にかかる跡を避けられるようにする",
+  "steps": [
+    "Action { type: 'sidestep', dir: -1 | 1 } と player.targetX、update.js での目標位置の決定（範囲 SIDESTEP.minX〜maxX）は指揮役が用意済み。形を変えない",
+    "sim.js：advance で player.x を player.targetX へ SIDESTEP.speed × dt ずつ近づける（行き過ぎない）。踏んだ判定は移動後の player.x で行う",
+    "pick.js：project には目からの相対位置（p.x − state.player.x）を渡す（render 側と同じ）",
+    "gestures.js：押してから離すまでに横の移動が縦の移動より大きく、かつ 30px 以上なら、右なら dir 1・左なら dir -1 の sidestep を1回送る。その押下では焦点の操作をしない（縦が大きければ従来どおり焦点）。キーボードの ← → でも sidestep、↑ ↓ で nudgeFocus（±0.5）を送る。キーは window で受け、解除関数で外す",
+    "gestures の向きの判定は DOM を使わない純粋関数（例：classifyDrag(dx, dy) → 'focus' | 'left' | 'right' | 'tap'）に分けて export し、test/gestures.test.js で確かめる",
+    "test/sim.test.js：targetX へ一定速度で近づき行き過ぎない、横へずれれば同じ列の跡を踏まない、を追加。test/pick.test.js：プレイヤーが横にずれても画面上の人を正しく選べる、を追加"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "追加したテストが合格（gestures.test.js は 3 件以上）",
+    "ブラウザで左右スワイプすると視点が半歩ずれ、床と人が逆向きにずれて見える（指揮役が確認）"
+  ]
+}

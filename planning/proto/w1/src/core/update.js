@@ -1,6 +1,6 @@
 // 1フレーム分の状態更新を組み立てる（core 層の入口）。指揮役だけが変更する。
 // 流れ：入力の Action を反映 → 世界を進める（sim）→ 勝敗を判定（rules）
-import { FOCUS } from './constants.js';
+import { FOCUS, SIDESTEP } from './constants.js';
 import { advance } from './sim.js';
 import { applyRuleAction, evaluateRound } from './rules.js';
 
@@ -26,7 +26,15 @@ export function update(state, actions, dt, tunables) {
 function reduceAction(s, a, t) {
   if (a.type === 'setFocus') return withFocus(s, a.focus);
   if (a.type === 'nudgeFocus') return withFocus(s, s.player.focus + a.delta);
+  if (a.type === 'sidestep') return withTarget(s, s.player.targetX + a.dir * SIDESTEP.step);
   return applyRuleAction(s, a, t);
+}
+
+/** よける先を決めるだけ。実際の横移動は sim.advance が一定速度で行う
+ * @param {import('./types.js').WorldState} s @param {number} x */
+function withTarget(s, x) {
+  const targetX = Math.min(SIDESTEP.maxX, Math.max(SIDESTEP.minX, x));
+  return { ...s, player: { ...s.player, targetX } };
 }
 
 /** @param {import('./types.js').WorldState} s @param {number} f */

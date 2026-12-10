@@ -37,7 +37,7 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES) {
     time: 0,
     seed,
     phase: 'playing',
-    player: { x: 0, z: 0, focus: 4, stepped: 0 },
+    player: { x: 0, z: 0, focus: 4, stepped: 0, targetX: 0 },
     people,
     trail: [],
     score: { accused: null, wrongAccusations: 0 },

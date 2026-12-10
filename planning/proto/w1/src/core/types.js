@@ -28,6 +28,7 @@
  * @property {number} z        プレイヤーの足元の位置（世界座標）
  * @property {number} focus    焦点距離 [m]（目からの距離）
  * @property {number} stepped  跡を踏んだ回数
+ * @property {number} targetX  よける操作で向かっている横位置 [m]（x はここへ一定速度で近づく）
  */
 
 /**
@@ -55,6 +56,7 @@
  * @typedef {{ type: 'setFocus', focus: number }
  *   | { type: 'nudgeFocus', delta: number }
  *   | { type: 'accuse', personId: number }
+ *   | { type: 'sidestep', dir: -1 | 1 }
  *   | { type: 'restart' }} Action
  * 入力層は Action を作るだけ。状態は書き換えない。
  */

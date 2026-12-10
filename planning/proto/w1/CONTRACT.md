@@ -6,7 +6,7 @@
 ## 座標系
 
 - 世界座標：`x`＝横（右が正）、`z`＝奥行き（前が正）。単位はメートル。
-- 投影：`project(x, dz)`（`dz` は目からの奥行き＝`z − player.z`）→ `{ sx, sy, scale }`。手前 0.5m 未満は `null`。
+- 投影：`project(x, dz)`（`x` は目からの横位置＝`x − player.x`、`dz` は目からの奥行き＝`z − player.z`）→ `{ sx, sy, scale }`。手前 0.5m 未満は `null`。
 - 画面：論理解像度 390×844。ゲーム画面は上 633px（`THUMB_ZONE_TOP`）、下は操作域。
 
 ## 担当ごとの関数
