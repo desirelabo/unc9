@@ -22,6 +22,19 @@ npm install        # husky が git フックを有効にする
 npm run dev        # http://localhost:5174/?seed=1
 ```
 
+## 調整（最適値を一発で出す）
+
+```bash
+npm run tune -- --quick     # 数秒で上位5件と最良値（?t= の文字列・URL・constants.js 用の JS）を表示
+npm run tune                # 本番の探索（約100秒）
+npm run tune -- --apply     # 最良値を src/core/constants.js の DEFAULT_TUNABLES に書き込む
+npm run visual -- --t "<?t= の文字列>"   # その値で自動プレイし、画面3枚・fps・状態を ../../mocks/proto-w1/ に保存
+```
+
+- 目指す遊び心地は `tools/tune-targets.json`（指標ごとの目標・許容幅・重み、動かす項目、シード）で決める。目標を変えて `npm run tune` を回し直すだけで最適値が出る。
+- 画面で手調整したいときは、開発用パネルのスライダーで動かし「URLをコピー」。その URL の `?t=` を `--t` に渡せば同じ値で再現できる。
+- 指標：`ambiguity`（跡の先にいる人数＝紛らわしさ）、`culpritInView`（犯人が見える割合）、`steppedPerMin`（避けなければ踏む回数）、`trailVisible`（見える跡の数）、`focusContrast`（足元と群衆を同時に見られない強さ）。
+
 ## 検査
 
 ```bash
