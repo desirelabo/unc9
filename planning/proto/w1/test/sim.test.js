@@ -8,9 +8,12 @@ const culpritOf = (s) => s.people.find((p) => p.kind === 'culprit');
 
 describe('群衆の移動（advance）', () => {
   it('時間が進み、各人は speed×dt、プレイヤーは 1.0 m/s で前へ進む', () => {
-    const s = createInitialState(5);
+    // 人同士が近いと間隔の規則で詰まるため、離れた2人で確かめる（既定値は自動調整で変わる）
+    const t = { ...DEFAULT_TUNABLES, crowdCount: 2 };
+    const base = createInitialState(5, t);
+    const s = { ...base, people: base.people.map((p, i) => ({ ...p, x: i * 2 - 1, z: 4 + i * 3 })) };
     const dt = 0.5;
-    const next = advance(s, dt, DEFAULT_TUNABLES);
+    const next = advance(s, dt, t);
     expect(next.time).toBeCloseTo(s.time + dt, 9);
     expect(next.player.z).toBeCloseTo(s.player.z + 1.0 * dt, 9);
     s.people.forEach((p, i) => {
