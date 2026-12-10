@@ -1,9 +1,7 @@
 // 画面上の点から、指名された人を探す（core 層の純粋関数）。
 // 人の胴体の大きさは planning/mocks/src/build3.mjs の person() と同じ（幅 120/dz px、高さ 330/dz px、足元が床の点）。
+import { PERSON_BODY as BODY } from './constants.js';
 import { project } from './perspective.js';
-
-/** 胴体の大きさ（dz = 1m のときの px。実際の大きさは scale 倍する） */
-const BODY = Object.freeze({ halfWidth: 60, height: 330 });
 
 /**
  * 画面の点（論理座標）にある人のうち、いちばん手前の人の id を返す。

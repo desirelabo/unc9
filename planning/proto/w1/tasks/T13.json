@@ -1,0 +1,21 @@
+{
+  "id": "T13",
+  "title": "群衆の間隔（重なりを防ぐ）",
+  "depends": ["T12"],
+  "owns": ["src/core/sim.js", "test/sim.test.js", "src/core/crowd.js", "test/crowd.test.js"],
+  "reads": ["src/core/constants.js", "src/core/state.js"],
+  "goal": "人同士が CROWD_GAP より近づかないようにし、群衆が縦一列に重なって見えなくなるのを防ぐ",
+  "steps": [
+    "src/core/crowd.js を新設し、separate(people, dt, bounds) → Person[] を純粋関数で書く（引数を書き換えない）。sim.js の advance で、移動の後・置き直しの前に呼ぶ",
+    "横：|dx| < CROWD_GAP.x かつ |dz| < CROWD_GAP.z の組は、足りない横幅の半分ずつ互いに反対へずれる。1フレームでずれる量は 1.0 m/s × dt まで。dx が 0 なら id の小さい方が左",
+    "犯人は横にずらさない（犯人の x は揺れで毎フレーム決まる）。犯人と近い群衆の人が、足りない分を全部ずれる",
+    "横の範囲は bounds = { minX: SIDESTEP.minX, maxX: SIDESTEP.maxX }。端にいてずれられない場合、奥行き：後ろの人の z を前の人の z − CROWD_GAP.z より前に出さない（詰まって歩く）",
+    "人数 20 で1フレーム 1ms 未満を目安に、全組の総当たりでよい",
+    "test/crowd.test.js：近すぎる2人が数フレームで CROWD_GAP.x 以上離れる、犯人は x が変わらない、端では後ろの人が詰まる、引数を書き換えない、を確かめる。test/sim.test.js は必要なら直す"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "test/crowd.test.js が 4 件以上あり合格",
+    "60 秒進めた後、CROWD_GAP より近い組がほぼない（テストで確認）"
+  ]
+}

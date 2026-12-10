@@ -34,5 +34,11 @@ export const LANE_CENTER_X = 0.3;
 /** よける操作：1回で半歩横へ。点字ブロックより線路側には出ない [m, m/s] */
 export const SIDESTEP = Object.freeze({ step: 0.5, speed: 2.5, minX: -1.35, maxX: 1.9 });
 
+/** 人の胴体の画面上の大きさ（dz = 1m のときの px。実際は scale 倍）。当たり判定・隠れ判定で共通 */
+export const PERSON_BODY = Object.freeze({ halfWidth: 60, height: 330 });
+
+/** 人同士が保つ間隔 [m]（横・奥行き）。これより近いと横へよけ、よけきれなければ後ろの人が詰まる */
+export const CROWD_GAP = Object.freeze({ x: 0.55, z: 0.9 });
+
 /** 焦点距離の範囲 [m] */
 export const FOCUS = Object.freeze({ min: 0.8, max: 12 });

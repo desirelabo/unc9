@@ -1,0 +1,16 @@
+{
+  "id": "T14",
+  "title": "紛らわしさを「見えている人」で数える",
+  "depends": ["T12"],
+  "owns": ["tools/tune-lib.mjs", "tools/tune-targets.json", "test/tune.test.js", "tools/tune-vis.mjs"],
+  "reads": ["src/core/perspective.js", "src/core/constants.js", "src/core/pick.js"],
+  "goal": "自動調整の紛らわしさを、画面で他の人に隠れていない人だけで数え、「人を重ねて隠す」ことで得点が良くなる抜け道をなくす",
+  "steps": [
+    "tools/tune-vis.mjs に visiblePeople(state) → Set<id> を純粋関数で書く。各人の胴体の画面上の長方形を project(p.x − player.x, dz) と PERSON_BODY（constants.js）で求め、より手前の人たちの長方形に面積の 60% 以上覆われていたら「隠れている」とする（覆う面積は手前の各長方形との重なりの合計で近似してよい）。dz が CAMERA.near 未満や 14m 超の人は見えていない扱い",
+    "ambiguity は、最新の跡の点から前方 0〜1.5m・横 0.5m 以内にいて、かつ見えている人の数の平均にする（犯人を含む）",
+    "指標 visibleCrowd を追加：見えている人数の毎フレーム平均。tune-targets.json に target 7・scale 2・weight 1 で追加",
+    "既存の目標値・重みは変えない。表と tune-result.json に visibleCrowd を出す",
+    "test/tune.test.js：真後ろに完全に重なった人は隠れている、横に十分ずれていれば見えている、手前の人は常に見えている、を追加"
+  ],
+  "done": ["npm run verify が合格", "npm run tune -- --quick が 60 秒以内に終わり、visibleCrowd が表に出る"]
+}
