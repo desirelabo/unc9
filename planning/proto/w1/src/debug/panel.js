@@ -1,11 +1,102 @@
-// 【T7 担当】デバッグ用スライダー。現在は何もしない仮実装。
+// 【T7 担当】デバッグ用スライダー。コードを書き換えずに調整値を変え、決まった値を書き出す。
+// 変更のたびに新しいオブジェクトで onChange を呼ぶ（initial は書き換えない）。
+import { clampTunable, formatTunables, TUNABLE_KEYS, TUNABLE_RANGES } from '../core/tunables.js';
+
+/** @typedef {import('../core/types.js').Tunables} Tunables */
+/** @typedef {keyof Tunables} TunableKey */
 
 /**
- * @param {HTMLElement} _container
- * @param {import('../core/types.js').Tunables} _initial
- * @param {(t: import('../core/types.js').Tunables) => void} _onChange
- * @returns {() => void} 解除関数
+ * @template {keyof HTMLElementTagNameMap} K
+ * @param {K} tag
+ * @param {Partial<HTMLElementTagNameMap[K]>} props
+ * @returns {HTMLElementTagNameMap[K]}
  */
-export function createDebugPanel(_container, _initial, _onChange) {
-  return () => {};
+function el(tag, props = {}) {
+  return Object.assign(document.createElement(tag), props);
+}
+
+/**
+ * 1項目分のスライダー行を作る。範囲と刻みは TUNABLE_RANGES から取る。
+ * @param {TunableKey} key
+ * @param {number} value
+ */
+function makeSliderRow(key, value) {
+  const { min, max, step } = TUNABLE_RANGES[key];
+  const input = el('input', {
+    type: 'range',
+    min: String(min),
+    max: String(max),
+    step: String(step),
+    value: String(value),
+  });
+  const label = el('span', { textContent: String(value) });
+  const row = el('label', {});
+  row.append(el('span', { textContent: key }), input, label);
+  return { row, input, label };
+}
+
+/**
+ * 調整パネルを container に作り、解除関数を返す。
+ * @param {HTMLElement} container
+ * @param {Tunables} initial
+ * @param {(t: Tunables) => void} onChange
+ * @returns {() => void} 解除関数（作った要素とイベントを取り除く）
+ */
+export function createDebugPanel(container, initial, onChange) {
+  let current = { ...initial };
+  /** @type {Record<string, { input: HTMLInputElement, label: HTMLElement }>} */
+  const rows = {};
+  /** @type {(() => void)[]} */
+  const cleanups = [];
+  const root = el('div', { className: 'debug-panel' });
+
+  /** @type {(node: EventTarget, type: string, fn: () => void) => void} */
+  const listen = (node, type, fn) => {
+    node.addEventListener(type, fn);
+    cleanups.push(() => node.removeEventListener(type, fn));
+  };
+
+  /** 表示（各値と書き出し文字列）を現在の値に合わせる。 */
+  function refresh() {
+    for (const key of TUNABLE_KEYS) rows[key].label.textContent = String(current[key]);
+    out.value = formatTunables(current);
+  }
+
+  /** @param {Tunables} next */
+  function commit(next) {
+    current = next;
+    refresh();
+    onChange(current);
+  }
+
+  for (const key of TUNABLE_KEYS) {
+    const { row, input, label } = makeSliderRow(key, initial[key]);
+    rows[key] = { input, label };
+    listen(input, 'input', () => commit({ ...current, [key]: clampTunable(key, Number(input.value)) }));
+    root.append(row);
+  }
+
+  const out = el('input', { readOnly: true, value: '' });
+  const copy = el('button', { type: 'button', textContent: 'URLをコピー' });
+  const reset = el('button', { type: 'button', textContent: '既定値に戻す' });
+  root.append(out, copy, reset);
+
+  listen(copy, 'click', () => {
+    const url = new URL(location.href);
+    url.searchParams.set('t', formatTunables(current));
+    // 非対応・拒否などの失敗では例外を出さない
+    Promise.resolve()
+      .then(() => navigator.clipboard.writeText(url.toString()))
+      .catch(() => {});
+  });
+
+  listen(reset, 'click', () => {
+    for (const key of TUNABLE_KEYS) rows[key].input.value = String(initial[key]);
+    commit({ ...initial });
+  });
+
+  container.appendChild(root);
+  refresh();
+  cleanups.push(() => root.remove());
+  return () => cleanups.forEach((fn) => fn());
 }

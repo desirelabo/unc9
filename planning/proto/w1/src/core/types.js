@@ -64,7 +64,7 @@
  * @property {number} crowdCount
  * @property {number} culpritSpeed  [m/s]
  * @property {number} trailInterval [s]
- * @property {number} blurStrength  [px]（焦点から1m離れるごとのぼかし量）
+ * @property {number} blurStrength  ぼかしの強さ [px]（blurForDepth の係数。焦点の2倍の距離でおよそ strength/2 px）
  * @property {number} roundSeconds
  */
 
