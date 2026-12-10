@@ -194,7 +194,7 @@ function meanMetrics(list) {
  * @param {import('../src/core/types.js').Tunables} tunables
  * @param {{ seeds: number[], dt: number, bot?: { lookAhead: number, reactionSec: number }, metrics: Parameters<typeof scoreOf>[1] }} config
  */
-function evaluate(tunables, config) {
+export function evaluate(tunables, config) {
   const metrics = meanMetrics(config.seeds.map((seed) => runBoth(tunables, seed, config)));
   return { tunables, metrics, score: scoreOf(metrics, config.metrics) };
 }
@@ -218,8 +218,8 @@ function gridOf(keys, points, base) {
 const byScore = (a, b) =>
   a.score - b.score || formatTunables(a.tunables).localeCompare(formatTunables(b.tunables));
 
-/** 1項目ずつ ±1 刻み動かし、良くならなくなるまで改善する */
-function climb(start, keys, run) {
+/** 1項目ずつ ±1 刻み動かし、良くならなくなるまで改善する（各段の近傍は1回の評価でまとめる） */
+async function climb(start, keys, ensure) {
   let best = start;
   for (;;) {
     const near = keys.flatMap((k) =>
@@ -228,7 +228,7 @@ function climb(start, keys, run) {
         [k]: clampTunable(k, best.tunables[k] + d * TUNABLE_RANGES[k].step),
       })),
     );
-    const better = near.map(run).sort(byScore)[0];
+    const better = (await ensure(near)).sort(byScore)[0];
     if (!better || better.score >= best.score) return best;
     best = better;
   }
@@ -236,21 +236,39 @@ function climb(start, keys, run) {
 
 /**
  * ①格子で全組み合わせを評価 ②上位3つの周りを山登り。
+ * 候補の評価は evalMany(list) に任せる。evalMany は候補の配列を受け取り、同じ順の評価結果の配列を Promise で返す。
+ * 評価済みの候補は evalMany に渡さない（同じ候補は1回だけ評価する）。
  * @param {{ seeds: number[], dt: number, tunables: string[], metrics: Parameters<typeof scoreOf>[1] }} config
  * @param {{ points: number, base?: import('../src/core/types.js').Tunables }} options
+ * @param {(list: import('../src/core/types.js').Tunables[]) => Promise<any[]>} evalMany
  */
-export function search(config, options) {
+export async function searchAsync(config, options, evalMany) {
   const base = options.base ?? DEFAULT_TUNABLES;
   const keys = /** @type {any[]} */ (config.tunables);
   const seen = new Map();
-  const run = (t) => {
-    const id = formatTunables(t);
-    if (!seen.has(id)) seen.set(id, evaluate(t, config));
-    return seen.get(id);
+  /** 未評価の候補だけを（重複を除いて）評価し、入力と同じ順の結果を返す */
+  const ensure = async (list) => {
+    const fresh = new Map();
+    for (const t of list) {
+      const id = formatTunables(t);
+      if (!seen.has(id) && !fresh.has(id)) fresh.set(id, t);
+    }
+    const results = fresh.size ? await evalMany([...fresh.values()]) : [];
+    [...fresh.keys()].forEach((id, i) => seen.set(id, results[i]));
+    return list.map((t) => seen.get(formatTunables(t)));
   };
-  const grid = gridOf(keys, options.points, base).map(run).sort(byScore);
-  for (const start of grid.slice(0, CLIMB_STARTS)) climb(start, keys, run);
+  const grid = (await ensure(gridOf(keys, options.points, base))).sort(byScore);
+  for (const start of grid.slice(0, CLIMB_STARTS)) await climb(start, keys, ensure);
   return { ranked: [...seen.values()].sort(byScore), gridBest: grid[0], evaluated: seen.size };
+}
+
+/**
+ * 1スレッドで動かす同期版（テストと並列を使わない実行用）。結果は searchAsync と同じ。
+ * @param {Parameters<typeof searchAsync>[0]} config
+ * @param {Parameters<typeof searchAsync>[1]} options
+ */
+export async function search(config, options) {
+  return searchAsync(config, options, (list) => Promise.resolve(list.map((t) => evaluate(t, config))));
 }
 
 /** constants.js の DEFAULT_TUNABLES の本体（そのまま貼れる JS） */
