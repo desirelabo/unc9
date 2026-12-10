@@ -1,6 +1,6 @@
 // 群衆の移動・跡の生成・踏んだ判定（core/sim.js）の振る舞いを確かめる
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TUNABLES } from '../src/core/constants.js';
+import { DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
 import { advance } from '../src/core/sim.js';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
 
@@ -76,5 +76,32 @@ describe('引数の状態を変えない', () => {
     const before = structuredClone(s);
     expect(() => advance(s, 0.3, DEFAULT_TUNABLES)).not.toThrow();
     expect(s).toEqual(before);
+  });
+});
+
+describe('よける操作（targetX への横移動）', () => {
+  const alone = (x, targetX) => {
+    const b = createInitialState(6);
+    return { ...b, people: [], trail: [], player: { ...b.player, x, targetX } };
+  };
+  it('targetX へ SIDESTEP.speed×dt ずつ近づき、行き過ぎない', () => {
+    const s1 = advance(alone(0, 1), 0.1, DEFAULT_TUNABLES);
+    expect(s1.player.x).toBeCloseTo(SIDESTEP.speed * 0.1, 9);
+    const s2 = advance(alone(0, 0.1), 1, DEFAULT_TUNABLES);
+    expect(s2.player.x).toBeCloseTo(0.1, 9);
+    const s3 = advance(alone(0, -1), 0.1, DEFAULT_TUNABLES);
+    expect(s3.player.x).toBeCloseTo(-SIDESTEP.speed * 0.1, 9);
+  });
+  it('横へずれれば、同じ列の跡を踏まない（移動後の位置で判定）', () => {
+    const trail = [{ x: 0, z: 0.05, bornAt: 0 }];
+    const base = alone(0, 0);
+    const stay = advance({ ...base, trail }, 0.1, DEFAULT_TUNABLES);
+    expect(stay.player.stepped).toBe(1);
+    const moved = advance(
+      { ...base, trail, player: { ...base.player, x: 0.5, targetX: 0.5 } },
+      0.1,
+      DEFAULT_TUNABLES,
+    );
+    expect(moved.player.stepped).toBe(0);
   });
 });

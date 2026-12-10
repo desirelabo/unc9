@@ -1,6 +1,7 @@
 // 【T5 担当】群衆の移動・跡の生成・踏んだ判定（純粋関数）。
 // 引数の状態は書き換えず、新しい状態を返す。
 
+import { SIDESTEP } from './constants.js';
 import { createRng, crowdX } from './state.js';
 
 /** プレイヤーの前進速度 [m/s] */
@@ -28,7 +29,7 @@ export function advance(state, dt, tunables) {
   const time = state.time + dt;
   const people = moveCrowd(state.people, dt, state, tunables.culpritSway);
   const born = culpritTrail(state, people, dt, tunables.trailInterval);
-  const player = { ...state.player, z: state.player.z + PLAYER_SPEED * dt };
+  const player = { ...state.player, x: approachX(state.player, dt), z: state.player.z + PLAYER_SPEED * dt };
   const { trail, stepped } = stepOnTrail([...state.trail, ...born], player);
   const rnd = createRng(state.seed ^ Math.floor(time * 1000));
   return {
@@ -38,6 +39,17 @@ export function advance(state, dt, tunables) {
     people: recycleBehind(people, player.z, rnd, tunables.crowdWidth),
     trail: trail.filter((t) => t.z > player.z - BEHIND_LIMIT),
   };
+}
+
+/**
+ * x を targetX へ一定速度で近づける（行き過ぎない）。
+ * @param {import('./types.js').Player} player
+ * @param {number} dt
+ */
+function approachX(player, dt) {
+  const gap = player.targetX - player.x;
+  const move = Math.min(Math.abs(gap), SIDESTEP.speed * dt);
+  return player.x + Math.sign(gap) * move;
 }
 
 /**

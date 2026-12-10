@@ -9,6 +9,46 @@ const TAP_PX = 10;
 /** ホイールが行単位（Firefox など）のときの 1 行の px */
 const LINE_PX = 16;
 
+/** よけたとみなす横の移動量 [px] */
+const SIDESTEP_PX = 30;
+/** 矢印キー ↑↓ 1 回の焦点の動き [m] */
+const KEY_FOCUS_STEP = 0.5;
+
+/**
+ * 押してから離すまでの動き（dx, dy）の分類。DOM は使わない。
+ * @param {number} dx
+ * @param {number} dy
+ * @returns {'focus' | 'left' | 'right' | 'tap'}
+ */
+export function classifyDrag(dx, dy) {
+  if (Math.hypot(dx, dy) < TAP_PX) return 'tap';
+  if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= SIDESTEP_PX) return dx > 0 ? 'right' : 'left';
+  return 'focus';
+}
+
+/**
+ * 矢印キーを Action に変える。← → でよける、↑ ↓ で焦点。
+ * @param {EventTarget} target
+ * @param {(a: import('../core/types.js').Action) => void} dispatch
+ * @returns {() => void} 解除関数
+ */
+export function attachKeys(target, dispatch) {
+  /** @type {Record<string, import('../core/types.js').Action>} */
+  const keys = {
+    ArrowLeft: { type: 'sidestep', dir: -1 },
+    ArrowRight: { type: 'sidestep', dir: 1 },
+    ArrowUp: { type: 'nudgeFocus', delta: KEY_FOCUS_STEP },
+    ArrowDown: { type: 'nudgeFocus', delta: -KEY_FOCUS_STEP },
+  };
+  /** @param {Event} e */
+  const onKey = (e) => {
+    const a = keys[/** @type {KeyboardEvent} */ (e).key];
+    if (a) dispatch(a);
+  };
+  target.addEventListener('keydown', onKey);
+  return () => target.removeEventListener('keydown', onKey);
+}
+
 /**
  * @param {HTMLCanvasElement} canvas
  * @param {(a: import('../core/types.js').Action) => void} dispatch
@@ -48,6 +88,7 @@ export function attachGestures(canvas, dispatch, getState) {
     press.moved = true;
     const dy = e.clientY - press.lastY;
     press.lastY = e.clientY;
+    if (classifyDrag(e.clientX - press.downX, e.clientY - press.downY) !== 'focus') return;
     if (dy !== 0) dispatch({ type: 'nudgeFocus', delta: -dy / PX_PER_METER });
   };
 
@@ -56,7 +97,10 @@ export function attachGestures(canvas, dispatch, getState) {
     if (!press || e.pointerId !== press.id) return;
     const p = press;
     press = null;
-    if (p.moved || distanceFromDown(p, e) >= TAP_PX) return;
+    const kind = classifyDrag(e.clientX - p.downX, e.clientY - p.downY);
+    if (kind === 'left' || kind === 'right')
+      return dispatch({ type: 'sidestep', dir: kind === 'right' ? 1 : -1 });
+    if (p.moved || kind !== 'tap') return;
     const state = getState();
     if (state.phase === 'result') return dispatch({ type: 'restart' }); // 結果画面ではタップでもう一度
     const id = pickPerson(state, p.sx, p.sy);
@@ -68,12 +112,14 @@ export function attachGestures(canvas, dispatch, getState) {
     if (press && e.pointerId === press.id) press = null;
   };
 
+  const detachKeys = attachKeys(window, dispatch);
   canvas.addEventListener('wheel', onWheel, { passive: true });
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onCancel);
   return () => {
+    detachKeys();
     canvas.removeEventListener('wheel', onWheel);
     canvas.removeEventListener('pointerdown', onDown);
     canvas.removeEventListener('pointermove', onMove);

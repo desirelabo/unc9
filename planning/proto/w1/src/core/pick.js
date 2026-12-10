@@ -15,7 +15,7 @@ const BODY = Object.freeze({ halfWidth: 60, height: 330 });
 export function pickPerson(state, sx, sy) {
   const byNearness = state.people.map((p) => ({ p, dz: p.z - state.player.z })).sort((a, b) => a.dz - b.dz);
   for (const { p, dz } of byNearness) {
-    const f = project(p.x, dz);
+    const f = project(p.x - state.player.x, dz);
     if (f && inBody(f, sx, sy)) return p.id;
   }
   return null;

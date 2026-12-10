@@ -40,4 +40,13 @@ describe('pickPerson（指名の当たり判定）', () => {
     const state = stateWith([{ id: 5, kind: 'crowd', x: 0, z: 0.3, speed: 0 }]);
     expect(pickPerson(state, 195, 600)).toBeNull();
   });
+
+  it('プレイヤーが横にずれても、画面上の人を正しく選べる', () => {
+    const state = stateWith([{ id: 7, kind: 'crowd', x: 1.5, z: 4, speed: 0 }]);
+    state.player.x = 1;
+    const { sx, sy } = bodyCenter(0.5, 4); // 目からの相対位置 1.5 - 1
+    expect(pickPerson(state, sx, sy)).toBe(7);
+    const shifted = bodyCenter(1.5, 4);
+    expect(pickPerson(state, shifted.sx, shifted.sy)).toBeNull();
+  });
 });
