@@ -10,13 +10,13 @@ const STATUS_TOP = THUMB_ZONE_TOP + 30;
 const STATUS_LINE = 22;
 
 /**
- * 焦点距離を目盛り線の縦位置へ変換する。1/距離 に比例し、FOCUS.min が下端、FOCUS.max が上端。
+ * 焦点距離を目盛り線の縦位置へ変換する。距離の対数に比例し（スワイプの操作と同じ）、FOCUS.min が下端、FOCUS.max が上端。
  * @param {number} focus [m]
  * @returns {number} y [px]
  */
 function focusY(focus) {
-  const inv = 1 / Math.min(FOCUS.max, Math.max(FOCUS.min, focus));
-  const t = (inv - 1 / FOCUS.min) / (1 / FOCUS.max - 1 / FOCUS.min);
+  const f = Math.min(FOCUS.max, Math.max(FOCUS.min, focus));
+  const t = Math.log(f / FOCUS.min) / Math.log(FOCUS.max / FOCUS.min);
   return SCALE.bottom - t * (SCALE.bottom - SCALE.top);
 }
 

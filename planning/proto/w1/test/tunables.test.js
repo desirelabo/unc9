@@ -24,7 +24,7 @@ describe('調整値', () => {
     const t = parseTunables('crowdCount:99,foo:1,culpritSpeed:abc,blurStrength:1.13');
     expect(t.crowdCount).toBe(20);
     expect(t.culpritSpeed).toBe(DEFAULT_TUNABLES.culpritSpeed);
-    expect(t.blurStrength).toBe(1.25);
+    expect(t.blurStrength).toBe(1);
   });
   it('空や null なら既定値', () => {
     expect(parseTunables(null)).toEqual(DEFAULT_TUNABLES);

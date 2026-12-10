@@ -3,8 +3,8 @@
 import { pickPerson } from '../core/pick.js';
 import { FOCUS } from '../core/constants.js';
 
-/** 縦に 160px 動かすと焦点のディオプター（1/距離）が 1 動く */
-const PX_PER_DIOPTER = 160;
+/** 縦に 140px 動かすと焦点距離が e 倍（約 2.7 倍）になる。全範囲 0.8〜12m が約 380px に収まる */
+const PX_PER_EFOLD = 140;
 /** これより動いて離したらタップではなくスワイプ */
 const TAP_PX = 10;
 /** ホイールが行単位（Firefox など）のときの 1 行の px */
@@ -16,17 +16,16 @@ const SIDESTEP_PX = 30;
 const KEY_DRAG_PX = 40;
 
 /**
- * 縦に dyPx 動かしたあとの焦点距離 [m]。焦点の見え方（1/距離 = ディオプター）に比例して動くので、
- * 近くは細かく、遠くは大きく動く。上へ動かす（dyPx が負）と遠くなり、下へ動かすと近くなる。
+ * 縦に dyPx 動かしたあとの焦点距離 [m]。距離の対数に比例して動くので、近くは細かく、遠くは大きく動く。
+ * （ディオプター比例だと 4m→12m がわずか 27px で、遠くの操作が効きすぎたため対数にした）
+ * 上へ動かす（dyPx が負）と遠くなり、下へ動かすと近くなる。
  * @param {number} focus 今の焦点距離 [m]
  * @param {number} dyPx 縦の動き [px]（下が正）
  * @returns {number} 新しい焦点距離 [m]（FOCUS の範囲内）
  */
 export function focusAfterDrag(focus, dyPx) {
-  // 上へ動かす（dyPx < 0）とディオプターが減る＝遠くなる
-  const diopter = 1 / focus + dyPx / PX_PER_DIOPTER;
-  const clamped = Math.min(1 / FOCUS.min, Math.max(1 / FOCUS.max, diopter));
-  return 1 / clamped;
+  const next = focus * Math.exp(-dyPx / PX_PER_EFOLD);
+  return Math.min(FOCUS.max, Math.max(FOCUS.min, next));
 }
 
 /**
