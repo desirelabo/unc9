@@ -11,9 +11,14 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "verify": "npm run lint && npm run format:check && npm run typecheck && npm run test",
+    "verify": "npm run lint && npm run format:check && npm run typecheck && npm run deps && npm run knip && npm run dup && npm run test",
     "task": "node tools/task.mjs",
-    "prepare": "cd ../../.. && husky planning/proto/w1/.husky"
+    "prepare": "cd ../../.. && husky planning/proto/w1/.husky",
+    "deps": "depcruise src --config .dependency-cruiser.cjs",
+    "deps:graph": "depcruise src --config .dependency-cruiser.cjs --output-type mermaid > docs/dependency-graph.mmd",
+    "knip": "knip",
+    "dup": "jscpd",
+    "commitlint": "commitlint"
   },
   "lint-staged": {
     "*.{js,mjs}": [
@@ -25,10 +30,16 @@
     ]
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
+    "dependency-cruiser": "^18.9.1",
     "eslint": "^10.16.0",
+    "eslint-plugin-boundaries": "^7.4.5",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
+    "jscpd": "^5.4.3",
+    "knip": "^6.55.0",
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.2",
     "simple-git": "^4.3.0",

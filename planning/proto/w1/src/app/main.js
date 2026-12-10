@@ -25,7 +25,11 @@ let state = createInitialState(seed, tunables);
 /** @type {import('../core/types.js').Action[]} */
 let queue = [];
 
-attachGestures(canvas, (a) => queue.push(a));
+attachGestures(
+  canvas,
+  (a) => queue.push(a),
+  () => state,
+);
 const panel = document.getElementById('debug');
 if (DEV && panel) createDebugPanel(panel, tunables, (t) => (tunables = t));
 

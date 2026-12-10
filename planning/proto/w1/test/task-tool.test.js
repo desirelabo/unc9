@@ -10,6 +10,7 @@ import {
   checkTask,
   finishTask,
   makeConfig,
+  reviewPackage,
   startTask,
   statusAll,
   validateTasks,
@@ -150,7 +151,10 @@ describe('取り込み', () => {
     expect((await finishTask(cfg, 'T2')).merged).toBe(true);
     const log = await simpleGit(repo).log();
     expect(log.all.map((c) => c.message)).toEqual(
-      expect.arrayContaining(['[task:T1] T1 の作業', '[task:T2] T2 の作業']),
+      expect.arrayContaining([
+        'chore(T1): T1 の作業を取り込み [task:T1]',
+        'chore(T2): T2 の作業を取り込み [task:T2]',
+      ]),
     );
   });
   it('検査に落ちたら取り込まない（作業中のまま残る）', async () => {
@@ -172,6 +176,17 @@ describe('取り込み', () => {
     await abortTask(cfg, 'T1');
     expect((await statusAll(cfg)).find((x) => x.id === 'T1')?.state).toBe('ready');
     await expect(startTask(cfg, 'T1')).resolves.toBeTruthy();
+  });
+});
+
+describe('レビュー資料', () => {
+  it('タスクのコミットと差分を1ファイルにまとめる', async () => {
+    const cfg = cfgWith();
+    const wt = await startTask(cfg, 'T1');
+    await commitIn(wt, 'src/a.js', 'export const a = 42;\n', 'feat(T1): a を変更');
+    const body = fs.readFileSync(await reviewPackage(cfg, 'T1'), 'utf8');
+    expect(body).toMatch('feat(T1): a を変更');
+    expect(body).toMatch('+export const a = 42;');
   });
 });
 

@@ -1,0 +1,49 @@
+flowchart LR
+
+subgraph 0["src"]
+subgraph 1["app"]
+2["loop.js"]
+3["main.js"]
+end
+subgraph 4["core"]
+5["constants.js"]
+6["state.js"]
+7["update.js"]
+8["rules.js"]
+9["sim.js"]
+E["pick.js"]
+I["focus.js"]
+J["perspective.js"]
+L["types.js"]
+end
+subgraph A["debug"]
+B["panel.js"]
+end
+subgraph C["input"]
+D["gestures.js"]
+end
+subgraph F["render"]
+G["result.js"]
+H["scene.js"]
+K["floor.js"]
+end
+end
+3-->5
+3-->6
+3-->7
+3-->B
+3-->D
+3-->G
+3-->H
+3-->2
+6-->5
+7-->5
+7-->8
+7-->9
+D-->E
+H-->I
+H-->J
+H-->K
+J-->5
+K-->5
+K-->J

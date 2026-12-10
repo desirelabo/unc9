@@ -5,6 +5,7 @@
 //   node tools/task.mjs start  T3         ブランチと worktree を作る
 //   node tools/task.mjs brief  T3         Haiku に渡す指示文を出力
 //   node tools/task.mjs check  T3         担当範囲＋全検査（作業者が報告前に実行）
+//   node tools/task.mjs review T3         レビュー資料（差分つき）をファイルに書き出す
 //   node tools/task.mjs finish T3         統合ブランチへ取り込み（指揮役が実行）
 //   node tools/task.mjs abort  T3         中止して片付け
 import path from 'node:path';
@@ -16,6 +17,7 @@ import {
   finishTask,
   loadTasks,
   makeConfig,
+  reviewPackage,
   startTask,
   statusAll,
   validateTasks,
@@ -51,6 +53,9 @@ const commands = {
   async brief(cfg, id) {
     console.log(renderBrief(cfg, loadTasks(cfg).tasks[id]));
   },
+  async review(cfg, id) {
+    console.log(`レビュー資料: ${await reviewPackage(cfg, id)}`);
+  },
   async check(cfg, id) {
     report(await checkTask(cfg, id));
   },
@@ -75,7 +80,9 @@ function report(r) {
 
 const [cmd, id] = process.argv.slice(2);
 if (!commands[cmd]) {
-  console.error('使い方: node tools/task.mjs <status|validate|start|brief|check|finish|abort> [タスクID]');
+  console.error(
+    '使い方: node tools/task.mjs <status|validate|start|brief|check|review|finish|abort> [タスクID]',
+  );
   process.exit(2);
 }
 try {

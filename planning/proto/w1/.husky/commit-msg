@@ -1,0 +1,5 @@
+# 試作フォルダを含むコミットだけ、メッセージの形式を検査する（他のフォルダのコミットには影響しない）
+git diff --cached --name-only | grep -q '^planning/proto/w1/' || exit 0
+cd planning/proto/w1 || exit 0
+[ -d node_modules ] || exit 0
+npx --no-install commitlint --edit "$1"

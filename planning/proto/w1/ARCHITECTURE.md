@@ -23,7 +23,7 @@
 | debug  | 調整用の数値パネル             | core              | render / input / app                 |
 | app    | 各層をつなぐ                   | すべて            | ロジックを書くこと（つなぐだけ）     |
 
-強制のしくみ：`eslint.config.js` の `no-restricted-imports` / `no-restricted-globals`。
+強制のしくみ：`eslint.config.js` の eslint-plugin-boundaries（`boundaries/dependencies`・`boundaries/no-unknown-files`）と `no-restricted-globals`、さらに依存グラフ全体を dependency-cruiser（`.dependency-cruiser.cjs`：循環・孤立・逆流）で二重に検査する。依存の図は `docs/dependency-graph.mmd`（`npm run deps:graph` で更新）。
 効いていることは `test/architecture.test.js` が、わざと違反したコードで毎回確認している。
 
 ## 2. データの流れ（一方向）

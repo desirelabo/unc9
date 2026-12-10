@@ -6,7 +6,7 @@
   "reads": ["src/core/perspective.js"],
   "goal": "上下スワイプとホイールで焦点を動かし、タップで人を指名できるようにする",
   "steps": [
-    "attachGestures(canvas, dispatch) の形は変えない。Action を作って dispatch するだけで、状態に触れない",
+    "attachGestures(canvas, dispatch, getState) の形は変えない。Action を作って dispatch するだけで、状態は getState() で読むだけ（書き換えない）",
     "上方向へのスワイプで焦点が遠く、下方向で近くなる（40px で 1m）。pointer イベントで実装し、マウスでも動く",
     "動きが 10px 未満で離したらタップとみなし、pickPerson で人を探して見つかれば { type: 'accuse', personId } を送る",
     "pickPerson(state, sx, sy)：project() で各人の胴体の画面上の長方形を求め、手前の人を優先して当たりを返す",

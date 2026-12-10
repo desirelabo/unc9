@@ -66,12 +66,15 @@ export async function finishTask(cfg, id) {
     await wgit.merge([base, '--no-edit']);
     const result = await checkTask(cfg, id);
     if (!result.ok) return { merged: false, ...result };
-    await mgit.merge([branch, '--no-ff', '-m', `${DONE_TAG(id)} ${task.title}`]);
+    await mgit.merge([branch, '--no-ff', '-m', mergeMessage(id, task.title)]);
     await mgit.raw(['worktree', 'remove', '--force', wt]);
     await mgit.deleteLocalBranch(branch, true);
     return { merged: true, ...result };
   });
 }
+
+/** 取り込みコミットのメッセージ（Conventional Commits 形式＋完了の目印） */
+const mergeMessage = (id, title) => `chore(${id}): ${title}を取り込み ${DONE_TAG(id)}`;
 
 /** タスクを中止して作業フォルダとブランチを捨てる（統合ブランチには影響しない）。 */
 export async function abortTask(cfg, id) {

@@ -1,0 +1,46 @@
+// dependency-cruiser：依存関係を「グラフ全体」で検査する（ESLint はファイル単位なので見えないもの）
+// - 循環依存、どこからも使われないファイル、層の逆流、テストコードへの依存
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: 'no-circular',
+      severity: 'error',
+      comment: '循環依存は分割の失敗のサイン。共通部分を core に切り出す',
+      from: {},
+      to: { circular: true },
+    },
+    {
+      name: 'no-orphans',
+      severity: 'error',
+      comment: 'どこからも import されないファイル（入口と型定義を除く）',
+      from: { orphan: true, path: '^src/', pathNot: ['^src/app/main\\.js$', '^src/core/types\\.js$'] },
+      to: {},
+    },
+    {
+      name: 'core-is-pure',
+      severity: 'error',
+      comment: 'core は core 以外に依存しない',
+      from: { path: '^src/core/' },
+      to: { path: '^src/(?!core/)' },
+    },
+    {
+      name: 'leaf-layers-only-core',
+      severity: 'error',
+      comment: 'render / input / debug は core と自分の層だけに依存する',
+      from: { path: '^src/(render|input|debug)/' },
+      to: { path: '^src/', pathNot: ['^src/core/', '^src/$1/'] },
+    },
+    {
+      name: 'no-test-from-src',
+      severity: 'error',
+      from: { path: '^src/' },
+      to: { path: '^test/' },
+    },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: '^(node_modules|test|tools)/' },
+    moduleSystems: ['es6'],
+  },
+};

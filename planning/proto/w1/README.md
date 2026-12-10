@@ -6,6 +6,8 @@
 - 設計の決まり：[ARCHITECTURE.md](ARCHITECTURE.md)
 - 関数の約束：[CONTRACT.md](CONTRACT.md)
 - タスク定義：`tasks/T*.json`
+- 導入したライブラリとスキルの調査記録：[docs/TOOLING.md](docs/TOOLING.md)
+- 手順スキル：`/.claude/skills/w1-director`（指揮役）、`/.claude/skills/w1-worker`（作業者）
 
 ## 準備
 
@@ -23,7 +25,7 @@ npm run dev        # http://localhost:5174/?seed=1
 ## 検査
 
 ```bash
-npm run verify     # ESLint（層の依存・複雑さ）＋ Prettier ＋ 型検査 ＋ テスト
+npm run verify     # ESLint ＋ Prettier ＋ 型 ＋ 依存グラフ ＋ 未使用 ＋ 重複 ＋ テスト
 ```
 
 ## タスクの進め方（並行作業）
@@ -36,6 +38,7 @@ node tools/task.mjs status         # 一覧（✔完了 ●作業中 ○着手�
 node tools/task.mjs start T3       # ブランチと作業フォルダを作る（../unc9-worktrees/T3）
 node tools/task.mjs brief T3       # 作業者（Haiku）に渡す指示文を出力
 node tools/task.mjs check T3       # 担当外の変更がないか＋全検査（作業者が報告前に実行）
+node tools/task.mjs review T3      # レビュー資料（差分つき）をファイルに書き出す
 node tools/task.mjs finish T3      # 最新の統合ブランチと合わせて再検査し、合格なら取り込む
 node tools/task.mjs abort T3       # 中止して片付け
 ```

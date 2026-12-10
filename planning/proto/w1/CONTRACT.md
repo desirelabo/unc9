@@ -16,7 +16,7 @@
 | `src/app/loop.js`       | `startLoop({ step(dt), render() }) → { stop() }`                                                       | T1   |
 | `src/render/scene.js`   | `drawScene(ctx, state, tunables) → void`                                                               | T2   |
 | `src/core/focus.js`     | `blurForDepth(depth, focus, strength) → number`（px, 0〜12）                                           | T3   |
-| `src/input/gestures.js` | `attachGestures(canvas, dispatch) → detach()`                                                          | T4   |
+| `src/input/gestures.js` | `attachGestures(canvas, dispatch, getState) → detach()`                                                | T4   |
 | `src/core/pick.js`      | `pickPerson(state, sx, sy) → number \| null`                                                           | T4   |
 | `src/core/sim.js`       | `advance(state, dt, tunables) → WorldState`                                                            | T5   |
 | `src/core/rules.js`     | `applyRuleAction(state, action, tunables) → WorldState`、`evaluateRound(state, tunables) → WorldState` | T6   |

@@ -1,32 +1,43 @@
 // ESLint 設定：スパゲティ化を「仕組み」で防ぐ
-// 1. 層（core / render / input / debug / app）の依存方向を強制する
+// 1. 層（core / render / input / debug / app）の依存方向を強制する（eslint-plugin-boundaries）
 // 2. 関数・ファイルの大きさと複雑さに上限を設ける
 // 3. core は DOM に触れない（純粋な計算だけ）
 import js from '@eslint/js';
 import globals from 'globals';
+import boundariesPlugin from 'eslint-plugin-boundaries';
 
-/** 層ごとに「import してはいけない層」 */
-const FORBIDDEN = {
-  core: ['render', 'input', 'debug', 'app'],
-  render: ['input', 'debug', 'app'],
-  input: ['render', 'debug', 'app'],
-  debug: ['render', 'input', 'app'],
+/** 層の定義（eslint-plugin-boundaries）。どの層がどの層に依存してよいかを宣言的に書く */
+const LAYERS = ['core', 'render', 'input', 'debug', 'app'];
+const ALLOW = {
+  core: ['core'],
+  render: ['core', 'render'],
+  input: ['core', 'input'],
+  debug: ['core', 'debug'],
+  app: LAYERS,
 };
 
-const layerRule = (layer) => ({
-  files: [`src/${layer}/**/*.js`],
+const boundaries = {
+  files: ['src/**/*.js'],
+  plugins: { boundaries: boundariesPlugin },
+  settings: {
+    'boundaries/elements': LAYERS.map((type) => ({ type, pattern: `src/${type}` })),
+  },
   rules: {
-    'no-restricted-imports': [
+    'boundaries/dependencies': [
       'error',
       {
-        patterns: FORBIDDEN[layer].map((other) => ({
-          group: [`**/${other}/**`, `../${other}/**`, `./${other}/**`],
-          message: `${layer} 層から ${other} 層は import できません（docs: ARCHITECTURE.md の依存方向）`,
+        default: 'disallow',
+        message:
+          '{{ from.element.types.[0] }} 層から {{ to.element.types.[0] }} 層は import できません（ARCHITECTURE.md）',
+        policies: LAYERS.map((type) => ({
+          from: { element: { type } },
+          allow: { to: { element: { types: ALLOW[type] } } },
         })),
       },
     ],
+    'boundaries/no-unknown-files': 'error',
   },
-});
+};
 
 export default [
   { ignores: ['node_modules/**', '.husky/**'] },
@@ -61,7 +72,7 @@ export default [
       ],
     },
   },
-  ...Object.keys(FORBIDDEN).map(layerRule),
+  boundaries,
   {
     files: ['tools/**/*.mjs', 'test/**/*.js', '*.config.js'],
     languageOptions: { globals: globals.node },

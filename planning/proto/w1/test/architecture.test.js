@@ -25,19 +25,25 @@ describe('層の依存方向', () => {
     ['src/debug/x.js', "import { update } from '../app/main.js';"],
   ];
   it.each(cases)('%s で禁止された import はエラー: %s', async (file, code) => {
-    expect(await ruleIds(file, `${code}\nexport {};`)).toContain('no-restricted-imports');
+    expect(await ruleIds(file, `${code}\nexport {};`)).toContain('boundaries/dependencies');
   });
   it('許可された方向（render → core）は通る', async () => {
     const ids = await ruleIds(
       'src/render/x.js',
       "import { project } from '../core/perspective.js';\nexport { project };",
     );
-    expect(ids).not.toContain('no-restricted-imports');
+    expect(ids).not.toContain('boundaries/dependencies');
   });
   it('app 層はすべての層を import できる', async () => {
     const code =
       "import { drawScene } from '../render/scene.js';\nimport { update } from '../core/update.js';\nexport { drawScene, update };";
     expect(await ruleIds('src/app/x.js', code)).toEqual([]);
+  });
+});
+
+describe('層の外のファイル', () => {
+  it('src 直下の未定義の場所に置いたファイルはエラー', async () => {
+    expect(await ruleIds('src/misc/x.js', 'export const a = 1;')).toContain('boundaries/no-unknown-files');
   });
 });
 

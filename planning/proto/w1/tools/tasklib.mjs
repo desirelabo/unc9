@@ -124,7 +124,7 @@ async function isDone(cfg, id) {
 }
 
 /** @returns {Promise<'done'|'active'|'ready'|'blocked'>} */
-export async function taskState(cfg, tasks, id) {
+async function taskState(cfg, tasks, id) {
   if (await isDone(cfg, id)) return 'done';
   if (await branchExists(cfg, id)) return 'active';
   for (const d of tasks[id].depends) if (!(await isDone(cfg, d))) return 'blocked';
@@ -178,14 +178,18 @@ async function excludeLinks(cfg) {
   const file = path.resolve(cfg.repoDir, common, 'info', 'exclude');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const cur = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-  if (!cur.split('\n').includes('node_modules'))
-    fs.appendFileSync(file, `${cur.endsWith('\n') || !cur ? '' : '\n'}node_modules\n`);
+  const missing = ['node_modules', '.husky/_'].filter((l) => !cur.split('\n').includes(l));
+  if (missing.length)
+    fs.appendFileSync(file, `${cur.endsWith('\n') || !cur ? '' : '\n'}${missing.join('\n')}\n`);
 }
 
+/** 依存パッケージと git フック（husky が生成する .husky/_）を作業フォルダに共有リンクする */
 function linkNodeModules(cfg, wt) {
-  const src = path.join(protoDir(cfg), 'node_modules');
-  const dst = path.join(protoDir(cfg, wt), 'node_modules');
-  if (fs.existsSync(src) && !fs.existsSync(dst)) fs.symlinkSync(src, dst, 'dir');
+  for (const rel of ['node_modules', '.husky/_']) {
+    const src = path.join(protoDir(cfg), rel);
+    const dst = path.join(protoDir(cfg, wt), rel);
+    if (fs.existsSync(src) && !fs.existsSync(dst)) fs.symlinkSync(src, dst, 'dir');
+  }
 }
 
 /** 統合ブランチから分かれた後に、このタスクで変わったファイル（未コミット含む） */
@@ -222,6 +226,34 @@ export async function checkTask(cfg, id) {
   const violations = ownershipViolations(cfg, tasks[id], changed);
   const verify = runVerify(cfg, protoDir(cfg, worktreeOf(cfg, id)));
   return { ok: violations.length === 0 && verify.ok, changed, violations, verify };
+}
+
+/** 作業者の報告ファイルの置き場所（リポジトリの外。コミットされない） */
+export const reportPathOf = (cfg, id) => path.join(cfg.worktreeRoot, '_reports', `${id}.md`);
+
+/**
+ * レビュー用の資料（コミット一覧・変更量・前後10行つきの差分）を1ファイルにまとめる。
+ * レビュー担当には差分を貼り付けず、このファイルのパスだけを渡す。
+ */
+export async function reviewPackage(cfg, id) {
+  const git = simpleGit(worktreeOf(cfg, id));
+  const base = (await git.raw(['merge-base', await integrationBranch(cfg), 'HEAD'])).trim();
+  const range = `${base}..HEAD`;
+  const parts = [
+    `# レビュー資料 ${id}`,
+    '## コミット',
+    await git.raw(['log', '--oneline', range]),
+    '## 変更量',
+    await git.raw(['diff', '--stat', range]),
+    '## 差分',
+    '```diff',
+    await git.raw(['diff', '-U10', range]),
+    '```',
+  ];
+  const file = path.join(cfg.worktreeRoot, '_reviews', `${id}.md`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, parts.join('\n\n'));
+  return file;
 }
 
 export { finishTask, abortTask, withLock } from './tasklib-merge.mjs';
