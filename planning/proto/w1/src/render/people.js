@@ -1,10 +1,9 @@
 // 人（群衆と犯人は同じ見た目）を奥から手前へ描く。ぼかし済みの絵を置くだけ。
 import { blurForDepth } from '../core/focus.js';
+import { PERSON_BODY } from '../core/constants.js';
 import { project } from '../core/perspective.js';
 import { GRAY } from './floor.js';
 import { drawSprite, registerPainter } from './sprites.js';
-
-const BODY_H = 330; // 胴体の高さ（scale 1 のとき）[px]
 
 /**
  * 奥から手前に並べ、ぼかし量（整数 px）が同じ連続区間にまとめる。
@@ -28,15 +27,15 @@ export function blurRuns(items, focus, strength) {
 }
 
 /**
- * 胴体（角丸長方形）＋頭（円）＋足元の影。モックの person() と同じ寸法。足元が原点、size は胴体の高さ。
+ * 胴体（角丸長方形）＋頭（円）＋足元の影。寸法は PERSON_BODY（判定・隠れ判定と共通）から求める。足元が原点、size は胴体の高さ。
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} size
  */
 function paintPerson(ctx, size) {
-  const k = size / BODY_H;
-  const bw = 120 * k;
+  const k = size / PERSON_BODY.height;
+  const bw = 2 * PERSON_BODY.halfWidth * k;
   const bh = size;
-  const hr = 34 * k;
+  const hr = PERSON_BODY.halfWidth * 0.62 * k;
   ctx.globalAlpha = 0.15;
   ctx.fillStyle = '#000';
   ctx.beginPath();
@@ -58,7 +57,7 @@ function paintPerson(ctx, size) {
 
 registerPainter('person', {
   bounds: (size) => {
-    const k = size / BODY_H;
+    const k = size / PERSON_BODY.height;
     return { l: 66 * k + 2, r: 66 * k + 2, u: size + 58 * k + 2, d: 15 * k + 2 };
   },
   paint: paintPerson,
@@ -78,7 +77,7 @@ export function drawPeople(ctx, state, tunables) {
   }
   for (const run of blurRuns(items, state.player.focus, tunables.blurStrength)) {
     for (const it of run.items) {
-      const sprite = { kind: 'person', size: BODY_H * it.s.scale, blur: run.blur };
+      const sprite = { kind: 'person', size: PERSON_BODY.height * it.s.scale, blur: run.blur };
       drawSprite(ctx, sprite, { x: it.s.sx, y: it.s.sy });
     }
   }
