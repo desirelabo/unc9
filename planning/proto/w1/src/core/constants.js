@@ -24,7 +24,7 @@ export const DEFAULT_TUNABLES = Object.freeze({
   crowdCount: 20,
   culpritSpeed: 1.05,
   trailInterval: 0.6,
-  blurStrength: 4.75,
+  blurStrength: 6,
   roundSeconds: 60,
   culpritSway: 1,
   crowdWidth: 0.8,
