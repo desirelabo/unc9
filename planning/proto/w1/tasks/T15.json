@@ -1,0 +1,15 @@
+{
+  "id": "T15",
+  "title": "犯人が見えている割合の指標",
+  "depends": ["T14"],
+  "owns": ["tools/tune-lib.mjs", "tools/tune-targets.json", "test/tune.test.js"],
+  "reads": ["tools/tune-vis.mjs"],
+  "goal": "犯人が他の人に隠れて見えない時間の割合を自動調整で扱えるようにする",
+  "steps": [
+    "tools/tune-lib.mjs の runEpisode の毎フレーム計測で、tools/tune-vis.mjs の visiblePeople(state) に犯人の id が含まれるフレームの割合を culpritVisible として返す（straight の模擬プレイヤーの値）",
+    "tools/tune-targets.json の metrics に culpritVisible を { target: 0.6, scale: 0.15, weight: 1 } で追加し、visibleCrowd の target を 7 から 5 に変える。他の値は変えない",
+    "表と tune-result.json に culpritVisible の列を出す（既存の列の出し方に合わせる。列の一覧が配列なら足すだけ）",
+    "test/tune.test.js に、culpritVisible が 0〜1 に入ること、同じ入力で同じ値になることのテストを足す"
+  ],
+  "done": ["npm run verify が合格", "npm run tune -- --quick が 60 秒以内に終わり、culpritVisible が表に出る"]
+}

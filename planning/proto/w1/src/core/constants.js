@@ -19,13 +19,13 @@ export const PLATFORM = Object.freeze({ trackEdgeX: -1.9, tactileWidth: 0.35, ri
 
 /** @type {import('./types.js').Tunables} */
 export const DEFAULT_TUNABLES = Object.freeze({
-  crowdCount: 20,
+  crowdCount: 8,
   culpritSpeed: 1.05,
   trailInterval: 0.6,
   blurStrength: 4.75,
   roundSeconds: 60,
   culpritSway: 1,
-  crowdWidth: 0.8,
+  crowdWidth: 3.2,
 });
 
 /** 群衆が歩く帯の中心 [m]（線路側の点字ブロックと右端の間） */
@@ -38,7 +38,7 @@ export const SIDESTEP = Object.freeze({ step: 0.5, speed: 2.5, minX: -1.35, maxX
 export const PERSON_BODY = Object.freeze({ halfWidth: 60, height: 330 });
 
 /** 人同士が保つ間隔 [m]（横・奥行き）。これより近いと横へよけ、よけきれなければ後ろの人が詰まる */
-export const CROWD_GAP = Object.freeze({ x: 0.55, z: 0.9 });
+export const CROWD_GAP = Object.freeze({ x: 1.1, z: 0.9 });
 
 /** 焦点距離の範囲 [m] */
 export const FOCUS = Object.freeze({ min: 0.8, max: 12 });
