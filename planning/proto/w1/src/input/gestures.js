@@ -1,9 +1,10 @@
 // 【T4 担当】スワイプ・ホイール・タップを Action に変換する。
 // 状態は getState() で読むだけ。変えるのは dispatch で Action を渡すことだけ（core が反映する）。
 import { pickPerson } from '../core/pick.js';
+import { FOCUS } from '../core/constants.js';
 
-/** 上下に 40px 動かすと焦点が 1m 動く */
-const PX_PER_METER = 40;
+/** 縦に 160px 動かすと焦点のディオプター（1/距離）が 1 動く */
+const PX_PER_DIOPTER = 160;
 /** これより動いて離したらタップではなくスワイプ */
 const TAP_PX = 10;
 /** ホイールが行単位（Firefox など）のときの 1 行の px */
@@ -11,8 +12,32 @@ const LINE_PX = 16;
 
 /** よけたとみなす横の移動量 [px] */
 const SIDESTEP_PX = 30;
-/** 矢印キー ↑↓ 1 回の焦点の動き [m] */
-const KEY_FOCUS_STEP = 0.5;
+/** 矢印キー ↑↓ 1 回で動かす縦の量 [px]（スワイプの 40px と同じ扱い） */
+const KEY_DRAG_PX = 40;
+
+/**
+ * 縦に dyPx 動かしたあとの焦点距離 [m]。焦点の見え方（1/距離 = ディオプター）に比例して動くので、
+ * 近くは細かく、遠くは大きく動く。上へ動かす（dyPx が負）と遠くなり、下へ動かすと近くなる。
+ * @param {number} focus 今の焦点距離 [m]
+ * @param {number} dyPx 縦の動き [px]（下が正）
+ * @returns {number} 新しい焦点距離 [m]（FOCUS の範囲内）
+ */
+export function focusAfterDrag(focus, dyPx) {
+  // 上へ動かす（dyPx < 0）とディオプターが減る＝遠くなる
+  const diopter = 1 / focus + dyPx / PX_PER_DIOPTER;
+  const clamped = Math.min(1 / FOCUS.min, Math.max(1 / FOCUS.max, diopter));
+  return 1 / clamped;
+}
+
+/**
+ * 縦に dyPx 動かしたときの setFocus の Action。
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ * @param {number} dyPx
+ * @returns {import('../core/types.js').Action}
+ */
+function focusAction(state, dyPx) {
+  return { type: 'setFocus', focus: focusAfterDrag(state.player.focus, dyPx) };
+}
 
 /**
  * 押してから離すまでの動き（dx, dy）の分類。DOM は使わない。
@@ -27,23 +52,26 @@ export function classifyDrag(dx, dy) {
 }
 
 /**
- * 矢印キーを Action に変える。← → でよける、↑ ↓ で焦点。
+ * 矢印キーを Action に変える。← → でよける、↑ ↓ で焦点（スワイプと同じ式）。
  * @param {EventTarget} target
  * @param {(a: import('../core/types.js').Action) => void} dispatch
+ * @param {() => Readonly<import('../core/types.js').WorldState>} getState
  * @returns {() => void} 解除関数
  */
-export function attachKeys(target, dispatch) {
+export function attachKeys(target, dispatch, getState) {
   /** @type {Record<string, import('../core/types.js').Action>} */
-  const keys = {
+  const sides = {
     ArrowLeft: { type: 'sidestep', dir: -1 },
     ArrowRight: { type: 'sidestep', dir: 1 },
-    ArrowUp: { type: 'nudgeFocus', delta: KEY_FOCUS_STEP },
-    ArrowDown: { type: 'nudgeFocus', delta: -KEY_FOCUS_STEP },
   };
+  /** 縦の動き [px]（上は負） */
+  /** @type {Record<string, number>} */
+  const verticals = { ArrowUp: -KEY_DRAG_PX, ArrowDown: KEY_DRAG_PX };
   /** @param {Event} e */
   const onKey = (e) => {
-    const a = keys[/** @type {KeyboardEvent} */ (e).key];
-    if (a) dispatch(a);
+    const key = /** @type {KeyboardEvent} */ (e).key;
+    if (sides[key]) return dispatch(sides[key]);
+    if (verticals[key] !== undefined) dispatch(focusAction(getState(), verticals[key]));
   };
   target.addEventListener('keydown', onKey);
   return () => target.removeEventListener('keydown', onKey);
@@ -62,7 +90,7 @@ export function attachGestures(canvas, dispatch, getState) {
   /** @param {WheelEvent} e */
   const onWheel = (e) => {
     const px = e.deltaMode === 1 ? e.deltaY * LINE_PX : e.deltaY;
-    if (px !== 0) dispatch({ type: 'nudgeFocus', delta: -px / PX_PER_METER });
+    if (px !== 0) dispatch(focusAction(getState(), px));
   };
 
   /** @param {PointerEvent} e */
@@ -89,7 +117,7 @@ export function attachGestures(canvas, dispatch, getState) {
     const dy = e.clientY - press.lastY;
     press.lastY = e.clientY;
     if (classifyDrag(e.clientX - press.downX, e.clientY - press.downY) !== 'focus') return;
-    if (dy !== 0) dispatch({ type: 'nudgeFocus', delta: -dy / PX_PER_METER });
+    if (dy !== 0) dispatch(focusAction(getState(), dy));
   };
 
   /** @param {PointerEvent} e */
@@ -112,7 +140,7 @@ export function attachGestures(canvas, dispatch, getState) {
     if (press && e.pointerId === press.id) press = null;
   };
 
-  const detachKeys = attachKeys(window, dispatch);
+  const detachKeys = attachKeys(window, dispatch, getState);
   canvas.addEventListener('wheel', onWheel, { passive: true });
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
