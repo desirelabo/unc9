@@ -80,6 +80,7 @@ describe('タスク定義の検証', () => {
         T1: task('T1', ['src/x.js', 'src/core/types.js'], ['T2']),
         T2: task('T2', ['src/x.js'], ['T1']),
         T3: task('T3', ['package.json'], ['T9']),
+        T4: task('T4', ['src/x.js'], []),
       },
     }).join('\n');
     expect(errs).toMatch('同時に担当');
@@ -87,6 +88,14 @@ describe('タスク定義の検証', () => {
     expect(errs).toMatch('循環');
     expect(errs).toMatch('T9 が存在しません');
     expect(errs).toMatch('許可された場所の外');
+  });
+  it('依存関係で前後が決まっているタスク同士は、担当ファイルを引き継げる', () => {
+    const tasks = {
+      T1: task('T1', ['src/x.js'], []),
+      T2: task('T2', ['src/y.js'], ['T1']),
+      T3: task('T3', ['src/x.js'], ['T2']),
+    };
+    expect(validateTasks({ protectedFiles: [], tasks })).toEqual([]);
   });
 });
 

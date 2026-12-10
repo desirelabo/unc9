@@ -74,11 +74,24 @@ function ownershipErrors(tasks, protectedFiles) {
     for (const f of t.owns ?? []) {
       if (!ALLOWED_ROOTS.some((r) => f.startsWith(r))) errs.push(`${t.id}: ${f} は許可された場所の外です`);
       if (protectedFiles.includes(f)) errs.push(`${t.id}: ${f} は指揮役専用のファイルです`);
-      if (owner.has(f)) errs.push(`${f} を ${owner.get(f)} と ${t.id} が同時に担当しています`);
-      owner.set(f, t.id);
+      const clash = (owner.get(f) ?? []).filter((other) => !ordered(tasks, other, t.id));
+      errs.push(...clash.map((other) => `${f} を ${other} と ${t.id} が同時に担当しています`));
+      owner.set(f, [...(owner.get(f) ?? []), t.id]);
     }
   }
   return errs;
+}
+
+/** a が b に（間接的にでも）依存している。循環していても止まる */
+function dependsOn(tasks, a, b, seen = new Set()) {
+  if (seen.has(a)) return false;
+  seen.add(a);
+  return (tasks[a]?.depends ?? []).some((d) => d === b || dependsOn(tasks, d, b, seen));
+}
+
+/** 依存関係で前後が決まっている（同時に走ることがない）2つのタスクは、担当ファイルを引き継げる */
+function ordered(tasks, a, b) {
+  return dependsOn(tasks, a, b) || dependsOn(tasks, b, a);
 }
 
 function cycleErrors(tasks) {

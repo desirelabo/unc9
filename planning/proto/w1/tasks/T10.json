@@ -1,0 +1,28 @@
+{
+  "id": "T10",
+  "title": "描画の高速化（ぼかし済み絵の使い回し）",
+  "depends": ["T2", "T8"],
+  "owns": [
+    "src/render/people.js",
+    "src/render/trail.js",
+    "src/render/toes.js",
+    "src/render/sprites.js",
+    "test/sprites.test.js"
+  ],
+  "reads": ["src/render/scene.js", "src/core/focus.js", "tools/check-visual.mjs"],
+  "goal": "見た目を変えずに、ctx.filter によるぼかしを毎フレームかけるのをやめ、ぼかし済みの絵を使い回して 30fps 以上にする（現状この環境で約 2fps）",
+  "steps": [
+    "src/render/sprites.js を新設：createSpriteCache(makeCanvas) を返す。get(kind, sizeBucket, blur) は、まだなければ OffscreenCanvas（makeCanvas(w, h) で作る。既定は new OffscreenCanvas）に、その大きさの絵を一度だけ ctx.filter でぼかして描いて保存し、以後は同じものを返す",
+    "大きさは 4px 刻み、ぼかしは整数 px に丸めてキーにする。保存数の上限を 300 にし、超えたら古いものから捨てる",
+    "people.js・trail.js・toes.js は、画面へ描くときは drawImage でキャッシュの絵を置くだけにする（画面の ctx.filter を使わない）。絵の中身（胴体・頭・影、跡の靴底模様と薄さ、つま先）は今と同じ見た目にする",
+    "跡の薄さ（古いほど薄い）は ctx.globalAlpha で表す（キャッシュのキーに含めない）",
+    "test/sprites.test.js：偽の makeCanvas（描画命令を数えるだけの物）を渡し、同じキーの2回目は新しく作らない・キーが違えば作る・上限を超えると古いものが捨てられる、を確かめる",
+    "npm run visual を実行し、出力 JSON の fps と画像を確認する（画像は ../../mocks/proto-w1/ に出る。git 管理外なのでコミットしない）"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "test/sprites.test.js が 3 件以上あり合格",
+    "npm run visual の fps が 30 以上",
+    "画面の見た目が変更前とほぼ同じ（指揮役が画像で確認）"
+  ]
+}
