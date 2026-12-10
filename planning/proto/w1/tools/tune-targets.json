@@ -43,8 +43,13 @@
       "weight": 1
     },
     "visibleCrowd": {
-      "target": 7,
+      "target": 5,
       "scale": 2,
+      "weight": 1
+    },
+    "culpritVisible": {
+      "target": 0.6,
+      "scale": 0.15,
       "weight": 1
     }
   }

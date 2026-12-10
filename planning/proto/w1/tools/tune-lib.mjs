@@ -33,6 +33,7 @@ function measureFrame(s) {
     ambiguity,
     visible: seen.size,
     inView: culprit !== undefined && within(culprit.z - eye, 2, 12),
+    culpritSeen: culprit !== undefined && seen.has(culprit.id),
     trailVisible: s.trail.filter((t) => within(t.z - eye, 0.5, 6)).length,
   };
 }
@@ -76,6 +77,7 @@ function tally(sum, f) {
     sum.ambFrames++;
   }
   if (f.inView) sum.inView++;
+  if (f.culpritSeen) sum.culpritSeen++;
   sum.trail += f.trailVisible;
   sum.vis += f.visible;
 }
@@ -93,7 +95,7 @@ export function simulate(tunables, seed, dt, player = {}) {
   const frames = Math.round(Math.min(tunables.roundSeconds, MAX_ROUND_SECONDS) / dt);
   let state = createInitialState(seed, tunables);
   const sidestepTimes = [];
-  const sum = { amb: 0, ambFrames: 0, inView: 0, trail: 0, vis: 0 };
+  const sum = { amb: 0, ambFrames: 0, inView: 0, culpritSeen: 0, trail: 0, vis: 0 };
   for (let i = 0; i < frames; i++) {
     const last = sidestepTimes.at(-1);
     const ready = last === undefined || state.time - last >= bot.reactionSec;
@@ -120,6 +122,7 @@ export function runEpisode(tunables, seed, dt, player = {}) {
   return {
     ambiguity: sum.ambFrames ? sum.amb / sum.ambFrames : 0,
     culpritInView: frames ? sum.inView / frames : 0,
+    culpritVisible: frames ? sum.culpritSeen / frames : 0,
     steppedPerMin: state.player.stepped / minutes,
     trailVisible: frames ? sum.trail / frames : 0,
     visibleCrowd: frames ? sum.vis / frames : 0,
