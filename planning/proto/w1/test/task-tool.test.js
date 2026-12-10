@@ -64,6 +64,8 @@ beforeEach(async () => {
   write(`${PROTO}/tasks/T3.json`, JSON.stringify(task('T3', ['src/c.js'], ['T1'])));
   for (const f of ['a', 'b', 'c', 'shared']) write(`${PROTO}/src/${f}.js`, `export const ${f} = 0;\n`);
   write(`${PROTO}/node_modules/keep.txt`, 'これは消えてはいけない');
+  write(`${PROTO}/.husky/_/h`, '# husky が生成するフック本体（実物では .gitignore 対象）');
+  write(`${PROTO}/.gitignore`, '.husky/_/\n');
   await g.add('.');
   await g.commit('init');
 });

@@ -178,7 +178,7 @@ async function excludeLinks(cfg) {
   const file = path.resolve(cfg.repoDir, common, 'info', 'exclude');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const cur = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-  const missing = ['node_modules', '.husky/_'].filter((l) => !cur.split('\n').includes(l));
+  const missing = ['node_modules', '**/.husky/_'].filter((l) => !cur.split('\n').includes(l));
   if (missing.length)
     fs.appendFileSync(file, `${cur.endsWith('\n') || !cur ? '' : '\n'}${missing.join('\n')}\n`);
 }
@@ -188,7 +188,9 @@ function linkNodeModules(cfg, wt) {
   for (const rel of ['node_modules', '.husky/_']) {
     const src = path.join(protoDir(cfg), rel);
     const dst = path.join(protoDir(cfg, wt), rel);
-    if (fs.existsSync(src) && !fs.existsSync(dst)) fs.symlinkSync(src, dst, 'dir');
+    if (!fs.existsSync(src) || fs.existsSync(dst)) continue;
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.symlinkSync(src, dst, 'dir');
   }
 }
 
