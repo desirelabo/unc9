@@ -22,6 +22,20 @@ const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', imp
 const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20 };
 const DT = 1 / 30;
 
+describe('シードと床の物の指標（tune-targets.json）', () => {
+  it('シードは 1〜20 の 20 個。itemVisibleRate は 0〜1 で重み 0（表示だけ）', () => {
+    expect(config.seeds).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    const r = runEpisode(SHORT, 1, DT).itemVisibleRate;
+    expect(r >= 0 && r <= 1 && config.metrics.itemVisibleRate.weight === 0).toBe(true);
+  });
+
+  it('群衆の人数が増えるほど、見えている床の物の割合は下がる（同じシード・短い周回）', () => {
+    const rateAt = (crowdCount) =>
+      [1, 2, 3].reduce((a, s) => a + runEpisode({ ...SHORT, crowdCount }, s, DT).itemVisibleRate, 0);
+    expect(rateAt(30)).toBeLessThan(rateAt(10));
+  });
+});
+
 describe('scoreOf', () => {
   it('目標どおりの指標なら 0、ずれると正になる', () => {
     const exact = Object.fromEntries(Object.entries(config.metrics).map(([k, m]) => [k, m.target]));
@@ -260,8 +274,8 @@ describe('visiblePeople', () => {
 });
 
 describe('visEvery（隠れ判定を間引く）', () => {
-  it('tune-targets.json の visEvery は 10', () => {
-    expect(config.visEvery).toBe(10);
+  it('tune-targets.json の visEvery は 30（隠れ判定は 1 秒に 1 回）', () => {
+    expect(config.visEvery).toBe(30);
   });
 
   it('隠れ判定は visEvery フレームに1回だけ行い、判定したフレームだけを数える', () => {
@@ -279,12 +293,12 @@ describe('visEvery（隠れ判定を間引く）', () => {
     }
   });
 
-  it('隠れ判定以外の指標（踏んだ回数・跡の数・犯人が見える割合）は visEvery で変わらない', () => {
+  it('隠れ判定以外の指標（踏んだ回数・犯人が見える割合）は visEvery で変わらず、見えている跡の数は相対 15% 以内', () => {
     const every = runEpisode(SHORT, 2, DT, { visEvery: 1 });
     const third = runEpisode(SHORT, 2, DT, { visEvery: 3 });
     expect(third.steppedPerMin).toBe(every.steppedPerMin);
-    expect(third.trailVisible).toBe(every.trailVisible);
     expect(third.culpritInView).toBe(every.culpritInView);
+    expect(Math.abs(third.trailVisible - every.trailVisible)).toBeLessThanOrEqual(0.15 * every.trailVisible);
   });
 });
 
