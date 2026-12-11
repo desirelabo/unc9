@@ -1,0 +1,35 @@
+{
+  "id": "T49",
+  "title": "本物を拾うと点数、ウンコを踏むと減速と失敗にする",
+  "depends": ["T45"],
+  "owns": [
+    "src/core/sim.js",
+    "src/core/rules.js",
+    "test/sim.test.js",
+    "test/rules.test.js",
+    "tools/tune-lib.mjs",
+    "tools/tune-targets.json",
+    "test/tune.test.js"
+  ],
+  "reads": [
+    "src/core/types.js",
+    "src/core/constants.js",
+    "src/core/state.js",
+    "tools/tune-vis.mjs",
+    "../../mimic-items-w1.md"
+  ],
+  "goal": "床に本物の物体を散らし、踏んだ物が本物なら点数、ウンコ（fake）なら減速と失敗カウントになる",
+  "steps": [
+    "背景：犯人が残す跡はウンコで、宝石・チョコ・カレー・どんぐりなどの茶色い物体に擬態している（1 ラウンドで 1 種類。state.js の mimicKindOf(seed)）。床には本物の物体も落ちていて、踏む＝拾う。設計は planning/mimic-items-w1.md の 7.2 と 8.2 の T-B。型と定数（TrailStamp.kind・fake、Score.points、Player.slowUntil、ITEM_KINDS・ITEM_POINTS・REAL_ITEM・SLOW）は指揮役が用意済み。",
+    "sim.js：本物（fake: false、種類は ITEM_KINDS から乱数）をプレイヤーの前方 REAL_ITEM.aheadMin〜aheadMax m に、REAL_ITEM.perSecond の割合で置く（ラウンドの前半に多く後半に少なく：残り時間に比例して減らす）。横位置は SIDESTEP の範囲。乱数は既存の createRng を使い、シードで再現できること",
+    "sim.js：踏んだ判定（stepOnTrail）を、fake の数と本物の数に分けて返す。fake は player.stepped を増やし、player.slowUntil = time + SLOW.seconds にする（重ね掛けはせず延長だけ）。本物は state.score.points に ITEM_POINTS[kind] を足す",
+    "sim.js：前進速度は time < slowUntil の間 SLOW.speed、その後 SLOW.recover 秒かけて 1.0 に戻す。左右のよけの速さは変えない",
+    "rules.js：points はラウンドの結果で消さない（restart では 0 に戻る。state.js の初期値）",
+    "tune-lib.mjs と tune-targets.json：指標 realPickedPerMin（目標 3、許容 2、重み 1）・mimicStepsPerMin（目標 1、許容 0.5、重み 1）・slowSecPerMin（目標 6、許容 3、重み 0.5）を足す。既存の steppedPerMin は fake を踏んだ数のまま。模擬プレイヤーは、焦点が合っている本物（見分けがつく）に readRate 0.5 の確率で寄る",
+    "tune-lib.mjs は 200 行に近いので、長くなる場合は tools/ の新しいファイルへ分けてよい（その場合は報告に書く）",
+    "test：本物を踏むと点数が増え stepped は増えない／fake を踏むと stepped が増え減速する／減速は延長のみ／同じシードで同じ本物の配置になる",
+    "npm run tune -- --quick が 60 秒以内。結果の clearRate と新指標を報告に書く",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格", "npm run tune -- --quick が 60 秒以内に終わり、新指標が出る"]
+}

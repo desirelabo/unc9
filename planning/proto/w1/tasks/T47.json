@@ -1,0 +1,21 @@
+{
+  "id": "T47",
+  "title": "ゴールデン画像 3 枚と明度ヒストグラムの検査を作る",
+  "depends": [],
+  "owns": ["tools/golden.mjs"],
+  "reads": ["tools/check-visual.mjs", "../../organic-materials-w1.md"],
+  "goal": "固定条件で 3 枚を撮り、2 回撮って画素が一致すること、明度の分布が帯に入っているかを一覧で出す",
+  "steps": [
+    "背景：今は白黒で作り、最後に一気に色と質感を上げる方針。以後の見た目の判断の基準になる画像を用意する。設計は planning/organic-materials-w1.md の 2.6 と 6.2 の P4。",
+    "tools/golden.mjs（新規）：check-visual.mjs と同じやり方で dev サーバーのページを Playwright で開く。固定の seed・固定の時刻・固定の焦点で 3 枚（人に焦点 2m／奥にぼけ 8m／足跡が見える 1.5m）を DPR 1 で撮る。時刻と乱数を固定する方法は check-visual.mjs と main.js（読むだけ）を調べて決め、決められなければ報告する",
+    "撮った画像とグレースケール版を、引数 --out で指定した場所（既定は OS の一時フォルダの w1-golden/）に保存する。リポジトリの中には保存しない。撮り方はファイル冒頭のコメントに書く",
+    "同じ条件で 2 回撮って画素が一致するかを比べ、一致しない画素の数を出す",
+    "明度ヒストグラム（16 区間）と平均・5%・95% 点を、画像ごとに表で出す",
+    "package.json の scripts に golden を足してよい（\"golden\": \"node tools/golden.mjs\"）。その場合 owns の外なので、足した行を報告する",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "NODE_PATH=$(npm root -g) node tools/golden.mjs で 3 枚が撮れ、2 回目と画素が一致する"
+  ]
+}

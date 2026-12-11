@@ -1,0 +1,19 @@
+{
+  "id": "T51",
+  "title": "スプライトのキャッシュに色の版（tint）と DPR の受け取り口を入れる",
+  "depends": ["T46", "T10"],
+  "owns": ["src/render/sprites.js", "test/sprites.test.js"],
+  "reads": ["src/render/palette.js", "src/app/main.js", "../../organic-materials-w1.md"],
+  "goal": "色の版を変えるとスプライトが作り直される仕組みを、見た目を変えずに用意する",
+  "steps": [
+    "背景：今は白黒で作り、最後に一気に色と質感を上げる方針。その準備で、見た目は一切変えない。設計は planning/organic-materials-w1.md の 6.2 の P2。",
+    "キャッシュのキーを kind|bucket|px から kind|bucket|px|tint に広げる。tint は色の版の文字列で、既定は palette.js の THEME から作る（今は固定値）",
+    "setSpriteTint(tint) と setSpriteDpr(dpr) を export する。setSpriteDpr が一度も呼ばれていなければ、今どおり getTransform から DPR を読む（main.js は変えない）",
+    "painter の後に、tint の彩度が 0 でないときだけ source-atop で色を重ねるフックを作る。彩度 0 では何もしない",
+    "drawSprite の引数の形（CONTRACT.md の約束）は変えない",
+    "test：tint を変えるとキーが変わり作り直される／彩度 0 では描いた画素が変わらない／既存のテストが通る",
+    "前回、キャッシュの上限（LRU）を入れたら fps が約 52 から 47 に落ちたため取りやめた。キャッシュの探し方を重くしないこと。npm run visual の fps を報告に書く",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格", "npm run visual でエラー 0"]
+}

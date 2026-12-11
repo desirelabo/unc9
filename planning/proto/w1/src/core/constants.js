@@ -66,3 +66,17 @@ export const CORRIDOR = Object.freeze({ leftX: -1.7, rightX: 2.3 });
 
 /** 壁の高さの画面上の大きさ（dz = 1m のときの px。実際は scale 倍）。人の背丈 PERSON_BODY.height の約 1.6 倍 */
 export const WALL_HEIGHT_PX = 540;
+
+/** 床の茶色い物体の種類（順番は mimicKindOf の割り当てに使う） */
+export const ITEM_KINDS = /** @type {readonly import('./types.js').ItemKind[]} */ (
+  Object.freeze(['gem', 'choco', 'curry', 'acorn'])
+);
+
+/** 本物を拾ったときの点数 */
+export const ITEM_POINTS = Object.freeze({ gem: 30, choco: 15, curry: 20, acorn: 10 });
+
+/** 本物の物体の置き方：1 秒あたりの個数（ラウンドの始めの値。残り時間に比例して減らす）と、プレイヤーの前方に置く距離 [m] */
+export const REAL_ITEM = Object.freeze({ perSecond: 0.12, aheadMin: 8, aheadMax: 12 });
+
+/** ウンコを踏んだときの減速：速さ [m/s]・続く時間 [s]・元の速さに戻るまでの時間 [s] */
+export const SLOW = Object.freeze({ speed: 0.6, seconds: 2.5, recover: 1.5 });

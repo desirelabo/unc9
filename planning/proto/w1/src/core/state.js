@@ -1,5 +1,5 @@
 // 初期状態の生成と、乱数（シード固定で再現できる）。
-import { DEFAULT_TUNABLES, LANE_CENTER_X, STRAIGHT_COURSE } from './constants.js';
+import { DEFAULT_TUNABLES, ITEM_KINDS, LANE_CENTER_X, STRAIGHT_COURSE } from './constants.js';
 
 /** 犯人は 3〜5m 先から歩き始める（群衆より手前寄りにいて、跡の先として見つけられる距離） */
 const CULPRIT_START_Z = 3;
@@ -43,12 +43,21 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES, course = S
     time: 0,
     seed,
     phase: 'playing',
-    player: { x: 0, z: 0, focus: INITIAL_FOCUS, stepped: 0, targetX: 0, clue: 0 },
+    player: { x: 0, z: 0, focus: INITIAL_FOCUS, stepped: 0, targetX: 0, clue: 0, slowUntil: 0 },
     people,
     trail: [],
-    score: { caught: null, spotted: null },
+    score: { caught: null, spotted: null, points: 0 },
     course,
   };
+}
+
+/**
+ * そのラウンドで犯人が残すウンコが擬態する種類（シードで決まる）。
+ * @param {number} seed
+ * @returns {import('./types.js').ItemKind}
+ */
+export function mimicKindOf(seed) {
+  return ITEM_KINDS[(seed >>> 0) % ITEM_KINDS.length];
 }
 
 /**

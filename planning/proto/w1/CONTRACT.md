@@ -43,8 +43,9 @@
 
 - 指名の操作はない。制限時間（`roundSeconds`）までよけ続けると、近づいてきた犯人に自動で追いつく（成功）。
 - 跡を `stepLimit` 回踏むと失敗。結果は `state.score.caught`（true / false / プレイ中は null）。
-- 見抜き：犯人が目から `CLUE.range` m 以内で、犯人のぼけが `CLUE.maxBlur` px 以下のあいだ `player.clue` が増える（sim）。終了時に `clue >= clueSeconds` なら `score.spotted = true`。成功＋見抜きで真相（跡は前の自分のもの）を見せる。
+- 見抜き：犯人が目から `CLUE.range` m 以内で、焦点とのずれ |1/距離 − 1/焦点| が `CLUE.maxDiopter` 以下のあいだ `player.clue` が増える（sim）。終了時に `clue >= clueSeconds` なら `score.spotted = true`。成功＋見抜きで真相（跡は前の自分のもの）を見せる。
 - 犯人は制限時間の終わりに目の前 `CATCH_GAP` m まで近づくよう、sim が速さを決める。
+- 床の物（`TrailStamp`）：犯人が残す跡はウンコの擬態物（`fake: true`、種類は `mimicKindOf(seed)` で 1 ラウンド 1 種類）。本物（`fake: false`）は sim が前方に散らす。踏む＝拾う。本物は `score.points` に `ITEM_POINTS` を足す。ウンコは `stepped` +1 と減速（`player.slowUntil`、`SLOW`）。`kind`・`fake` の省略時は擬態の種類・ウンコとみなす。
 
 ## 守ること
 

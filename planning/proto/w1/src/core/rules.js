@@ -34,7 +34,7 @@ export function evaluateRound(state, tunables) {
  */
 function finish(state, caught, tunables) {
   const spotted = state.player.clue >= tunables.clueSeconds;
-  return { ...state, phase: 'result', score: { caught, spotted } };
+  return { ...state, phase: 'result', score: { ...state.score, caught, spotted } };
 }
 
 /**

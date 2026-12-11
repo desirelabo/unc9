@@ -1,0 +1,17 @@
+{
+  "id": "T52",
+  "title": "全画面の色調を 1 か所で合成する grade.js を用意する（今は何もしない）",
+  "depends": ["T46"],
+  "owns": ["src/render/grade.js", "test/grade.test.js"],
+  "reads": ["src/render/palette.js", "src/render/post.js", "../../organic-materials-w1.md"],
+  "goal": "最後に色を入れるときの全画面の色調合成の口を用意する。彩度 0 では画素を変えない",
+  "steps": [
+    "背景：今は白黒で作り、最後に一気に色と質感を上げる方針。その準備で、見た目は一切変えない。設計は planning/organic-materials-w1.md の 2.2・2.3 と 6.2 の P3。",
+    "src/render/grade.js（新規）：drawGrade(ctx, theme = THEME) を作る。theme の彩度が 0 なら何もせず戻る。0 でなければ globalCompositeOperation を 'color' と 'soft-light' に切り替えて色の面を重ねる",
+    "post.js と同じく save/restore で globalCompositeOperation と globalAlpha を必ず元に戻す",
+    "main.js から呼ぶ変更は指揮役が行う（触らない）。grade.js は孤立の検査から指揮役が除外済み",
+    "test/grade.test.js：彩度 0 では ctx の描画メソッドを呼ばない／彩度があると合成モードを使い、終わったら元に戻る",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

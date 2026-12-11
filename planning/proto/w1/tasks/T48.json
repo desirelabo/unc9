@@ -1,0 +1,25 @@
+{
+  "id": "T48",
+  "title": "足跡を擬態物（宝石・チョコ・カレー・どんぐり）の絵に差し替える",
+  "depends": ["T34"],
+  "owns": ["src/render/trail.js", "src/render/item.js", "test/item.test.js"],
+  "reads": [
+    "src/render/people.js",
+    "src/render/sprites.js",
+    "src/core/types.js",
+    "src/core/constants.js",
+    "../../mimic-items-w1.md"
+  ],
+  "goal": "床の跡を、TrailStamp.kind と fake に応じた茶色い物体（白黒）として描き、焦点が合ったときだけ見分けの窓が見える",
+  "steps": [
+    "背景：犯人が残す跡はウンコで、宝石・チョコ・カレー・どんぐりなどの茶色い物体に擬態している。床には本物の物体も落ちていて、踏む＝拾う。本物は点数、ウンコは減速と失敗。設計は planning/mimic-items-w1.md（1.1・1.2・8.2 の T-A）。今は白黒（グレースケール）のまま、明度と形だけで描く。",
+    "TrailStamp には kind（'gem' | 'choco' | 'curry' | 'acorn'）と fake（true＝ウンコの擬態、false＝本物）がある（types.js・constants.js の ITEM_KINDS を読む）",
+    "src/render/item.js（新規）：4 種 × 本物／偽物 を描く。ぼけ量（blur px）で 3 段階に描き分ける：遠景（ぼけ大）＝シルエットと明暗のみで本物と偽物が同じ／中距離＝輪郭と艶の位置／近距離（ぼけ小）＝見分けの窓（偽物は湯気や匂いの3本の波線・気泡・ハエの点など 1 種につき 1 つ、本物は小さな欠け）。段階の境目の px は定数にする",
+    "sprites.js は変更しない（別タスクが担当）。registerPainter / drawSprite で描いてよいが、種類×段階ごとに kind 名を分ける。登録は item.js の中で行う",
+    "trail.js：drawSole の代わりに item.js の描画を使う。古いほど薄くする処理と blurRuns の使い方は変えない。靴底の模様は使わなくなるので消してよい",
+    "test/item.test.js：4 種×本物／偽物 すべてで描画がエラーにならない（OffscreenCanvas が無ければ既存テストのやり方に合わせる）／段階を決める関数が blur に応じて 3 段階を返す",
+    "npm run visual で fps が今（DPR1・CPU1 で約 60、全体平均で約 52）より大きく落ちないこと。結果の数値を報告に書く",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格", "npm run visual でエラー 0"]
+}

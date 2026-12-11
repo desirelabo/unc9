@@ -1,0 +1,18 @@
+{
+  "id": "T46",
+  "title": "明度の帯と色の入れ口を palette.js にまとめる（見た目は変えない）",
+  "depends": [],
+  "owns": ["src/render/palette.js", "test/palette.test.js"],
+  "reads": ["src/render/floor.js", "../../organic-materials-w1.md"],
+  "goal": "最後に色と質感を一気に上げるため、役割ごとの明度の帯と色の入れ口（今は彩度 0）を1か所に定義する",
+  "steps": [
+    "背景：今は白黒で作り、最後に一気に色と質感を上げる方針。そのための準備で、見た目は一切変えない。設計は planning/organic-materials-w1.md の 2.5（明度の設計図）と 6.2 の P1。",
+    "src/render/palette.js（新規）：役割名（floor・wall・ceiling・crowd・trail・sole・light・mimic の 8 系統）ごとに、明度の帯 { min, max }（0〜255）を 2.5 の表の値で定義し、Object.freeze して export する（例：LUMA_BANDS）",
+    "同じファイルに、色の入れ口 THEME（色相 hue・彩度 saturation。今は saturation 0）と、明度と THEME から CSS の色文字列を返す関数 tone(role, luma, theme = THEME) を作る。saturation 0 のときは rgb(l,l,l) と同じ灰色になること",
+    "floor.js の GRAY は変えない・置き換えない（直書きの置き換えは別タスク）",
+    "test/palette.test.js：8 系統がそろう／帯が min <= max で 0〜255 に収まる／saturation 0 の tone が灰色を返す／帯の値が 2.5 の表と一致する",
+    "palette.js はまだどこからも import されないのでが、孤立の検査からは指揮役が除外済み",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

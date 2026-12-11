@@ -4,7 +4,7 @@
 import { toCamera, toWorld } from './course.js';
 import { CATCH_GAP, CLUE, SIDESTEP } from './constants.js';
 import { separate } from './crowd.js';
-import { createRng, crowdX } from './state.js';
+import { createRng, crowdX, mimicKindOf } from './state.js';
 
 /** プレイヤーの前進速度 [m/s] */
 const PLAYER_SPEED = 1.0;
@@ -123,9 +123,11 @@ function culpritTrail(state, people, dt, interval) {
   if (!culprit) return [];
   const from = Math.floor(state.time / interval);
   const to = Math.floor((state.time + dt) / interval);
+  const kind = mimicKindOf(state.seed);
+  /** @type {import('./types.js').TrailStamp[]} */
   const stamps = [];
   for (let k = from + 1; k <= to; k++) {
-    stamps.push({ x: culprit.x, z: culprit.z, bornAt: k * interval });
+    stamps.push({ x: culprit.x, z: culprit.z, bornAt: k * interval, kind, fake: true });
   }
   return stamps;
 }

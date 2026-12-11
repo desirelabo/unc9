@@ -18,10 +18,17 @@
  */
 
 /**
- * @typedef {object} TrailStamp  跡の1押し分（靴底の模様つき）
+ * @typedef {'gem' | 'choco' | 'curry' | 'acorn'} ItemKind
+ * 床に落ちている茶色い物体の種類（宝石・チョコレート・カレーライス・どんぐり）
+ */
+
+/**
+ * @typedef {object} TrailStamp  床に落ちている物 1 つ。犯人が残すウンコ（擬態物）と、本物の物体がある
  * @property {number} x
  * @property {number} z
  * @property {number} bornAt  生成時刻 [s]
+ * @property {ItemKind} [kind]  見た目の種類（省略時は mimicKindOf(seed)＝そのラウンドの擬態の種類）
+ * @property {boolean} [fake]   true＝ウンコの擬態（踏むと減速と失敗）、false＝本物（拾うと点数）。省略時は true
  */
 
 /**
@@ -32,6 +39,7 @@
  * @property {number} stepped  跡を踏んだ回数
  * @property {number} targetX  よける操作で向かっている横位置 [m]（x はここへ一定速度で近づく）
  * @property {number} clue     犯人の足元にピントを合わせ続けた累計時間 [s]（clueSeconds に達すると「見抜いた」）
+ * @property {number} slowUntil  ウンコを踏んだ減速が終わる時刻 [s]（time がこれ未満の間は減速。0＝減速なし）
  */
 
 /**
@@ -55,6 +63,7 @@
  * @typedef {object} Score
  * @property {boolean | null} caught  結果（true＝制限時間までよけきって犯人に追いついた、false＝踏みすぎ、null＝プレイ中）
  * @property {boolean | null} spotted 犯人の靴底の欠けを見抜いたか（player.clue >= clueSeconds。null＝プレイ中）
+ * @property {number} points  本物の物体を拾って得た点数
  */
 
 /**

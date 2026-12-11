@@ -1,0 +1,16 @@
+{
+  "id": "T50",
+  "title": "HUD と結果画面に点数と減速中の表示を出す",
+  "depends": ["T27", "T28"],
+  "owns": ["src/render/hud.js", "src/render/result.js", "test/hud.test.js", "test/result.test.js"],
+  "reads": ["src/core/types.js", "src/core/constants.js", "../../mimic-items-w1.md"],
+  "goal": "プレイ中は点数と減速中の細い線、結果画面では点数を白黒で表示する",
+  "steps": [
+    "背景：床の茶色い物体は、本物なら拾うと点数（state.score.points）、ウンコなら減速（state.time < state.player.slowUntil の間）になる。設計は planning/mimic-items-w1.md の 3.4。白黒のまま、色は使わない。",
+    "hud.js：既存の『犯人まで あと〇秒』『踏める あと〇回』の並びに『点数 〇』を足す。減速中は、ゲーム画面の下端に白い細い線（高さ 3px 程度）を、残り時間に比例した長さで出す",
+    "result.js：結果画面に点数を出す（既存の見抜き表示の近く）",
+    "テストファイルが無ければ作ってよい。点数の文字列が出る／減速中だけ線を描く、を確かめる",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格", "npm run visual でエラー 0"]
+}
