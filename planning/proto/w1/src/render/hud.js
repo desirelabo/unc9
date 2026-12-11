@@ -8,6 +8,13 @@ const TICKS = Object.freeze([1, 2, 4, 8]);
 const TEXT_LEFT = 20;
 const STATUS_TOP = THUMB_ZONE_TOP + 30;
 const STATUS_LINE = 22;
+/** 見抜きゲージ（左側・2行の下）：ラベルの基線、バーの位置と大きさ [px] */
+const CLUE = Object.freeze({
+  labelY: STATUS_TOP + STATUS_LINE * 2 + 22,
+  barY: STATUS_TOP + STATUS_LINE * 2 + 28,
+  width: 160,
+  height: 10,
+});
 
 /**
  * 焦点距離を目盛り線の縦位置へ変換する。距離の対数に比例し（スワイプの操作と同じ）、FOCUS.min が下端、FOCUS.max が上端。
@@ -95,6 +102,42 @@ function drawStatus(ctx, state, tunables) {
 }
 
 /**
+ * 見抜きの割合（0〜1）。clue が clueSeconds に達したら 1。clueSeconds が 0 以下なら 1。
+ * @param {number} clue 犯人にピントを合わせ続けた累計 [s]
+ * @param {number} clueSeconds 見抜くのに必要な累計 [s]
+ * @returns {number}
+ */
+export function clueRatio(clue, clueSeconds) {
+  if (clueSeconds <= 0) return 1;
+  return Math.min(1, Math.max(0, clue / clueSeconds));
+}
+
+/**
+ * 左側の「見抜き」ゲージ（枠は GRAY の線、中身は塗り）。割合が 1 になったら横に「見抜いた」
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ * @param {import('../core/types.js').Tunables} tunables
+ */
+function drawClueGauge(ctx, state, tunables) {
+  const ratio = clueRatio(state.player.clue, tunables.clueSeconds);
+  const { width, height } = CLUE;
+  ctx.font = '13px sans-serif';
+  ctx.fillStyle = GRAY.black;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('見抜き', TEXT_LEFT, CLUE.labelY);
+  ctx.strokeStyle = GRAY.sole;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(TEXT_LEFT, CLUE.barY, width, height);
+  ctx.fillStyle = GRAY.black;
+  ctx.fillRect(TEXT_LEFT, CLUE.barY, width * ratio, height);
+  if (ratio >= 1) {
+    ctx.textBaseline = 'middle';
+    ctx.fillText('見抜いた', TEXT_LEFT + width + 10, CLUE.barY + height / 2);
+  }
+}
+
+/**
  * 中央下の案内文（指名の操作は廃止したので、タップの案内は出さない）
  * @param {CanvasRenderingContext2D} ctx
  */
@@ -117,5 +160,6 @@ export function drawHud(ctx, state, tunables) {
   drawFocusScale(ctx);
   drawFocusMarker(ctx, state.player.focus);
   drawStatus(ctx, state, tunables);
+  drawClueGauge(ctx, state, tunables);
   drawGuide(ctx);
 }
