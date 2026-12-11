@@ -1,8 +1,10 @@
-// 一人称の場面（床 → 足跡 → 人 → つま先の順に重ねる）。床はコースの曲がりに合わせて描く。
+// 一人称の場面。床 → 足跡 → 壁と人（奥から手前へ一列に）→ つま先の順に重ねる。
+// 壁と人を同じ列で並べるので、曲がり角の手前の壁が、角の向こうの人を隠す。床はコースの曲がりに合わせて描く。
 import { drawCourseFloor } from './course-floor.js';
-import { drawPeople } from './people.js';
+import { peopleItems } from './people.js';
 import { drawToes } from './toes.js';
 import { drawTrail } from './trail.js';
+import { wallItems } from './walls.js';
 
 /**
  * 状態を読むだけで、書き換えない（開発中は凍結された状態が渡される）。
@@ -13,7 +15,17 @@ import { drawTrail } from './trail.js';
 export function drawScene(ctx, state, tunables) {
   drawCourseFloor(ctx, state, tunables.blurStrength);
   drawTrail(ctx, state, tunables);
-  drawPeople(ctx, state, tunables);
+  drawFarToNear(ctx, [...wallItems(state), ...peopleItems(state, tunables)]);
   drawToes(ctx, state, tunables);
   ctx.filter = 'none';
+}
+
+/**
+ * 壁と人の項目を奥（dz の大きい順）から描く。同じ奥行きでは並んでいた順のまま（sort は安定）。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {{ dz: number, draw: (ctx: CanvasRenderingContext2D) => void }[]} items
+ */
+function drawFarToNear(ctx, items) {
+  items.sort((a, b) => b.dz - a.dz);
+  for (const it of items) it.draw(ctx);
 }
