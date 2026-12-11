@@ -4,6 +4,8 @@
 // 区間は s=0 から順につなぐ。区間の外（s < 0、または合計より先）は、その端の向きの直線が続くとみなす。
 // 出典：planning/course-variation-w1.md 3.1
 
+import { CORRIDOR, PLATFORM } from './constants.js';
+
 /**
  * 区間の始点（世界座標と向き）と曲がり方。
  * @typedef {object} Piece
@@ -147,4 +149,36 @@ export function toCamera(course, eye, s, x) {
     x: dX * Math.cos(phiEye) - dY * Math.sin(phiEye),
     dz: dX * Math.sin(phiEye) + dY * Math.cos(phiEye),
   };
+}
+
+/**
+ * 弧長 s を含む区間の種類（zone）を返す。区間の外は端の区間の種類、区間が無ければ platform。
+ * 区間の境目（s が区間の終わりちょうど）は後ろの区間に属する。
+ * @param {import('./types.js').Course} course
+ * @param {number} s  中心線に沿った弧長 [m]
+ * @returns {'platform' | 'corridor'}
+ */
+export function zoneAt(course, s) {
+  const segs = course.segments;
+  if (segs.length === 0) return 'platform';
+  let s0 = 0;
+  for (const seg of segs) {
+    if (s < s0 + seg.length) return seg.zone ?? 'platform';
+    s0 += seg.length;
+  }
+  return segs[segs.length - 1].zone ?? 'platform';
+}
+
+/**
+ * 弧長 s の位置の両側の壁（中心線からの横ずれ）。
+ * ホームは線路側に壁が無く（left: null）、右は PLATFORM.rightX。連絡通路は両側が壁。
+ * @param {import('./types.js').Course} course
+ * @param {number} s  中心線に沿った弧長 [m]
+ * @returns {{ left: number | null, right: number }}
+ */
+export function wallsAt(course, s) {
+  if (zoneAt(course, s) === 'corridor') {
+    return { left: CORRIDOR.leftX, right: CORRIDOR.rightX };
+  }
+  return { left: null, right: PLATFORM.rightX };
 }

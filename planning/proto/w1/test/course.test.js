@@ -1,7 +1,8 @@
 // コースの座標変換（直線と円弧）の性質を確認する。
 // 世界座標 (X, Y)：X が横（右が正）、Y が前。進行方向の角度 φ は 0 が前、右（時計回り）が正。
 import { describe, expect, it } from 'vitest';
-import { headingAt, toCamera, toWorld } from '../src/core/course.js';
+import { headingAt, toCamera, toWorld, wallsAt, zoneAt } from '../src/core/course.js';
+import { CORRIDOR, PLATFORM } from '../src/core/constants.js';
 
 const EPS = 1e-9;
 const R = 10;
@@ -159,5 +160,47 @@ describe('左カーブ（turn が負）', () => {
     expect(near(right.x, 10)).toBe(true);
     expect(near(left.dz, 10)).toBe(true);
     expect(near(right.dz, 10)).toBe(true);
+  });
+});
+
+describe('区間の種類（zoneAt）と壁の位置（wallsAt）', () => {
+  /** ホーム 5m → 連絡通路 6m → 省略（ホーム）4m の順のコース */
+  const MIXED_ZONE = {
+    segments: [
+      { kind: 'straight', length: 5, zone: 'platform' },
+      { kind: 'straight', length: 6, zone: 'corridor' },
+      { kind: 'straight', length: 4 },
+    ],
+  };
+
+  it('区間ごとに、その s を含む区間の zone を返す', () => {
+    expect(zoneAt(MIXED_ZONE, 2)).toBe('platform');
+    expect(zoneAt(MIXED_ZONE, 8)).toBe('corridor');
+    expect(zoneAt(MIXED_ZONE, 12)).toBe('platform');
+  });
+
+  it('区間の境目は、後ろの区間に属する（s=5 は通路）', () => {
+    expect(zoneAt(MIXED_ZONE, 5)).toBe('corridor');
+  });
+
+  it('区間の外は端の区間の zone（s<0 は先頭、合計より先は末尾）', () => {
+    expect(zoneAt(MIXED_ZONE, -3)).toBe('platform');
+    expect(zoneAt(MIXED_ZONE, 100)).toBe('platform');
+  });
+
+  it('区間が無ければ platform', () => {
+    expect(zoneAt(EMPTY, 4)).toBe('platform');
+  });
+
+  it('ホームの壁は左が無く（線路側）、右が PLATFORM.rightX', () => {
+    expect(wallsAt(MIXED_ZONE, 2)).toEqual({ left: null, right: PLATFORM.rightX });
+  });
+
+  it('連絡通路の壁は CORRIDOR.leftX と CORRIDOR.rightX', () => {
+    expect(wallsAt(MIXED_ZONE, 8)).toEqual({ left: CORRIDOR.leftX, right: CORRIDOR.rightX });
+  });
+
+  it('直線（区間なし）のホームは、左が無く右が PLATFORM.rightX', () => {
+    expect(wallsAt(EMPTY, 0)).toEqual({ left: null, right: PLATFORM.rightX });
   });
 });
