@@ -1,8 +1,9 @@
 // 【T5 担当】群衆の移動・跡の生成・踏んだ判定（純粋関数）。
 // 引数の状態は書き換えず、新しい状態を返す。
 
-import { CATCH_GAP, SIDESTEP } from './constants.js';
+import { CATCH_GAP, CLUE, SIDESTEP } from './constants.js';
 import { separate } from './crowd.js';
+import { blurForDepth } from './focus.js';
 import { createRng, crowdX } from './state.js';
 
 /** プレイヤーの前進速度 [m/s] */
@@ -39,7 +40,11 @@ export function advance(state, dt, tunables) {
   return {
     ...state,
     time,
-    player: { ...player, stepped: player.stepped + stepped },
+    player: {
+      ...player,
+      stepped: player.stepped + stepped,
+      clue: player.clue + clueGain(people, player, dt, tunables),
+    },
     people: recycleBehind(people, player.z, rnd, tunables.crowdWidth),
     trail: trail.filter((t) => t.z > player.z - BEHIND_LIMIT),
   };
@@ -107,6 +112,23 @@ function culpritTrail(state, people, dt, interval) {
     stamps.push({ x: culprit.x, z: culprit.z, bornAt: k * interval });
   }
   return stamps;
+}
+
+/**
+ * 犯人が目から CLUE.range m 以内にいて、そのぼけが CLUE.maxBlur px 以下なら dt を返す（見抜きの累計に足す分）。
+ * 判定は移動後の位置で行う。
+ * @param {import('./types.js').Person[]} people 移動後の人
+ * @param {{ z: number, focus: number }} player 移動後のプレイヤー
+ * @param {number} dt [s]
+ * @param {import('./types.js').Tunables} tunables
+ * @returns {number} 0 または dt
+ */
+function clueGain(people, player, dt, tunables) {
+  const culprit = people.find((p) => p.kind === 'culprit');
+  if (!culprit) return 0;
+  const dz = culprit.z - player.z;
+  const blur = blurForDepth(dz, player.focus, tunables.blurStrength);
+  return dz > 0 && dz <= CLUE.range && blur <= CLUE.maxBlur ? dt : 0;
 }
 
 /**
