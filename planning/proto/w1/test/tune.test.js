@@ -40,7 +40,7 @@ describe('scoreOf', () => {
   it('目標どおりの指標なら 0、ずれると正になる', () => {
     const exact = Object.fromEntries(Object.entries(config.metrics).map(([k, m]) => [k, m.target]));
     expect(scoreOf(exact, config.metrics)).toBe(0);
-    expect(scoreOf({ ...exact, ambiguity: exact.ambiguity + 1 }, config.metrics)).toBeGreaterThan(0);
+    expect(scoreOf({ ...exact, clearRate: exact.clearRate + 0.1 }, config.metrics)).toBeGreaterThan(0);
   });
 });
 
@@ -306,10 +306,11 @@ describe('新しいルール（stepLimit で失敗・制限時間までよけ続
   const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60 };
   const seeds = [1, 2, 3];
 
-  it('tune-targets.json は stepLimit を調整対象にし、clearRate を持つ（目標値は調整で変わるので形だけ確かめる）', () => {
-    expect(config.tunables).toContain('stepLimit');
+  it('tune-targets.json は難しさのつまみ 2 つ（人数・跡の間隔）だけを調整し、目標は clearRate と spottedRate だけ', () => {
+    expect(config.tunables).toEqual(['crowdCount', 'trailInterval']);
+    const goals = Object.keys(config.metrics).filter((k) => config.metrics[k].weight > 0);
+    expect(goals.sort()).toEqual(['clearRate', 'spottedRate']);
     expect(config.metrics.clearRate.target).toBeGreaterThan(0);
-    expect(config.metrics.culpritInView.weight).toBeGreaterThanOrEqual(0);
   });
 
   it('straight は stepLimit で止まらず、進んだ時間が roundSeconds に達する', () => {
@@ -385,8 +386,8 @@ describe('模擬プレイヤーのよけ損ない（missRate）と焦点合わ�
     );
   });
 
-  it('seekRate 0 なら spottedRate は 0（同じ調整値・シード）', () => {
-    const cfg = { ...config, seeds: [1, 2, 3], dt: DT, bot: withBot({ seekRate: 0 }) };
+  it('seekRate 0・findRate 0 なら spottedRate は 0（同じ調整値・シード）', () => {
+    const cfg = { ...config, seeds: [1, 2, 3], dt: DT, bot: withBot({ seekRate: 0, findRate: 0 }) };
     expect(evaluate(LONG, cfg).metrics.spottedRate).toBe(0);
   });
 

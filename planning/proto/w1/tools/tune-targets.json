@@ -1,5 +1,9 @@
 {
   "seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+  "validationSeeds": [
+    21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46,
+    47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60
+  ],
   "dt": 0.03333333333333333,
   "ambiguityWindow": {
     "zMin": -1,
@@ -7,19 +11,20 @@
     "x": 1.4
   },
   "visEvery": 30,
-  "tunables": ["crowdCount", "trailInterval", "blurStrength", "culpritSway", "crowdWidth", "stepLimit"],
+  "tunables": ["crowdCount", "trailInterval"],
   "bot": {
     "lookAhead": 2,
     "reactionSec": 0.6,
     "missRate": 0.2,
     "seekRate": 0.05,
-    "readRate": 0.5
+    "readRate": 0.5,
+    "findRate": 0.03
   },
   "metrics": {
     "ambiguity": {
       "target": 1.8,
       "scale": 1,
-      "weight": 1
+      "weight": 0
     },
     "culpritInView": {
       "target": 0.95,
@@ -29,7 +34,7 @@
     "steppedPerMin": {
       "target": 15,
       "scale": 5,
-      "weight": 0.3
+      "weight": 0
     },
     "itemVisibleRate": {
       "target": 0.5,
@@ -39,57 +44,58 @@
     "trailVisible": {
       "target": 3,
       "scale": 2,
-      "weight": 0.3
+      "weight": 0
     },
     "focusContrast": {
       "target": 4,
       "scale": 1,
-      "weight": 1
+      "weight": 0
     },
     "dodgesPerMin": {
       "target": 8,
       "scale": 4,
-      "weight": 1
+      "weight": 0
     },
     "steppedWhenDodging": {
       "target": 2,
       "scale": 1,
-      "weight": 1
+      "weight": 0
     },
     "visibleCrowd": {
       "target": 7,
       "scale": 2,
-      "weight": 1
+      "weight": 0
     },
     "culpritVisible": {
       "target": 0.6,
       "scale": 0.15,
-      "weight": 1
+      "weight": 0
     },
     "clearRate": {
       "target": 0.6,
-      "scale": 0.2,
-      "weight": 2
+      "scale": 0.1,
+      "weight": 1
     },
     "spottedRate": {
       "target": 0.4,
-      "scale": 0.2,
+      "scale": 0.1,
       "weight": 1
     },
     "realPickedPerMin": {
       "target": 3,
       "scale": 2,
-      "weight": 1
+      "weight": 0
     },
     "mimicStepsPerMin": {
       "target": 1,
       "scale": 0.5,
-      "weight": 1
+      "weight": 0
     },
     "slowSecPerMin": {
       "target": 6,
       "scale": 3,
-      "weight": 0.5
+      "weight": 0
     }
-  }
+  },
+  "gridPoints": 8
 }

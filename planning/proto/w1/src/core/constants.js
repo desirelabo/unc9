@@ -21,8 +21,8 @@ export const PLATFORM = Object.freeze({ trackEdgeX: -1.9, tactileWidth: 0.35, ri
 
 /** @type {import('./types.js').Tunables} */
 export const DEFAULT_TUNABLES = Object.freeze({
-  crowdCount: 30,
-  trailInterval: 1,
+  crowdCount: 22,
+  trailInterval: 1.2,
   blurStrength: 5,
   roundSeconds: 60,
   stepLimit: 4,

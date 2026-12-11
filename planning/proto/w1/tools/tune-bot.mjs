@@ -1,20 +1,28 @@
 // 模擬プレイヤー（dodger）の判断。人の遊び方を模す：近い擬態物（ウンコ）は進路から外れてよけ、
 // 本物は進路が安全なときだけ寄る。判断は「見えている物」だけで行う（人に隠れた物は知らない）。
 // 一度見えた物は、隠れてから ITEM_MEMORY_SEC 秒のあいだは覚えている。焦点は、よけている機会に限って跡の遠くへ合わせることがある。
+// 犯人探し：見えている犯人が CLUE.range 以内にいれば、findRate ÷（犯人の周りで見えている紛らわしい人の数）の確率で見つけ、
+// 見失う（人に隠れる）まで焦点を合わせ続ける。人が多いほど紛れて見つけにくい（群衆の人数＝見抜きの難しさ）。
 // 乱数は createBrain が作る rnd だけを使う（同じシードなら同じ結果）。
 import { CLUE, REAL_ITEM, SIDESTEP } from '../src/core/constants.js';
 import { toCamera } from '../src/core/course.js';
 import { createRng } from '../src/core/state.js';
-import { ITEM_SEEN, seeItems } from './tune-vis.mjs';
+import { ITEM_SEEN, viewOf } from './tune-vis.mjs';
 
-/** 'dodger' の既定（tune-targets.json の bot で上書きする）。missRate：よけ損なう確率、seekRate：焦点を跡の遠くに合わせる確率 */
+/**
+ * 'dodger' の既定（tune-targets.json の bot で上書きする）。missRate：よけ損なう確率、seekRate：焦点を跡の遠くに合わせる確率、
+ * findRate：紛らわしい人がいないときに、見て回る1回（LOOK_SEC）で犯人を見つける確率（0 なら犯人を探さない）
+ */
 export const DEFAULT_BOT = Object.freeze({
   lookAhead: 2,
   reactionSec: 0.6,
   missRate: 0,
   seekRate: 0,
   readRate: 0.5,
+  findRate: 0,
 });
+/** 犯人と紛らわしい人の範囲（犯人から見た奥行き zMin〜zMax・横 ±x [m]）。指標の ambiguityWindow と同じ考え方 */
+const LOOKALIKE = Object.freeze({ zMin: -1, zMax: 2.5, x: 1.4 });
 /** 乱数の流れを模擬プレイヤーごとに分けるための値（犯人や群衆の乱数と混ぜない） */
 const BOT_SEED_SALT = 0x6b8b4567;
 /** 一度見えた物を覚えている時間 [s]。隠れてもこの間はよける・寄る判断に使う（人の記憶のように） */
@@ -54,6 +62,8 @@ export function createBrain(seed) {
     /** 物の id → 最後に見えた時刻 [s] */
     seen: new Map(),
     nextLook: 0,
+    /** 犯人を見つけて目で追っているか（人に隠れたら見失う） */
+    tracking: false,
   };
 }
 
@@ -61,15 +71,64 @@ export function createBrain(seed) {
 const idOf = (t) => `${t.bornAt}:${t.x}:${t.z}`;
 
 /**
- * LOOK_SEC ごとに、今見えている床の物を覚え直す。ITEM_MEMORY_SEC より古い記録は忘れる。
+ * 犯人の周り（LOOKALIKE）で見えている人の数（犯人を含む）。犯人が見えていない・CLUE.range より遠ければ 0。
  * @param {import('../src/core/types.js').WorldState} state
+ * @param {Set<number>} seen 隠れていない人の id
+ */
+export function lookalikesOf(state, seen) {
+  const culprit = state.people.find((p) => p.kind === 'culprit');
+  if (!culprit || !seen.has(culprit.id)) return 0;
+  const dz = depthOf(state, culprit.z, culprit.x);
+  if (dz <= 0 || dz > CLUE.range) return 0;
+  return state.people.filter(
+    (p) =>
+      seen.has(p.id) &&
+      within(p.z - culprit.z, LOOKALIKE.zMin, LOOKALIKE.zMax) &&
+      Math.abs(p.x - culprit.x) <= LOOKALIKE.x,
+  ).length;
+}
+
+/**
+ * 犯人探しの1回。見えていなければ見失う。追っていなければ findRate ÷ 紛らわしい人の数 の確率で見つける。
+ * findRate 0 のときは乱数を引かない（犯人を探さない模擬プレイヤーの結果を変えない）。
+ * @param {import('../src/core/types.js').WorldState} state
+ * @param {Set<number>} seen
+ * @param {{ findRate: number }} bot
  * @param {ReturnType<typeof createBrain>} brain
  */
-function perceive(state, brain) {
+function findCulprit(state, seen, bot, brain) {
+  if (!(bot.findRate > 0)) return;
+  const n = lookalikesOf(state, seen);
+  if (n === 0) brain.tracking = false;
+  else if (!brain.tracking) brain.tracking = brain.rnd() < bot.findRate / n;
+}
+
+/**
+ * LOOK_SEC ごとに、今見えている床の物を覚え直し、犯人を探す。ITEM_MEMORY_SEC より古い記録は忘れる。
+ * @param {import('../src/core/types.js').WorldState} state
+ * @param {{ findRate: number }} bot
+ * @param {ReturnType<typeof createBrain>} brain
+ */
+function perceive(state, bot, brain) {
   if (state.time < brain.nextLook) return;
   brain.nextLook = state.time + LOOK_SEC;
   for (const [id, at] of brain.seen) if (state.time - at > ITEM_MEMORY_SEC) brain.seen.delete(id);
-  for (const t of seeItems(state).visible) brain.seen.set(idOf(t), state.time);
+  const view = viewOf(state);
+  for (const t of view.items.visible) brain.seen.set(idOf(t), state.time);
+  findCulprit(state, view.seen, bot, brain);
+}
+
+/**
+ * 追っている犯人に焦点が合っていなければ（ずれが CLUE.maxDiopter の半分を超えたら）合わせ直す Action（なければ null）。
+ * @param {import('../src/core/types.js').WorldState} s
+ * @param {boolean} tracking
+ */
+function trackAction(s, tracking) {
+  const culprit = tracking ? s.people.find((p) => p.kind === 'culprit') : undefined;
+  if (!culprit) return null;
+  const dz = depthOf(s, culprit.z, culprit.x);
+  if (dz <= 0 || Math.abs(1 / dz - 1 / s.player.focus) <= CLUE.maxDiopter / 2) return null;
+  return { type: 'setFocus', focus: dz };
 }
 
 /**
@@ -179,15 +238,19 @@ function itemAction(state, bot, rnd) {
 
 /**
  * 反応の機会の1回ぶん（反応時間は呼び出し側で確かめ済み）。機会でなければ null。
- * 進路に跡があればよける（機会のたびに乱数を2つ引く）。なければ見分けのつく本物へ寄る（1つ引く）。
+ * 進路に跡があればよける（機会のたびに乱数を2つ引く）。なければ、追っている犯人に焦点を合わせ直す。
+ * それも要らなければ見分けのつく本物へ寄る（1つ引く）。
  * @param {import('../src/core/types.js').WorldState} state 知っている物だけを持つ状態
  * @param {typeof DEFAULT_BOT} bot
  * @param {() => number} rnd
+ * @param {boolean} tracking 犯人を目で追っているか
  * @returns {{ actions: import('../src/core/types.js').Action[], dodged: boolean } | null}
  */
-function reaction(state, bot, rnd) {
+function reaction(state, bot, rnd, tracking) {
   const dodge = dodgeAction(state, bot.lookAhead);
   if (!dodge) {
+    const track = trackAction(state, tracking);
+    if (track) return { actions: [track], dodged: false };
     const pick = itemAction(state, bot, rnd);
     return pick ? { actions: [pick], dodged: false } : null;
   }
@@ -209,9 +272,9 @@ function reaction(state, bot, rnd) {
  */
 export function reactFrame(state, kind, bot, brain) {
   if (kind !== 'dodger') return [];
-  perceive(state, brain);
+  perceive(state, bot, brain);
   if (brain.last !== undefined && state.time - brain.last < bot.reactionSec) return [];
-  const r = reaction(knownState(state, brain), bot, brain.rnd);
+  const r = reaction(knownState(state, brain), bot, brain.rnd, brain.tracking);
   if (!r) return [];
   brain.last = state.time;
   if (r.dodged) brain.sidestepTimes.push(state.time);

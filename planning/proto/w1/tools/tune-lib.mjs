@@ -213,7 +213,7 @@ export function evaluate(tunables, config) {
 }
 
 /** 範囲内を n 点に等分した値（刻みに丸める） */
-function axisPoints(key, n) {
+export function axisPoints(key, n) {
   const { min, max } = TUNABLE_RANGES[key];
   const values = Array.from({ length: n }, (_, i) => clampTunable(key, min + ((max - min) * i) / (n - 1)));
   return [...new Set(values)];
