@@ -1,0 +1,25 @@
+{
+  "id": "T53",
+  "title": "状態の差から鳴らす出来事（Cue）を決める",
+  "depends": [],
+  "owns": ["src/audio/cues.js", "test/audio-cues.test.js"],
+  "reads": [
+    "src/core/types.js",
+    "src/core/constants.js",
+    "src/core/focus.js",
+    "src/core/course.js",
+    "CONTRACT.md",
+    "../../sound-w1.md"
+  ],
+  "goal": "前と今の WorldState の数の差から、鳴らす出来事の一覧を返す純粋関数 cuesFor を作る",
+  "steps": [
+    "背景：W1「ピント」に音を付ける。方針は planning/sound-w1.md（とくに 5.2 音にもピントがある・5.3 出来事ごとの SE・5.4 ユーモアの温度・6.2 モジュール分割・6.5 テスト）。関数の約束は CONTRACT.md の『音（audio 層）の約束』。audio 層は core だけを import できる。音声ファイルは使わず、すべて合成する。",
+    "cuesFor(prev, next, tunables) → Cue[]。Cue の type は CONTRACT.md の一覧。prev が null（初回）なら空配列",
+    "読み取り方は sound-w1.md 5.3 の表：focus が 1/4 ディオプター境目を越えるごとに focusTick（dir: 'near'|'far'）、targetX の変化で sidestep（dir）、score.points の増加で pickReal（増えた点数から kind を ITEM_POINTS の逆引きで決める）、player.stepped の増加分だけ stepFake、slowUntil が増えたら slowStart、clue が clueSeconds を越えた瞬間に spotted、残り 10 秒から 1 秒ごとに countdown（sec）、phase が result になった瞬間に caught か failed、time が減ったら restart",
+    "1 フレームで複数ステップ進んでも数が合う（stepped が 2 増えたら stepFake 2 つ）",
+    "テストに時間をかけすぎない（1 件 1 秒以内）。タイムアウトの値は伸ばさない。自分が起動したもの以外のプロセスを止めない。セッションを作る・止める道具は使わない。",
+    "src/audio/ はまだ main.js から使われないので、孤立の検査からは指揮役が除外済み。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

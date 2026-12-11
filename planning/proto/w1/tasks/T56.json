@@ -1,0 +1,28 @@
+{
+  "id": "T56",
+  "title": "Web Audio の土台・駅の環境音・音の入口",
+  "depends": ["T53", "T54", "T55"],
+  "owns": ["src/audio/engine.js", "src/audio/ambience.js", "src/audio/index.js", "test/audio-engine.test.js"],
+  "reads": [
+    "src/core/types.js",
+    "src/core/constants.js",
+    "src/core/focus.js",
+    "src/core/course.js",
+    "CONTRACT.md",
+    "../../sound-w1.md"
+  ],
+  "goal": "cues と mix を Web Audio で鳴らす。最初のタップで音が出て、焦点で環境音のこもり方が変わる",
+  "steps": [
+    "背景：W1「ピント」に音を付ける。方針は planning/sound-w1.md（とくに 5.2 音にもピントがある・5.3 出来事ごとの SE・5.4 ユーモアの温度・6.2 モジュール分割・6.5 テスト）。関数の約束は CONTRACT.md の『音（audio 層）の約束』。audio 層は core だけを import できる。音声ファイルは使わず、すべて合成する。",
+    "engine.js：createEngine(makeContext) → Engine。AudioContext は makeContext() で作る（テストでは偽物を渡す）。経路は SE → 圧縮 → 全体音量、環境音 3 帯 → 各ローパス → 圧縮。play(samples, opts)、setMix(mix)（setTargetAtTime で 50ms 程度でなめらかに）。同時発音は 16 まで。鳴り終わったら disconnect",
+    "ambience.js：createAmbience(engine) → { update(mix) }。ループするノイズで空気とざわめき（帯ごと）、自作の反響（ホームと通路で別。実在の駅の録音は使わない）",
+    "index.js：createAudio(makeContext = 既定) → { unlock(), setHidden(h), update(state, tunables) }。AudioContext は unlock まで作らない。前回の状態を覚えて cuesFor・mixFor を呼び、Cue ごとに renderPatch の波形（作り置きしてよい）を鳴らす。AudioContext が無い環境（Node）でも import で落ちない",
+    "裏に回ると suspend、戻ると resume。iPhone のマナーモードは尊重する（特別な回避はしない）",
+    "test（偽の AudioContext でノードの生成と接続を記録）：unlock 前は何も作らない／SE が圧縮を通る／情報の SE（stepFake・pickReal など）は帯のローパスを通らない／同時発音が 16 を超えない",
+    "main.js への組み込みは指揮役が行う（触らない）",
+    "テストに時間をかけすぎない（1 件 1 秒以内）。タイムアウトの値は伸ばさない。自分が起動したもの以外のプロセスを止めない。セッションを作る・止める道具は使わない。",
+    "src/audio/ はまだ main.js から使われないので、孤立の検査からは指揮役が除外済み。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

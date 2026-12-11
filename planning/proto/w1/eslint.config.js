@@ -7,12 +7,13 @@ import globals from 'globals';
 import boundariesPlugin from 'eslint-plugin-boundaries';
 
 /** 層の定義（eslint-plugin-boundaries）。どの層がどの層に依存してよいかを宣言的に書く */
-const LAYERS = ['core', 'render', 'input', 'debug', 'app'];
+const LAYERS = ['core', 'render', 'input', 'debug', 'audio', 'app'];
 const ALLOW = {
   core: ['core'],
   render: ['core', 'render'],
   input: ['core', 'input'],
   debug: ['core', 'debug'],
+  audio: ['core', 'audio'],
   app: LAYERS,
 };
 

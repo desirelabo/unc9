@@ -23,6 +23,7 @@ describe('層の依存方向', () => {
     ['src/render/x.js', "import { startLoop } from '../app/loop.js';"],
     ['src/input/x.js', "import { drawScene } from '../render/scene.js';"],
     ['src/debug/x.js', "import { update } from '../app/main.js';"],
+    ['src/audio/x.js', "import { drawScene } from '../render/scene.js';"],
   ];
   it.each(cases)('%s で禁止された import はエラー: %s', async (file, code) => {
     expect(await ruleIds(file, `${code}\nexport {};`)).toContain('boundaries/dependencies');

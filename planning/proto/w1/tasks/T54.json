@@ -1,0 +1,26 @@
+{
+  "id": "T54",
+  "title": "音色の数値表と波形の合成",
+  "depends": [],
+  "owns": ["src/audio/patches.js", "src/audio/synth.js", "test/audio-synth.test.js"],
+  "reads": [
+    "src/core/types.js",
+    "src/core/constants.js",
+    "src/core/focus.js",
+    "src/core/course.js",
+    "CONTRACT.md",
+    "../../sound-w1.md"
+  ],
+  "goal": "SE の音色を数値の表（PATCHES）で持ち、表から波形（Float32Array）を作る純粋関数 renderPatch を作る",
+  "steps": [
+    "背景：W1「ピント」に音を付ける。方針は planning/sound-w1.md（とくに 5.2 音にもピントがある・5.3 出来事ごとの SE・5.4 ユーモアの温度・6.2 モジュール分割・6.5 テスト）。関数の約束は CONTRACT.md の『音（audio 層）の約束』。audio 層は core だけを import できる。音声ファイルは使わず、すべて合成する。",
+    "patches.js：PATCHES に SE 8 種以上（focusTick・sidestep・pickReal は 4 種の kind ごとに高さ・音色違い・stepFake・spotted・countdown・caught・failed）。値は波形の種類・高さ・長さ・音量の形（attack/decay/sustain/release）・ノイズ量・フィルタ・音程の変化",
+    "synth.js：renderPatch(patch, sampleRate, seed) → Float32Array。乱数はシード付き（同じ引数で同じ波形）。ZzFX の考え方（数値の列→波形）を参考にしてよいが、コードは写さない",
+    "stepFake は柔らかい低めの『ぷしゅっ』＋下がる音程（200ms 程度）。排泄を思わせる水っぽい音・おならの音にしない",
+    "test：長さが合う・NaN が無い・絶対値の最大が 1 以下・同じシードで同じ波形・全 PATCHES が描ける",
+    "テストに時間をかけすぎない（1 件 1 秒以内）。タイムアウトの値は伸ばさない。自分が起動したもの以外のプロセスを止めない。セッションを作る・止める道具は使わない。",
+    "src/audio/ はまだ main.js から使われないので、孤立の検査からは指揮役が除外済み。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

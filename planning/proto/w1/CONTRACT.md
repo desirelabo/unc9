@@ -28,6 +28,10 @@
 | `src/render/course-floor.js` | `drawCourseFloor(ctx, state) → void`（床・ホーム端・壁・天井照明）                                          | C3   |
 | `src/render/post.js`         | `drawPost(ctx, time) → void`（周辺減光・粒状感）                                                            | G3   |
 | `tools/tune-lib.mjs`         | `runEpisode(tunables, seed, dt) → metrics`、`scoreOf(metrics, targets) → number`                            | T9   |
+| `src/audio/cues.js`          | `cuesFor(prev, next, tunables) → Cue[]`（前と今の状態の差から鳴らす出来事。純粋関数）                       | T53  |
+| `src/audio/synth.js`         | `renderPatch(patch, sampleRate, seed) → Float32Array`（音色の数値表 `PATCHES` から波形。純粋関数）          | T54  |
+| `src/audio/mix.js`           | `mixFor(state, tunables) → Mix`（焦点に連動する 3 帯のローパスなど、続けて変わる値。純粋関数）              | T55  |
+| `src/audio/index.js`         | `createAudio(makeContext?) → { unlock(), setHidden(h), update(state, tunables) }`（音の入口）               | T56  |
 
 ## 調整値（指揮役が管理）
 
@@ -46,6 +50,14 @@
 - 見抜き：犯人が目から `CLUE.range` m 以内で、焦点とのずれ |1/距離 − 1/焦点| が `CLUE.maxDiopter` 以下のあいだ `player.clue` が増える（sim）。終了時に `clue >= clueSeconds` なら `score.spotted = true`。成功＋見抜きで真相（跡は前の自分のもの）を見せる。
 - 犯人は制限時間の終わりに目の前 `CATCH_GAP` m まで近づくよう、sim が速さを決める。
 - 床の物（`TrailStamp`）：犯人が残す跡はウンコの擬態物（`fake: true`、種類は `mimicKindOf(seed)` で 1 ラウンド 1 種類）。本物（`fake: false`）は sim が前方に散らす。踏む＝拾う。本物は `score.points` に `ITEM_POINTS` を足す。ウンコは `stepped` +1 と減速（`player.slowUntil`、`SLOW`）。`kind`・`fake` の省略時は擬態の種類・ウンコとみなす。
+
+## 音（audio 層）の約束
+
+- audio は render と同じく状態を読むだけ。core に音のための値を足さない。型（`Cue`・`Mix`・`Patch`）は audio 層の JSDoc で持つ。
+- `Cue` は `{ type: string, ... }`。type は `focusTick`・`sidestep`・`pickReal`（`kind` 付き）・`stepFake`・`slowStart`・`spotted`・`countdown`・`caught`・`failed`・`restart`。
+- 犯人の `kind` は接近と見抜きの計算にだけ使い、犯人だけ違う音を出さない。ウンコの音は「空気が抜ける」程度まで（排泄を思わせる音は使わない）。
+- 実在の駅の発車メロディ・案内放送・既存作品の有名な効果音を真似しない。音声ファイルは使わず、すべてその場で合成する。
+- 設計は `planning/sound-w1.md`。
 
 ## 守ること
 

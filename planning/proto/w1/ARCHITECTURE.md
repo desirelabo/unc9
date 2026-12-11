@@ -15,13 +15,14 @@
             └──────────────────┴──────────────────┴──────► core だけを import できる
 ```
 
-| 層     | 役割                           | import してよい層 | 禁止                                 |
-| ------ | ------------------------------ | ----------------- | ------------------------------------ |
-| core   | 状態・計算・ルール（純粋関数） | core              | DOM・ブラウザ API、他の全層          |
-| render | 状態を読んで Canvas に描く     | core              | 状態の書き換え、input / debug / app  |
-| input  | 画面操作を Action に変える     | core              | 状態の書き換え、render / debug / app |
-| debug  | 調整用の数値パネル             | core              | render / input / app                 |
-| app    | 各層をつなぐ                   | すべて            | ロジックを書くこと（つなぐだけ）     |
+| 層     | 役割                                | import してよい層 | 禁止                                         |
+| ------ | ----------------------------------- | ----------------- | -------------------------------------------- |
+| core   | 状態・計算・ルール（純粋関数）      | core              | DOM・ブラウザ API、他の全層                  |
+| render | 状態を読んで Canvas に描く          | core              | 状態の書き換え、input / debug / app          |
+| input  | 画面操作を Action に変える          | core              | 状態の書き換え、render / debug / app         |
+| debug  | 調整用の数値パネル                  | core              | render / input / app                         |
+| audio  | 状態を読んで音を鳴らす（Web Audio） | core              | 状態の書き換え、render / input / debug / app |
+| app    | 各層をつなぐ                        | すべて            | ロジックを書くこと（つなぐだけ）             |
 
 強制のしくみ：`eslint.config.js` の eslint-plugin-boundaries（`boundaries/dependencies`・`boundaries/no-unknown-files`）と `no-restricted-globals`、さらに依存グラフ全体を dependency-cruiser（`.dependency-cruiser.cjs`：循環・孤立・逆流）で二重に検査する。依存の図は `docs/dependency-graph.mmd`（`npm run deps:graph` で更新）。
 効いていることは `test/architecture.test.js` が、わざと違反したコードで毎回確認している。
