@@ -161,7 +161,7 @@ describe('searchAsync', () => {
 
 describe('--apply', () => {
   const real = new URL('../src/core/constants.js', import.meta.url).pathname;
-  const best = { ...DEFAULT_TUNABLES, crowdCount: 7, culpritSpeed: 1.25, blurStrength: 4 };
+  const best = { ...DEFAULT_TUNABLES, crowdCount: 7, trailInterval: 0.75, blurStrength: 4 };
 
   it('一時ファイルの DEFAULT_TUNABLES の部分だけを書き換える', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tune-'));

@@ -22,10 +22,10 @@ export const PLATFORM = Object.freeze({ trackEdgeX: -1.9, tactileWidth: 0.35, ri
 /** @type {import('./types.js').Tunables} */
 export const DEFAULT_TUNABLES = Object.freeze({
   crowdCount: 19,
-  culpritSpeed: 1.05,
   trailInterval: 0.6,
   blurStrength: 5,
   roundSeconds: 60,
+  stepLimit: 3,
   culpritSway: 1,
   crowdWidth: 2.5,
 });
@@ -42,6 +42,9 @@ export const PERSON_BODY = Object.freeze({ halfWidth: 42, height: 330 });
 
 /** 人同士が保つ間隔 [m]（横・奥行き）。これより近いと横へよけ、よけきれなければ後ろの人が詰まる */
 export const CROWD_GAP = Object.freeze({ x: 1.1, z: 0.9 });
+
+/** 制限時間の終わりに犯人とぶつかる距離 [m]（犯人はこの距離まで少しずつ近づいてくる） */
+export const CATCH_GAP = 0.6;
 
 /** 焦点距離の範囲 [m] */
 export const FOCUS = Object.freeze({ min: 0.8, max: 12 });

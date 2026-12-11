@@ -34,7 +34,7 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES) {
     kind: id === culpritIndex ? 'culprit' : 'crowd',
     x: crowdX(rnd, tunables.crowdWidth),
     z: id === culpritIndex ? CULPRIT_START_Z + rnd() * 2 : 2.5 + rnd() * 9,
-    speed: id === culpritIndex ? tunables.culpritSpeed : 0.8 + rnd() * 0.6,
+    speed: id === culpritIndex ? 1 : 0.8 + rnd() * 0.6, // 犯人の実際の速さは sim が決める（制限時間の終わりに追いつく）
   }));
   return {
     time: 0,
@@ -43,7 +43,7 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES) {
     player: { x: 0, z: 0, focus: 4, stepped: 0, targetX: 0 },
     people,
     trail: [],
-    score: { accused: null, wrongAccusations: 0 },
+    score: { caught: null },
   };
 }
 

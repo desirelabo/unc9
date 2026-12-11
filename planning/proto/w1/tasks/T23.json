@@ -1,0 +1,16 @@
+{
+  "id": "T23",
+  "title": "犯人が制限時間の終わりに追いつかれるように近づく",
+  "depends": ["T21", "T13"],
+  "owns": ["src/core/sim.js", "test/sim.test.js"],
+  "reads": ["src/core/constants.js", "src/core/rules.js", "src/core/types.js"],
+  "goal": "よけ続けて制限時間に達したとき、ちょうど犯人に突き当たるよう、犯人が少しずつプレイヤーに近づく",
+  "steps": [
+    "Tunables から culpritSpeed は無くなった。犯人の前進速度は sim が毎フレーム決める（state の speed は使わない）",
+    "犯人の速さ v = PLAYER_SPEED − (dz − CATCH_GAP) / max(残り時間, dt)。dz は犯人の z − player.z、残り時間は tunables.roundSeconds − state.time。v は 0 以上 PLAYER_SPEED×1.5 以下に収める。CATCH_GAP は constants.js",
+    "これで残り時間が 0 になる頃に dz がほぼ CATCH_GAP になる。犯人は置き直し（後ろへ抜けた人・遠ざかった人の置き直し）の対象から外す",
+    "群衆の間隔の規則（crowd.js の separate）はそのまま",
+    "test/sim.test.js：roundSeconds まで進めると犯人との距離が CATCH_GAP ± 0.2m になる、途中で犯人が後ろへ抜けたり置き直されたりしない、を追加"
+  ],
+  "done": ["npm run verify が合格", "追加したテストが合格"]
+}

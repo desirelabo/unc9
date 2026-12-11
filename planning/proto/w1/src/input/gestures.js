@@ -1,6 +1,5 @@
 // 【T4 担当】スワイプ・ホイール・タップを Action に変換する。
 // 状態は getState() で読むだけ。変えるのは dispatch で Action を渡すことだけ（core が反映する）。
-import { pickPerson } from '../core/pick.js';
 import { FOCUS } from '../core/constants.js';
 
 /** 縦に 140px 動かすと焦点距離が e 倍（約 2.7 倍）になる。全範囲 0.8〜12m が約 380px に収まる */
@@ -128,10 +127,8 @@ export function attachGestures(canvas, dispatch, getState) {
     if (kind === 'left' || kind === 'right')
       return dispatch({ type: 'sidestep', dir: kind === 'right' ? 1 : -1 });
     if (p.moved || kind !== 'tap') return;
-    const state = getState();
-    if (state.phase === 'result') return dispatch({ type: 'restart' }); // 結果画面ではタップでもう一度
-    const id = pickPerson(state, p.sx, p.sy);
-    if (id !== null) dispatch({ type: 'accuse', personId: id });
+    // 指名の操作はない（制限時間までよけ続けると自動で犯人に追いつく）。結果画面ではタップでもう一度
+    if (getState().phase === 'result') dispatch({ type: 'restart' });
   };
 
   /** @param {PointerEvent} e */

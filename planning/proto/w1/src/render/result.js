@@ -19,7 +19,6 @@ export function drawResult(ctx, state) {
   const lines = [
     { text: resultLabel(state), font: 'bold 34px sans-serif', y: 260 },
     { text: `踏んだ回数 ${state.player.stepped} 回`, font: '22px sans-serif', y: 340 },
-    { text: `誤指名 ${state.score.wrongAccusations} 回`, font: '22px sans-serif', y: 380 },
     { text: 'タップでもう一度', font: '20px sans-serif', y: 500 },
   ];
   for (const { text, font, y } of lines) {
@@ -34,7 +33,5 @@ export function drawResult(ctx, state) {
  * @returns {string}
  */
 function resultLabel(state) {
-  if (state.score.accused === true) return '正解！ 犯人を指名した';
-  if (state.score.accused === false) return '誤指名が3回で終了';
-  return '時間切れ';
+  return state.score.caught ? '犯人に追いついた' : '踏みすぎた';
 }

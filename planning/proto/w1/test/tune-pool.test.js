@@ -7,7 +7,7 @@ import { evaluate, searchAsync } from '../tools/tune-lib.mjs';
 import { createPool } from '../tools/tune-pool.mjs';
 
 const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', import.meta.url), 'utf8'));
-const SMALL = { ...config, seeds: [1], tunables: ['crowdCount', 'blurStrength', 'culpritSpeed'] };
+const SMALL = { ...config, seeds: [1], tunables: ['crowdCount', 'blurStrength', 'trailInterval'] };
 const BASE = { ...DEFAULT_TUNABLES, roundSeconds: 20 };
 
 /** 指定した数の worker で小さい探索を回し、結果を返す（終わったら必ず close する） */
@@ -34,7 +34,7 @@ describe('createPool', () => {
       const list = [
         { ...BASE, crowdCount: 5 },
         { ...BASE, crowdCount: 9, blurStrength: 2 },
-        { ...BASE, culpritSpeed: 1.5 },
+        { ...BASE, trailInterval: 0.9 },
         { ...BASE, crowdCount: 15, trailInterval: 0.3 },
         { ...BASE, blurStrength: 5 },
       ];

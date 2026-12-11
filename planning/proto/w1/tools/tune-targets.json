@@ -7,7 +7,7 @@
     "x": 1.4
   },
   "visEvery": 3,
-  "tunables": ["crowdCount", "culpritSpeed", "trailInterval", "blurStrength", "culpritSway", "crowdWidth"],
+  "tunables": ["crowdCount", "trailInterval", "blurStrength", "culpritSway", "crowdWidth"],
   "bot": {
     "lookAhead": 2.0,
     "reactionSec": 0.6

@@ -17,7 +17,6 @@
 | `src/render/scene.js`   | `drawScene(ctx, state, tunables) → void`                                                               | T2   |
 | `src/core/focus.js`     | `blurForDepth(depth, focus, strength) → number`（px, 0〜12）                                           | T3   |
 | `src/input/gestures.js` | `attachGestures(canvas, dispatch, getState) → detach()`                                                | T4   |
-| `src/core/pick.js`      | `pickPerson(state, sx, sy) → number \| null`                                                           | T4   |
 | `src/core/sim.js`       | `advance(state, dt, tunables) → WorldState`                                                            | T5   |
 | `src/core/rules.js`     | `applyRuleAction(state, action, tunables) → WorldState`、`evaluateRound(state, tunables) → WorldState` | T6   |
 | `src/render/result.js`  | `drawResult(ctx, state) → void`                                                                        | T6   |
@@ -33,6 +32,12 @@
 ## 指揮役だけが変更するファイル
 
 `tasks/_protected.json` を参照（型・定数・投影・初期状態・update・main.js・床の描画・タスク管理ツール・土台のテスト）。
+
+## ルール（指揮役が管理）
+
+- 指名の操作はない。制限時間（`roundSeconds`）までよけ続けると、近づいてきた犯人に自動で追いつく（成功）。
+- 跡を `stepLimit` 回踏むと失敗。結果は `state.score.caught`（true / false / プレイ中は null）。
+- 犯人は制限時間の終わりに目の前 `CATCH_GAP` m まで近づくよう、sim が速さを決める。
 
 ## 守ること
 

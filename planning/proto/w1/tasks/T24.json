@@ -1,0 +1,15 @@
+{
+  "id": "T24",
+  "title": "操作域と結果画面を新しいルールに合わせる",
+  "depends": ["T21", "T19"],
+  "owns": ["src/render/hud.js", "src/render/result.js"],
+  "reads": ["src/core/rules.js", "src/core/types.js", "src/core/constants.js"],
+  "goal": "指名の操作がなくなり「制限時間までよけ続ければ犯人に追いつく／stepLimit 回踏むと失敗」になったことを画面に反映する",
+  "steps": [
+    "hud.js：左上の2行を「犯人まで あと 42秒」（roundSeconds − time を切り上げ、0 未満は 0）と「踏める あと 2回」（stepLimit − stepped、0 未満は 0）にする",
+    "hud.js：中央下の案内文を「上下＝焦点／左右＝よける」に変える（タップ＝指名を消す）",
+    "result.js：見出しは state.score.caught が true なら「犯人に追いついた」、false なら「踏みすぎた」（今の実装どおり）。その下に「踏んだ回数 N 回」と「タップでもう一度」を表示し、誤指名の行は出さない",
+    "色は GRAY だけ。state を書き換えない"
+  ],
+  "done": ["npm run verify が合格", "ブラウザで操作域の表示が変わっている（指揮役が画像で確認）"]
+}

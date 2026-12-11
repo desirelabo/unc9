@@ -1,0 +1,17 @@
+{
+  "id": "T25",
+  "title": "自動調整を新しいルールに合わせる",
+  "depends": ["T23", "T24"],
+  "owns": ["tools/tune-lib.mjs", "tools/tune-targets.json", "test/tune.test.js", "test/tune-pool.test.js"],
+  "reads": ["src/core/rules.js", "src/core/sim.js"],
+  "goal": "「60秒よけ続ければ犯人に追いつく、stepLimit 回踏むと失敗」というルールで、遊び心地が目標に近くなる調整値を探せるようにする",
+  "steps": [
+    "straight（よけない人）の模擬プレイは、途中で失敗して止まらないよう、tunables を { ...t, stepLimit: 1e9 } にして走らせる（踏む回数の多さを測るため）",
+    "dodger（よける人）の模擬プレイは本来の stepLimit で走らせる。指標 clearRate を追加：dodger が roundSeconds に達して state.score.caught が true になったシードの割合（全シードの平均）",
+    "dodger の per-minute 系の指標（dodgesPerMin・steppedWhenDodging）は、途中で終わった場合も実際に進んだ時間で割る",
+    "tune-targets.json：tunables の一覧に stepLimit を加える（culpritSpeed は既に無い）。metrics に clearRate を { target: 0.6, scale: 0.2, weight: 2 } で追加。culpritInView は犯人が最後に目の前へ来るため weight を 0.3 に下げる。他の値は変えない",
+    "表と tune-result.json に clearRate の列を出す",
+    "test/tune.test.js：stepLimit が大きいほど clearRate が同じか上がる（同じ調整値・シード）、straight は途中で止まらない（進んだ時間が roundSeconds に達する）、を追加"
+  ],
+  "done": ["npm run verify が合格", "npm run tune -- --quick が 60 秒以内に終わり、clearRate の列が出る"]
+}
