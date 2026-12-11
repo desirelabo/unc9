@@ -26,6 +26,16 @@ canvas.width = SCREEN.width * dpr;
 canvas.height = SCREEN.height * dpr; // 操作域（下 1/4）も同じキャンバスに描き、そこでもスワイプを受ける
 ctx.scale(dpr, dpr);
 
+/** 390×844 の画面を、縦横比を保って端末の表示域に収める（小さい端末で HUD が切れないように） */
+function fitFrame() {
+  const frame = document.getElementById('frame');
+  if (!frame) return;
+  const s = Math.min(window.innerWidth / SCREEN.width, window.innerHeight / SCREEN.height);
+  frame.style.transform = `scale(${s})`;
+}
+fitFrame();
+window.addEventListener('resize', fitFrame);
+
 /** @type {import('../core/types.js').Tunables} */
 let tunables = parseTunables(params.get('t'), DEFAULT_TUNABLES); // ?t=crowdCount:10,... で上書き
 let state = startRound(seed, tunables);
