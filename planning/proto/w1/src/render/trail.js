@@ -1,7 +1,6 @@
 // 犯人の足跡を床に描く。古いほど薄く、靴底の模様（欠けあり）を入れる。
-import { project } from '../core/perspective.js';
 import { GRAY } from './floor.js';
-import { blurRuns } from './people.js';
+import { blurRuns, projectOnCourse } from './people.js';
 import { drawSprite, registerPainter } from './sprites.js';
 
 /** @typedef {{ sx: number, sy: number, scale: number }} Pt */
@@ -62,10 +61,9 @@ function collect(state, tunables) {
   /** @type {Stamp[]} */
   const items = [];
   state.trail.forEach((t, i) => {
-    const dz = t.z - state.player.z;
-    const s = project(t.x - state.player.x, dz);
-    if (!s) return;
-    items.push({ dz, s, side: i % 2, alpha: alphaOf(state.time - t.bornAt, lifetime), blur: 0 });
+    const it = projectOnCourse(state, t.z, t.x);
+    if (!it) return;
+    items.push({ ...it, side: i % 2, alpha: alphaOf(state.time - t.bornAt, lifetime), blur: 0 });
   });
   return items;
 }
