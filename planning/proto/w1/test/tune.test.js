@@ -328,11 +328,11 @@ describe('模擬プレイヤーのよけ損ない（missRate）と焦点合わ�
       0,
     ) / seeds.length;
 
-  it('tune-targets.json に missRate・seekRate・spottedRate・clueSeconds が書かれている', () => {
+  it('tune-targets.json に missRate・seekRate・spottedRate が書かれ、clueSeconds は固定（調整しない）', () => {
     expect(config.bot.missRate).toBeGreaterThan(0);
     expect(config.bot.seekRate).toBeGreaterThan(0);
     expect(config.metrics.spottedRate.target).toBeGreaterThan(0);
-    expect(config.tunables).toContain('clueSeconds');
+    expect(config.tunables).not.toContain('clueSeconds');
   });
 
   it('missRate が大きいほど clearRate は同じか下がる（同じ調整値・シード）', () => {
