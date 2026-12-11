@@ -3,6 +3,7 @@
 //   node tools/check-visual.mjs                       既定の調整値・seed 1
 //   node tools/check-visual.mjs --t crowdCount:10     自動調整の結果（?t=）を画面で確かめる
 //   node tools/check-visual.mjs --seed 3              別の展開を確かめる
+// 速さは 2 通り：平均 fps（30 秒窓）と、4 条件（DPR 1・2 × CPU 絞りなし・4 倍）の frame time（5 秒窓）
 // 出力先：../../mocks/proto-w1/（visual-0s.png, visual-10s.png, visual-30s.png, visual-report.json）
 import fs from 'node:fs';
 import http from 'node:http';
@@ -15,6 +16,14 @@ const W1 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.resolve(W1, '../../mocks/proto-w1');
 const WINDOW_SEC = 30;
 const SHOT_SECS = [0, 10, 30];
+// frame time を測る窓（秒）と、測る条件（deviceScaleFactor と CPU 絞りの倍率。1 は絞りなし）
+const PERF_SEC = 5;
+const PERF_CONDITIONS = [
+  { dpr: 1, cpu: 1 },
+  { dpr: 1, cpu: 4 },
+  { dpr: 2, cpu: 1 },
+  { dpr: 2, cpu: 4 },
+];
 // 390px の枠の右にデバッグパネル（240px）が重ならない幅にする
 const VIEWPORT = { width: 1000, height: 900 };
 const MIME = {
@@ -53,11 +62,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** 開始（startMs）から sec 秒たつまで待つ */
 const waitUntil = (startMs, sec) => sleep(Math.max(0, startMs + sec * 1000 - Date.now()));
 
-/** rAF の呼び出し回数を数える（ページの読み込みより前に差し込む） */
+/** rAF の呼び出し時刻を記録する（ページの読み込みより前に差し込む）。件数が frame 数になる */
 const FRAME_COUNTER = `(() => {
   const raf = window.requestAnimationFrame.bind(window);
-  window.__frames = 0;
-  window.requestAnimationFrame = (cb) => raf((t) => { window.__frames++; cb(t); });
+  window.__stamps = [];
+  window.requestAnimationFrame = (cb) => raf((t) => { window.__stamps.push(performance.now()); cb(t); });
 })();`;
 
 /** @param {import('playwright').Page} page */
@@ -66,7 +75,7 @@ function readState(page) {
     const { state, tunables } = globalThis.__w1;
     return {
       now: performance.now(),
-      frames: globalThis.__frames,
+      frames: globalThis.__stamps.length,
       stepped: state.player.stepped,
       elapsedSec: state.time,
       phase: state.phase,
@@ -85,6 +94,50 @@ function measureFps(begin, end) {
     frames: end.frames - begin.frames,
     fps: round1((end.frames - begin.frames) / sec),
   };
+}
+
+/** フレーム間隔（ms）の p50・p95 と平均 fps。begin は窓の開始時刻、end は窓の終わりの時刻と rAF 時刻の列 */
+function frameStats(begin, end) {
+  const times = [begin, ...end.stamps];
+  const gaps = times
+    .slice(1)
+    .map((t, i) => t - times[i])
+    .sort((a, b) => a - b);
+  const pick = (q) => round1(gaps[Math.min(gaps.length - 1, Math.ceil(q * gaps.length) - 1)]);
+  return {
+    p50: pick(0.5),
+    p95: pick(0.95),
+    fps: round1(end.stamps.length / ((end.now - begin) / 1000)),
+  };
+}
+
+/** 1 条件を測る：新しい文脈（DPR）でページを開き、CPU 絞りを掛けて PERF_SEC 秒の rAF を記録する */
+async function measurePerf(browser, url, { dpr, cpu }) {
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: dpr });
+  try {
+    await context.addInitScript(FRAME_COUNTER);
+    const page = await context.newPage();
+    await page.goto(url);
+    await page.waitForFunction(() => typeof globalThis.__w1 === 'object');
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
+    const begin = await page.evaluate(() => {
+      globalThis.__stamps = [];
+      return performance.now();
+    });
+    await sleep(PERF_SEC * 1000);
+    const end = await page.evaluate(() => ({ now: performance.now(), stamps: globalThis.__stamps }));
+    return { dpr, cpu, ...frameStats(begin, end) };
+  } finally {
+    await context.close();
+  }
+}
+
+/** 4 条件を順に測る（同じ展開・同じ URL で、条件だけを変える） */
+async function measureAllPerf(browser, url) {
+  const perf = [];
+  for (const condition of PERF_CONDITIONS) perf.push(await measurePerf(browser, url, condition));
+  return perf;
 }
 
 /** @param {{ t?: string, seed?: string }} opts */
@@ -121,6 +174,7 @@ async function check({ t, seed }) {
     await waitUntil(start, WINDOW_SEC);
     const end = await readState(page);
     await shoot(SHOT_SECS[2]);
+    const perf = await measureAllPerf(browser, url);
     return {
       url,
       t: t ?? null,
@@ -134,6 +188,8 @@ async function check({ t, seed }) {
       elapsedSec: end.elapsedSec,
       phase: end.phase,
       tunables: end.tunables,
+      // 条件ごとの frame time（p50・p95, ms）と平均 fps
+      perf,
     };
   } finally {
     await browser.close();
@@ -144,7 +200,14 @@ async function check({ t, seed }) {
 async function main() {
   const report = await check(parseArgs(process.argv.slice(2)));
   fs.writeFileSync(path.join(OUT, 'visual-report.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(JSON.stringify({ fps: report.fps, consoleErrors: report.consoleErrors.length, out: OUT }));
+  console.log(
+    JSON.stringify({
+      fps: report.fps,
+      perf: report.perf,
+      consoleErrors: report.consoleErrors.length,
+      out: OUT,
+    }),
+  );
 }
 
 main().catch((e) => {
