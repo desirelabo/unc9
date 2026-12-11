@@ -2,8 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES, STRAIGHT_COURSE } from '../src/core/constants.js';
+import { createInitialState } from '../src/core/state.js';
 import { parseTunables } from '../src/core/tunables.js';
 import { runEpisode, simulate } from '../tools/tune-lib.mjs';
+import { reactFrame } from '../tools/tune-bot.mjs';
 import { visiblePeople } from '../tools/tune-vis.mjs';
 
 const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', import.meta.url), 'utf8'));
@@ -60,5 +62,35 @@ describe('曲がったコース（tunables.curviness）', () => {
     const seen = visiblePeople({ player, course: corner, people: [ahead, behindCorner] });
     expect(seen.has(1)).toBe(true);
     expect(seen.has(2)).toBe(false);
+  });
+});
+
+describe('模擬プレイヤーの判断（tools/tune-bot.mjs）：ウンコを踏まずによけ、本物へは安全なときだけ寄る', () => {
+  const base = createInitialState(1, DEFAULT_TUNABLES, STRAIGHT_COURSE);
+  const fake = (z, x) => ({ x, z, bornAt: 0, kind: 'gem', fake: true });
+  const real = (z, x) => ({ x, z, bornAt: 0, kind: 'gem', fake: false });
+  /** 焦点を 10m に合わせ、本物を 10m 先の x に置いた状態 */
+  const stateWith = (trail) => ({
+    ...base,
+    player: { ...base.player, focus: 10, targetX: 0, x: 0, z: 0 },
+    people: [],
+    trail,
+  });
+  const bot = { lookAhead: 2, reactionSec: 0.6, missRate: 0, seekRate: 0, readRate: 1 };
+  const brainFor = () => ({ rnd: () => 0, last: undefined, sidestepTimes: [] });
+
+  it('本物へ寄る先の段に、先のウンコがあるときは寄らない（空いているときは寄る）', () => {
+    const toward = stateWith([real(10, 1.0)]);
+    expect(reactFrame(toward, 'dodger', bot, brainFor())).toEqual([{ type: 'sidestep', dir: 1 }]);
+    const blocked = stateWith([real(10, 1.0), fake(1.5, 0.5)]);
+    expect(reactFrame(blocked, 'dodger', bot, brainFor())).toEqual([]);
+  });
+
+  it('ウンコを避けるとき、遠ざかる側の段が塞がっていれば、途中まで空いている反対側へよける', () => {
+    // 足元の先 1.2m にウンコ（横 0）。遠ざかる側（右）の 0.5 段目もウンコで塞がっている
+    const blockedRight = stateWith([fake(1.2, 0), fake(1.8, 0.5)]);
+    expect(reactFrame(blockedRight, 'dodger', bot, brainFor())).toEqual([{ type: 'sidestep', dir: -1 }]);
+    const openRight = stateWith([fake(1.2, 0)]);
+    expect(reactFrame(openRight, 'dodger', bot, brainFor())).toEqual([{ type: 'sidestep', dir: 1 }]);
   });
 });
