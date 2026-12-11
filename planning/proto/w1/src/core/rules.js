@@ -20,16 +20,18 @@ export function applyRuleAction(state, action, tunables) {
  */
 export function evaluateRound(state, tunables) {
   if (state.phase !== 'playing') return state;
-  if (state.player.stepped >= tunables.stepLimit) return finish(state, false);
-  if (state.time >= tunables.roundSeconds) return finish(state, true);
+  if (state.player.stepped >= tunables.stepLimit) return finish(state, false, tunables);
+  if (state.time >= tunables.roundSeconds) return finish(state, true, tunables);
   return state;
 }
 
 /**
  * @param {import('./types.js').WorldState} state
  * @param {boolean} caught
+ * @param {import('./types.js').Tunables} tunables
  * @returns {import('./types.js').WorldState}
  */
-function finish(state, caught) {
-  return { ...state, phase: 'result', score: { caught } };
+function finish(state, caught, tunables) {
+  const spotted = state.player.clue >= tunables.clueSeconds;
+  return { ...state, phase: 'result', score: { caught, spotted } };
 }

@@ -14,6 +14,7 @@ export const TUNABLE_RANGES = Object.freeze({
   stepLimit: { min: 1, max: 10, step: 1 },
   culpritSway: { min: 0, max: 1.5, step: 0.05 },
   crowdWidth: { min: 0.8, max: 3.2, step: 0.1 },
+  clueSeconds: { min: 1, max: 8, step: 0.5 },
 });
 
 /** @type {(keyof import('./types.js').Tunables)[]} */

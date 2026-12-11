@@ -37,6 +37,7 @@
 
 - 指名の操作はない。制限時間（`roundSeconds`）までよけ続けると、近づいてきた犯人に自動で追いつく（成功）。
 - 跡を `stepLimit` 回踏むと失敗。結果は `state.score.caught`（true / false / プレイ中は null）。
+- 見抜き：犯人が目から `CLUE.range` m 以内で、犯人のぼけが `CLUE.maxBlur` px 以下のあいだ `player.clue` が増える（sim）。終了時に `clue >= clueSeconds` なら `score.spotted = true`。成功＋見抜きで真相（跡は前の自分のもの）を見せる。
 - 犯人は制限時間の終わりに目の前 `CATCH_GAP` m まで近づくよう、sim が速さを決める。
 
 ## 守ること

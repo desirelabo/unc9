@@ -29,6 +29,7 @@
  * @property {number} focus    焦点距離 [m]（目からの距離）
  * @property {number} stepped  跡を踏んだ回数
  * @property {number} targetX  よける操作で向かっている横位置 [m]（x はここへ一定速度で近づく）
+ * @property {number} clue     犯人の足元にピントを合わせ続けた累計時間 [s]（clueSeconds に達すると「見抜いた」）
  */
 
 /**
@@ -38,6 +39,7 @@
 /**
  * @typedef {object} Score
  * @property {boolean | null} caught  結果（true＝制限時間までよけきって犯人に追いついた、false＝踏みすぎ、null＝プレイ中）
+ * @property {boolean | null} spotted 犯人の靴底の欠けを見抜いたか（player.clue >= clueSeconds。null＝プレイ中）
  */
 
 /**
@@ -68,6 +70,7 @@
  * @property {number} stepLimit     この回数跡を踏むと失敗
  * @property {number} culpritSway  犯人が進路の左右に揺れる幅 [m]（大きいほど跡が自分の進路から外れる）
  * @property {number} crowdWidth   群衆が歩く帯の横幅 [m]（狭いほど犯人の近くに人が集まり紛らわしい）
+ * @property {number} clueSeconds  犯人にピントを合わせ続けてこの累計秒数に達すると「見抜いた」になる [s]
  */
 
 export {};

@@ -27,8 +27,19 @@ describe('勝敗（evaluateRound）', () => {
     expect(s.phase).toBe('result');
     expect(s.score.caught).toBe(false);
   });
+  it('ピントを合わせ続けた累計が clueSeconds に達していれば見抜いた（spotted）', () => {
+    const base = at(60, 0);
+    const yes = evaluateRound({ ...base, player: { ...base.player, clue: T.clueSeconds } }, T);
+    const no = evaluateRound({ ...base, player: { ...base.player, clue: T.clueSeconds - 0.5 } }, T);
+    expect(yes.score.spotted).toBe(true);
+    expect(no.score.spotted).toBe(false);
+  });
   it('結果が出たあとは変えない', () => {
-    const done = { ...at(70, 5), phase: /** @type {const} */ ('result'), score: { caught: true } };
+    const done = {
+      ...at(70, 5),
+      phase: /** @type {const} */ ('result'),
+      score: { caught: true, spotted: false },
+    };
     expect(evaluateRound(done, T)).toBe(done);
   });
 });

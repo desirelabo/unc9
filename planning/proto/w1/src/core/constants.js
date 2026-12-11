@@ -28,6 +28,7 @@ export const DEFAULT_TUNABLES = Object.freeze({
   stepLimit: 3,
   culpritSway: 1,
   crowdWidth: 2.5,
+  clueSeconds: 3,
 });
 
 /** 群衆が歩く帯の中心 [m]（線路側の点字ブロックと右端の間） */
@@ -48,3 +49,6 @@ export const CATCH_GAP = 0.6;
 
 /** 焦点距離の範囲 [m] */
 export const FOCUS = Object.freeze({ min: 0.8, max: 12 });
+
+/** 見抜き：犯人が目からこの距離以内 [m] で、犯人のぼけがこの値以下 [px] のあいだ player.clue が増える */
+export const CLUE = Object.freeze({ range: 5, maxBlur: 1 });
