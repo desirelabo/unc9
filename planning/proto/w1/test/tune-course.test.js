@@ -5,8 +5,8 @@ import { DEFAULT_TUNABLES, STRAIGHT_COURSE } from '../src/core/constants.js';
 import { createInitialState } from '../src/core/state.js';
 import { parseTunables } from '../src/core/tunables.js';
 import { runEpisode, simulate } from '../tools/tune-lib.mjs';
-import { reactFrame } from '../tools/tune-bot.mjs';
-import { visiblePeople } from '../tools/tune-vis.mjs';
+import { ITEM_MEMORY_SEC, createBrain, reactFrame } from '../tools/tune-bot.mjs';
+import { seeItems, visiblePeople } from '../tools/tune-vis.mjs';
 
 const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', import.meta.url), 'utf8'));
 const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 10 };
@@ -22,7 +22,10 @@ describe('曲がったコース（tunables.curviness）', () => {
   });
 
   it('curviness 0 の指標は従来の直線と同じ値（同じシード・固定の調整値。キーの順は runEpisode の返り値）', () => {
-    const golden = [3.024561, 0.673333, 0.49, 18, 2.615, 6.426667, 4.166667, 0, 0, 0, 0, 0, 0, 0];
+    // 順は runEpisode の返り値（ambiguity, culpritInView, culpritVisible, steppedPerMin, trailVisible, itemVisibleRate, visibleCrowd, …）
+    const golden = [
+      3.024561, 0.673333, 0.49, 18, 1.956667, 0.628183, 6.426667, 4.166667, 0, 0, 0, 0, 0, 0, 0,
+    ];
     const fixed = parseTunables(
       'crowdCount:30,trailInterval:1,blurStrength:5,roundSeconds:20,stepLimit:4,culpritSway:1.5,crowdWidth:3.2,curviness:0',
     );
@@ -69,20 +72,20 @@ describe('模擬プレイヤーの判断（tools/tune-bot.mjs）：ウンコを�
   const base = createInitialState(1, DEFAULT_TUNABLES, STRAIGHT_COURSE);
   const fake = (z, x) => ({ x, z, bornAt: 0, kind: 'gem', fake: true });
   const real = (z, x) => ({ x, z, bornAt: 0, kind: 'gem', fake: false });
-  /** 焦点を 10m に合わせ、本物を 10m 先の x に置いた状態 */
-  const stateWith = (trail) => ({
+  /** 焦点を 4m に合わせ、本物を 4m 先の x に置いた状態（見える範囲は 6m まで） */
+  const stateWith = (trail, people = []) => ({
     ...base,
-    player: { ...base.player, focus: 10, targetX: 0, x: 0, z: 0 },
-    people: [],
+    player: { ...base.player, focus: 4, targetX: 0, x: 0, z: 0 },
+    people,
     trail,
   });
   const bot = { lookAhead: 2, reactionSec: 0.6, missRate: 0, seekRate: 0, readRate: 1 };
-  const brainFor = () => ({ rnd: () => 0, last: undefined, sidestepTimes: [] });
+  const brainFor = () => createBrain(1);
 
   it('本物へ寄る先の段に、先のウンコがあるときは寄らない（空いているときは寄る）', () => {
-    const toward = stateWith([real(10, 1.0)]);
+    const toward = stateWith([real(4, 1.0)]);
     expect(reactFrame(toward, 'dodger', bot, brainFor())).toEqual([{ type: 'sidestep', dir: 1 }]);
-    const blocked = stateWith([real(10, 1.0), fake(1.5, 0.5)]);
+    const blocked = stateWith([real(4, 1.0), fake(1.5, 0.5)]);
     expect(reactFrame(blocked, 'dodger', bot, brainFor())).toEqual([]);
   });
 
@@ -92,5 +95,77 @@ describe('模擬プレイヤーの判断（tools/tune-bot.mjs）：ウンコを�
     expect(reactFrame(blockedRight, 'dodger', bot, brainFor())).toEqual([{ type: 'sidestep', dir: -1 }]);
     const openRight = stateWith([fake(1.2, 0)]);
     expect(reactFrame(openRight, 'dodger', bot, brainFor())).toEqual([{ type: 'sidestep', dir: 1 }]);
+  });
+});
+
+describe('床の物の隠れ（tools/tune-vis.mjs の seeItems）', () => {
+  const player = { x: 0, z: 0 };
+  const item = (z, x) => ({ x, z, bornAt: 0, kind: 'gem', fake: true });
+  const person = (z, x) => ({ id: 1, kind: 'crowd', x, z, speed: 0 });
+  const visible = (trail, people) => seeItems({ player, course: STRAIGHT_COURSE, people, trail }).visible;
+
+  it('手前の人の下半身に重なる床の物は隠れ、人の横へずれた物は見える', () => {
+    // 人は奥行き 2m。奥行き 3m の物は人の足元の上（下半身）に重なる。横へ 1.5m ずれた物は重ならない
+    const hidden = item(3, 0);
+    const beside = item(3, 1.5);
+    expect(visible([hidden, beside], [person(2, 0)])).toEqual([beside]);
+  });
+
+  it('人より手前の物は、その人に隠れない', () => {
+    const front = item(1.5, 0);
+    expect(visible([front], [person(2, 0)])).toEqual([front]);
+  });
+
+  it('奥行き 0.5m 未満・6m を超える物は見えていない（範囲に入らない）', () => {
+    expect(visible([item(7, 0)], [])).toEqual([]);
+    expect(seeItems({ player, course: STRAIGHT_COURSE, people: [], trail: [item(7, 0)] }).inRange).toBe(0);
+  });
+
+  it('角の向こうの床の物は見えない（手前の物は見える）', () => {
+    const corner = {
+      segments: [
+        { kind: 'straight', length: 5, zone: 'corridor' },
+        { kind: 'arc', length: (2.6 * Math.PI) / 2, turn: Math.PI / 2, zone: 'corridor' },
+        { kind: 'straight', length: 10, zone: 'corridor' },
+      ],
+    };
+    const ahead = item(3, 0);
+    const behind = item(12, 0);
+    const seen = seeItems({ player, course: corner, people: [], trail: [ahead, behind] }).visible;
+    expect(seen).toEqual([ahead]);
+  });
+});
+
+describe('模擬プレイヤーは見えた物だけで判断し、一度見えた物は ITEM_MEMORY_SEC の間覚えている', () => {
+  const base = createInitialState(1, DEFAULT_TUNABLES, STRAIGHT_COURSE);
+  const fake = (z, x) => ({ x, z, bornAt: 0, kind: 'gem', fake: true });
+  // 奥行き 0.9m の人が、奥行き 1.2m のウンコを足元から胴体の下半分まで隠す
+  const hider = { id: 9, kind: 'crowd', x: 0, z: 0.9, speed: 0 };
+  const hiddenState = (time) => ({
+    ...base,
+    time,
+    player: { ...base.player, focus: 1.2, targetX: 0, x: 0, z: 0 },
+    people: [hider],
+    trail: [fake(1.2, 0)],
+  });
+  const bot = { lookAhead: 2, reactionSec: 0.6, missRate: 0, seekRate: 0, readRate: 1 };
+
+  it('人に隠れているウンコは、見えたことがなければよけない', () => {
+    expect(reactFrame(hiddenState(5), 'dodger', bot, createBrain(1))).toEqual([]);
+  });
+
+  it('見えた直後に隠れたウンコは、覚えている間はよける', () => {
+    const brain = createBrain(1);
+    const seenBefore = { ...hiddenState(5), people: [] };
+    reactFrame(seenBefore, 'dodger', bot, brain);
+    expect(reactFrame(hiddenState(5 + ITEM_MEMORY_SEC / 2), 'dodger', bot, brain)).toEqual([
+      { type: 'sidestep', dir: 1 },
+    ]);
+  });
+
+  it('ITEM_MEMORY_SEC を過ぎたら忘れ、よけない', () => {
+    const brain = createBrain(1);
+    reactFrame({ ...hiddenState(5), people: [] }, 'dodger', bot, brain);
+    expect(reactFrame(hiddenState(5 + ITEM_MEMORY_SEC + 1), 'dodger', bot, brain)).toEqual([]);
   });
 });

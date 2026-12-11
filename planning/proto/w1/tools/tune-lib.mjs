@@ -4,11 +4,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { blurForDepth } from '../src/core/focus.js';
 import { startRound } from '../src/core/rules.js';
-import { createRng } from '../src/core/state.js';
 import { TUNABLE_KEYS, TUNABLE_RANGES, clampTunable, formatTunables } from '../src/core/tunables.js';
 import { update } from '../src/core/update.js';
-import { DEFAULT_BOT, BOT_SEED_SALT, depthOf, isFake, reactFrame, trailSeen } from './tune-bot.mjs';
-import { visiblePeople } from './tune-vis.mjs';
+import { DEFAULT_BOT, createBrain, depthOf, isFake, reactFrame } from './tune-bot.mjs';
+import { viewOf } from './tune-vis.mjs';
 
 const MAX_ROUND_SECONDS = 120;
 /** 上位何件を山登りの出発点にするか */
@@ -28,21 +27,24 @@ export function ambiguityWindowOf(targets) {
   return { ...AMBIGUITY_DEFAULT, ...targets.ambiguityWindow };
 }
 
-/** 隠れ判定（visiblePeople）を使う指標。判定したフレームだけ計算する */
+/** 隠れ判定（人・床の物）を使う指標。判定したフレームだけ計算する */
 function visibilityOf(s, win) {
-  const seen = visiblePeople(s);
+  const view = viewOf(s);
   const latest = s.trail.filter(isFake).at(-1);
   const ambiguity = latest
     ? s.people.filter(
         (p) =>
-          seen.has(p.id) && within(p.z - latest.z, win.zMin, win.zMax) && Math.abs(p.x - latest.x) <= win.x,
+          view.seen.has(p.id) &&
+          within(p.z - latest.z, win.zMin, win.zMax) &&
+          Math.abs(p.x - latest.x) <= win.x,
       ).length
     : null;
   const culprit = s.people.find((p) => p.kind === 'culprit');
   return {
     ambiguity,
-    visible: seen.size,
-    culpritSeen: culprit !== undefined && seen.has(culprit.id),
+    visible: view.seen.size,
+    culpritSeen: culprit !== undefined && view.seen.has(culprit.id),
+    items: view.items,
   };
 }
 
@@ -54,17 +56,13 @@ function visibilityOf(s, win) {
  */
 function measureFrame(s, win, judge) {
   const culprit = s.people.find((p) => p.kind === 'culprit');
-  const base = {
-    inView: culprit !== undefined && within(depthOf(s, culprit.z, culprit.x), 2, 12),
-    trailVisible: s.trail.filter((t) => isFake(t) && trailSeen(s, t)).length,
-  };
+  const base = { inView: culprit !== undefined && within(depthOf(s, culprit.z, culprit.x), 2, 12) };
   return judge ? { ...base, judged: true, ...visibilityOf(s, win) } : { ...base, judged: false };
 }
 
 /** 1フレームの計測値を合計に足す。隠れ判定の値は、判定したフレームだけ足す */
 function tally(sum, f) {
   if (f.inView) sum.inView++;
-  sum.trail += f.trailVisible;
   if (!f.judged) return;
   sum.judged++;
   sum.vis += f.visible;
@@ -73,6 +71,9 @@ function tally(sum, f) {
     sum.amb += f.ambiguity;
     sum.ambFrames++;
   }
+  sum.trail += f.items.visible.filter(isFake).length;
+  sum.itemsIn += f.items.inRange;
+  sum.itemsSeen += f.items.visible.length;
 }
 
 function pickedBetween(prev, next) {
@@ -101,8 +102,18 @@ export function simulate(tunables, seed, dt, player = {}) {
   const maxFrames = Math.round(Math.min(tunables.roundSeconds, MAX_ROUND_SECONDS) / dt) + 2;
   // 曲がり具合は rules.curviness に従う（0 なら直線、1 ならカーブ入りのコース）
   let state = startRound(seed, rules);
-  const brain = { rnd: createRng(seed ^ BOT_SEED_SALT), last: undefined, sidestepTimes: [] };
-  const sum = { amb: 0, ambFrames: 0, inView: 0, judged: 0, culpritSeen: 0, trail: 0, vis: 0 };
+  const brain = createBrain(seed);
+  const sum = {
+    amb: 0,
+    ambFrames: 0,
+    inView: 0,
+    judged: 0,
+    culpritSeen: 0,
+    trail: 0,
+    vis: 0,
+    itemsIn: 0,
+    itemsSeen: 0,
+  };
   const extra = { picked: 0, slow: 0 };
   let frames = 0;
   while (state.phase === 'playing' && frames < maxFrames) {
@@ -145,7 +156,8 @@ export function runEpisode(tunables, seed, dt, player = {}) {
     culpritInView: frames ? sum.inView / frames : 0,
     culpritVisible: sum.judged ? sum.culpritSeen / sum.judged : 0,
     steppedPerMin: state.player.stepped / minutes,
-    trailVisible: frames ? sum.trail / frames : 0,
+    trailVisible: sum.judged ? sum.trail / sum.judged : 0,
+    itemVisibleRate: sum.itemsIn ? sum.itemsSeen / sum.itemsIn : 0,
     visibleCrowd: sum.judged ? sum.vis / sum.judged : 0,
     focusContrast: Math.min(blurForDepth(1, 6, s), blurForDepth(6, 1, s)),
     dodgesPerMin: onlyDodger(sidestepTimes.length / minutes),
