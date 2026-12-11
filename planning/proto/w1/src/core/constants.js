@@ -60,3 +60,9 @@ export const CLUE = Object.freeze({ range: 5, maxDiopter: 0.06 });
 export const STRAIGHT_COURSE = Object.freeze({
   segments: /** @type {import('./types.js').CourseSegment[]} */ ([]),
 });
+
+/** 連絡通路（両側が壁）の壁の位置 [m]（中心線からの横ずれ）。よける範囲 SIDESTEP と群衆の帯がこの内側に収まる幅 */
+export const CORRIDOR = Object.freeze({ leftX: -1.7, rightX: 2.3 });
+
+/** 壁の高さの画面上の大きさ（dz = 1m のときの px。実際は scale 倍）。人の背丈 PERSON_BODY.height の約 1.6 倍 */
+export const WALL_HEIGHT_PX = 540;

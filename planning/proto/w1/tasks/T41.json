@@ -1,0 +1,17 @@
+{
+  "id": "T41",
+  "title": "区間の種類・壁の位置・見通しを求める",
+  "depends": ["T30"],
+  "owns": ["src/core/course.js", "src/core/sight.js", "test/course.test.js", "test/sight.test.js"],
+  "reads": ["src/core/types.js", "src/core/constants.js", "CONTRACT.md"],
+  "goal": "いる場所がホームか通路か、両側の壁がどこか、目からある点が壁に遮られず見えるかを求められるようにする",
+  "steps": [
+    "背景：駅のホームと連絡通路は、滑らかなカーブではなく直角や45°で折れる「カクカク」した道が多い。コースを『まっすぐなホーム（左が線路・右が壁）』と『両側が壁で角を曲がる連絡通路』の区間の列にし、曲がり角の先は手前の壁に隠れて見えないようにする。区間の種類は CourseSegment.zone（'platform' | 'corridor'、省略時 platform）、通路の壁の位置は constants.js の CORRIDOR、壁の高さは WALL_HEIGHT_PX。",
+    "course.js に zoneAt(course, s) → 'platform' | 'corridor'（その s を含む区間の zone。区間外は端の区間の zone、区間が無ければ platform）と wallsAt(course, s) → { left: number | null, right: number }（platform は left: null（線路側は壁なし）、right: PLATFORM.rightX。corridor は CORRIDOR.leftX と CORRIDOR.rightX）を足す",
+    "新しい src/core/sight.js に lineOfSight(course, eye, s, x) → boolean を作る。目の世界座標 E = toWorld(course, eye.s, eye.x) と点 P = toWorld(course, s, x) を結ぶ線分上を 12 点ほど取り、各点について、中心線上で一番近い位置 s' を eye.s〜s の範囲の探索（粗く刻んでから細かく、など）で求め、横ずれ x' を出す。どれか1点でも x' が wallsAt(course, s') の壁の外（left があれば x' < left、x' > right）なら false（壁に遮られる）。全部内側なら true",
+    "直線のコースでは、壁の内側どうしは常に true になること",
+    "test：直線で true／右へ 90° 折れる通路（半径 2.6m の円弧）で、角を曲がった 6m 先の点は目から見えない（false）、曲がる前の 3m 先の点は見える（true）／zoneAt・wallsAt が区間ごとに正しい",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

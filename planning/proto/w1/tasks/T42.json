@@ -1,0 +1,18 @@
+{
+  "id": "T42",
+  "title": "ホームと、角で折れる通路のコースを生成する",
+  "depends": ["T31", "T41"],
+  "owns": ["src/core/course-gen.js", "test/course-gen.test.js"],
+  "reads": ["src/core/types.js", "src/core/constants.js", "src/core/course.js", "src/core/state.js"],
+  "goal": "シードから、まっすぐなホームと、直角・45°で折れる連絡通路が交互に続くコースを作る",
+  "steps": [
+    "背景：駅のホームと連絡通路は、滑らかなカーブではなく直角や45°で折れる「カクカク」した道が多い。コースを『まっすぐなホーム（左が線路・右が壁）』と『両側が壁で角を曲がる連絡通路』の区間の列にし、曲がり角の先は手前の壁に隠れて見えないようにする。区間の種類は CourseSegment.zone（'platform' | 'corridor'、省略時 platform）、通路の壁の位置は constants.js の CORRIDOR、壁の高さは WALL_HEIGHT_PX。",
+    "generateCourse(seed, curviness) の中身を作り直す（関数名・引数は同じ）。curviness 0 なら { segments: [] }",
+    "並び：ホームの直線 20〜35m（zone 'platform'） → 通路（zone 'corridor'）の『直線 5〜12m → 角』を 2〜4 回 → 通路の直線 5〜10m → またホーム……を合計 250m 以上まで。最初は必ずホームの直線",
+    "角は円弧で表す：角度は 90°（70%）か 45°（30%）に curviness を掛けたもの。半径は右折なら CORRIDOR.rightX + 0.3、左折なら |CORRIDOR.leftX| + 0.3（内側の壁がほぼ角になるよう小さく）。円弧の length = 半径 × |角度|。角の zone は corridor",
+    "左右は、累積の向きが ±90° を超えないように選ぶ（超えるなら逆向き）。ホームに戻る前に向きが 0 である必要はない",
+    "test：同じシードで同じ結果／curviness 0 で空／1000 シードで、合計 250m 以上・累積の向き ±90° 以内・最初の区間が platform・角の半径が上の値・corridor の区間が必ずある",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

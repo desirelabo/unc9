@@ -1,0 +1,24 @@
+{
+  "id": "T43",
+  "title": "通路の床と、立った壁を描く",
+  "depends": ["T40", "T41"],
+  "owns": ["src/render/course-floor.js", "src/render/walls.js", "test/walls.test.js"],
+  "reads": [
+    "src/core/course.js",
+    "src/core/perspective.js",
+    "src/core/constants.js",
+    "src/render/floor.js",
+    "src/render/people.js"
+  ],
+  "goal": "通路では両側に、ホームでは右側に、高さのある壁が立って見え、壁は奥のものを隠せるようにする",
+  "steps": [
+    "背景：駅のホームと連絡通路は、滑らかなカーブではなく直角や45°で折れる「カクカク」した道が多い。コースを『まっすぐなホーム（左が線路・右が壁）』と『両側が壁で角を曲がる連絡通路』の区間の列にし、曲がり角の先は手前の壁に隠れて見えないようにする。区間の種類は CourseSegment.zone（'platform' | 'corridor'、省略時 platform）、通路の壁の位置は constants.js の CORRIDOR、壁の高さは WALL_HEIGHT_PX。",
+    "course-floor.js：床の帯を s ごとの区間の種類に合わせる。platform は今と同じ（線路・段差・点字ブロック・床）。corridor は線路と点字ブロックを描かず、床を CORRIDOR.leftX〜rightX に描く（床の色は GRAY.floor より少し暗い #cfcfcf などの定数を course-floor.js 内に置く）。床の外側は今と同じ背景色",
+    "新しい src/render/walls.js に wallItems(state) → { dz: number, draw: (ctx) => void }[] を作る。目の前方 0.5〜40m を s 0.5m 刻みの帯に分け、各帯の左右の壁（wallsAt で left が null なら左は無し）を、床の線（下端）と、下端の sy から WALL_HEIGHT_PX × scale 上（上端）を結ぶ四角形として返す。dz は帯の手前側の値。toCamera → project を使う（dz が CAMERA.near 未満の点がある帯は飛ばす）",
+    "壁の色：左壁 #9c9c9c、右壁 #a8a8a8 程度。下端に幅木の暗い線。グレースケールのみ",
+    "壁を実際に描く順番（人と混ぜて奥から）は別タスク T44 が scene.js で行う。ここでは wallItems を作るだけ",
+    "test/walls.test.js：直線のホームでは左の壁は返らず、右の壁が返る／通路では左右とも返る／dz が奥から手前まで並ぶ（DOM は使わず、draw は呼ばずに数と dz だけ確かめる）",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

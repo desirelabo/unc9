@@ -6,6 +6,7 @@
 ## 座標系
 
 - 状態の座標：`x`＝中心線からの横ずれ（右が正）、`z`＝中心線に沿った弧長 s（前が正）。単位はメートル。直線コースでは z がそのまま奥行き。
+- 区間の種類：`CourseSegment.zone`（`'platform'`＝左が線路・右が壁のホーム、`'corridor'`＝両側が壁の連絡通路。幅は `CORRIDOR`）。駅の通路らしく、角は小さな半径の円弧で 90°／45° に折れる。壁は高さ `WALL_HEIGHT_PX` で立てて描き、人と一緒に奥から描いて曲がり角の先を隠す。
 - コース：`state.course`（`Course`＝直線・円弧の区間の列。空なら直線。既定は `STRAIGHT_COURSE`）。曲がりは描画時だけ `toCamera(course, eye, s, x) → { x, dz }`（`src/core/course.js`）で目の位置・向き基準に直し、`project` に渡す。踏む・見抜きの距離も course.js の変換を通す。
 - 投影：`project(x, dz)`（`x` は目からの横位置＝`x − player.x`、`dz` は目からの奥行き＝`z − player.z`）→ `{ sx, sy, scale }`。手前 0.5m 未満は `null`。
 - 画面：論理解像度 390×844。ゲーム画面は上 633px（`THUMB_ZONE_TOP`）、下は操作域。

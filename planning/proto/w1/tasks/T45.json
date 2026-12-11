@@ -1,0 +1,17 @@
+{
+  "id": "T45",
+  "title": "自動調整で壁の陰を見えないものとして数える",
+  "depends": ["T35", "T41", "T42"],
+  "owns": ["tools/tune-lib.mjs", "tools/tune-vis.mjs", "test/tune.test.js", "test/tune-course.test.js"],
+  "reads": ["src/core/sight.js", "src/core/course.js", "src/core/course-gen.js"],
+  "goal": "曲がり角で犯人や足跡が壁に隠れることを、指標（犯人の見え率・見える人数・見える足跡）に反映する",
+  "steps": [
+    "背景：駅のホームと連絡通路は、滑らかなカーブではなく直角や45°で折れる「カクカク」した道が多い。コースを『まっすぐなホーム（左が線路・右が壁）』と『両側が壁で角を曲がる連絡通路』の区間の列にし、曲がり角の先は手前の壁に隠れて見えないようにする。区間の種類は CourseSegment.zone（'platform' | 'corridor'、省略時 platform）、通路の壁の位置は constants.js の CORRIDOR、壁の高さは WALL_HEIGHT_PX。",
+    "tune-vis.mjs の visiblePeople：lineOfSight(state.course, { s: player.z, x: player.x }, p.z, p.x) が false の人は見えないものとして除く（画面上の重なりの判定の前に）",
+    "tune-lib.mjs：trailVisible と、模擬プレイヤーが焦点を合わせる足跡（seekAction）は、lineOfSight が true の足跡だけを数える",
+    "test：直線（curviness 0）の指標は今と同じ／角のある通路で、角の向こうの人は visiblePeople に入らない",
+    "npm run tune -- --quick が 60 秒以内",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格", "npm run tune -- --quick が 60 秒以内に終わる"]
+}

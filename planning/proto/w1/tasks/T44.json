@@ -1,0 +1,16 @@
+{
+  "id": "T44",
+  "title": "壁と人を奥から順に描き、曲がり角の先を隠す",
+  "depends": ["T43", "T34", "T39"],
+  "owns": ["src/render/scene.js", "src/render/people.js"],
+  "reads": ["src/render/walls.js", "src/render/trail.js", "src/render/course-floor.js", "src/render/toes.js"],
+  "goal": "手前の壁が、曲がり角の向こうの人・床・足跡を隠し、角の先が見えないようにする",
+  "steps": [
+    "背景：駅のホームと連絡通路は、滑らかなカーブではなく直角や45°で折れる「カクカク」した道が多い。コースを『まっすぐなホーム（左が線路・右が壁）』と『両側が壁で角を曲がる連絡通路』の区間の列にし、曲がり角の先は手前の壁に隠れて見えないようにする。区間の種類は CourseSegment.zone（'platform' | 'corridor'、省略時 platform）、通路の壁の位置は constants.js の CORRIDOR、壁の高さは WALL_HEIGHT_PX。",
+    "people.js：drawPeople と同じ見た目で、人ごとに { dz, draw(ctx) } を返す peopleItems(state, tunables) を export する（drawPeople は peopleItems を使って描く形にしてよい。ぼかし・並べ替えの処理は変えない）",
+    "scene.js：描く順番を『床（drawCourseFloor）→ 足跡（drawTrail）→ 壁（walls.js の wallItems）と人（peopleItems）をまとめて dz の大きい順（奥から）に描く → つま先』にする",
+    "直線のホームでは見た目が今とほぼ同じこと（npm run visual で確認）。角のある通路で、角の向こうの人が手前の壁に隠れること（scratchpad のスクリプトで確かめてよい）",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格", "npm run visual でエラー 0"]
+}

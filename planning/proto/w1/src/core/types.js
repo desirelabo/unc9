@@ -39,6 +39,7 @@
  * @property {'straight' | 'arc'} kind
  * @property {number} length  区間の弧長 [m]
  * @property {number} [turn]  円弧で曲がる角度 [rad]（右が正）。半径は length / |turn|
+ * @property {'platform' | 'corridor'} [zone]  区間の種類（省略時は platform）。platform＝左が線路・右が壁のホーム、corridor＝両側が壁の連絡通路（幅は CORRIDOR）
  */
 
 /**
