@@ -1,0 +1,32 @@
+{
+  "id": "T59",
+  "title": "見分けの手がかりを大きく、つま先を小さく、踏む範囲を床に描く",
+  "depends": ["T48", "T44"],
+  "owns": [
+    "src/render/item.js",
+    "src/render/item-windows.js",
+    "test/item.test.js",
+    "src/render/toes.js",
+    "src/render/step-zone.js",
+    "test/step-zone.test.js",
+    "src/render/scene.js"
+  ],
+  "reads": [
+    "src/render/trail.js",
+    "src/render/people.js",
+    "src/core/constants.js",
+    "../../screen-review-w1.md",
+    "../../mimic-items-w1.md"
+  ],
+  "goal": "偽物の見分けの手がかり（気泡・粉・湯気・ハエなど）が画面上で 2px 以上で見え、足元の踏む範囲が分かる",
+  "steps": [
+    "背景：W1「ピント」の画面の専門家レビュー（planning/screen-review-w1.md、とくに 3. すぐ直すべき上位 5 件）の対応。床の物（本物・ウンコの擬態）は焦点に関係なくぼかさない方針に決まった（ぼけは人だけ）。見分けの難しさは群衆の人数（隠れ）で調整する。",
+    "床の物はもうぼけないので、item.js の 3 段階の描き分けは『距離（画面上の大きさ）』で決める形にしてよい。窓（手がかり）は画面上で最小 2px 以上、近い物ではもっと大きく描く。窓の描き方が長くなるなら src/render/item-windows.js に分ける",
+    "toes.js：つま先を今より小さく（7 割程度）、真っ黒ではなく濃い灰色にし、踏む判定の中心（つま先の間）を隠さない",
+    "src/render/step-zone.js（新規）：足元の踏む判定の範囲（半径 0.25m。sim.js の STEP_RADIUS）を、床の上の薄い楕円の輪郭で描く。scene.js で床の後・物の前に描く",
+    "npm run visual で fps が大きく落ちないこと。結果の数値を報告に書く",
+    "テストに時間をかけすぎない（1 件 1 秒以内）。タイムアウトの値は伸ばさない。自分が起動したもの以外のプロセスを止めない。セッションを作る・止める道具は使わない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

@@ -10,6 +10,7 @@ import { drawResult } from '../render/result.js';
 import { drawHud } from '../render/hud.js';
 import { drawPost } from '../render/post.js';
 import { createDebugPanel } from '../debug/panel.js';
+import { createAudio } from '../audio/index.js';
 import { startLoop } from './loop.js';
 
 const DEV = new URLSearchParams(location.search).get('dev') !== '0';
@@ -25,6 +26,16 @@ canvas.width = SCREEN.width * dpr;
 canvas.height = SCREEN.height * dpr; // 操作域（下 1/4）も同じキャンバスに描き、そこでもスワイプを受ける
 ctx.scale(dpr, dpr);
 
+/** 390×844 の画面を、縦横比を保って端末の表示域に収める（小さい端末で HUD が切れないように） */
+function fitFrame() {
+  const frame = document.getElementById('frame');
+  if (!frame) return;
+  const s = Math.min(window.innerWidth / SCREEN.width, window.innerHeight / SCREEN.height);
+  frame.style.transform = `scale(${s})`;
+}
+fitFrame();
+window.addEventListener('resize', fitFrame);
+
 /** @type {import('../core/types.js').Tunables} */
 let tunables = parseTunables(params.get('t'), DEFAULT_TUNABLES); // ?t=crowdCount:10,... で上書き
 let state = startRound(seed, tunables);
@@ -36,6 +47,14 @@ attachGestures(
   (a) => queue.push(a),
   () => state,
 );
+// 音：最初のタップ（キー操作）で鳴り出す（スマホの自動再生の制限）。裏に回ると止める。?sound=0 で鳴らさない
+const audio = params.get('sound') === '0' ? null : createAudio();
+if (audio) {
+  const unlock = () => audio.unlock();
+  canvas.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('keydown', unlock);
+  document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
+}
 const panel = document.getElementById('debug');
 if (DEV && panel) createDebugPanel(panel, tunables, (t) => (tunables = t));
 
@@ -51,6 +70,7 @@ startLoop({
     drawPost(ctx, state.time);
     drawHud(ctx, state, tunables);
     if (state.phase === 'result') drawResult(ctx, state);
+    audio?.update(state, tunables);
   },
 });
 

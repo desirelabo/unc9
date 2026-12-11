@@ -25,8 +25,6 @@ module.exports = {
           // 色と質感の準備（T46・T52）。最後に色を入れる段階で main.js / sprites.js へ組み込んだら外す
           '^src/render/palette\\.js$',
           '^src/render/grade\\.js$',
-          // 音の層（S1〜S4）。指揮役が main.js へ組み込んだら外す
-          '^src/audio/',
         ],
       },
       to: {},

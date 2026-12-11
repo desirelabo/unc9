@@ -1,8 +1,8 @@
-// 床に落ちている物（犯人の跡の擬態物と本物）を描く。古いほど薄く、ぼけ量ごとにまとめて描く（物の絵は item.js）。
+// 床に落ちている物（犯人の跡の擬態物と本物）を描く。古いほど薄くする。焦点に関係なくぼかさない（物の絵は item.js）。
 import { mimicKindOf } from '../core/state.js';
 import { GRAY } from './floor.js';
 import { drawItem } from './item.js';
-import { blurRuns, projectOnCourse } from './people.js';
+import { projectOnCourse } from './people.js';
 import { registerPainter } from './sprites.js';
 
 /** @typedef {import('./item.js').ItemView} ItemView */
@@ -72,11 +72,6 @@ function collect(state, tunables) {
  * @param {import('../core/types.js').Tunables} tunables
  */
 export function drawTrail(ctx, state, tunables) {
-  const items = collect(state, tunables);
-  for (const run of blurRuns(items, state.player.focus, tunables.blurStrength)) {
-    for (const it of run.items) {
-      it.blur = run.blur;
-      drawItem(ctx, it);
-    }
-  }
+  // 床の物はぼかさない（焦点に関係なく細部まで見える）。見分けの難しさは、群衆の人数（隠れ）で調整する
+  for (const it of collect(state, tunables)) drawItem(ctx, it);
 }

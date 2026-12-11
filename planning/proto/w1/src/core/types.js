@@ -40,6 +40,9 @@
  * @property {number} targetX  よける操作で向かっている横位置 [m]（x はここへ一定速度で近づく）
  * @property {number} clue     犯人の足元にピントを合わせ続けた累計時間 [s]（clueSeconds に達すると「見抜いた」）
  * @property {number} slowUntil  ウンコを踏んだ減速が終わる時刻 [s]（time がこれ未満の間は減速。0＝減速なし）
+ * @property {number} pickedAt    最後に本物を拾った時刻 [s]（-1＝まだ）。手応えの表示に使う
+ * @property {number} pickedPoints 最後に拾った本物の点数
+ * @property {number} steppedAt   最後にウンコを踏んだ時刻 [s]（-1＝まだ）
  */
 
 /**
@@ -64,6 +67,7 @@
  * @property {boolean | null} caught  結果（true＝制限時間までよけきって犯人に追いついた、false＝踏みすぎ、null＝プレイ中）
  * @property {boolean | null} spotted 犯人の靴底の欠けを見抜いたか（player.clue >= clueSeconds。null＝プレイ中）
  * @property {number} points  本物の物体を拾って得た点数
+ * @property {number} endedAt  結果が出た時刻 [s]（-1＝プレイ中）。結果画面の誤タップ防止に使う
  */
 
 /**

@@ -1,0 +1,25 @@
+{
+  "id": "T58",
+  "title": "拾う・踏む・減速の手応えをゲーム域に出す",
+  "depends": ["T49"],
+  "owns": ["src/core/sim.js", "test/sim.test.js", "src/render/fx.js", "test/fx.test.js"],
+  "reads": [
+    "src/core/types.js",
+    "src/core/state.js",
+    "src/render/hud.js",
+    "src/render/toes.js",
+    "../../screen-review-w1.md"
+  ],
+  "goal": "本物を拾った・ウンコを踏んだ・減速中が、ゲーム域でその場に分かる",
+  "steps": [
+    "背景：W1「ピント」の画面の専門家レビュー（planning/screen-review-w1.md、とくに 3. すぐ直すべき上位 5 件）の対応。床の物（本物・ウンコの擬態）は焦点に関係なくぼかさない方針に決まった（ぼけは人だけ）。見分けの難しさは群衆の人数（隠れ）で調整する。",
+    "sim.js：本物を拾ったフレームで player.pickedAt = time と player.pickedPoints（そのフレームで得た点数）を、ウンコを踏んだフレームで player.steppedAt = time を記録する（型と初期値は指揮役が用意済み。-1 はまだ）",
+    "src/render/fx.js（新規）：drawFx(ctx, state) を作る。拾ってから 0.8 秒、足元の少し上に『+30』のような点数を、上へ浮かびながら消える白抜きの太字（20px 以上・黒の縁取り）で出す。踏んでから 0.5 秒、ゲーム域の下端を黒くにじませる（周辺減光のように）。減速中（time < slowUntil）は、ゲーム域の左右の端に黒い細い帯（幅 6px 程度、残り時間で薄くなる）を出す",
+    "白黒のまま。床との明るさの差が分かる黒か白を使う（白い線は床に溶けるので使わない）",
+    "main.js への組み込み（drawFx の呼び出し）は指揮役が行う。fx.js は孤立の検査で落ちる場合、触らずに報告する",
+    "test：fx は時刻に応じて描く／描かないが切り替わる（偽の ctx で呼び出しを数える）。sim は拾った・踏んだ時刻が記録される",
+    "テストに時間をかけすぎない（1 件 1 秒以内）。タイムアウトの値は伸ばさない。自分が起動したもの以外のプロセスを止めない。セッションを作る・止める道具は使わない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

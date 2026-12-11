@@ -1,0 +1,28 @@
+{
+  "id": "T60",
+  "title": "よけを即時に出し、結果画面の誤タップを防ぐ",
+  "depends": ["T49", "T50", "T18"],
+  "owns": [
+    "src/input/gestures.js",
+    "test/gestures.test.js",
+    "src/core/rules.js",
+    "test/rules.test.js",
+    "src/render/hud.js",
+    "test/hud.test.js",
+    "src/render/result.js",
+    "test/result.test.js"
+  ],
+  "reads": ["src/core/types.js", "src/app/main.js", "index.html", "../../screen-review-w1.md"],
+  "goal": "左右のよけが指を離す前に出て、結果画面ではすぐにやり直しにならない",
+  "steps": [
+    "背景：W1「ピント」の画面の専門家レビュー（planning/screen-review-w1.md、とくに 3. すぐ直すべき上位 5 件）の対応。床の物（本物・ウンコの擬態）は焦点に関係なくぼかさない方針に決まった（ぼけは人だけ）。見分けの難しさは群衆の人数（隠れ）で調整する。",
+    "gestures.js：左右のスワイプは、横に 30px 動いた時点で sidestep を出す（指を離すのを待たない）。1 回のスワイプで出すのは 1 回だけ。最初に動いた向きで軸（焦点か、よけか）を固定する",
+    "gestures.js：画面は main.js が CSS の transform で縮小するようになった。getBoundingClientRect の幅と SCREEN.width の比で、画面の座標（sx・sy）を 390×844 の座標に直す",
+    "rules.js：結果が出たときに score.endedAt = time を記録し、restart は endedAt から 0.8 秒たつまで受け付けない（型と初期値は指揮役が用意済み）",
+    "result.js・hud.js：結果画面の間は HUD の古い数字（残り秒・踏める回数）を隠す。HUD の『踏める あと N回』は『失敗まで あと N回』に直す。減速中の線は白をやめ、黒にする",
+    "test：30px でよけが出る・1 スワイプ 1 回・縮小時の座標の換算・0.8 秒未満の restart は無視される",
+    "テストに時間をかけすぎない（1 件 1 秒以内）。タイムアウトの値は伸ばさない。自分が起動したもの以外のプロセスを止めない。セッションを作る・止める道具は使わない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

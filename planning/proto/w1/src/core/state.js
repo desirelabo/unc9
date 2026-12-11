@@ -43,10 +43,21 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES, course = S
     time: 0,
     seed,
     phase: 'playing',
-    player: { x: 0, z: 0, focus: INITIAL_FOCUS, stepped: 0, targetX: 0, clue: 0, slowUntil: 0 },
+    player: {
+      x: 0,
+      z: 0,
+      focus: INITIAL_FOCUS,
+      stepped: 0,
+      targetX: 0,
+      clue: 0,
+      slowUntil: 0,
+      pickedAt: -1,
+      pickedPoints: 0,
+      steppedAt: -1,
+    },
     people,
     trail: [],
-    score: { caught: null, spotted: null, points: 0 },
+    score: { caught: null, spotted: null, points: 0, endedAt: -1 },
     course,
   };
 }
