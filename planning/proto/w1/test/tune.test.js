@@ -35,7 +35,7 @@ describe('runEpisode', () => {
     expect(runEpisode(SHORT, 3, DT)).toEqual(runEpisode(SHORT, 3, DT));
   });
 
-  it('9 つの指標（visibleCrowd・culpritVisible を含む）を返し、culpritInView は 0〜1 に収まる', () => {
+  it('10 つの指標（visibleCrowd・culpritVisible・clearRate を含む）を返し、culpritInView は 0〜1 に収まる', () => {
     const m = runEpisode(SHORT, 1, DT);
     expect(Object.keys(m).sort()).toEqual(Object.keys(config.metrics).sort());
     expect(m.culpritInView).toBeGreaterThanOrEqual(0);
@@ -266,5 +266,54 @@ describe('visEvery（隠れ判定を間引く）', () => {
     expect(third.steppedPerMin).toBe(every.steppedPerMin);
     expect(third.trailVisible).toBe(every.trailVisible);
     expect(third.culpritInView).toBe(every.culpritInView);
+  });
+});
+
+describe('新しいルール（stepLimit で失敗・制限時間までよけ続けると成功）', () => {
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60 };
+  const seeds = [1, 2, 3];
+
+  it('tune-targets.json は stepLimit を調整対象にし、clearRate を追加し、culpritInView の weight は 0.3', () => {
+    expect(config.tunables).toContain('stepLimit');
+    expect(config.metrics.clearRate).toEqual({ target: 0.6, scale: 0.2, weight: 2 });
+    expect(config.metrics.culpritInView.weight).toBe(0.3);
+  });
+
+  it('straight は stepLimit で止まらず、進んだ時間が roundSeconds に達する', () => {
+    for (const s of seeds) {
+      const { state } = simulate(LONG, s, DT, { kind: 'straight' });
+      expect(state.phase).toBe('result');
+      expect(state.time).toBeGreaterThanOrEqual(LONG.roundSeconds - DT / 2);
+      expect(state.player.stepped).toBeGreaterThan(LONG.stepLimit);
+    }
+  });
+
+  it('dodger は stepLimit に達したところで止まり、進んだ時間で per-minute を割る', () => {
+    const tight = { ...LONG, stepLimit: 1 };
+    const { state } = simulate(tight, 1, DT, { kind: 'dodger' });
+    expect(state.phase).toBe('result');
+    expect(state.time).toBeLessThan(tight.roundSeconds);
+    const m = runEpisode(tight, 1, DT, { kind: 'dodger' });
+    expect(m.steppedWhenDodging).toBeCloseTo(state.player.stepped / (state.time / 60), 6);
+  });
+
+  it('clearRate は 0 か 1（シードごと）。stepLimit が大きいほど同じか上がる（同じ調整値・シード）', () => {
+    const limits = [1, 3, 6, 1e9];
+    for (const s of seeds) {
+      const rates = limits.map(
+        (stepLimit) => runEpisode({ ...LONG, stepLimit }, s, DT, { kind: 'dodger' }).clearRate,
+      );
+      for (const r of rates) expect([0, 1]).toContain(r);
+      for (let i = 1; i < rates.length; i++) expect(rates[i]).toBeGreaterThanOrEqual(rates[i - 1]);
+    }
+  });
+
+  it('clearRate は全シードの平均（evaluate の指標）', () => {
+    const cfg = { ...config, seeds: [1, 2, 3], dt: DT };
+    const got = evaluate({ ...LONG, stepLimit: 6 }, cfg).metrics.clearRate;
+    const each = cfg.seeds.map(
+      (s) => runEpisode({ ...LONG, stepLimit: 6 }, s, DT, { kind: 'dodger' }).clearRate,
+    );
+    expect(got).toBeCloseTo(each.reduce((a, b) => a + b, 0) / each.length, 9);
   });
 });

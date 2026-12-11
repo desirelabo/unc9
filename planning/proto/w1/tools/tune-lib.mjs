@@ -112,33 +112,46 @@ function botAction(state, kind, bot, last) {
   return kind === 'dodger' && ready ? dodgeAction(state, bot.lookAhead) : null;
 }
 
+/** straight（よけない人）は踏みすぎても止めない。踏む回数の多さを測るための大きな値 */
+const STRAIGHT_STEP_LIMIT = 1e9;
+
 /**
- * 模擬プレイヤーで roundSeconds 秒（最大 120 秒）進める。
- * kind: 'straight'＝何もしない、'dodger'＝近い跡をよける（人の反応を模して reactionSec 空ける）
+ * 模擬プレイヤーで制限時間（最大 120 秒）まで進める。途中で終わった（失敗・成功の確定）ら止める。
+ * kind: 'straight'＝何もしない（stepLimit で止めない）、'dodger'＝近い跡をよける（人の反応を模して reactionSec 空ける）。
+ * frames は実際に進めたフレーム数。visEvery: 隠れ判定を何フレームに1回行うか（既定 1）
  * @param {import('../src/core/types.js').Tunables} tunables
  * @param {number} seed
  * @param {number} dt
- * visEvery: 隠れ判定を何フレームに1回行うか（既定 1）
  * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number }, window?: typeof AMBIGUITY_DEFAULT, visEvery?: number }} [player]
  */
 export function simulate(tunables, seed, dt, player = {}) {
   const { kind = 'straight', bot = DEFAULT_BOT, visEvery = 1 } = player;
   const win = { ...AMBIGUITY_DEFAULT, ...player.window };
-  const frames = Math.round(Math.min(tunables.roundSeconds, MAX_ROUND_SECONDS) / dt);
-  let state = createInitialState(seed, tunables);
+  const rules = kind === 'straight' ? { ...tunables, stepLimit: STRAIGHT_STEP_LIMIT } : tunables;
+  // 浮動小数点の誤差で最後の1フレームが余ることがあるので、少し余裕を持たせる（止まるのは phase で決まる）
+  const maxFrames = Math.round(Math.min(tunables.roundSeconds, MAX_ROUND_SECONDS) / dt) + 2;
+  let state = createInitialState(seed, rules);
   const sidestepTimes = [];
   const sum = { amb: 0, ambFrames: 0, inView: 0, judged: 0, culpritSeen: 0, trail: 0, vis: 0 };
-  for (let i = 0; i < frames; i++) {
+  let frames = 0;
+  while (state.phase === 'playing' && frames < maxFrames) {
     const act = botAction(state, kind, bot, sidestepTimes.at(-1));
     if (act) sidestepTimes.push(state.time);
-    state = update(state, act ? [act] : [], dt, tunables);
-    tally(sum, measureFrame(state, win, i % visEvery === 0));
+    state = update(state, act ? [act] : [], dt, rules);
+    tally(sum, measureFrame(state, win, frames % visEvery === 0));
+    frames++;
   }
   return { state, frames, sidestepTimes, sum };
 }
 
+/** 制限時間まで成功したら 1（dodger だけ数える）。 */
+function clearRateOf(state, dodger) {
+  return dodger && state.score.caught === true ? 1 : 0;
+}
+
 /**
- * 指標を返す。dodger の dodgesPerMin・steppedWhenDodging は dodger のときだけ入る（straight は 0）。
+ * 指標を返す。dodger の dodgesPerMin・steppedWhenDodging・clearRate は dodger のときだけ入る（straight は 0）。
+ * per-minute は実際に進んだ時間（state.time）で割る。clearRate は制限時間まで成功したシードなら 1、そうでなければ 0。
  * @param {import('../src/core/types.js').Tunables} tunables
  * @param {number} seed
  * @param {number} dt
@@ -146,7 +159,7 @@ export function simulate(tunables, seed, dt, player = {}) {
  */
 export function runEpisode(tunables, seed, dt, player = {}) {
   const { state, frames, sidestepTimes, sum } = simulate(tunables, seed, dt, player);
-  const minutes = (frames * dt) / 60;
+  const minutes = state.time / 60;
   const dodger = player.kind === 'dodger';
   const s = tunables.blurStrength;
   return {
@@ -159,6 +172,7 @@ export function runEpisode(tunables, seed, dt, player = {}) {
     focusContrast: Math.min(blurForDepth(1, 6, s), blurForDepth(6, 1, s)),
     dodgesPerMin: dodger ? sidestepTimes.length / minutes : 0,
     steppedWhenDodging: dodger ? state.player.stepped / minutes : 0,
+    clearRate: clearRateOf(state, dodger),
   };
 }
 
@@ -168,7 +182,12 @@ function runBoth(tunables, seed, config) {
   const visEvery = config.visEvery ?? 1;
   const straight = runEpisode(tunables, seed, config.dt, { window, visEvery });
   const d = runEpisode(tunables, seed, config.dt, { kind: 'dodger', bot: config.bot, window, visEvery });
-  return { ...straight, dodgesPerMin: d.dodgesPerMin, steppedWhenDodging: d.steppedWhenDodging };
+  return {
+    ...straight,
+    dodgesPerMin: d.dodgesPerMin,
+    steppedWhenDodging: d.steppedWhenDodging,
+    clearRate: d.clearRate,
+  };
 }
 
 /**
