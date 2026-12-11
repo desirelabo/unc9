@@ -18,8 +18,10 @@ const AHEAD_LIMIT = 14;
 const SPAWN_FAR = 10;
 const SPAWN_SPAN = 3;
 const SPAWN_BEHIND = 1.5;
-/** 犯人はプレイヤーの進路の付近を左右に揺れながら歩く（跡が自分の進路を横切る） */
+/** 犯人はプレイヤーの進路へ少し遅れて寄りながら、左右に揺れて歩く（跡が自分の進路を横切る） */
 const SWAY_OMEGA = 0.55; // 揺れの角速度 [rad/s]。揺れ幅は tunables.culpritSway
+/** 犯人がプレイヤーの進路へ横に寄る速さ [m/s]（よける速さ SIDESTEP.speed よりずっと遅い） */
+const CULPRIT_DRIFT = 0.35;
 
 /**
  * 1 フレーム分、世界を進める。
@@ -86,11 +88,25 @@ function culpritSpeed(state, dt, tunables, culprit) {
  */
 function moveCrowd(people, dt, state, tunables) {
   const sway = tunables.culpritSway * Math.sin(SWAY_OMEGA * (state.time + dt) + state.seed);
+  const aimX = state.player.x + sway;
   return people.map((p) =>
     p.kind === 'culprit'
-      ? { ...p, z: p.z + culpritSpeed(state, dt, tunables, p) * dt, x: sway }
+      ? { ...p, z: p.z + culpritSpeed(state, dt, tunables, p) * dt, x: driftX(p.x, aimX, dt) }
       : { ...p, z: p.z + p.speed * dt },
   );
+}
+
+/**
+ * 犯人の横位置を、プレイヤーの進路＋揺れ（aimX）へ CULPRIT_DRIFT の速さで寄せる。
+ * 通路の端へ逃げても、跡は少し遅れて自分の進路へ寄ってくる（端で立ち止まる必勝法を防ぐ）。
+ * @param {number} x 今の横位置 [m]
+ * @param {number} aimX 寄せる先 [m]
+ * @param {number} dt [s]
+ */
+function driftX(x, aimX, dt) {
+  const target = Math.min(Math.max(aimX, SIDESTEP.minX), SIDESTEP.maxX);
+  const gap = target - x;
+  return x + Math.sign(gap) * Math.min(Math.abs(gap), CULPRIT_DRIFT * dt);
 }
 
 /**

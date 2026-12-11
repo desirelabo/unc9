@@ -150,6 +150,18 @@ describe('見抜きの累計（犯人の足元にピントを合わせ続ける�
   });
 });
 
+describe('犯人は自分の進路へ寄ってくる', () => {
+  it('通路の端へ逃げても、犯人の横位置は少しずつ自分の進路へ近づく', () => {
+    const t = { ...DEFAULT_TUNABLES, crowdCount: 5, culpritSway: 0 };
+    const s0 = createInitialState(1, t);
+    let s = { ...s0, player: { ...s0.player, x: SIDESTEP.maxX, targetX: SIDESTEP.maxX } };
+    const gap0 = Math.abs(s.people.find((p) => p.kind === 'culprit').x - SIDESTEP.maxX);
+    for (let i = 0; i < 300; i++) s = advance(s, 1 / 30, t);
+    const gap1 = Math.abs(s.people.find((p) => p.kind === 'culprit').x - SIDESTEP.maxX);
+    expect(gap1).toBeLessThan(Math.max(0.05, gap0 - 1));
+  });
+});
+
 describe('引数の状態を変えない', () => {
   it('凍結した状態を渡しても例外にならず、元の状態は変わらない', () => {
     const s = deepFreeze(createInitialState(3));
