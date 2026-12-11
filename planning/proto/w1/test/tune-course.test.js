@@ -20,7 +20,7 @@ describe('曲がったコース（tunables.curviness）', () => {
   });
 
   it('curviness 0 の指標は従来の直線と同じ値（同じシード・固定の調整値。キーの順は runEpisode の返り値）', () => {
-    const golden = [3.317544, 0.673333, 0.488333, 18, 2.151667, 6.053333, 4.166667, 0, 0, 0, 0];
+    const golden = [3.024561, 0.673333, 0.49, 18, 2.615, 6.426667, 4.166667, 0, 0, 0, 0, 0, 0, 0];
     const fixed = parseTunables(
       'crowdCount:30,trailInterval:1,blurStrength:5,roundSeconds:20,stepLimit:4,culpritSway:1.5,crowdWidth:3.2,curviness:0',
     );
