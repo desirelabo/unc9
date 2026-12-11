@@ -28,7 +28,7 @@ const EARLY_LEVEL = 0.5;
  * @param {() => number} rnd
  * @returns {Float32Array}
  */
-export function noiseSamples(length, rnd) {
+function noiseSamples(length, rnd) {
   const out = new Float32Array(length);
   for (let i = 0; i < length; i++) out[i] = rnd() * 2 - 1;
   return out;
@@ -41,7 +41,7 @@ export function noiseSamples(length, rnd) {
  * @param {() => number} rnd
  * @returns {Float32Array}
  */
-export function impulseResponse(rate, room, rnd) {
+function impulseResponse(rate, room, rnd) {
   const n = Math.max(1, Math.round(room.seconds * rate));
   const out = noiseSamples(n, rnd);
   for (let i = 0; i < n; i++) out[i] *= (1 - i / n) ** room.decay;

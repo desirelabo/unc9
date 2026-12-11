@@ -10,6 +10,7 @@ import { drawResult } from '../render/result.js';
 import { drawHud } from '../render/hud.js';
 import { drawPost } from '../render/post.js';
 import { createDebugPanel } from '../debug/panel.js';
+import { createAudio } from '../audio/index.js';
 import { startLoop } from './loop.js';
 
 const DEV = new URLSearchParams(location.search).get('dev') !== '0';
@@ -36,6 +37,14 @@ attachGestures(
   (a) => queue.push(a),
   () => state,
 );
+// 音：最初のタップ（キー操作）で鳴り出す（スマホの自動再生の制限）。裏に回ると止める。?sound=0 で鳴らさない
+const audio = params.get('sound') === '0' ? null : createAudio();
+if (audio) {
+  const unlock = () => audio.unlock();
+  canvas.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('keydown', unlock);
+  document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
+}
 const panel = document.getElementById('debug');
 if (DEV && panel) createDebugPanel(panel, tunables, (t) => (tunables = t));
 
@@ -51,6 +60,7 @@ startLoop({
     drawPost(ctx, state.time);
     drawHud(ctx, state, tunables);
     if (state.phase === 'result') drawResult(ctx, state);
+    audio?.update(state, tunables);
   },
 });
 
