@@ -1,6 +1,48 @@
 // 人の横の動き（純粋関数）。群衆は人ごとに周期と位相の違う波で左右にふらつく（crowdWander）。
 // 犯人は進路＋揺れ（sim.js の culpritSway）へゆっくり寄る（driftX）。
+// プレイヤーの横の動きは lateral（キーの押している向きと指の目標を、加速と減速をつけて追う）。
 import { SIDESTEP } from './constants.js';
+
+/** 横の位置を、よける範囲（minX〜maxX）の中に収める [m]
+ * @param {number} x */
+const clampX = (x) => Math.min(SIDESTEP.maxX, Math.max(SIDESTEP.minX, x));
+
+/** 押している間の目標位置（targetX）。押している向きがあれば、keySpeed の速さでその向きへ動かす [m]
+ * @param {{ targetX: number, steer?: number }} player @param {number} dt */
+function aimedX(player, dt) {
+  if (!player.steer) return player.targetX;
+  return clampX(player.targetX + player.steer * SIDESTEP.keySpeed * dt);
+}
+
+/** 目標までの距離 gap に対して望む速さ [m/s]。近いほど遅く、遠いほど速い（止まり際は平方根の制限で減速する）
+ * @param {number} gap [m] */
+function wantSpeed(gap) {
+  const g = Math.abs(gap);
+  const v = Math.min(SIDESTEP.follow * g, Math.sqrt(2 * SIDESTEP.accel * g), SIDESTEP.speed);
+  return Math.sign(gap) * v;
+}
+
+/**
+ * プレイヤーの横の動き（毎フレーム 1 回）。目標 targetX を押している向きへ動かし、x を望む速さへ加速と減速をつけて近づける。
+ * 戻り値は横に関係する値だけ（x・vx・targetX）。呼び出し側が player に重ねる。
+ * 端（minX〜maxX）に出たら端に収めて vx を 0 にし、目標にほぼ着いたらぴったり止める（止まったあとに小刻みに動かない）。
+ * @param {{ x: number, vx?: number, targetX: number, steer?: number }} player 古い状態（vx・steer が無い）は 0 とみなす
+ * @param {number} dt [s]
+ * @returns {{ x: number, vx: number, targetX: number }}
+ */
+export function lateral(player, dt) {
+  const targetX = aimedX(player, dt);
+  const v0 = player.vx ?? 0;
+  const dv = Math.min(
+    Math.max(wantSpeed(targetX - player.x) - v0, -SIDESTEP.accel * dt),
+    SIDESTEP.accel * dt,
+  );
+  const moved = player.x + (v0 + dv) * dt;
+  const x = clampX(moved);
+  const vx = x === moved ? v0 + dv : 0;
+  if (Math.abs(targetX - x) < 0.005 && Math.abs(vx) < 0.05) return { x: targetX, vx: 0, targetX };
+  return { x, vx, targetX };
+}
 
 /** 犯人がプレイヤーの進路へ横に寄る速さ [m/s]（よける速さ SIDESTEP.speed よりずっと遅い） */
 const CULPRIT_DRIFT = 0.25;

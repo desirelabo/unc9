@@ -17,9 +17,7 @@ export const DRAG_PX_PER_M = 70;
 const KEY_DRAG_PX = 40;
 
 /**
- * 縦に dyPx 動かしたあとの焦点距離 [m]。距離の対数に比例して動くので、近くは細かく、遠くは大きく動く。
- * （ディオプター比例だと 4m→12m がわずか 27px で、遠くの操作が効きすぎたため対数にした）
- * 上へ動かす（dyPx が負）と遠くなり、下へ動かすと近くなる。
+ * 縦に dyPx 動かしたあとの焦点距離 [m]。距離の対数に比例して動く（近くは細かく、遠くは大きく動く。上へ動かすと遠くなる）。
  * @param {number} focus 今の焦点距離 [m]
  * @param {number} dyPx 縦の動き [px]（下が正）
  * @returns {number} 新しい焦点距離 [m]（FOCUS の範囲内）
@@ -75,29 +73,50 @@ export function toScreenPoint(clientX, clientY, rect) {
 }
 
 /**
- * 矢印キーを Action に変える。← → でよける、↑ ↓ で焦点（スワイプと同じ式）。
+ * 矢印キーを Action に変える。← → は押している間の向き（steer）、↑ ↓ は焦点。
+ * 向きは最後に押した横キーが決め、離して今の向きのキーなら、もう一方が押されていればその向き、なければ 0。ぼけたら 0。
  * @param {EventTarget} target
  * @param {(a: import('../core/types.js').Action) => void} dispatch
  * @param {() => Readonly<import('../core/types.js').WorldState>} getState
  * @returns {() => void} 解除関数
  */
 export function attachKeys(target, dispatch, getState) {
-  /** @type {Record<string, import('../core/types.js').Action>} */
-  const sides = {
-    ArrowLeft: { type: 'sidestep', dir: -1 },
-    ArrowRight: { type: 'sidestep', dir: 1 },
-  };
-  /** 縦の動き [px]（上は負） */
+  /** 横キーの向き（左 -1、右 1）・縦の動き [px]（上は負） */
+  const sides = /** @type {Record<string, -1 | 1>} */ ({ ArrowLeft: -1, ArrowRight: 1 });
   /** @type {Record<string, number>} */
   const verticals = { ArrowUp: -KEY_DRAG_PX, ArrowDown: KEY_DRAG_PX };
-  /** @param {Event} e */
-  const onKey = (e) => {
-    const key = /** @type {KeyboardEvent} */ (e).key;
-    if (sides[key]) return dispatch(sides[key]);
-    if (verticals[key] !== undefined) dispatch(focusAction(getState(), verticals[key]));
+  /** 押している横キーと、いま送っている向き */
+  const held = new Set();
+  let dir = 0;
+  /** @param {-1 | 0 | 1} d */
+  const steer = (d) => {
+    dir = d;
+    dispatch({ type: 'steer', dir: d });
   };
-  target.addEventListener('keydown', onKey);
-  return () => target.removeEventListener('keydown', onKey);
+  /** @param {Event} e */
+  const onDown = (e) => {
+    const { key, repeat } = /** @type {KeyboardEvent} */ (e);
+    if (verticals[key] !== undefined) return dispatch(focusAction(getState(), verticals[key]));
+    if (sides[key] === undefined || repeat) return;
+    held.add(key);
+    steer(sides[key]);
+  };
+  /** @param {Event} e */
+  const onUp = (e) => {
+    const { key } = /** @type {KeyboardEvent} */ (e);
+    if (sides[key] === undefined) return;
+    held.delete(key);
+    if (sides[key] === dir) steer([...held].map((k) => sides[k]).at(0) ?? 0);
+  };
+  const onBlur = () => {
+    held.clear();
+    steer(0);
+  };
+  const handlers = { keydown: onDown, keyup: onUp, blur: onBlur };
+  for (const [type, fn] of Object.entries(handlers)) target.addEventListener(type, fn);
+  return () => {
+    for (const [type, fn] of Object.entries(handlers)) target.removeEventListener(type, fn);
+  };
 }
 
 /**
@@ -110,7 +129,6 @@ export function attachKeys(target, dispatch, getState) {
 export function attachGestures(canvas, dispatch, getState) {
   /** 押している間の指（主ポインタ 1 本だけ扱う） @type {Press | null} */
   let press = null;
-
   /** @param {WheelEvent} e */
   const onWheel = (e) => {
     const px = e.deltaMode === 1 ? e.deltaY * LINE_PX : e.deltaY;
@@ -138,7 +156,7 @@ export function attachGestures(canvas, dispatch, getState) {
   /** @param {PointerEvent} e */
   const onMove = (e) => {
     if (!press || e.pointerId !== press.id) return;
-    if (!press.moved && distanceFromDown(press, e) < TAP_PX) return;
+    if (!press.moved && Math.hypot(e.clientX - press.downX, e.clientY - press.downY) < TAP_PX) return;
     press.moved = true;
     const dx = e.clientX - press.downX;
     const dy = e.clientY - press.downY;
@@ -155,9 +173,8 @@ export function attachGestures(canvas, dispatch, getState) {
     if (!press || e.pointerId !== press.id) return;
     const p = press;
     press = null;
-    // スワイプ（よけ・焦点）は動いている間に反映済み。離したときに出すのはタップだけ
+    // スワイプは動いている間に反映済み。タップだけ、結果画面ならもう一度（指名の操作はない）
     if (p.moved) return;
-    // 指名の操作はない（制限時間までよけ続けると自動で犯人に追いつく）。結果画面ではタップでもう一度
     if (getState().phase === 'result') dispatch({ type: 'restart' });
   };
 
@@ -183,29 +200,14 @@ export function attachGestures(canvas, dispatch, getState) {
 }
 
 /**
- * @typedef {object} Press  押している間の記録
- * @property {number} id       pointerId
- * @property {number} downX    押した位置（画面の CSS px）
- * @property {number} downY
- * @property {number} lastY   直前に焦点へ反映した y
- * @property {boolean} moved  タップの距離を超えて動いたか
- * @property {'side' | 'focus' | null} axis  最初に動いた向きで決まる軸（まだ動いていなければ null）
- * @property {number} startX   押したときの目標の横位置 [m]（横の追従はここから指の動いた量だけずらす）
- * @property {number} sx      押した位置（390×844 の画面の座標に直したもの）
- * @property {number} sy
+ * @typedef {object} Press  押している間の記録（downX・downY は CSS px、sx・sy は 390×844 の座標）
+ * @property {number} id @property {number} downX @property {number} downY @property {number} lastY 直前に焦点へ反映した y
+ * @property {boolean} moved タップの距離を超えて動いたか @property {'side' | 'focus' | null} axis 最初に動いた向きの軸
+ * @property {number} startX 押したときの目標の横位置 [m] @property {number} sx @property {number} sy
  */
 
 /**
- * @param {Press} p
- * @param {PointerEvent} e
- */
-function distanceFromDown(p, e) {
-  return Math.hypot(e.clientX - p.downX, e.clientY - p.downY);
-}
-
-/**
- * よけの軸のあいだの動き。指が動いた量（画面の座標）だけ、押したときの目標位置から横へずらす（moveTo）。
- * 範囲の外は core が端に収める。
+ * よけの軸のあいだの動き。指が動いた量だけ、押したときの目標位置から横へずらす（範囲の外は core が収める）。
  * @param {Press} p
  * @param {PointerEvent} e
  * @param {HTMLCanvasElement} canvas

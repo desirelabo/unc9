@@ -55,7 +55,11 @@ describe('focusAfterDrag（縦の動きを焦点の変化に変える。1/距離
 });
 
 describe('attachKeys（矢印キー）', () => {
-  it('← → で sidestep、↑ ↓ で焦点を focusAfterDrag どおりに setFocus し、解除すると送らない', () => {
+  /** @param {string} type @param {string} key @param {boolean} [repeat] */
+  const key = (type, key, repeat = false) => Object.assign(new Event(type), { key, repeat });
+
+  /** 偽のターゲットと送信記録を用意する */
+  function setup() {
     const target = new EventTarget();
     const sent = [];
     const state = { player: { focus: 2 } };
@@ -64,21 +68,82 @@ describe('attachKeys（矢印キー）', () => {
       (a) => sent.push(a),
       () => state,
     );
-    for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a']) {
-      target.dispatchEvent(Object.assign(new Event('keydown'), { key }));
+    return { target, sent, detach };
+  }
+
+  it('↑ ↓ で焦点を focusAfterDrag どおりに setFocus し、← → では sidestep を送らない', () => {
+    const { target, sent, detach } = setup();
+    for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a']) {
+      target.dispatchEvent(key('keydown', k));
     }
-    expect(sent).toHaveLength(4);
-    expect(sent[0]).toEqual({ type: 'sidestep', dir: -1 });
-    expect(sent[1]).toEqual({ type: 'sidestep', dir: 1 });
-    expect(sent[2].type).toBe('setFocus');
-    expect(sent[2].focus).toBeCloseTo(focusAfterDrag(2, -40));
-    expect(sent[2].focus).toBeGreaterThan(2);
-    expect(sent[3].type).toBe('setFocus');
-    expect(sent[3].focus).toBeCloseTo(focusAfterDrag(2, 40));
-    expect(sent[3].focus).toBeLessThan(2);
+    expect(sent.some((a) => a.type === 'sidestep')).toBe(false);
+    const focusSent = sent.filter((a) => a.type === 'setFocus');
+    expect(focusSent).toHaveLength(2);
+    expect(focusSent[0].focus).toBeCloseTo(focusAfterDrag(2, -40));
+    expect(focusSent[0].focus).toBeGreaterThan(2);
+    expect(focusSent[1].focus).toBeCloseTo(focusAfterDrag(2, 40));
+    expect(focusSent[1].focus).toBeLessThan(2);
     detach();
-    target.dispatchEvent(Object.assign(new Event('keydown'), { key: 'ArrowLeft' }));
-    expect(sent).toHaveLength(4);
+  });
+
+  it('(f) 押すと steer で向きを送り、離すと 0 を送る（左右それぞれ）', () => {
+    const { target, sent, detach } = setup();
+    target.dispatchEvent(key('keydown', 'ArrowRight'));
+    target.dispatchEvent(key('keyup', 'ArrowRight'));
+    target.dispatchEvent(key('keydown', 'ArrowLeft'));
+    target.dispatchEvent(key('keyup', 'ArrowLeft'));
+    expect(sent).toEqual([
+      { type: 'steer', dir: 1 },
+      { type: 'steer', dir: 0 },
+      { type: 'steer', dir: -1 },
+      { type: 'steer', dir: 0 },
+    ]);
+    detach();
+  });
+
+  it('(f) keydown の repeat は無視する（キーリピートで何も送らない）', () => {
+    const { target, sent, detach } = setup();
+    target.dispatchEvent(key('keydown', 'ArrowRight'));
+    for (let i = 0; i < 5; i++) target.dispatchEvent(key('keydown', 'ArrowRight', true));
+    expect(sent).toEqual([{ type: 'steer', dir: 1 }]);
+    detach();
+  });
+
+  it('(f) 左右を両方押して片方離すと、まだ押している側の向きが残る', () => {
+    const { target, sent, detach } = setup();
+    target.dispatchEvent(key('keydown', 'ArrowLeft'));
+    target.dispatchEvent(key('keydown', 'ArrowRight'));
+    target.dispatchEvent(key('keyup', 'ArrowRight'));
+    expect(sent.at(-1)).toEqual({ type: 'steer', dir: -1 });
+    target.dispatchEvent(key('keyup', 'ArrowLeft'));
+    expect(sent.at(-1)).toEqual({ type: 'steer', dir: 0 });
+    detach();
+  });
+
+  it('(f) 今の向きでない側のキーを離しても、向きは変えない', () => {
+    const { target, sent, detach } = setup();
+    target.dispatchEvent(key('keydown', 'ArrowLeft'));
+    target.dispatchEvent(key('keydown', 'ArrowRight'));
+    const n = sent.length;
+    target.dispatchEvent(key('keyup', 'ArrowLeft'));
+    expect(sent).toHaveLength(n);
+    detach();
+  });
+
+  it('(f) ウィンドウがぼけたら（blur）、押していても 0 を送る', () => {
+    const { target, sent, detach } = setup();
+    target.dispatchEvent(key('keydown', 'ArrowRight'));
+    target.dispatchEvent(new Event('blur'));
+    expect(sent.at(-1)).toEqual({ type: 'steer', dir: 0 });
+    detach();
+  });
+
+  it('解除すると送らない', () => {
+    const { target, sent, detach } = setup();
+    detach();
+    target.dispatchEvent(key('keydown', 'ArrowLeft'));
+    target.dispatchEvent(key('keydown', 'ArrowUp'));
+    expect(sent).toHaveLength(0);
   });
 });
 

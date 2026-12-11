@@ -3,7 +3,7 @@
 import { toCamera, toWorld } from './course.js';
 import { CATCH_GAP, CLUE, ITEM_KINDS, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
 import { separate } from './crowd.js';
-import { driftX, wanderX } from './wander.js';
+import { driftX, lateral, wanderX } from './wander.js';
 import { createRng, crowdX, mimicKindOf } from './state.js';
 /** プレイヤーの前進速度 [m/s]（減速していないときの速さ） */
 const PLAYER_SPEED = 1.0;
@@ -35,7 +35,7 @@ export function advance(state, dt, tunables) {
   const born = culpritTrail(state, people, dt, tunables.trailInterval);
   const rnd = createRng(state.seed ^ Math.floor(time * 1000));
   const speed = playerSpeed(state.player.slowUntil, time);
-  const walked = { ...state.player, x: approachX(state.player, dt), z: state.player.z + speed * dt };
+  const walked = { ...state.player, ...lateral(state.player, dt), z: state.player.z + speed * dt };
   const { trail, fake, real } = stepOnTrail(state.course, [...state.trail, ...born], walked);
   const left = Math.max(tunables.roundSeconds - time, 0) / Math.max(tunables.roundSeconds, dt);
   const items = rnd() < REAL_ITEM.perSecond * left * dt ? [realItemAt(walked, time, rnd)] : [];
@@ -65,17 +65,6 @@ function realItemAt(player, time, rnd) {
   const x = SIDESTEP.minX + rnd() * (SIDESTEP.maxX - SIDESTEP.minX);
   const z = player.z + REAL_ITEM.aheadMin + rnd() * (REAL_ITEM.aheadMax - REAL_ITEM.aheadMin);
   return { x, z, bornAt: time, kind: ITEM_KINDS[Math.floor(rnd() * ITEM_KINDS.length)], fake: false };
-}
-
-/**
- * x を targetX へ一定速度で近づける（行き過ぎない）。
- * @param {import('./types.js').Player} player
- * @param {number} dt
- */
-function approachX(player, dt) {
-  const gap = player.targetX - player.x;
-  const move = Math.min(Math.abs(gap), SIDESTEP.speed * dt);
-  return player.x + Math.sign(gap) * move;
 }
 
 /**
