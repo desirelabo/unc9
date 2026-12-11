@@ -186,13 +186,15 @@ describe('よける操作（targetX への横移動）', () => {
     const b = createInitialState(6);
     return { ...b, people: [], trail: [], player: { ...b.player, x, targetX } };
   };
-  it('targetX へ SIDESTEP.speed×dt ずつ近づき、行き過ぎない', () => {
-    const s1 = advance(alone(0, 1), 0.1, DEFAULT_TUNABLES);
-    expect(s1.player.x).toBeCloseTo(SIDESTEP.speed * 0.1, 9);
-    const s2 = advance(alone(0, 0.1), 1, DEFAULT_TUNABLES);
-    expect(s2.player.x).toBeCloseTo(0.1, 9);
-    const s3 = advance(alone(0, -1), 0.1, DEFAULT_TUNABLES);
-    expect(s3.player.x).toBeCloseTo(-SIDESTEP.speed * 0.1, 9);
+  it('targetX へ加速・減速をつけて近づき、行き過ぎない（1/60 秒刻み）', () => {
+    let s = alone(0, 1);
+    let max = 0;
+    for (let i = 0; i < 120; i++) {
+      s = advance(s, 1 / 60, DEFAULT_TUNABLES);
+      max = Math.max(max, s.player.x);
+    }
+    expect(s.player.x).toBeCloseTo(1, 3);
+    expect(max).toBeLessThanOrEqual(1 + 0.02);
   });
   it('横へずれれば、同じ列の跡を踏まない（移動後の位置で判定）', () => {
     const trail = [{ x: 0, z: 0.05, bornAt: 0 }];
