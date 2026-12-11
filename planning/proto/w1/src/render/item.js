@@ -1,15 +1,19 @@
 // 床の物（犯人の跡の擬態物・本物）の絵。宝石・チョコ・カレー・どんぐりを白黒で描く。
-// ぼけ量で 3 段階に描き分ける：遠景＝シルエットと明暗だけ（本物と偽物が同じ）、中距離＝輪郭と艶の位置、近距離＝見分けの窓（偽物）か欠け（本物）。
+// 床の物はぼかさない（ぼけは人だけ）。画面上の大きさで 3 段階に描き分ける：遠景＝シルエットと明暗だけ（本物と偽物が同じ）、中距離＝輪郭と艶の位置、近距離＝見分けの窓（偽物）か欠け（本物）。
 import { ITEM_KINDS } from '../core/constants.js';
 import { GRAY } from './floor.js';
+import { paintWindow } from './item-windows.js';
 import { drawSprite, registerPainter } from './sprites.js';
 
 /** @typedef {import('../core/types.js').ItemKind} ItemKind */
 /** @typedef {'far' | 'mid' | 'near'} Stage */
 /** @typedef {{ dz: number, s: { sx: number, sy: number, scale: number }, kind: ItemKind, fake: boolean, alpha: number, blur: number }} ItemView */
 
-/** 段階の境目のぼけ量 [px]。blur < near は近距離、blur >= far は遠景、その間は中距離 */
-const STAGE_PX = Object.freeze({ near: 2, far: 5 });
+/**
+ * 段階の境目の画面上の大きさ [px]（物の基準の大きさ。dz 約 1.2m 以内が近距離、約 3.5m 以内が中距離）。
+ * 近距離は 48px 以上：このとき絵の 1 単位は縦でも 2px 以上になり、窓が読める
+ */
+const STAGE_SIZE = Object.freeze({ near: 48, mid: 16 });
 
 /** 段階の並び（遠い順） */
 export const STAGES = /** @type {readonly Stage[]} */ (Object.freeze(['far', 'mid', 'near']));
@@ -25,13 +29,13 @@ const TAU = Math.PI * 2;
 const TONE = Object.freeze({ gem: '#a6a6a6', choco: '#4a4a4a', curry: '#5e5e5e', acorn: '#747474' });
 
 /**
- * ぼけ量から段階を決める（純粋関数）。
- * @param {number} blur [px]
+ * 画面上の大きさから段階を決める（純粋関数）。
+ * @param {number} size 物の画面上の大きさ [px]（drawItem の size）
  * @returns {Stage}
  */
-export function stageOf(blur) {
-  if (blur >= STAGE_PX.far) return 'far';
-  return blur < STAGE_PX.near ? 'near' : 'mid';
+export function stageOf(size) {
+  if (size >= STAGE_SIZE.near) return 'near';
+  return size >= STAGE_SIZE.mid ? 'mid' : 'far';
 }
 
 /**
@@ -91,45 +95,6 @@ function paintEdgeAndGloss(ctx, fake) {
   ctx.fill();
 }
 
-/** 近距離（偽物）：種類ごとに見分けの窓を 1 つ。気泡・白い粉・湯気（3 本の波線）・ハエ */
-/** @type {Readonly<Record<ItemKind, (ctx: CanvasRenderingContext2D) => void>>} */
-const WINDOWS = Object.freeze({
-  gem(ctx) {
-    ctx.beginPath();
-    ctx.arc(-1.5, 0, 0.9, 0, TAU);
-    ctx.strokeStyle = GRAY.light;
-    ctx.stroke();
-  },
-  choco(ctx) {
-    ctx.fillStyle = GRAY.light;
-    for (const [x, y] of [
-      [-2, 1],
-      [1, -1],
-      [2, 2],
-    ]) {
-      ctx.beginPath();
-      ctx.arc(x, y, 0.35, 0, TAU);
-      ctx.fill();
-    }
-  },
-  curry(ctx) {
-    ctx.beginPath();
-    for (const x of [-2, 0, 2]) {
-      ctx.moveTo(x, -7);
-      ctx.bezierCurveTo(x + 1.2, -8.5, x - 1.2, -9.5, x, -11);
-    }
-    ctx.lineWidth = 0.5;
-    ctx.strokeStyle = GRAY.light;
-    ctx.stroke();
-  },
-  acorn(ctx) {
-    ctx.beginPath();
-    ctx.arc(3, -4, 0.7, 0, TAU);
-    ctx.fillStyle = GRAY.black;
-    ctx.fill();
-  },
-});
-
 /**
  * 近距離（本物）：小さな欠け（床の色で角を欠く）
  * @param {CanvasRenderingContext2D} ctx
@@ -159,7 +124,7 @@ function paintItem(ctx, size, spec) {
   if (spec.stage === 'far') return;
   paintEdgeAndGloss(ctx, spec.fake);
   if (spec.stage !== 'near') return;
-  if (spec.fake) WINDOWS[spec.kind](ctx);
+  if (spec.fake) paintWindow(ctx, spec.kind);
   else paintChip(ctx);
 }
 
@@ -183,12 +148,12 @@ for (const kind of ITEM_KINDS) {
 }
 
 /**
- * 床の物 1 つを画面に置く。古いほど薄い（alpha は呼び出し側で決める）。ぼけ量で段階を決める。
+ * 床の物 1 つを画面に置く。古いほど薄い（alpha は呼び出し側で決める）。画面上の大きさで段階を決める。
  * @param {CanvasRenderingContext2D} ctx
  * @param {ItemView} item
  */
 export function drawItem(ctx, item) {
   const size = ITEM_UNIT * ITEM_K * item.s.scale;
-  const kind = itemSpriteKind(item.kind, item.fake, stageOf(item.blur));
+  const kind = itemSpriteKind(item.kind, item.fake, stageOf(size));
   drawSprite(ctx, { kind, size, blur: item.blur }, { x: item.s.sx, y: item.s.sy, alpha: item.alpha });
 }

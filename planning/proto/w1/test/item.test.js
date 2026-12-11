@@ -1,4 +1,4 @@
-// 床の物（item.js）の性質を確認する：4 種×本物／偽物 が描けること、ぼけ量から 3 段階が決まること、遠景は本物と偽物が同じに描かれること
+// 床の物（item.js）の性質を確認する：4 種×本物／偽物 が描けること、画面上の大きさから 3 段階が決まること、遠景は本物と偽物が同じに描かれること、近距離の偽物だけ窓が増えること
 import { describe, expect, it } from 'vitest';
 import { ITEM_KINDS } from '../src/core/constants.js';
 import { createSpriteCache } from '../src/render/sprites.js';
@@ -29,17 +29,17 @@ function paintLog(name, size = 20, blur = 0) {
   return rec.calls;
 }
 
-describe('item.js の段階（ぼけ量から遠景・中距離・近距離を決める）', () => {
-  it('ぼけが小さいほど近距離、大きいほど遠景になる（0・1 は近距離、2〜4 は中距離、5 以上は遠景）', () => {
-    expect([0, 1].map(stageOf)).toEqual(['near', 'near']);
-    expect([2, 3, 4].map(stageOf)).toEqual(['mid', 'mid', 'mid']);
-    expect([5, 8, 12].map(stageOf)).toEqual(['far', 'far', 'far']);
+describe('item.js の段階（画面上の大きさから遠景・中距離・近距離を決める）', () => {
+  it('大きいほど近距離、小さいほど遠景になる（48px 以上は近距離、16〜47px は中距離、15px 以下は遠景）', () => {
+    expect([60, 48].map(stageOf)).toEqual(['near', 'near']);
+    expect([47, 16].map(stageOf)).toEqual(['mid', 'mid']);
+    expect([15, 5].map(stageOf)).toEqual(['far', 'far']);
   });
 
-  it('段階は 3 つだけで、ぼけ量が増えるとき near → mid → far の順に変わる', () => {
+  it('段階は 3 つだけで、大きさが増えるとき far → mid → near の順に変わる', () => {
     expect(STAGES).toEqual(['far', 'mid', 'near']);
-    const order = [0, 1, 2, 3, 4, 5, 6, 12].map((b) => STAGES.indexOf(stageOf(b)));
-    expect(order.every((v, i) => i === 0 || v <= order[i - 1])).toBe(true);
+    const order = [4, 15, 16, 30, 47, 48, 80].map((s) => STAGES.indexOf(stageOf(s)));
+    expect(order.every((v, i) => i === 0 || v >= order[i - 1])).toBe(true);
   });
 });
 
@@ -48,8 +48,7 @@ describe('item.js の絵（4 種×本物／偽物×3 段階）', () => {
     for (const kind of ITEM_KINDS) {
       for (const fake of [false, true]) {
         for (const stage of STAGES) {
-          const blur = stage === 'near' ? 0 : stage === 'mid' ? 3 : 8;
-          const calls = paintLog(itemSpriteKind(kind, fake, stage), 26, blur);
+          const calls = paintLog(itemSpriteKind(kind, fake, stage), 26, 0);
           expect(calls.length).toBeGreaterThan(0);
         }
       }
@@ -68,8 +67,8 @@ describe('item.js の絵（4 種×本物／偽物×3 段階）', () => {
 
   it('遠景は本物と偽物で描き方が同じ（シルエットと明暗だけ）', () => {
     for (const kind of ITEM_KINDS) {
-      const real = paintLog(itemSpriteKind(kind, false, 'far'), 26, 8);
-      const fake = paintLog(itemSpriteKind(kind, true, 'far'), 26, 8);
+      const real = paintLog(itemSpriteKind(kind, false, 'far'), 26, 0);
+      const fake = paintLog(itemSpriteKind(kind, true, 'far'), 26, 0);
       expect(fake).toEqual(real);
     }
   });
@@ -79,6 +78,14 @@ describe('item.js の絵（4 種×本物／偽物×3 段階）', () => {
       const real = paintLog(itemSpriteKind(kind, false, 'near'), 26, 0);
       const fake = paintLog(itemSpriteKind(kind, true, 'near'), 26, 0);
       expect(fake).not.toEqual(real);
+    }
+  });
+
+  it('近距離の偽物は、中距離の偽物より多くの描画命令（窓）を持つ', () => {
+    for (const kind of ITEM_KINDS) {
+      const mid = paintLog(itemSpriteKind(kind, true, 'mid'), 26, 0);
+      const near = paintLog(itemSpriteKind(kind, true, 'near'), 26, 0);
+      expect(near.length).toBeGreaterThan(mid.length);
     }
   });
 });
