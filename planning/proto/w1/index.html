@@ -32,13 +32,33 @@
         display: block;
         touch-action: none;
       }
-      #debug {
+      /* 調整パネルは「調整」で開け閉めする。幅の広い画面では最初から開き、スマホでは閉じて始める（ゲームに重ならない） */
+      #debug-box {
         position: fixed;
         right: 8px;
         top: 8px;
         width: 240px;
         color: #eee;
         font-size: 12px;
+        text-align: right;
+      }
+      #debug-box > summary {
+        display: inline-block;
+        padding: 10px 14px;
+        background: rgba(0, 0, 0, 0.6);
+        border-radius: 6px;
+        cursor: pointer;
+        list-style: none;
+        font-size: 14px;
+      }
+      #debug-box[open] #debug {
+        margin-top: 6px;
+        padding: 8px;
+        background: rgba(20, 20, 20, 0.92);
+        border-radius: 6px;
+        text-align: left;
+        max-height: calc(100dvh - 72px);
+        overflow-y: auto;
       }
       .debug-panel > * {
         display: block;
@@ -55,7 +75,13 @@
     <div id="frame">
       <canvas id="game"></canvas>
     </div>
-    <div id="debug"></div>
+    <details id="debug-box">
+      <summary>調整</summary>
+      <div id="debug"></div>
+    </details>
+    <script>
+      document.getElementById('debug-box').open = window.innerWidth >= 900;
+    </script>
     <script type="module" src="./src/app/main.js"></script>
   </body>
 </html>
