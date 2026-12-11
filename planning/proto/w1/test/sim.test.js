@@ -1,6 +1,7 @@
 // 群衆の移動・跡の生成・踏んだ判定（core/sim.js）の振る舞いを確かめる
 import { describe, expect, it } from 'vitest';
 import { CATCH_GAP, CLUE, DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
+import { toWorld } from '../src/core/course.js';
 import { advance } from '../src/core/sim.js';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
 
@@ -195,5 +196,46 @@ describe('よける操作（targetX への横移動）', () => {
       DEFAULT_TUNABLES,
     );
     expect(moved.player.stepped).toBe(0);
+  });
+});
+
+describe('半径 3m の円弧コースでの踏んだ判定（世界座標で測る）', () => {
+  // 半径 3m・90 度の右カーブ。足元は内側の車線（x = 1）にいる
+  const course = { segments: [{ kind: 'arc', length: (3 * Math.PI) / 2, turn: Math.PI / 2 }] };
+  const foot = { z: 0, x: 1 };
+  /** 世界座標で foot から d [m] 離れた、同じ車線（x = 1）上の跡を探す（二分法） */
+  const trailAt = (d) => {
+    const worldDist = (z) => {
+      const a = toWorld(course, z, foot.x);
+      const b = toWorld(course, foot.z, foot.x);
+      return Math.hypot(a.X - b.X, a.Y - b.Y);
+    };
+    let lo = 0;
+    let hi = 2;
+    for (let i = 0; i < 60; i++) {
+      const mid = (lo + hi) / 2;
+      if (worldDist(mid) < d) lo = mid;
+      else hi = mid;
+    }
+    return { x: foot.x, z: lo, bornAt: 0 };
+  };
+  /** 足元の跡を d [m] の位置に1つだけ置いて1フレーム進め、踏んだ数を返す */
+  const stepsOn = (d) => {
+    const b = createInitialState(2);
+    const s = {
+      ...b,
+      course,
+      people: [],
+      trail: [trailAt(d)],
+      player: { ...b.player, z: foot.z, x: foot.x, targetX: foot.x },
+    };
+    return advance(s, 0, DEFAULT_TUNABLES).player.stepped;
+  };
+
+  it('世界座標で 0.2m 離れた跡は踏む（弧長では 0.25m を超えるが、世界では近い）', () => {
+    expect(stepsOn(0.2)).toBe(1);
+  });
+  it('世界座標で 0.3m 離れた跡は踏まない', () => {
+    expect(stepsOn(0.3)).toBe(0);
   });
 });
