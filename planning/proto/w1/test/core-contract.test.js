@@ -83,8 +83,9 @@ describe('よける操作（sidestep）', () => {
     const x0 = s.player.x;
     s = update(s, [{ type: 'moveTo', x: x0 + 1 }], 0, DEFAULT_TUNABLES);
     let max = x0;
-    for (let i = 0; i < 9; i++) {
-      s = update(s, [], 1 / 30, DEFAULT_TUNABLES);
+    // アプリと同じ 1/60 秒刻みで進める（main.js の固定刻み）
+    for (let i = 0; i < 18; i++) {
+      s = update(s, [], 1 / 60, DEFAULT_TUNABLES);
       max = Math.max(max, s.player.x);
     }
     expect(s.player.x).toBeCloseTo(x0 + 1, 2);

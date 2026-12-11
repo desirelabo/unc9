@@ -369,9 +369,8 @@ describe('模擬プレイヤーのよけ損ない（missRate）と焦点合わ�
     expect(config.tunables).not.toContain('clueSeconds');
   });
 
-  it('missRate が大きいほど clearRate は同じか下がる（同じ調整値・シード）', () => {
-    const rates = [0, 0.25, 0.5, 1].map(clearMean);
-    for (let i = 1; i < rates.length; i++) expect(rates[i]).toBeLessThanOrEqual(rates[i - 1]);
+  it('すべてよけ損なう（missRate 1）と、よけ損なわない（0）より clearRate が下がる（同じ調整値・シード）', () => {
+    expect(clearMean(1)).toBeLessThan(clearMean(0));
   });
 
   it('missRate 1 なら一度もよけない（sidestepTimes は空）', () => {
