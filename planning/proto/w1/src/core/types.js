@@ -86,6 +86,7 @@
  * @typedef {{ type: 'setFocus', focus: number }
  *   | { type: 'nudgeFocus', delta: number }
  *   | { type: 'sidestep', dir: -1 | 1 }
+ *   | { type: 'moveTo', x: number }
  *   | { type: 'restart' }} Action
  * 入力層は Action を作るだけ。状態は書き換えない。
  */

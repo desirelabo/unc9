@@ -1,7 +1,7 @@
 // 【T53 担当】前と今の WorldState の差から、鳴らす出来事（Cue）の一覧を作る。純粋関数（状態を書き換えず、音も鳴らさない）。
 // 読み取り方は planning/sound-w1.md 5.3 の表に従う。audio 層は core だけを import する。
 
-import { ITEM_KINDS, ITEM_POINTS } from '../core/constants.js';
+import { ITEM_KINDS, ITEM_POINTS, SIDESTEP } from '../core/constants.js';
 
 /** @typedef {import('../core/types.js').WorldState} WorldState */
 /** @typedef {import('../core/types.js').Tunables} Tunables */
@@ -52,7 +52,8 @@ function focusCues(prev, next) {
 }
 
 /**
- * よける目標（targetX）が変わったら sidestep。右へ向かえば 1、左なら -1。
+ * よける目標（targetX）が半歩（SIDESTEP.step）の境目をまたいだら sidestep を 1 回（足音のように）。右へ向かえば 1、左なら -1。
+ * 指で横に動かしている間は毎フレーム targetX が少しずつ変わるので、変わるたびには鳴らさない。
  * @param {WorldState} prev
  * @param {WorldState} next
  * @returns {Cue[]}
@@ -60,7 +61,7 @@ function focusCues(prev, next) {
 function sidestepCues(prev, next) {
   const from = prev.player.targetX;
   const to = next.player.targetX;
-  if (to === from) return [];
+  if (Math.floor(to / SIDESTEP.step) === Math.floor(from / SIDESTEP.step)) return [];
   const dir = to > from ? 1 : -1;
   return [{ type: 'sidestep', dir }];
 }

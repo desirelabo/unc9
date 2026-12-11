@@ -71,6 +71,13 @@ describe('sidestep（よける目標が変わったとき）', () => {
     const next = withState({ player: { targetX: -0.5 } });
     expect(cuesFor(prev, next, T)).toEqual([{ type: 'sidestep', dir: -1 }]);
   });
+
+  it('指で少しずつ動かすときは、半歩（SIDESTEP.step）の境目をまたいだときだけ 1 回鳴る', () => {
+    const at = (x) => withState({ player: { targetX: x } });
+    expect(cuesFor(at(0.1), at(0.3), T)).toEqual([]);
+    expect(cuesFor(at(0.45), at(0.55), T)).toEqual([{ type: 'sidestep', dir: 1 }]);
+    expect(cuesFor(at(0.2), at(1.8), T)).toEqual([{ type: 'sidestep', dir: 1 }]);
+  });
 });
 
 describe('pickReal（本物を拾って点数が増えたとき）', () => {

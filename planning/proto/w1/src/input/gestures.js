@@ -9,8 +9,10 @@ const TAP_PX = 10;
 /** ホイールが行単位（Firefox など）のときの 1 行の px */
 const LINE_PX = 16;
 
-/** よけたとみなす横の移動量 [px] */
+/** classifyDrag で、よけ（left/right）とみなす横の移動量 [px] */
 const SIDESTEP_PX = 30;
+/** 横に動かすとき、画面（390×844 の座標）で何 px 動かせば 1m 動くか。通路の端から端（3.25m）が約 325px */
+export const DRAG_PX_PER_M = 100;
 /** 矢印キー ↑↓ 1 回で動かす縦の量 [px]（スワイプの 40px と同じ扱い） */
 const KEY_DRAG_PX = 40;
 
@@ -99,7 +101,7 @@ export function attachKeys(target, dispatch, getState) {
 }
 
 /**
- * スワイプ・タップを Action に変える。よけは横に 30px 動いた時点で（指を離す前に）1 回だけ出す。
+ * スワイプ・タップを Action に変える。横に動かしている間は、指の動いた量だけ立ち位置が追従する（moveTo）。
  * @param {HTMLCanvasElement} canvas
  * @param {(a: import('../core/types.js').Action) => void} dispatch
  * @param {() => Readonly<import('../core/types.js').WorldState>} getState
@@ -121,12 +123,12 @@ export function attachGestures(canvas, dispatch, getState) {
     const { sx, sy } = toScreenPoint(e.clientX, e.clientY, canvas.getBoundingClientRect());
     press = {
       id: e.pointerId,
+      startX: getState().player.targetX,
       downX: e.clientX,
       downY: e.clientY,
       lastY: e.clientY,
       moved: false,
       axis: null,
-      sidestepped: false,
       sx,
       sy,
     };
@@ -142,7 +144,7 @@ export function attachGestures(canvas, dispatch, getState) {
     const dy = e.clientY - press.downY;
     // 軸は最初に動いた向きで固定する（途中で横と縦を行き来しても切り替えない）
     if (press.axis === null) press.axis = axisOf(dx, dy);
-    if (press.axis === 'side') return sideMove(press, dx, dispatch);
+    if (press.axis === 'side') return sideMove(press, e, canvas, dispatch);
     const stepY = e.clientY - press.lastY;
     press.lastY = e.clientY;
     if (stepY !== 0) dispatch(focusAction(getState(), stepY));
@@ -188,7 +190,7 @@ export function attachGestures(canvas, dispatch, getState) {
  * @property {number} lastY   直前に焦点へ反映した y
  * @property {boolean} moved  タップの距離を超えて動いたか
  * @property {'side' | 'focus' | null} axis  最初に動いた向きで決まる軸（まだ動いていなければ null）
- * @property {boolean} sidestepped  この押しで、よけを出し終えたか（1 回のスワイプで 1 回だけ）
+ * @property {number} startX   押したときの目標の横位置 [m]（横の追従はここから指の動いた量だけずらす）
  * @property {number} sx      押した位置（390×844 の画面の座標に直したもの）
  * @property {number} sy
  */
@@ -202,13 +204,14 @@ function distanceFromDown(p, e) {
 }
 
 /**
- * よけの軸のあいだの動き。横へ SIDESTEP_PX 動いた時点で 1 回だけ sidestep を出す（指を離すのを待たない）。
+ * よけの軸のあいだの動き。指が動いた量（画面の座標）だけ、押したときの目標位置から横へずらす（moveTo）。
+ * 範囲の外は core が端に収める。
  * @param {Press} p
- * @param {number} dx 押した位置からの横の動き [px]
+ * @param {PointerEvent} e
+ * @param {HTMLCanvasElement} canvas
  * @param {(a: import('../core/types.js').Action) => void} dispatch
  */
-function sideMove(p, dx, dispatch) {
-  if (p.sidestepped || Math.abs(dx) < SIDESTEP_PX) return;
-  p.sidestepped = true;
-  dispatch({ type: 'sidestep', dir: dx > 0 ? 1 : -1 });
+function sideMove(p, e, canvas, dispatch) {
+  const { sx } = toScreenPoint(e.clientX, e.clientY, canvas.getBoundingClientRect());
+  dispatch({ type: 'moveTo', x: p.startX + (sx - p.sx) / DRAG_PX_PER_M });
 }

@@ -28,6 +28,7 @@ function reduceAction(s, a, t) {
   if (a.type === 'setFocus') return withFocus(s, a.focus);
   if (a.type === 'nudgeFocus') return withFocus(s, s.player.focus + a.delta);
   if (a.type === 'sidestep') return withTarget(s, s.player.targetX + a.dir * SIDESTEP.step);
+  if (a.type === 'moveTo') return withTarget(s, a.x);
   return applyRuleAction(s, a, t);
 }
 

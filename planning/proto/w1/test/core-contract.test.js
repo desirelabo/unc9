@@ -67,4 +67,22 @@ describe('よける操作（sidestep）', () => {
     s = update(s, many, 0, DEFAULT_TUNABLES);
     expect(s.player.targetX).toBe(SIDESTEP.minX);
   });
+
+  it('moveTo は目標位置をその横位置にする（範囲の外は端に収める）', () => {
+    let s = createInitialState(1);
+    s = update(s, [{ type: 'moveTo', x: 1.2 }], 0, DEFAULT_TUNABLES);
+    expect(s.player.targetX).toBe(1.2);
+    s = update(s, [{ type: 'moveTo', x: 99 }], 0, DEFAULT_TUNABLES);
+    expect(s.player.targetX).toBe(SIDESTEP.maxX);
+    s = update(s, [{ type: 'moveTo', x: -99 }], 0, DEFAULT_TUNABLES);
+    expect(s.player.targetX).toBe(SIDESTEP.minX);
+  });
+
+  it('横へ 1m 動くのに 0.2 秒かからない（指に遅れずついてくる速さ）', () => {
+    let s = createInitialState(1);
+    const x0 = s.player.x;
+    s = update(s, [{ type: 'moveTo', x: x0 + 1 }], 0, DEFAULT_TUNABLES);
+    for (let i = 0; i < 6; i++) s = update(s, [], 1 / 30, DEFAULT_TUNABLES);
+    expect(s.player.x).toBeCloseTo(x0 + 1, 6);
+  });
 });

@@ -1,8 +1,9 @@
-// スワイプの向きの判定（classifyDrag）、焦点の動き（focusAfterDrag）、キー操作を確かめる
+// スワイプの向きの判定（classifyDrag）、焦点の動き（focusAfterDrag）、横の追従、キー操作を確かめる
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   attachGestures,
   attachKeys,
+  DRAG_PX_PER_M,
   classifyDrag,
   focusAfterDrag,
   toScreenPoint,
@@ -97,7 +98,7 @@ function moveTo(canvas, x, y) {
   canvas.dispatchEvent(pointer('pointermove', x, y));
 }
 
-describe('attachGestures（よけの即時発動・軸の固定）', () => {
+describe('attachGestures（横の追従・軸の固定）', () => {
   /** @returns {{ canvas: EventTarget, sent: any[], detach: () => void }} */
   function setup(rect) {
     vi.stubGlobal('window', new EventTarget());
@@ -106,37 +107,37 @@ describe('attachGestures（よけの即時発動・軸の固定）', () => {
     const detach = attachGestures(
       canvas,
       (a) => sent.push(a),
-      () => ({ phase: 'playing', player: { focus: 2 } }),
+      () => ({ phase: 'playing', player: { focus: 2, targetX: 0.3 } }),
     );
     return { canvas, sent, detach };
   }
   afterEach(() => vi.unstubAllGlobals());
 
-  it('指を離す前に、横へ 30px 動いた時点で sidestep を出す', () => {
+  /** 送った moveTo の最後の横位置 */
+  const lastX = (sent) => sent.filter((a) => a.type === 'moveTo').at(-1)?.x;
+
+  it('横に動かしている間、指の動いた量（DRAG_PX_PER_M px で 1m）だけ目標位置が追従する', () => {
     const { canvas, sent, detach } = setup();
     canvas.dispatchEvent(pointer('pointerdown', 100, 500));
-    moveTo(canvas, 115, 500);
+    moveTo(canvas, 105, 500);
     expect(sent).toHaveLength(0);
-    moveTo(canvas, 130, 500);
-    expect(sent).toEqual([{ type: 'sidestep', dir: 1 }]);
+    moveTo(canvas, 100 + DRAG_PX_PER_M / 2, 500);
+    expect(lastX(sent)).toBeCloseTo(0.3 + 0.5, 9);
+    moveTo(canvas, 100 + DRAG_PX_PER_M * 1.5, 500);
+    expect(lastX(sent)).toBeCloseTo(0.3 + 1.5, 9);
+    moveTo(canvas, 100 - DRAG_PX_PER_M, 500);
+    expect(lastX(sent)).toBeCloseTo(0.3 - 1, 9);
+    expect(sent.every((a) => a.type === 'moveTo')).toBe(true);
     detach();
   });
 
-  it('1 回のスワイプで出すよけは 1 回だけ（さらに動かしても、離しても増えない）', () => {
+  it('離したあとは何も送らない（離した位置で止まる）', () => {
     const { canvas, sent, detach } = setup();
     canvas.dispatchEvent(pointer('pointerdown', 100, 500));
-    moveTo(canvas, 170, 500);
-    moveTo(canvas, 200, 500);
-    canvas.dispatchEvent(pointer('pointerup', 200, 500));
-    expect(sent.filter((a) => a.type === 'sidestep')).toHaveLength(1);
-    detach();
-  });
-
-  it('左へ動かせば dir -1 の sidestep', () => {
-    const { canvas, sent, detach } = setup();
-    canvas.dispatchEvent(pointer('pointerdown', 200, 500));
-    moveTo(canvas, 170, 500);
-    expect(sent).toEqual([{ type: 'sidestep', dir: -1 }]);
+    moveTo(canvas, 160, 500);
+    const n = sent.length;
+    canvas.dispatchEvent(pointer('pointerup', 160, 500));
+    expect(sent).toHaveLength(n);
     detach();
   });
 
@@ -145,7 +146,7 @@ describe('attachGestures（よけの即時発動・軸の固定）', () => {
     canvas.dispatchEvent(pointer('pointerdown', 100, 500));
     moveTo(canvas, 100, 512);
     moveTo(canvas, 160, 512);
-    expect(sent.some((a) => a.type === 'sidestep')).toBe(false);
+    expect(sent.some((a) => a.type === 'moveTo')).toBe(false);
     expect(sent.every((a) => a.type === 'setFocus')).toBe(true);
     detach();
   });
@@ -153,8 +154,8 @@ describe('attachGestures（よけの即時発動・軸の固定）', () => {
   it('縮小された画面（rect が半分）でも、押した位置は 390×844 の座標に直ってから使われる', () => {
     const { canvas, sent, detach } = setup({ left: 100, top: 50, width: 195, height: 422 });
     canvas.dispatchEvent(pointer('pointerdown', 200, 300));
-    moveTo(canvas, 230, 300);
-    expect(sent).toEqual([{ type: 'sidestep', dir: 1 }]);
+    moveTo(canvas, 200 + DRAG_PX_PER_M / 4, 300);
+    expect(lastX(sent)).toBeCloseTo(0.3 + 0.5, 9);
     detach();
   });
 });
