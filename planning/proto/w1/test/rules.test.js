@@ -34,6 +34,11 @@ describe('勝敗（evaluateRound）', () => {
     expect(yes.score.spotted).toBe(true);
     expect(no.score.spotted).toBe(false);
   });
+  it('結果が出た時刻を score.endedAt に記録する（プレイ中は -1）', () => {
+    expect(evaluateRound(at(30, 2), T).score.endedAt).toBe(-1);
+    expect(evaluateRound(at(60, 2), T).score.endedAt).toBe(60);
+    expect(evaluateRound(at(10, 3), T).score.endedAt).toBe(10);
+  });
   it('結果が出たあとは変えない', () => {
     const done = {
       ...at(70, 5),

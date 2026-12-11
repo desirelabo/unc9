@@ -1,6 +1,6 @@
 // 【T4 担当】スワイプ・ホイール・タップを Action に変換する。
 // 状態は getState() で読むだけ。変えるのは dispatch で Action を渡すことだけ（core が反映する）。
-import { FOCUS } from '../core/constants.js';
+import { FOCUS, SCREEN } from '../core/constants.js';
 
 /** 縦に 140px 動かすと焦点距離が e 倍（約 2.7 倍）になる。全範囲 0.8〜12m が約 380px に収まる */
 const PX_PER_EFOLD = 140;
@@ -50,6 +50,29 @@ export function classifyDrag(dx, dy) {
 }
 
 /**
+ * 最初に動いた向きで、指を離すまでの軸を決める。横が大きければよけ（side）、縦が大きければ焦点（focus）。
+ * @param {number} dx
+ * @param {number} dy
+ * @returns {'side' | 'focus'}
+ */
+function axisOf(dx, dy) {
+  return Math.abs(dx) > Math.abs(dy) ? 'side' : 'focus';
+}
+
+/**
+ * 画面が縮小されている（CSS の transform）ときに、押した位置を 390×844 の画面の座標に直す。
+ * 縮小率は rect の幅と SCREEN.width の比で決める（縦横比は保たれている前提）。
+ * @param {number} clientX 押した位置（ビューポートの座標）
+ * @param {number} clientY
+ * @param {{ left: number, top: number, width: number }} rect 要素の getBoundingClientRect() の値（縮小後の大きさ）
+ * @returns {{ sx: number, sy: number }}
+ */
+export function toScreenPoint(clientX, clientY, rect) {
+  const k = rect.width > 0 ? SCREEN.width / rect.width : 1;
+  return { sx: (clientX - rect.left) * k, sy: (clientY - rect.top) * k };
+}
+
+/**
  * 矢印キーを Action に変える。← → でよける、↑ ↓ で焦点（スワイプと同じ式）。
  * @param {EventTarget} target
  * @param {(a: import('../core/types.js').Action) => void} dispatch
@@ -76,6 +99,7 @@ export function attachKeys(target, dispatch, getState) {
 }
 
 /**
+ * スワイプ・タップを Action に変える。よけは横に 30px 動いた時点で（指を離す前に）1 回だけ出す。
  * @param {HTMLCanvasElement} canvas
  * @param {(a: import('../core/types.js').Action) => void} dispatch
  * @param {() => Readonly<import('../core/types.js').WorldState>} getState
@@ -94,15 +118,17 @@ export function attachGestures(canvas, dispatch, getState) {
   /** @param {PointerEvent} e */
   const onDown = (e) => {
     if (press || e.button !== 0) return;
-    const r = canvas.getBoundingClientRect();
+    const { sx, sy } = toScreenPoint(e.clientX, e.clientY, canvas.getBoundingClientRect());
     press = {
       id: e.pointerId,
       downX: e.clientX,
       downY: e.clientY,
       lastY: e.clientY,
       moved: false,
-      sx: e.clientX - r.left,
-      sy: e.clientY - r.top,
+      axis: null,
+      sidestepped: false,
+      sx,
+      sy,
     };
     canvas.setPointerCapture(e.pointerId);
   };
@@ -112,10 +138,14 @@ export function attachGestures(canvas, dispatch, getState) {
     if (!press || e.pointerId !== press.id) return;
     if (!press.moved && distanceFromDown(press, e) < TAP_PX) return;
     press.moved = true;
-    const dy = e.clientY - press.lastY;
+    const dx = e.clientX - press.downX;
+    const dy = e.clientY - press.downY;
+    // 軸は最初に動いた向きで固定する（途中で横と縦を行き来しても切り替えない）
+    if (press.axis === null) press.axis = axisOf(dx, dy);
+    if (press.axis === 'side') return sideMove(press, dx, dispatch);
+    const stepY = e.clientY - press.lastY;
     press.lastY = e.clientY;
-    if (classifyDrag(e.clientX - press.downX, e.clientY - press.downY) !== 'focus') return;
-    if (dy !== 0) dispatch(focusAction(getState(), dy));
+    if (stepY !== 0) dispatch(focusAction(getState(), stepY));
   };
 
   /** @param {PointerEvent} e */
@@ -123,10 +153,8 @@ export function attachGestures(canvas, dispatch, getState) {
     if (!press || e.pointerId !== press.id) return;
     const p = press;
     press = null;
-    const kind = classifyDrag(e.clientX - p.downX, e.clientY - p.downY);
-    if (kind === 'left' || kind === 'right')
-      return dispatch({ type: 'sidestep', dir: kind === 'right' ? 1 : -1 });
-    if (p.moved || kind !== 'tap') return;
+    // スワイプ（よけ・焦点）は動いている間に反映済み。離したときに出すのはタップだけ
+    if (p.moved) return;
     // 指名の操作はない（制限時間までよけ続けると自動で犯人に追いつく）。結果画面ではタップでもう一度
     if (getState().phase === 'result') dispatch({ type: 'restart' });
   };
@@ -159,7 +187,9 @@ export function attachGestures(canvas, dispatch, getState) {
  * @property {number} downY
  * @property {number} lastY   直前に焦点へ反映した y
  * @property {boolean} moved  タップの距離を超えて動いたか
- * @property {number} sx      押した位置（canvas 内の座標）
+ * @property {'side' | 'focus' | null} axis  最初に動いた向きで決まる軸（まだ動いていなければ null）
+ * @property {boolean} sidestepped  この押しで、よけを出し終えたか（1 回のスワイプで 1 回だけ）
+ * @property {number} sx      押した位置（390×844 の画面の座標に直したもの）
  * @property {number} sy
  */
 
@@ -169,4 +199,16 @@ export function attachGestures(canvas, dispatch, getState) {
  */
 function distanceFromDown(p, e) {
   return Math.hypot(e.clientX - p.downX, e.clientY - p.downY);
+}
+
+/**
+ * よけの軸のあいだの動き。横へ SIDESTEP_PX 動いた時点で 1 回だけ sidestep を出す（指を離すのを待たない）。
+ * @param {Press} p
+ * @param {number} dx 押した位置からの横の動き [px]
+ * @param {(a: import('../core/types.js').Action) => void} dispatch
+ */
+function sideMove(p, dx, dispatch) {
+  if (p.sidestepped || Math.abs(dx) < SIDESTEP_PX) return;
+  p.sidestepped = true;
+  dispatch({ type: 'sidestep', dir: dx > 0 ? 1 : -1 });
 }

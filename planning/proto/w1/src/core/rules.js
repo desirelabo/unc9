@@ -34,7 +34,8 @@ export function evaluateRound(state, tunables) {
  */
 function finish(state, caught, tunables) {
   const spotted = state.player.clue >= tunables.clueSeconds;
-  return { ...state, phase: 'result', score: { ...state.score, caught, spotted } };
+  // 結果が出た時刻を記録する（結果画面の誤タップ防止に使う）
+  return { ...state, phase: 'result', score: { ...state.score, caught, spotted, endedAt: state.time } };
 }
 
 /**
