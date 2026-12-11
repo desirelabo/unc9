@@ -1,6 +1,6 @@
 // 群衆の移動・跡の生成・踏んだ判定（core/sim.js）の振る舞いを確かめる
 import { describe, expect, it } from 'vitest';
-import { CATCH_GAP, DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
+import { CATCH_GAP, CLUE, DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
 import { advance } from '../src/core/sim.js';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
 
@@ -116,6 +116,37 @@ describe('踏んだ判定', () => {
     const next = advance(withLag, 0.01, DEFAULT_TUNABLES);
     expect(next.people).toHaveLength(1);
     expect(next.people[0].z).toBeGreaterThan(next.player.z + 2);
+  });
+});
+
+describe('見抜きの累計（犯人の足元にピントを合わせ続ける）', () => {
+  // テスト内の調整値は固定する（DEFAULT_TUNABLES の数値に依存しない）
+  const T = { ...DEFAULT_TUNABLES, crowdCount: 1, blurStrength: 5, roundSeconds: 60 };
+  const dt = 0.1;
+  /** 犯人を1人だけ置き、プレイヤーは原点・焦点 focus で待つ状態 */
+  const withCulprit = (culpritZ, focus) => {
+    const b = createInitialState(12, T);
+    return {
+      ...b,
+      people: [{ id: 0, kind: 'culprit', x: 0, z: culpritZ, speed: 0 }],
+      trail: [],
+      player: { ...b.player, x: 0, z: 0, targetX: 0, focus, clue: 0 },
+    };
+  };
+
+  it('焦点を犯人の距離に合わせて進めると clue が増える', () => {
+    const next = advance(withCulprit(3, 3), dt, T);
+    expect(next.player.clue).toBeCloseTo(dt, 9);
+  });
+
+  it('焦点を犯人から大きく外すと clue は増えない', () => {
+    const next = advance(withCulprit(3, 0.8), dt, T);
+    expect(next.player.clue).toBe(0);
+  });
+
+  it('犯人が CLUE.range より遠いと clue は増えない', () => {
+    const next = advance(withCulprit(CLUE.range + 1, CLUE.range + 1), dt, T);
+    expect(next.player.clue).toBe(0);
   });
 });
 
