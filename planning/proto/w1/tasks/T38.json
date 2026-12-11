@@ -2,7 +2,7 @@
   "id": "T38",
   "title": "画面に周辺減光と粒状感を重ねる",
   "depends": [],
-  "owns": ["src/render/post.js"],
+  "owns": ["src/render/post.js", "test/post.test.js"],
   "reads": [
     "src/core/constants.js",
     "src/render/floor.js",
