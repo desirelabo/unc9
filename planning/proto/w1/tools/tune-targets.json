@@ -7,7 +7,7 @@
     "x": 1.4
   },
   "visEvery": 3,
-  "tunables": ["crowdCount", "trailInterval", "blurStrength", "culpritSway", "crowdWidth"],
+  "tunables": ["crowdCount", "trailInterval", "blurStrength", "culpritSway", "crowdWidth", "stepLimit"],
   "bot": {
     "lookAhead": 2.0,
     "reactionSec": 0.6
@@ -21,7 +21,7 @@
     "culpritInView": {
       "target": 0.95,
       "scale": 0.1,
-      "weight": 1
+      "weight": 0.3
     },
     "steppedPerMin": {
       "target": 8,
@@ -57,6 +57,11 @@
       "target": 0.6,
       "scale": 0.15,
       "weight": 1
+    },
+    "clearRate": {
+      "target": 0.6,
+      "scale": 0.2,
+      "weight": 2
     }
   }
 }
