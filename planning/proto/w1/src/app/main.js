@@ -23,16 +23,22 @@ const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
 /** 描画の解像度の上限。ぼけと粒状感が主の画面なので 1.5 倍で十分。高密度のスマホで描く画素数を抑える */
 const MAX_DPR = 1.5;
 const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-canvas.width = SCREEN.width * dpr;
-canvas.height = SCREEN.height * dpr; // 操作域（下 1/4）も同じキャンバスに描き、そこでもスワイプを受ける
-ctx.scale(dpr, dpr);
 
-/** 390×844 の画面を、縦横比を保って端末の表示域に収める（小さい端末で HUD が切れないように） */
+/**
+ * 390×844 の画面を、縦横比を保って端末の表示域に収める（小さい端末で HUD が切れないように）。
+ * CSS の transform で縮めると毎フレームの合成が重くなる（60→46fps を確認）ため、
+ * キャンバスの表示の大きさと画素数そのものを合わせ、描画は 390×844 の座標のまま ctx の拡大で行う。
+ */
 function fitFrame() {
-  const frame = document.getElementById('frame');
-  if (!frame) return;
   const s = Math.min(window.innerWidth / SCREEN.width, window.innerHeight / SCREEN.height);
-  frame.style.transform = `scale(${s})`;
+  const w = Math.round(SCREEN.width * s);
+  const h = Math.round(SCREEN.height * s);
+  const frame = document.getElementById('frame');
+  if (frame) Object.assign(frame.style, { width: `${w}px`, height: `${h}px` });
+  Object.assign(canvas.style, { width: `${w}px`, height: `${h}px` });
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr); // 操作域（下 1/4）も同じキャンバスに描き、そこでもスワイプを受ける
+  ctx.setTransform((dpr * w) / SCREEN.width, 0, 0, (dpr * h) / SCREEN.height, 0, 0);
 }
 fitFrame();
 window.addEventListener('resize', fitFrame);
