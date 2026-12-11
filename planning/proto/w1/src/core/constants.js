@@ -21,14 +21,14 @@ export const PLATFORM = Object.freeze({ trackEdgeX: -1.9, tactileWidth: 0.35, ri
 
 /** @type {import('./types.js').Tunables} */
 export const DEFAULT_TUNABLES = Object.freeze({
-  crowdCount: 19,
-  trailInterval: 0.6,
+  crowdCount: 28,
+  trailInterval: 1,
   blurStrength: 5,
   roundSeconds: 60,
-  stepLimit: 3,
-  culpritSway: 1,
-  crowdWidth: 2.5,
-  clueSeconds: 10,
+  stepLimit: 4,
+  culpritSway: 1.45,
+  crowdWidth: 2.3,
+  clueSeconds: 29,
 });
 
 /** 群衆が歩く帯の中心 [m]（線路側の点字ブロックと右端の間） */
