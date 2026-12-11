@@ -2,8 +2,10 @@
 // 乱数は createRng（シード固定）だけを使うので、同じ引数なら同じ結果になる。
 import { readFileSync, writeFileSync } from 'node:fs';
 import { DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
+import { toCamera } from '../src/core/course.js';
 import { blurForDepth } from '../src/core/focus.js';
-import { createInitialState, createRng } from '../src/core/state.js';
+import { startRound } from '../src/core/rules.js';
+import { createRng } from '../src/core/state.js';
 import { TUNABLE_KEYS, TUNABLE_RANGES, clampTunable, formatTunables } from '../src/core/tunables.js';
 import { update } from '../src/core/update.js';
 import { visiblePeople } from './tune-vis.mjs';
@@ -25,6 +27,12 @@ const AMBIGUITY_DEFAULT = Object.freeze({ zMin: -1, zMax: 2.5, x: 1.4 });
 export function ambiguityWindowOf(targets) {
   return { ...AMBIGUITY_DEFAULT, ...targets.ambiguityWindow };
 }
+
+/**
+ * 人・跡の (s, x) を、プレイヤーの目から見たカメラ基準の奥行き dz に直す。
+ * カーブでは弧長 s と奥行きがずれるので、距離の判定はこの値で行う。
+ */
+const depthOf = (s, z, x) => toCamera(s.course, { s: s.player.z, x: s.player.x }, z, x).dz;
 
 /** 隠れ判定（visiblePeople）を使う指標。判定したフレームだけ計算する */
 function visibilityOf(s, win) {
@@ -51,11 +59,10 @@ function visibilityOf(s, win) {
  * @param {boolean} judge
  */
 function measureFrame(s, win, judge) {
-  const eye = s.player.z;
   const culprit = s.people.find((p) => p.kind === 'culprit');
   const base = {
-    inView: culprit !== undefined && within(culprit.z - eye, 2, 12),
-    trailVisible: s.trail.filter((t) => within(t.z - eye, TRAIL_SEEN.near, TRAIL_SEEN.far)).length,
+    inView: culprit !== undefined && within(depthOf(s, culprit.z, culprit.x), 2, 12),
+    trailVisible: s.trail.filter((t) => within(depthOf(s, t.z, t.x), TRAIL_SEEN.near, TRAIL_SEEN.far)).length,
   };
   return judge ? { ...base, judged: true, ...visibilityOf(s, win) } : { ...base, judged: false };
 }
@@ -157,7 +164,8 @@ export function simulate(tunables, seed, dt, player = {}) {
   const rules = kind === 'straight' ? { ...tunables, stepLimit: STRAIGHT_STEP_LIMIT } : tunables;
   // 浮動小数点の誤差で最後の1フレームが余ることがあるので、少し余裕を持たせる（止まるのは phase で決まる）
   const maxFrames = Math.round(Math.min(tunables.roundSeconds, MAX_ROUND_SECONDS) / dt) + 2;
-  let state = createInitialState(seed, rules);
+  // 曲がり具合は rules.curviness に従う（0 なら直線、1 ならカーブ入りのコース）
+  let state = startRound(seed, rules);
   const brain = { rnd: createRng(seed ^ BOT_SEED_SALT), last: undefined, sidestepTimes: [] };
   const sum = { amb: 0, ambFrames: 0, inView: 0, judged: 0, culpritSeen: 0, trail: 0, vis: 0 };
   let frames = 0;
