@@ -17,7 +17,7 @@ export const CAMERA = Object.freeze({
 });
 
 /** ホームの形 [m] */
-export const PLATFORM = Object.freeze({ trackEdgeX: -1.9, tactileWidth: 0.35, rightX: 5 });
+export const PLATFORM = Object.freeze({ trackEdgeX: -2.7, tactileWidth: 0.35, rightX: 5 });
 
 /** @type {import('./types.js').Tunables} */
 export const DEFAULT_TUNABLES = Object.freeze({
@@ -36,8 +36,22 @@ export const DEFAULT_TUNABLES = Object.freeze({
 /** 群衆が歩く帯の中心 [m]（線路側の点字ブロックと右端の間） */
 export const LANE_CENTER_X = 0.3;
 
-/** よける操作：矢印キー1回で半歩（step）横へ。横へ動く速さ speed は、指の追従に遅れない速さ。点字ブロックより線路側には出ない [m, m/s] */
-export const SIDESTEP = Object.freeze({ step: 0.5, speed: 8, minX: -1.35, maxX: 1.9 });
+/**
+ * 横の動き。点字ブロックより線路側には出ない（minX〜maxX [m]）。
+ * - speed：横の速さの上限 [m/s]。accel：加速・減速の上限 [m/s²]（立ち上がりと止まり際を滑らかにする）
+ * - follow：目標 targetX までの距離 1m あたりに出したい速さ [1/s]（大きいほど指にぴったりついてくる）
+ * - keySpeed：キーを押している間に targetX が動く速さ [m/s]
+ * - step：模擬プレイヤーの sidestep 1 回の量と、横移動の音の間隔 [m]
+ */
+export const SIDESTEP = Object.freeze({
+  step: 0.5,
+  speed: 8,
+  accel: 40,
+  follow: 14,
+  keySpeed: 3,
+  minX: -2.15,
+  maxX: 2.75,
+});
 
 /** 人の胴体の画面上の大きさ（dz = 1m のときの px。実際は scale 倍）。描画・当たり判定・隠れ判定で共通。
  * 幅 84px は世界で約 0.9m（横の縮尺 95px/m）。モックの 120px（1.26m）だと手前の人が奥をすべて隠すため細くした */
@@ -62,8 +76,9 @@ export const STRAIGHT_COURSE = Object.freeze({
   segments: /** @type {import('./types.js').CourseSegment[]} */ ([]),
 });
 
-/** 連絡通路（両側が壁）の壁の位置 [m]（中心線からの横ずれ）。よける範囲 SIDESTEP と群衆の帯がこの内側に収まる幅 */
-export const CORRIDOR = Object.freeze({ leftX: -1.7, rightX: 2.3 });
+/** 連絡通路（両側が壁）の壁の位置 [m]（中心線からの横ずれ）。よける範囲 SIDESTEP と群衆の帯がこの内側に収まる幅。
+ * 幅 6m（初めの 4m を中心 0.3m のまま 1.5 倍にした。狭く窮屈との指摘による） */
+export const CORRIDOR = Object.freeze({ leftX: -2.7, rightX: 3.3 });
 
 /** 壁の高さの画面上の大きさ（dz = 1m のときの px。実際は scale 倍）。人の背丈 PERSON_BODY.height の約 1.6 倍 */
 export const WALL_HEIGHT_PX = 540;

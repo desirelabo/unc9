@@ -37,7 +37,9 @@
  * @property {number} z        プレイヤーの足元の位置（世界座標）
  * @property {number} focus    焦点距離 [m]（目からの距離）
  * @property {number} stepped  跡を踏んだ回数
- * @property {number} targetX  よける操作で向かっている横位置 [m]（x はここへ一定速度で近づく）
+ * @property {number} targetX  横に向かっている位置 [m]。指のドラッグ（moveTo）が決め、キーを押している間（steer）は動き続ける
+ * @property {number} vx       横の速さ [m/s]（右が正）。x は targetX へ、加速と減速をつけて滑らかに近づく
+ * @property {-1 | 0 | 1} steer  横のキーを押している向き（0＝押していない）
  * @property {number} clue     犯人の足元にピントを合わせ続けた累計時間 [s]（clueSeconds に達すると「見抜いた」）
  * @property {number} slowUntil  ウンコを踏んだ減速が終わる時刻 [s]（time がこれ未満の間は減速。0＝減速なし）
  * @property {number} pickedAt    最後に本物を拾った時刻 [s]（-1＝まだ）。手応えの表示に使う
@@ -87,6 +89,7 @@
  *   | { type: 'nudgeFocus', delta: number }
  *   | { type: 'sidestep', dir: -1 | 1 }
  *   | { type: 'moveTo', x: number }
+ *   | { type: 'steer', dir: -1 | 0 | 1 }
  *   | { type: 'restart' }} Action
  * 入力層は Action を作るだけ。状態は書き換えない。
  */

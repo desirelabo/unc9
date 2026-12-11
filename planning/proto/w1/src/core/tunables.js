@@ -13,7 +13,7 @@ export const TUNABLE_RANGES = Object.freeze({
   roundSeconds: { min: 20, max: 120, step: 5 },
   stepLimit: { min: 1, max: 10, step: 1 },
   culpritSway: { min: 0, max: 1.5, step: 0.05 },
-  crowdWidth: { min: 0.8, max: 3.2, step: 0.1 },
+  crowdWidth: { min: 0.8, max: 5, step: 0.1 },
   clueSeconds: { min: 2, max: 30, step: 1 },
   curviness: { min: 0, max: 1, step: 0.1 },
   crowdWander: { min: 0, max: 1.5, step: 0.05 },

@@ -11,8 +11,8 @@ const LINE_PX = 16;
 
 /** classifyDrag で、よけ（left/right）とみなす横の移動量 [px] */
 const SIDESTEP_PX = 30;
-/** 横に動かすとき、画面（390×844 の座標）で何 px 動かせば 1m 動くか。通路の端から端（3.25m）が約 325px */
-export const DRAG_PX_PER_M = 100;
+/** 横に動かすとき、画面（390×844 の座標）で何 px 動かせば 1m 動くか。よけられる範囲の端から端（4.9m）が約 340px */
+export const DRAG_PX_PER_M = 70;
 /** 矢印キー ↑↓ 1 回で動かす縦の量 [px]（スワイプの 40px と同じ扱い） */
 const KEY_DRAG_PX = 40;
 

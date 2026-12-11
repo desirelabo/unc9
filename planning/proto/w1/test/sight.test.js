@@ -1,6 +1,7 @@
 // 見通し（壁に遮られず見えるか）の判定を確認する。
 // 直線と、右へ 90° 折れる連絡通路（半径 2.6m の円弧）で、曲がり角の先が隠れることを見る。
 import { describe, expect, it } from 'vitest';
+import { CORRIDOR } from '../src/core/constants.js';
 import { lineOfSight } from '../src/core/sight.js';
 
 /** 直線だけのコース（ホーム） */
@@ -37,8 +38,8 @@ describe('lineOfSight（直線）', () => {
     expect(lineOfSight(CORRIDOR_LINE, eye, 6, -1.6)).toBe(true);
   });
 
-  it('連絡通路で、点が右の壁の外（x > 2.3）にあれば見えない', () => {
-    expect(lineOfSight(CORRIDOR_LINE, { s: 0, x: 0 }, 10, 2.5)).toBe(false);
+  it('連絡通路で、点が右の壁の外（x > CORRIDOR.rightX）にあれば見えない', () => {
+    expect(lineOfSight(CORRIDOR_LINE, { s: 0, x: 0 }, 10, CORRIDOR.rightX + 0.2)).toBe(false);
   });
 });
 
