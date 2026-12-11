@@ -1,7 +1,7 @@
 // 自動調整の部品（DOM なしの純粋関数＋定数ファイルの書き換え）。
 // 乱数は createRng（シード固定）だけを使うので、同じ引数なら同じ結果になる。
 import { readFileSync, writeFileSync } from 'node:fs';
-import { DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
+import { CLUE, DEFAULT_TUNABLES, REAL_ITEM, SIDESTEP } from '../src/core/constants.js';
 import { toCamera } from '../src/core/course.js';
 import { blurForDepth } from '../src/core/focus.js';
 import { startRound } from '../src/core/rules.js';
@@ -37,7 +37,7 @@ const depthOf = (s, z, x) => toCamera(s.course, { s: s.player.z, x: s.player.x }
 /** 隠れ判定（visiblePeople）を使う指標。判定したフレームだけ計算する */
 function visibilityOf(s, win) {
   const seen = visiblePeople(s);
-  const latest = s.trail.at(-1);
+  const latest = s.trail.filter(isFake).at(-1);
   const ambiguity = latest
     ? s.people.filter(
         (p) =>
@@ -52,6 +52,8 @@ function visibilityOf(s, win) {
   };
 }
 
+const isFake = (t) => t.fake !== false;
+
 /**
  * 1フレームぶんの計測値（人数・個数）を返す。隠れ判定は judge のフレームだけ行う。
  * @param {import('../src/core/types.js').WorldState} s
@@ -62,13 +64,13 @@ function measureFrame(s, win, judge) {
   const culprit = s.people.find((p) => p.kind === 'culprit');
   const base = {
     inView: culprit !== undefined && within(depthOf(s, culprit.z, culprit.x), 2, 12),
-    trailVisible: s.trail.filter((t) => trailSeen(s, t)).length,
+    trailVisible: s.trail.filter((t) => isFake(t) && trailSeen(s, t)).length,
   };
   return judge ? { ...base, judged: true, ...visibilityOf(s, win) } : { ...base, judged: false };
 }
 
 /** 'dodger' の既定（tune-targets.json の bot で上書きする）。missRate：よけ損なう確率、seekRate：焦点を跡の遠くに合わせる確率 */
-const DEFAULT_BOT = { lookAhead: 2, reactionSec: 0.6, missRate: 0, seekRate: 0 };
+const DEFAULT_BOT = { lookAhead: 2, reactionSec: 0.6, missRate: 0, seekRate: 0, readRate: 0.5 };
 /** 跡が「見えている」奥行き [m]（目からの距離。trailVisible と焦点合わせの両方で使う） */
 const TRAIL_SEEN = { near: 0.5, far: 6 };
 /** 乱数の流れを模擬プレイヤーごとに分けるための値（犯人や群衆の乱数と混ぜない） */
@@ -98,7 +100,7 @@ function dodgeDir(targetX, trailX) {
 function dodgeAction(s, lookAhead) {
   const { z, targetX } = s.player;
   const ahead = s.trail
-    .filter((t) => within(t.z - z, MIN_AHEAD, lookAhead) && Math.abs(t.x - targetX) < LANE_HALF)
+    .filter((t) => isFake(t) && within(t.z - z, MIN_AHEAD, lookAhead) && Math.abs(t.x - targetX) < LANE_HALF)
     .sort((a, b) => a.z - b.z)[0];
   return ahead ? { type: 'sidestep', dir: dodgeDir(targetX, ahead.x) } : null;
 }
@@ -126,28 +128,50 @@ function trailSeen(s, t) {
 function seekAction(s) {
   const eye = s.player.z;
   const far = s.trail
-    .filter((t) => within(t.z - eye, TRAIL_SEEN.near, TRAIL_SEEN.far) && seenFrom(s, t.z, t.x))
+    .filter((t) => isFake(t) && within(t.z - eye, TRAIL_SEEN.near, TRAIL_SEEN.far) && seenFrom(s, t.z, t.x))
     .sort((a, b) => b.z - a.z)[0];
   return far ? { type: 'setFocus', focus: far.z - eye } : null;
 }
 
 /**
- * 反応の機会（反応時間が空いていて、進路に近い跡がある）の1回ぶん。機会でなければ null。
- * 機会のたびに乱数を必ず2つ引く（率を変えても引く順は同じ。率を上げると失敗が増えるだけになる）。
+ * 反応の機会（反応時間が空いている）の1回ぶん。機会でなければ null。
+ * 進路に跡があればよける（機会のたびに乱数を2つ引く）。なければ見分けのつく本物へ寄る（1つ引く）。
  * @param {import('../src/core/types.js').WorldState} state
- * @param {{ lookAhead: number, reactionSec: number, missRate: number, seekRate: number }} bot
+ * @param {{ lookAhead: number, reactionSec: number, missRate: number, seekRate: number, readRate: number }} bot
  * @param {number | undefined} last 直前の反応の機会の時刻
  * @param {() => number} rnd
  */
 function reaction(state, bot, last, rnd) {
   const ready = last === undefined || state.time - last >= bot.reactionSec;
-  const dodge = ready ? dodgeAction(state, bot.lookAhead) : null;
-  if (!dodge) return null;
+  if (!ready) return null;
+  const dodge = dodgeAction(state, bot.lookAhead);
+  if (!dodge) {
+    const pick = itemAction(state, bot, rnd);
+    return pick ? { actions: [pick], dodged: false } : null;
+  }
   const seekRoll = rnd();
   const missRoll = rnd();
   const seek = seekRoll < bot.seekRate ? seekAction(state) : null;
   const missed = missRoll < bot.missRate;
   return { actions: [...(seek ? [seek] : []), ...(missed ? [] : [dodge])], dodged: !missed };
+}
+
+/** 焦点が合っている（焦点とのずれが CLUE.maxDiopter 以下の）本物のうち一番近いものへ、readRate の確率で寄る Action */
+function itemAction(state, bot, rnd) {
+  const sharp = (dz) =>
+    within(dz, MIN_AHEAD, REAL_ITEM.aheadMax) && Math.abs(1 / dz - 1 / state.player.focus) <= CLUE.maxDiopter;
+  const near = state.trail
+    .filter((t) => t.fake === false)
+    .map((t) => ({ x: t.x, dz: depthOf(state, t.z, t.x) }))
+    .filter((o) => sharp(o.dz))
+    .sort((a, b) => a.dz - b.dz)[0];
+  const dir = near ? Math.sign(near.x - state.player.targetX) : 0;
+  return rnd() < bot.readRate && dir !== 0 ? { type: 'sidestep', dir } : null;
+}
+
+function pickedBetween(prev, next) {
+  return prev.trail.filter((t) => t.fake === false && !next.trail.includes(t) && t.z > next.player.z - 1)
+    .length;
 }
 
 /** straight（よけない人）は踏みすぎても止めない。踏む回数の多さを測るための大きな値 */
@@ -173,13 +197,17 @@ export function simulate(tunables, seed, dt, player = {}) {
   let state = startRound(seed, rules);
   const brain = { rnd: createRng(seed ^ BOT_SEED_SALT), last: undefined, sidestepTimes: [] };
   const sum = { amb: 0, ambFrames: 0, inView: 0, judged: 0, culpritSeen: 0, trail: 0, vis: 0 };
+  const extra = { picked: 0, slow: 0 };
   let frames = 0;
   while (state.phase === 'playing' && frames < maxFrames) {
+    const prev = state;
     state = update(state, reactFrame(state, kind, bot, brain), dt, rules);
     tally(sum, measureFrame(state, win, frames % visEvery === 0));
+    extra.picked += pickedBetween(prev, state);
+    if (state.time < state.player.slowUntil) extra.slow += dt;
     frames++;
   }
-  return { state, frames, sidestepTimes: brain.sidestepTimes, sum };
+  return { state, frames, sidestepTimes: brain.sidestepTimes, sum, extra };
 }
 
 /**
@@ -217,9 +245,10 @@ function spottedRateOf(state, dodger) {
  * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number }, window?: typeof AMBIGUITY_DEFAULT, visEvery?: number }} [player]
  */
 export function runEpisode(tunables, seed, dt, player = {}) {
-  const { state, frames, sidestepTimes, sum } = simulate(tunables, seed, dt, player);
+  const { state, frames, sidestepTimes, sum, extra } = simulate(tunables, seed, dt, player);
   const minutes = state.time / 60;
   const dodger = player.kind === 'dodger';
+  const onlyDodger = (v) => (dodger ? v : 0);
   const s = tunables.blurStrength;
   return {
     ambiguity: sum.ambFrames ? sum.amb / sum.ambFrames : 0,
@@ -229,12 +258,20 @@ export function runEpisode(tunables, seed, dt, player = {}) {
     trailVisible: frames ? sum.trail / frames : 0,
     visibleCrowd: sum.judged ? sum.vis / sum.judged : 0,
     focusContrast: Math.min(blurForDepth(1, 6, s), blurForDepth(6, 1, s)),
-    dodgesPerMin: dodger ? sidestepTimes.length / minutes : 0,
-    steppedWhenDodging: dodger ? state.player.stepped / minutes : 0,
+    dodgesPerMin: onlyDodger(sidestepTimes.length / minutes),
+    steppedWhenDodging: onlyDodger(state.player.stepped / minutes),
     clearRate: clearRateOf(state, dodger),
     spottedRate: spottedRateOf(state, dodger),
+    realPickedPerMin: onlyDodger(extra.picked / minutes),
+    mimicStepsPerMin: onlyDodger(state.player.stepped / minutes),
+    slowSecPerMin: onlyDodger(extra.slow / minutes),
   };
 }
+
+const DODGER_KEYS =
+  'dodgesPerMin steppedWhenDodging clearRate spottedRate realPickedPerMin mimicStepsPerMin slowSecPerMin'.split(
+    ' ',
+  );
 
 /** straight と dodger の両方を走らせ、dodger だけの指標を足した1組にする */
 function runBoth(tunables, seed, config) {
@@ -242,13 +279,7 @@ function runBoth(tunables, seed, config) {
   const visEvery = config.visEvery ?? 1;
   const straight = runEpisode(tunables, seed, config.dt, { window, visEvery });
   const d = runEpisode(tunables, seed, config.dt, { kind: 'dodger', bot: config.bot, window, visEvery });
-  return {
-    ...straight,
-    dodgesPerMin: d.dodgesPerMin,
-    steppedWhenDodging: d.steppedWhenDodging,
-    clearRate: d.clearRate,
-    spottedRate: d.spottedRate,
-  };
+  return { ...straight, ...Object.fromEntries(DODGER_KEYS.map((k) => [k, d[k]])) };
 }
 
 /**

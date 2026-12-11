@@ -35,11 +35,21 @@ describe('runEpisode', () => {
     expect(runEpisode(SHORT, 3, DT)).toEqual(runEpisode(SHORT, 3, DT));
   });
 
-  it('10 つの指標（visibleCrowd・culpritVisible・clearRate を含む）を返し、culpritInView は 0〜1 に収まる', () => {
+  it('tune-targets.json の指標とちょうど同じキーを返し、culpritInView は 0〜1 に収まる', () => {
     const m = runEpisode(SHORT, 1, DT);
     expect(Object.keys(m).sort()).toEqual(Object.keys(config.metrics).sort());
     expect(m.culpritInView).toBeGreaterThanOrEqual(0);
     expect(m.culpritInView).toBeLessThanOrEqual(1);
+  });
+
+  it('新しい指標（本物・擬態・減速）は dodger だけ値が入り、straight は 0', () => {
+    const d = runEpisode(SHORT, 2, DT, { kind: 'dodger', bot: config.bot });
+    const st = runEpisode(SHORT, 2, DT);
+    for (const k of ['realPickedPerMin', 'mimicStepsPerMin', 'slowSecPerMin']) {
+      expect(st[k]).toBe(0);
+      expect(d[k]).toBeGreaterThanOrEqual(0);
+      expect(Number.isFinite(d[k])).toBe(true);
+    }
   });
 
   it('culpritVisible は 0〜1 に収まり、同じ入力なら同じ値になる', () => {
@@ -321,7 +331,7 @@ describe('新しいルール（stepLimit で失敗・制限時間までよけ続
     const cfg = { ...config, seeds: [1, 2, 3], dt: DT };
     const got = evaluate({ ...LONG, stepLimit: 6 }, cfg).metrics.clearRate;
     const each = cfg.seeds.map(
-      (s) => runEpisode({ ...LONG, stepLimit: 6 }, s, DT, { kind: 'dodger' }).clearRate,
+      (s) => runEpisode({ ...LONG, stepLimit: 6 }, s, DT, { kind: 'dodger', bot: cfg.bot }).clearRate,
     );
     expect(got).toBeCloseTo(each.reduce((a, b) => a + b, 0) / each.length, 9);
   });
