@@ -14,6 +14,7 @@ const SOLE_SIZE = 110; // 靴底の絵の長さ [px]
 const SOLE_DX = 72; // 2つの靴底の中心の、画面中央からの横のずれ [px]
 const SOLE_Y = 430; // 靴底の中心の高さ [px]
 const LABEL_Y = 500; // 靴底の下の小さな説明の高さ [px]
+const POINTS_Y = 170; // 点数の行の高さ [px]。見出しの上に置く
 /** 左が跡、右が自分の靴 */
 const SOLES = [
   { dx: -SOLE_DX, label: 'あの跡' },
@@ -48,11 +49,29 @@ function isSpotted(state) {
 }
 
 /**
- * 結果ごとの文字。見出しは大きく、説明は小さく
+ * 結果ごとの文字。見出しは大きく、説明は小さく。点数は結果によらず一番上に出す
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @returns {Line[]}
  */
 function linesOf(state) {
+  return [pointsLine(state), ...resultLines(state)];
+}
+
+/**
+ * 点数の行（白地に黒の数字）
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ * @returns {Line}
+ */
+function pointsLine(state) {
+  return { text: `点数 ${state.score.points}`, font: BODY, y: POINTS_Y };
+}
+
+/**
+ * 結果の見出しと説明（追いつけなかった／追いついたが見抜けなかった／見抜いた）
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ * @returns {Line[]}
+ */
+function resultLines(state) {
   if (!state.score.caught) return lostLines(state);
   if (!state.score.spotted) return missedLines();
   return spottedLines();
