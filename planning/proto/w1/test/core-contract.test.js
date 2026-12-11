@@ -49,9 +49,12 @@ describe('状態の更新（update）', () => {
     expect(update(s, [{ type: 'setFocus', focus: 999 }], 0, DEFAULT_TUNABLES).player.focus).toBe(FOCUS.max);
     expect(update(s, [{ type: 'setFocus', focus: -5 }], 0, DEFAULT_TUNABLES).player.focus).toBe(FOCUS.min);
   });
-  it('結果画面では時間が進まない', () => {
+  it('結果画面では世界は止まり、時刻だけが進む（やり直しの受付に使う）', () => {
     const s = { ...createInitialState(1), phase: /** @type {const} */ ('result') };
-    expect(update(s, [], 1, DEFAULT_TUNABLES).time).toBe(0);
+    const next = update(s, [], 1, DEFAULT_TUNABLES);
+    expect(next.time).toBe(1);
+    expect(next.people).toBe(s.people);
+    expect(next.player).toBe(s.player);
   });
 });
 

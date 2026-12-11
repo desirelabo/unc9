@@ -1,7 +1,7 @@
 // ルール：制限時間までよけ続けると犯人に追いつき成功、stepLimit 回踏むと失敗
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
-import { applyRuleAction, evaluateRound, startRound } from '../src/core/rules.js';
+import { applyRuleAction, canRestart, evaluateRound, startRound } from '../src/core/rules.js';
 import { createInitialState } from '../src/core/state.js';
 
 const T = { ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 3 };
@@ -34,6 +34,11 @@ describe('勝敗（evaluateRound）', () => {
     expect(yes.score.spotted).toBe(true);
     expect(no.score.spotted).toBe(false);
   });
+  it('結果が出た時刻を score.endedAt に記録する（プレイ中は -1）', () => {
+    expect(evaluateRound(at(30, 2), T).score.endedAt).toBe(-1);
+    expect(evaluateRound(at(60, 2), T).score.endedAt).toBe(60);
+    expect(evaluateRound(at(10, 3), T).score.endedAt).toBe(10);
+  });
   it('結果が出たあとは変えない', () => {
     const done = {
       ...at(70, 5),
@@ -50,6 +55,31 @@ describe('やり直し（restart）', () => {
     expect(s.seed).toBe(2);
     expect(s.time).toBe(0);
     expect(s.score.caught).toBeNull();
+  });
+});
+
+describe('やり直しの受付（結果が出てから 0.8 秒たつまで受け付けない）', () => {
+  /** 結果が時刻 endedAt に出た状態。time は結果画面の間も進む（update.js） */
+  const resultAt = (endedAt, time) => ({
+    ...at(time, 1),
+    phase: /** @type {const} */ ('result'),
+    score: { caught: true, spotted: false, points: 0, endedAt },
+  });
+
+  it('結果が出た直後（0.8 秒未満）の restart は無視する（状態をそのまま返す）', () => {
+    const s = resultAt(60, 60.5);
+    expect(canRestart(s)).toBe(false);
+    expect(applyRuleAction(s, { type: 'restart' }, T)).toBe(s);
+  });
+
+  it('0.8 秒たてば restart を受け付ける', () => {
+    const s = resultAt(60, 60.8);
+    expect(canRestart(s)).toBe(true);
+    expect(applyRuleAction(s, { type: 'restart' }, T).seed).toBe(2);
+  });
+
+  it('プレイ中（endedAt が -1）は制限しない', () => {
+    expect(canRestart(at(5, 0))).toBe(true);
   });
 });
 

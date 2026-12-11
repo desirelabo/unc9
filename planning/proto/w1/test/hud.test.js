@@ -86,6 +86,24 @@ describe('slowRatio（減速の残りの割合）', () => {
   });
 });
 
+describe('drawHud（失敗までの回数・結果画面の間の古い数字）', () => {
+  it('プレイ中は「失敗まで あと N回」と「犯人まで あと N秒」を描く（「踏める」は使わない）', () => {
+    const { ctx, rec } = recordingCtx();
+    drawHud(ctx, playing({ time: 0 }), DEFAULT_TUNABLES);
+    expect(rec.texts.some((t) => t.text === `失敗まで あと ${DEFAULT_TUNABLES.stepLimit}回`)).toBe(true);
+    expect(rec.texts.some((t) => t.text.startsWith('犯人まで あと'))).toBe(true);
+    expect(rec.texts.some((t) => t.text.includes('踏める'))).toBe(false);
+  });
+
+  it('結果画面の間は、残り秒と失敗までの回数を描かない（点数は残す）', () => {
+    const { ctx, rec } = recordingCtx();
+    drawHud(ctx, playing({ time: 10, phase: 'result', points: 7 }), DEFAULT_TUNABLES);
+    expect(rec.texts.some((t) => t.text.startsWith('犯人まで'))).toBe(false);
+    expect(rec.texts.some((t) => t.text.startsWith('失敗まで'))).toBe(false);
+    expect(rec.texts.some((t) => t.text === '点数 7')).toBe(true);
+  });
+});
+
 describe('drawHud（点数と減速中の線）', () => {
   it('点数を「点数 N」と白黒で描く', () => {
     const { ctx, rec } = recordingCtx();
@@ -101,12 +119,12 @@ describe('drawHud（点数と減速中の線）', () => {
     expect(rec.texts.some((t) => t.text === '点数 0')).toBe(true);
   });
 
-  it('減速中だけ、画面の下端に白い高さ 3px の線を描く', () => {
+  it('減速中だけ、画面の下端に黒い高さ 3px の線を描く', () => {
     const { ctx, rec } = recordingCtx();
     drawHud(ctx, playing({ time: 0, slowUntil: SLOW.seconds }), DEFAULT_TUNABLES);
     const lines = slowLines(rec);
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatchObject({ x: 0, y: THUMB_ZONE_TOP - 3, color: GRAY.white });
+    expect(lines[0]).toMatchObject({ x: 0, y: THUMB_ZONE_TOP - 3, color: GRAY.black });
     expect(lines[0].w).toBeCloseTo(SCREEN.width);
   });
 

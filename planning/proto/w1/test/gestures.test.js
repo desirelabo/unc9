@@ -1,6 +1,12 @@
 // スワイプの向きの判定（classifyDrag）、焦点の動き（focusAfterDrag）、キー操作を確かめる
-import { describe, expect, it } from 'vitest';
-import { attachKeys, classifyDrag, focusAfterDrag } from '../src/input/gestures.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  attachGestures,
+  attachKeys,
+  classifyDrag,
+  focusAfterDrag,
+  toScreenPoint,
+} from '../src/input/gestures.js';
 import { FOCUS } from '../src/core/constants.js';
 
 describe('classifyDrag（押して離すまでの動きの分類）', () => {
@@ -72,5 +78,98 @@ describe('attachKeys（矢印キー）', () => {
     detach();
     target.dispatchEvent(Object.assign(new Event('keydown'), { key: 'ArrowLeft' }));
     expect(sent).toHaveLength(4);
+  });
+});
+
+/** 押す・動かす・離すを模した偽のキャンバス（実際の描画はしない）。rect は縮小後の大きさ */
+function fakeCanvas(rect = { left: 0, top: 0, width: 390, height: 844 }) {
+  const canvas = new EventTarget();
+  canvas.getBoundingClientRect = () => rect;
+  canvas.setPointerCapture = () => {};
+  return canvas;
+}
+/** @param {string} type @param {number} x @param {number} y */
+const pointer = (type, x, y) =>
+  Object.assign(new Event(type), { button: 0, pointerId: 1, clientX: x, clientY: y });
+
+/** 指を押して、点 (x, y) まで動かす（離さない） */
+function moveTo(canvas, x, y) {
+  canvas.dispatchEvent(pointer('pointermove', x, y));
+}
+
+describe('attachGestures（よけの即時発動・軸の固定）', () => {
+  /** @returns {{ canvas: EventTarget, sent: any[], detach: () => void }} */
+  function setup(rect) {
+    vi.stubGlobal('window', new EventTarget());
+    const canvas = fakeCanvas(rect);
+    const sent = [];
+    const detach = attachGestures(
+      canvas,
+      (a) => sent.push(a),
+      () => ({ phase: 'playing', player: { focus: 2 } }),
+    );
+    return { canvas, sent, detach };
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('指を離す前に、横へ 30px 動いた時点で sidestep を出す', () => {
+    const { canvas, sent, detach } = setup();
+    canvas.dispatchEvent(pointer('pointerdown', 100, 500));
+    moveTo(canvas, 115, 500);
+    expect(sent).toHaveLength(0);
+    moveTo(canvas, 130, 500);
+    expect(sent).toEqual([{ type: 'sidestep', dir: 1 }]);
+    detach();
+  });
+
+  it('1 回のスワイプで出すよけは 1 回だけ（さらに動かしても、離しても増えない）', () => {
+    const { canvas, sent, detach } = setup();
+    canvas.dispatchEvent(pointer('pointerdown', 100, 500));
+    moveTo(canvas, 170, 500);
+    moveTo(canvas, 200, 500);
+    canvas.dispatchEvent(pointer('pointerup', 200, 500));
+    expect(sent.filter((a) => a.type === 'sidestep')).toHaveLength(1);
+    detach();
+  });
+
+  it('左へ動かせば dir -1 の sidestep', () => {
+    const { canvas, sent, detach } = setup();
+    canvas.dispatchEvent(pointer('pointerdown', 200, 500));
+    moveTo(canvas, 170, 500);
+    expect(sent).toEqual([{ type: 'sidestep', dir: -1 }]);
+    detach();
+  });
+
+  it('最初に縦へ動いたら焦点の軸に固定し、あとから横へ大きく動いてもよけは出ない', () => {
+    const { canvas, sent, detach } = setup();
+    canvas.dispatchEvent(pointer('pointerdown', 100, 500));
+    moveTo(canvas, 100, 512);
+    moveTo(canvas, 160, 512);
+    expect(sent.some((a) => a.type === 'sidestep')).toBe(false);
+    expect(sent.every((a) => a.type === 'setFocus')).toBe(true);
+    detach();
+  });
+
+  it('縮小された画面（rect が半分）でも、押した位置は 390×844 の座標に直ってから使われる', () => {
+    const { canvas, sent, detach } = setup({ left: 100, top: 50, width: 195, height: 422 });
+    canvas.dispatchEvent(pointer('pointerdown', 200, 300));
+    moveTo(canvas, 230, 300);
+    expect(sent).toEqual([{ type: 'sidestep', dir: 1 }]);
+    detach();
+  });
+});
+
+describe('toScreenPoint（縮小された画面の座標を 390×844 に直す）', () => {
+  it('縮小率 1/2 の rect では、画面上の差が 2 倍になる', () => {
+    expect(toScreenPoint(200, 300, { left: 100, top: 50, width: 195, height: 422 })).toEqual({
+      sx: 200,
+      sy: 500,
+    });
+  });
+  it('縮小していなければ、そのまま（rect の左上を引くだけ）', () => {
+    expect(toScreenPoint(30, 40, { left: 10, top: 5, width: 390, height: 844 })).toEqual({
+      sx: 20,
+      sy: 35,
+    });
   });
 });

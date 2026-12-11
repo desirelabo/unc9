@@ -1,0 +1,31 @@
+{
+  "id": "T61",
+  "title": "模擬プレイヤーは人に隠れていない床の物だけに反応する（人数で難しさが変わるようにする）",
+  "depends": ["T57"],
+  "owns": [
+    "tools/tune-lib.mjs",
+    "tools/tune-bot.mjs",
+    "tools/tune-vis.mjs",
+    "tools/tune-targets.json",
+    "test/tune.test.js",
+    "test/tune-course.test.js"
+  ],
+  "reads": [
+    "src/core/constants.js",
+    "src/core/course.js",
+    "src/core/sight.js",
+    "src/render/people.js",
+    "../../screen-review-w1.md"
+  ],
+  "goal": "群衆の人数（crowdCount）を増やすほど、模擬プレイヤーの clearRate が下がり mimicStepsPerMin が上がる",
+  "steps": [
+    "背景：床の物（本物・ウンコの擬態）はぼかさない方針になり、見分けの難しさは群衆の人数（人に隠れて床の物が見えない）で調整することにした。今の模擬プレイヤーは、人に隠れている床の物の位置も知っているため、人数を 10〜40 に変えても clearRate が 0.72〜0.84 でほとんど変わらない（T57 の報告 /home/user/unc9-worktrees/_reports/T57.md）。",
+    "tune-vis.mjs：床の物が画面上で人に隠れているかを判定する関数を足す（visiblePeople と同じく、画面上の重なりと壁の見通し lineOfSight で判定。床の物は人より奥にいる人の胴体の下半分に重なると隠れる、など、描画 people.js・trail.js の位置計算に合わせる）",
+    "模擬プレイヤー：よける判断・本物へ寄る判断は、その時点で見えている物だけで行う。一度見えた物は、見えなくなっても数秒は覚えていてよい（人の記憶のように。秒数は定数にする）",
+    "tune-targets.json：シード数を 20 に増やす（1 ラウンドは十分速くなった。--quick は先頭 4 つ）。npm run tune -- --quick が 60 秒以内に収まること",
+    "crowdCount を 10・20・30 で変えたときの clearRate・spottedRate・mimicStepsPerMin・見えていた物の割合 の表（20 シード）を報告に書く",
+    "テストに時間をかけすぎない（新しいテストは 1 件 2 秒以内。tune 系テストの合計を大きく増やさない）。タイムアウトの値は伸ばさない。自分が起動したもの以外のプロセスを止めない。セッションを作る・止める道具は使わない",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200、tools は 400 行）を守る。"
+  ],
+  "done": ["npm run verify が合格", "人数別の表を報告する"]
+}

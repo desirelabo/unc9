@@ -1,11 +1,9 @@
 // 【T5 担当】群衆の移動・跡の生成・踏んだ判定（純粋関数）。
 // 引数の状態は書き換えず、新しい状態を返す。
-
 import { toCamera, toWorld } from './course.js';
 import { CATCH_GAP, CLUE, ITEM_KINDS, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
 import { separate } from './crowd.js';
 import { createRng, crowdX, mimicKindOf } from './state.js';
-
 /** プレイヤーの前進速度 [m/s]（減速していないときの速さ） */
 const PLAYER_SPEED = 1.0;
 /** 犯人の速さの上限（プレイヤーの速さの何倍まで） */
@@ -16,9 +14,9 @@ const STEP_RADIUS = 0.25;
 const BEHIND_LIMIT = 2;
 /** 追い越した人は遠く（見え始める距離）へ、遠ざかりすぎた人は真後ろへ置き直す [m] */
 const AHEAD_LIMIT = 14;
-const SPAWN_FAR = 10;
-const SPAWN_SPAN = 3;
-const SPAWN_BEHIND = 1.5;
+const SPAWN_FAR = 10,
+  SPAWN_SPAN = 3,
+  SPAWN_BEHIND = 1.5;
 /** 犯人はプレイヤーの進路へ少し遅れて寄りながら、左右に揺れて歩く（跡が自分の進路を横切る） */
 const SWAY_OMEGA = 0.55; // 揺れの角速度 [rad/s]。揺れ幅は tunables.culpritSway
 /** 犯人がプレイヤーの進路へ横に寄る速さ [m/s]（よける速さ SIDESTEP.speed よりずっと遅い） */
@@ -42,9 +40,11 @@ export function advance(state, dt, tunables) {
   const { trail, fake, real } = stepOnTrail(state.course, [...state.trail, ...born], walked);
   const left = Math.max(tunables.roundSeconds - time, 0) / Math.max(tunables.roundSeconds, dt);
   const items = rnd() < REAL_ITEM.perSecond * left * dt ? [realItemAt(walked, time, rnd)] : [];
-  const slowUntil = fake > 0 ? Math.max(walked.slowUntil, time + SLOW.seconds) : walked.slowUntil;
-  const player = { ...walked, stepped: walked.stepped + fake, slowUntil };
   const gained = real.reduce((sum, t) => sum + (t.kind ? ITEM_POINTS[t.kind] : 0), 0);
+  const picked = real.length > 0 ? { pickedAt: time, pickedPoints: gained } : {};
+  const stepped =
+    fake > 0 ? { steppedAt: time, slowUntil: Math.max(walked.slowUntil, time + SLOW.seconds) } : {};
+  const player = { ...walked, stepped: walked.stepped + fake, ...picked, ...stepped };
   return {
     ...state,
     time,
