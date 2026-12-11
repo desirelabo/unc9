@@ -1,20 +1,18 @@
-// 曲がるコースの床・ホーム端・壁・天井照明を描く（描画だけ。状態は読むだけ）。
-// 見た目（色・帯の位置・照明の間隔と形）は floor.js の drawFloor と同じ。違うのは、
-// 床の線を中心線に沿って s を刻んでたどり、toCamera で目の向きに直してから投影する点だけ。
-import { CAMERA, DEFAULT_TUNABLES, PLATFORM, SCREEN } from '../core/constants.js';
-import { toCamera } from '../core/course.js';
+// 曲がるコースの床・ホーム端・天井照明を描く（描画だけ）。通路（zone corridor）の床は左右の壁のあいだだけ。
+import { CAMERA, CORRIDOR, DEFAULT_TUNABLES, PLATFORM, SCREEN } from '../core/constants.js';
+import { toCamera, zoneAt } from '../core/course.js';
 import { blurForDepth } from '../core/focus.js';
 import { project } from '../core/perspective.js';
 import { GRAY } from './floor.js';
 import { drawSprite, registerPainter } from './sprites.js';
 
-/** 床の線を取る間隔 [m] と、目の前から描き始める距離 [m]（floor.js の dz = 1 と同じ） */
+/** 床の線を取る間隔 [m]、目の前から描き始める距離 [m]（floor.js の dz = 1）、前方の描く範囲 [m]（dz = 40） */
 const STEP = 0.5;
 const NEAR_S = 1;
-/** 前方の描く範囲 [m]（floor.js の dz = 40 と同じ） */
 const FAR_S = 40;
 /** 線路側の床の左端 [m]（floor.js の -8 と同じ。画面の左へ伸ばす） */
 const TRACK_FAR_X = -8;
+/** 通路の床の色（GRAY.floor より少し暗い） */ const CORRIDOR_FLOOR = '#cfcfcf';
 
 /** 天井の照明（floor.js の LIGHT と同じ形。3m おきに、手前から奥へ並ぶ） */
 const LIGHT = Object.freeze({ every: 3, length: 0.6, halfWidth: 0.5, far: 30 });
@@ -25,11 +23,6 @@ const WALK_X = [PLATFORM.trackEdgeX + PLATFORM.tactileWidth, PLATFORM.rightX];
 /** 照明の映り込み：照明の真下の楕円の半径 [m]（奥行き・横）と不透明度 */
 const REFLECT = Object.freeze({ along: 0.7, across: 0.9, alpha: 0.15 });
 
-/** 目の位置（プレイヤーの足元）。toCamera の基準になる。 @param {Readonly<import('../core/types.js').WorldState>} state @returns {{ s: number, x: number }} */
-function eyeOf(state) {
-  return { s: state.player.z, x: state.player.x };
-}
-
 /** 横位置 x の線を、目の前 1m から前方 40m まで 0.5m 刻みでたどった画面上の点列（手前すぎる点は null）。 @param {Readonly<import('../core/types.js').WorldState>} state @param {{ s: number, x: number }} eye @param {number} x @returns {(ReturnType<typeof project>)[]} */
 function edgeLine(state, eye, x) {
   const pts = [];
@@ -38,6 +31,24 @@ function edgeLine(state, eye, x) {
     pts.push(project(c.x, c.dz));
   }
   return pts;
+}
+
+/** 床を区間の種類ごとに塗る（同じ種類の連続した範囲は 1 つの面）。区間の種類は walls.js の帯と同じ位置（区間の中央）で決める。platform は線路〜床の帯、corridor は左右の壁のあいだだけ。 @param {CanvasRenderingContext2D} ctx @param {Readonly<import('../core/types.js').WorldState>} state @param {{ s: number, x: number }} eye @param {ReturnType<typeof edgeLine>[]} lines 線路の奥・線路の端・点字の端・右端・通路の左壁・通路の右壁の点列 */
+function drawFloorRuns(ctx, state, eye, [far, trackEdge, tactileEnd, rightEdge, leftWall, rightWall]) {
+  /** @type {(i: number) => string} */
+  const zoneOf = (i) => zoneAt(state.course, eye.s + NEAR_S + (i + 0.5) * STEP);
+  for (let i = 1, from = 0; i < far.length; i++) {
+    if (i < far.length - 1 && zoneOf(i) === zoneOf(from)) continue;
+    /** @type {<T>(line: T[]) => T[]} */ const part = (line) => line.slice(from, i + 1);
+    if (zoneOf(from) === 'corridor') {
+      fillStrip(ctx, part(leftWall), part(rightWall), CORRIDOR_FLOOR);
+    } else {
+      fillStrip(ctx, part(far), part(trackEdge), GRAY.track);
+      fillStrip(ctx, part(trackEdge), part(tactileEnd), GRAY.edge);
+      fillStrip(ctx, part(tactileEnd), part(rightEdge), GRAY.floor);
+    }
+    from = i;
+  }
 }
 
 /** 2 本の線のあいだを塗る。両方の点がそろう区間だけを使う。 @param {CanvasRenderingContext2D} ctx @param {ReturnType<typeof edgeLine>} near @param {ReturnType<typeof edgeLine>} far @param {string} color */
@@ -170,7 +181,7 @@ for (let v = 0; v < SCUFF.variants; v++) {
 function drawScuffs(ctx, state, eye, strength) {
   const marks = [];
   for (let cell = Math.floor(eye.s + NEAR_S); cell <= Math.floor(eye.s + FAR_S); cell++) {
-    marks.push(...scuffsInCell(cell, state.seed));
+    marks.push(...scuffsInCell(cell, state.seed).filter((m) => zoneAt(state.course, m.z) === 'platform'));
   }
   for (const m of marks.slice(0, SCUFF.max)) {
     const c = toCamera(state.course, eye, m.z, m.x);
@@ -186,29 +197,23 @@ function drawScuffs(ctx, state, eye, strength) {
   }
 }
 
-/**
- * 曲がるコースの床・ホーム端・壁・天井照明を描く。
- * 壁は背景の色（floor.js と同じ）。右端の床の線が曲がることで、壁との境目が道に沿って見える。
- * @param {CanvasRenderingContext2D} ctx
- * @param {Readonly<import('../core/types.js').WorldState>} state
- * @param {number} [blurStrength] 擦れ跡のぼかしの強さ（調整値 blurStrength）
- */
+/** 曲がるコースの床・ホーム端・天井照明を描く。通路の床は左右の壁のあいだだけ。 @param {CanvasRenderingContext2D} ctx @param {Readonly<import('../core/types.js').WorldState>} state @param {number} [blurStrength] 擦れ跡のぼかしの強さ（調整値 blurStrength） */
 export function drawCourseFloor(ctx, state, blurStrength = DEFAULT_TUNABLES.blurStrength) {
-  const eye = eyeOf(state);
+  const eye = { s: state.player.z, x: state.player.x };
   ctx.fillStyle = GRAY.wall;
   ctx.fillRect(0, 0, SCREEN.width, SCREEN.height);
   ctx.fillStyle = GRAY.ceil;
   ctx.fillRect(0, 0, SCREEN.width, CAMERA.horizonY);
   drawCeilingLights(ctx, state, eye);
 
-  const e0 = TRACK_FAR_X;
   const e1 = PLATFORM.trackEdgeX;
-  const e2 = e1 + PLATFORM.tactileWidth;
-  const e3 = PLATFORM.rightX;
-  const lines = [e0, e1, e2, e3].map((x) => edgeLine(state, eye, x));
-  fillStrip(ctx, lines[0], lines[1], GRAY.track);
-  fillStrip(ctx, lines[1], lines[2], GRAY.edge);
-  fillStrip(ctx, lines[2], lines[3], GRAY.floor);
+  const xs = [TRACK_FAR_X, e1, e1 + PLATFORM.tactileWidth, PLATFORM.rightX, CORRIDOR.leftX, CORRIDOR.rightX];
+  drawFloorRuns(
+    ctx,
+    state,
+    eye,
+    xs.map((x) => edgeLine(state, eye, x)),
+  );
   drawReflections(ctx, state, eye);
   drawScuffs(ctx, state, eye, blurStrength);
 }
