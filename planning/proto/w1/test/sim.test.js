@@ -344,3 +344,53 @@ describe('本物とウンコの踏み分け（T49）', () => {
     expect(placements(13)).not.toEqual(a);
   });
 });
+
+describe('拾った・踏んだ時刻の記録（手応えの表示に使う）', () => {
+  const T = { ...DEFAULT_TUNABLES, crowdCount: 1, roundSeconds: 60 };
+  /** 人なし・跡は引数どおり。プレイヤーは原点 */
+  const withTrail = (trail) => {
+    const b = createInitialState(21, T);
+    return { ...b, people: [], trail, player: { ...b.player, x: 0, z: 0, targetX: 0 } };
+  };
+
+  it('初期値は「まだ」（pickedAt・steppedAt は -1）', () => {
+    const s = createInitialState(21, T);
+    expect(s.player.pickedAt).toBe(-1);
+    expect(s.player.steppedAt).toBe(-1);
+    expect(s.player.pickedPoints).toBe(0);
+  });
+
+  it('本物を拾ったフレームで pickedAt＝その時刻、pickedPoints＝そのフレームで得た点数', () => {
+    const s = withTrail([{ x: 0, z: 0.45, bornAt: 0, kind: 'curry', fake: false }]);
+    const next = advance(s, 0.5, T);
+    expect(next.player.pickedAt).toBeCloseTo(0.5, 9);
+    expect(next.player.pickedPoints).toBe(ITEM_POINTS.curry);
+    expect(next.score.points).toBe(ITEM_POINTS.curry);
+    expect(next.player.steppedAt).toBe(-1);
+  });
+
+  it('ウンコを踏んだフレームで steppedAt＝その時刻。拾った記録は変わらない', () => {
+    const s = withTrail([{ x: 0, z: 0.45, bornAt: 0, kind: 'choco', fake: true }]);
+    const next = advance(s, 0.5, T);
+    expect(next.player.steppedAt).toBeCloseTo(0.5, 9);
+    expect(next.player.pickedAt).toBe(-1);
+  });
+
+  it('何も踏まないフレームでは、前に記録した時刻と点数をそのまま残す', () => {
+    const s = withTrail([{ x: 0, z: 0.45, bornAt: 0, kind: 'gem', fake: false }]);
+    const picked = advance(s, 0.5, T);
+    const later = advance(picked, 0.5, T);
+    expect(later.player.pickedAt).toBeCloseTo(0.5, 9);
+    expect(later.player.pickedPoints).toBe(ITEM_POINTS.gem);
+  });
+
+  it('同じフレームで拾い、踏んだときは両方の時刻が記録される', () => {
+    const s = withTrail([
+      { x: 0, z: 0.45, bornAt: 0, kind: 'gem', fake: false },
+      { x: 0, z: 0.5, bornAt: 0, kind: 'choco', fake: true },
+    ]);
+    const next = advance(s, 0.5, T);
+    expect(next.player.pickedAt).toBeCloseTo(0.5, 9);
+    expect(next.player.steppedAt).toBeCloseTo(0.5, 9);
+  });
+});
