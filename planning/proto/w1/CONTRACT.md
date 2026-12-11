@@ -24,7 +24,7 @@
 | `src/render/result.js`       | `drawResult(ctx, state) → void`                                                                             | T6   |
 | `src/debug/panel.js`         | `createDebugPanel(container, initial, onChange) → detach()`                                                 | T7   |
 | `src/core/course.js`         | `toWorld(course, s, x) → { X, Y }`、`toCamera(course, eye, s, x) → { x, dz }`、`headingAt(course, s) → rad` | C1   |
-| `src/core/course-gen.js`     | `generateCourse(seed, curviness) → Course`（緩いカーブのみ）                                                | C2   |
+| `src/core/course-gen.js`     | `generateCourse(seed, curviness) → Course`（まっすぐなホームと、90°・45° で折れる連絡通路）                 | C2   |
 | `src/render/course-floor.js` | `drawCourseFloor(ctx, state) → void`（床・ホーム端・壁・天井照明）                                          | C3   |
 | `src/render/post.js`         | `drawPost(ctx, time) → void`（周辺減光・粒状感）                                                            | G3   |
 | `tools/tune-lib.mjs`         | `runEpisode(tunables, seed, dt) → metrics`、`scoreOf(metrics, targets) → number`                            | T9   |
