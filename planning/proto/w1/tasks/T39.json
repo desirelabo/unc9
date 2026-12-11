@@ -1,7 +1,7 @@
 {
   "id": "T39",
   "title": "人に接地影と上からの光の陰影を足す",
-  "depends": ["T34", "T37", "T10", "T17", "T2"],
+  "depends": ["T34", "T10", "T17", "T2"],
   "owns": ["src/render/people.js"],
   "reads": [
     "src/render/sprites.js",

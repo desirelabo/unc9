@@ -7,6 +7,7 @@ import { attachGestures } from '../input/gestures.js';
 import { drawScene } from '../render/scene.js';
 import { drawResult } from '../render/result.js';
 import { drawHud } from '../render/hud.js';
+import { drawPost } from '../render/post.js';
 import { createDebugPanel } from '../debug/panel.js';
 import { startLoop } from './loop.js';
 
@@ -44,6 +45,7 @@ startLoop({
   },
   render() {
     drawScene(ctx, state, tunables);
+    drawPost(ctx, state.time);
     drawHud(ctx, state, tunables);
     if (state.phase === 'result') drawResult(ctx, state);
   },
