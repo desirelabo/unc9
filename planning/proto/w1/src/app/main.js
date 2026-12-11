@@ -9,6 +9,7 @@ import { drawScene } from '../render/scene.js';
 import { drawResult } from '../render/result.js';
 import { drawHud } from '../render/hud.js';
 import { drawPost } from '../render/post.js';
+import { drawFx } from '../render/fx.js';
 import { createDebugPanel } from '../debug/panel.js';
 import { createAudio } from '../audio/index.js';
 import { startLoop } from './loop.js';
@@ -68,6 +69,7 @@ startLoop({
   render() {
     drawScene(ctx, state, tunables);
     drawPost(ctx, state.time);
+    if (state.phase === 'playing') drawFx(ctx, state); // 拾った・踏んだ・減速の手応え（ゲーム域）
     drawHud(ctx, state, tunables);
     if (state.phase === 'result') drawResult(ctx, state);
     audio?.update(state, tunables);
