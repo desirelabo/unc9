@@ -61,3 +61,17 @@ describe('周回の開始（startRound）', () => {
     expect(startRound(3, { ...T, curviness: 1 }).course).toEqual(a);
   });
 });
+
+describe('点数（points）はラウンドの結果で消さない', () => {
+  it('結果が出ても points は残る（失敗で終わっても）', () => {
+    const scored = { ...at(10, 3), score: { caught: null, spotted: null, points: 45 } };
+    const done = evaluateRound(scored, T);
+    expect(done.phase).toBe('result');
+    expect(done.score.points).toBe(45);
+  });
+
+  it('やり直しで points は 0 に戻る', () => {
+    const scored = { ...at(10, 1), score: { caught: null, spotted: null, points: 45 } };
+    expect(applyRuleAction(scored, { type: 'restart' }, T).score.points).toBe(0);
+  });
+});

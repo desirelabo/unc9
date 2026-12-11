@@ -2,11 +2,11 @@
 // 引数の状態は書き換えず、新しい状態を返す。
 
 import { toCamera, toWorld } from './course.js';
-import { CATCH_GAP, CLUE, SIDESTEP } from './constants.js';
+import { CATCH_GAP, CLUE, ITEM_KINDS, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
 import { separate } from './crowd.js';
 import { createRng, crowdX, mimicKindOf } from './state.js';
 
-/** プレイヤーの前進速度 [m/s] */
+/** プレイヤーの前進速度 [m/s]（減速していないときの速さ） */
 const PLAYER_SPEED = 1.0;
 /** 犯人の速さの上限（プレイヤーの速さの何倍まで） */
 const CULPRIT_MAX_FACTOR = 1.5;
@@ -36,20 +36,36 @@ export function advance(state, dt, tunables) {
   const moved = moveCrowd(state.people, dt, state, tunables);
   const people = separate(moved, dt, { minX: SIDESTEP.minX, maxX: SIDESTEP.maxX });
   const born = culpritTrail(state, people, dt, tunables.trailInterval);
-  const player = { ...state.player, x: approachX(state.player, dt), z: state.player.z + PLAYER_SPEED * dt };
-  const { trail, stepped } = stepOnTrail(state.course, [...state.trail, ...born], player);
   const rnd = createRng(state.seed ^ Math.floor(time * 1000));
+  const speed = playerSpeed(state.player.slowUntil, time);
+  const walked = { ...state.player, x: approachX(state.player, dt), z: state.player.z + speed * dt };
+  const { trail, fake, real } = stepOnTrail(state.course, [...state.trail, ...born], walked);
+  const left = Math.max(tunables.roundSeconds - time, 0) / Math.max(tunables.roundSeconds, dt);
+  const items = rnd() < REAL_ITEM.perSecond * left * dt ? [realItemAt(walked, time, rnd)] : [];
+  const slowUntil = fake > 0 ? Math.max(walked.slowUntil, time + SLOW.seconds) : walked.slowUntil;
+  const player = { ...walked, stepped: walked.stepped + fake, slowUntil };
+  const gained = real.reduce((sum, t) => sum + (t.kind ? ITEM_POINTS[t.kind] : 0), 0);
   return {
     ...state,
     time,
-    player: {
-      ...player,
-      stepped: player.stepped + stepped,
-      clue: player.clue + clueGain(state.course, people, player, dt),
-    },
+    player: { ...player, clue: player.clue + clueGain(state.course, people, player, dt) },
     people: recycleBehind(people, player.z, rnd, tunables.crowdWidth),
-    trail: trail.filter((t) => t.z > player.z - BEHIND_LIMIT),
+    trail: [...trail, ...items].filter((t) => t.z > player.z - BEHIND_LIMIT),
+    score: { ...state.score, points: state.score.points + gained },
   };
+}
+
+/** 減速中の速さ [m/s]（slowUntil 0 は減速なし）。 @param {number} slowUntil @param {number} time */
+function playerSpeed(slowUntil, time) {
+  if (slowUntil <= 0 || time >= slowUntil + SLOW.recover) return PLAYER_SPEED;
+  return SLOW.speed + Math.min(Math.max(time - slowUntil, 0) / SLOW.recover, 1) * (PLAYER_SPEED - SLOW.speed);
+}
+
+/** 前方 aheadMin〜aheadMax m・横は SIDESTEP の範囲に、本物を 1 個作る。 @param {{ z: number }} player @param {number} time @param {() => number} rnd */
+function realItemAt(player, time, rnd) {
+  const x = SIDESTEP.minX + rnd() * (SIDESTEP.maxX - SIDESTEP.minX);
+  const z = player.z + REAL_ITEM.aheadMin + rnd() * (REAL_ITEM.aheadMax - REAL_ITEM.aheadMin);
+  return { x, z, bornAt: time, kind: ITEM_KINDS[Math.floor(rnd() * ITEM_KINDS.length)], fake: false };
 }
 
 /**
@@ -65,7 +81,6 @@ function approachX(player, dt) {
 
 /**
  * 犯人の今の速さ [m/s]。制限時間の終わりに目の前 CATCH_GAP m へ届くよう、残り時間から決める。
- * dz が大きいほど速く、残り時間が少ないほど大きく動く（dz が CATCH_GAP なら PLAYER_SPEED と同じ速さ）。
  * @param {import('./types.js').WorldState} state 移動前の状態
  * @param {number} dt [s]
  * @param {import('./types.js').Tunables} tunables
@@ -75,7 +90,7 @@ function approachX(player, dt) {
 function culpritSpeed(state, dt, tunables, culprit) {
   const dz = culprit.z - state.player.z;
   const remaining = Math.max(tunables.roundSeconds - state.time, dt);
-  const v = PLAYER_SPEED - (dz - CATCH_GAP) / remaining;
+  const v = playerSpeed(state.player.slowUntil, state.time + dt) - (dz - CATCH_GAP) / remaining;
   return Math.min(Math.max(v, 0), PLAYER_SPEED * CULPRIT_MAX_FACTOR);
 }
 
@@ -149,22 +164,24 @@ function clueGain(course, people, player, dt) {
 }
 
 /**
- * 足元の近くにある跡は踏まれたものとして取り除く（同じ跡を二度数えないため）。
+ * 足元の近くの物は踏んだものとして取り除く。踏んだうち、ウンコは数（fake）、本物は配列（real）で返す。
  * @param {import('./types.js').Course} course
  * @param {import('./types.js').TrailStamp[]} trail
  * @param {{ x: number, z: number }} player
- * @returns {{ trail: import('./types.js').TrailStamp[], stepped: number }}
+ * @returns {{ trail: import('./types.js').TrailStamp[], fake: number, real: import('./types.js').TrailStamp[] }}
  */
 function stepOnTrail(course, trail, player) {
   const foot = toWorld(course, player.z, player.x);
   /** @type {import('./types.js').TrailStamp[]} */
   const kept = [];
+  const real = /** @type {import('./types.js').TrailStamp[]} */ ([]);
   for (const t of trail) {
     const at = toWorld(course, t.z, t.x);
     const dist2 = (at.X - foot.X) ** 2 + (at.Y - foot.Y) ** 2;
     if (dist2 > STEP_RADIUS * STEP_RADIUS) kept.push(t);
+    else if (t.fake === false) real.push(t);
   }
-  return { trail: kept, stepped: trail.length - kept.length };
+  return { trail: kept, fake: trail.length - kept.length - real.length, real };
 }
 
 /**
