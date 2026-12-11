@@ -16,7 +16,7 @@ export const STAGES = /** @type {readonly Stage[]} */ (Object.freeze(['far', 'mi
 
 /** 物 1 つの絵の長さ（絵の座標）と、床に置くときの拡大率（scale に掛ける。靴底と同じくらいの大きさ）と、床の見え方の縦の潰し率 */
 const ITEM_UNIT = 14;
-const ITEM_K = 1.84;
+const ITEM_K = 4; // 読み取れる大きさにするため実物より大きく描く（約 0.6m）
 const FLOOR_SQUASH = 0.6;
 
 const TAU = Math.PI * 2;

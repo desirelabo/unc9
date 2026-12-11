@@ -75,8 +75,8 @@ export const ITEM_KINDS = /** @type {readonly import('./types.js').ItemKind[]} *
 /** 本物を拾ったときの点数 */
 export const ITEM_POINTS = Object.freeze({ gem: 30, choco: 15, curry: 20, acorn: 10 });
 
-/** 本物の物体の置き方：1 秒あたりの個数（ラウンドの始めの値。残り時間に比例して減らす）と、プレイヤーの前方に置く距離 [m] */
-export const REAL_ITEM = Object.freeze({ perSecond: 0.12, aheadMin: 8, aheadMax: 12 });
+/** 本物の物体の置き方：1 秒あたりの個数（ラウンドの始めの値。残り時間に比例して減らすので 60 秒で約 15 個）と、プレイヤーの前方に置く距離 [m] */
+export const REAL_ITEM = Object.freeze({ perSecond: 0.5, aheadMin: 8, aheadMax: 12 });
 
 /** ウンコを踏んだときの減速：速さ [m/s]・続く時間 [s]・元の速さに戻るまでの時間 [s] */
 export const SLOW = Object.freeze({ speed: 0.6, seconds: 2.5, recover: 1.5 });
