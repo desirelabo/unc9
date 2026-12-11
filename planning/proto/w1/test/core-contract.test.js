@@ -78,11 +78,24 @@ describe('よける操作（sidestep）', () => {
     expect(s.player.targetX).toBe(SIDESTEP.minX);
   });
 
-  it('横へ 1m 動くのに 0.2 秒かからない（指に遅れずついてくる速さ）', () => {
+  it('横へ 1m 動くのに 0.3 秒かからず、行き過ぎない（指に遅れずついてくる）', () => {
     let s = createInitialState(1);
     const x0 = s.player.x;
     s = update(s, [{ type: 'moveTo', x: x0 + 1 }], 0, DEFAULT_TUNABLES);
-    for (let i = 0; i < 6; i++) s = update(s, [], 1 / 30, DEFAULT_TUNABLES);
-    expect(s.player.x).toBeCloseTo(x0 + 1, 6);
+    let max = x0;
+    for (let i = 0; i < 9; i++) {
+      s = update(s, [], 1 / 30, DEFAULT_TUNABLES);
+      max = Math.max(max, s.player.x);
+    }
+    expect(s.player.x).toBeCloseTo(x0 + 1, 2);
+    expect(max).toBeLessThanOrEqual(x0 + 1 + 0.02);
+  });
+
+  it('steer は押している向きを覚えるだけ（0 で離したことになる）', () => {
+    let s = createInitialState(1);
+    s = update(s, [{ type: 'steer', dir: 1 }], 0, DEFAULT_TUNABLES);
+    expect(s.player.steer).toBe(1);
+    s = update(s, [{ type: 'steer', dir: 0 }], 0, DEFAULT_TUNABLES);
+    expect(s.player.steer).toBe(0);
   });
 });

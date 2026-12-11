@@ -46,7 +46,7 @@ export const LANE_CENTER_X = 0.3;
 export const SIDESTEP = Object.freeze({
   step: 0.5,
   speed: 8,
-  accel: 40,
+  accel: 60,
   follow: 14,
   keySpeed: 3,
   minX: -2.15,
