@@ -9,7 +9,8 @@
     "test/rules.test.js",
     "tools/tune-lib.mjs",
     "tools/tune-targets.json",
-    "test/tune.test.js"
+    "test/tune.test.js",
+    "test/tune-course.test.js"
   ],
   "reads": [
     "src/core/types.js",
