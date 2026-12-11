@@ -1,14 +1,15 @@
 // 群衆の移動・跡の生成・踏んだ判定（core/sim.js）の振る舞いを確かめる
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
+import { CATCH_GAP, DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
 import { advance } from '../src/core/sim.js';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
 
 const culpritOf = (s) => s.people.find((p) => p.kind === 'culprit');
 
 describe('群衆の移動（advance）', () => {
-  it('時間が進み、各人は speed×dt、プレイヤーは 1.0 m/s で前へ進む', () => {
+  it('時間が進み、群衆の各人は speed×dt、プレイヤーは 1.0 m/s で前へ進む', () => {
     // 人同士が近いと間隔の規則で詰まるため、離れた2人で確かめる（既定値は自動調整で変わる）
+    // 犯人の速さは sim が決めるため、ここでは群衆だけを見る（犯人は下の「犯人の接近」で確かめる）
     const t = { ...DEFAULT_TUNABLES, crowdCount: 2 };
     const base = createInitialState(5, t);
     const s = { ...base, people: base.people.map((p, i) => ({ ...p, x: i * 2 - 1, z: 4 + i * 3 })) };
@@ -17,8 +18,53 @@ describe('群衆の移動（advance）', () => {
     expect(next.time).toBeCloseTo(s.time + dt, 9);
     expect(next.player.z).toBeCloseTo(s.player.z + 1.0 * dt, 9);
     s.people.forEach((p, i) => {
-      expect(next.people[i].z).toBeCloseTo(p.z + p.speed * dt, 9);
+      if (p.kind === 'crowd') expect(next.people[i].z).toBeCloseTo(p.z + p.speed * dt, 9);
     });
+  });
+});
+
+describe('犯人の接近（制限時間の終わりに CATCH_GAP へ届く）', () => {
+  const dt = 1 / 30;
+  const steps = Math.round(DEFAULT_TUNABLES.roundSeconds / dt);
+
+  it('制限時間まで進めると、犯人との距離が CATCH_GAP ±0.2m になる', () => {
+    let s = createInitialState(7);
+    for (let i = 0; i < steps; i++) s = advance(s, dt, DEFAULT_TUNABLES);
+    const gap = culpritOf(s).z - s.player.z;
+    expect(s.time).toBeCloseTo(DEFAULT_TUNABLES.roundSeconds, 6);
+    expect(Math.abs(gap - CATCH_GAP)).toBeLessThanOrEqual(0.2);
+  });
+
+  it('途中で犯人は後ろへ抜けず、置き直されず、距離は少しずつ縮む', () => {
+    let s = createInitialState(7);
+    const id = culpritOf(s).id;
+    let prevGap = culpritOf(s).z - s.player.z;
+    for (let i = 0; i < steps; i++) {
+      s = advance(s, dt, DEFAULT_TUNABLES);
+      const gap = culpritOf(s).z - s.player.z;
+      expect(culpritOf(s).id).toBe(id);
+      expect(gap).toBeGreaterThan(CATCH_GAP - 1e-6);
+      expect(gap).toBeLessThanOrEqual(prevGap + 1e-9);
+      prevGap = gap;
+    }
+  });
+
+  it('犯人の速さは 0 以上 PLAYER_SPEED×1.5 以下に収まる（残り時間がほぼ 0 でも暴れない）', () => {
+    const base = createInitialState(8, { ...DEFAULT_TUNABLES, roundSeconds: 0.1 });
+    const behind = { ...base, people: base.people.map((p) => (p.kind === 'culprit' ? { ...p, z: -1 } : p)) };
+    const fast = advance(behind, 0.01, { ...DEFAULT_TUNABLES, roundSeconds: 0.1 });
+    expect(culpritOf(fast).z - -1).toBeCloseTo(1.5 * 0.01, 9);
+
+    const far = { ...base, people: base.people.map((p) => (p.kind === 'culprit' ? { ...p, z: 50 } : p)) };
+    const stopped = advance(far, 0.01, { ...DEFAULT_TUNABLES, roundSeconds: 0.01 });
+    expect(culpritOf(stopped).z).toBeCloseTo(50, 9);
+  });
+
+  it('犯人は遠ざかっても前方へ置き直されない（群衆だけが置き直し対象）', () => {
+    const base = createInitialState(8);
+    const far = { ...base, people: base.people.map((p) => (p.kind === 'culprit' ? { ...p, z: 20 } : p)) };
+    const next = advance(far, dt, DEFAULT_TUNABLES);
+    expect(culpritOf(next).z).toBeGreaterThan(15);
   });
 });
 

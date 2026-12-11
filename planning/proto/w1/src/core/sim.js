@@ -1,12 +1,14 @@
 // 【T5 担当】群衆の移動・跡の生成・踏んだ判定（純粋関数）。
 // 引数の状態は書き換えず、新しい状態を返す。
 
-import { SIDESTEP } from './constants.js';
+import { CATCH_GAP, SIDESTEP } from './constants.js';
 import { separate } from './crowd.js';
 import { createRng, crowdX } from './state.js';
 
 /** プレイヤーの前進速度 [m/s] */
 const PLAYER_SPEED = 1.0;
+/** 犯人の速さの上限（プレイヤーの速さの何倍まで） */
+const CULPRIT_MAX_FACTOR = 1.5;
 /** 足元からこの距離以内の跡を踏んだとみなす [m] */
 const STEP_RADIUS = 0.25;
 /** プレイヤーより、これ以上後ろになった人と跡は取り除く／前へ配置し直す [m] */
@@ -28,7 +30,7 @@ const SWAY_OMEGA = 0.55; // 揺れの角速度 [rad/s]。揺れ幅は tunables.c
  */
 export function advance(state, dt, tunables) {
   const time = state.time + dt;
-  const moved = moveCrowd(state.people, dt, state, tunables.culpritSway);
+  const moved = moveCrowd(state.people, dt, state, tunables);
   const people = separate(moved, dt, { minX: SIDESTEP.minX, maxX: SIDESTEP.maxX });
   const born = culpritTrail(state, people, dt, tunables.trailInterval);
   const player = { ...state.player, x: approachX(state.player, dt), z: state.player.z + PLAYER_SPEED * dt };
@@ -55,16 +57,36 @@ function approachX(player, dt) {
 }
 
 /**
- * 全員を速度ぶん前へ進める（新しい配列を返す）。犯人は横にも揺れる。
+ * 犯人の今の速さ [m/s]。制限時間の終わりに目の前 CATCH_GAP m へ届くよう、残り時間から決める。
+ * dz が大きいほど速く、残り時間が少ないほど大きく動く（dz が CATCH_GAP なら PLAYER_SPEED と同じ速さ）。
+ * @param {import('./types.js').WorldState} state 移動前の状態
+ * @param {number} dt [s]
+ * @param {import('./types.js').Tunables} tunables
+ * @param {import('./types.js').Person} culprit
+ * @returns {number}
+ */
+function culpritSpeed(state, dt, tunables, culprit) {
+  const dz = culprit.z - state.player.z;
+  const remaining = Math.max(tunables.roundSeconds - state.time, dt);
+  const v = PLAYER_SPEED - (dz - CATCH_GAP) / remaining;
+  return Math.min(Math.max(v, 0), PLAYER_SPEED * CULPRIT_MAX_FACTOR);
+}
+
+/**
+ * 全員を前へ進める（新しい配列を返す）。群衆は自分の速さ、犯人は culpritSpeed で進み、横にも揺れる。
  * @param {import('./types.js').Person[]} people
  * @param {number} dt
- * @param {import('./types.js').WorldState} state 移動前の状態（時刻とシード）
- * @param {number} amplitude 犯人の揺れ幅 [m]
+ * @param {import('./types.js').WorldState} state 移動前の状態（時刻・シード・プレイヤーの位置）
+ * @param {import('./types.js').Tunables} tunables
  * @returns {import('./types.js').Person[]}
  */
-function moveCrowd(people, dt, state, amplitude) {
-  const sway = amplitude * Math.sin(SWAY_OMEGA * (state.time + dt) + state.seed);
-  return people.map((p) => ({ ...p, z: p.z + p.speed * dt, ...(p.kind === 'culprit' ? { x: sway } : {}) }));
+function moveCrowd(people, dt, state, tunables) {
+  const sway = tunables.culpritSway * Math.sin(SWAY_OMEGA * (state.time + dt) + state.seed);
+  return people.map((p) =>
+    p.kind === 'culprit'
+      ? { ...p, z: p.z + culpritSpeed(state, dt, tunables, p) * dt, x: sway }
+      : { ...p, z: p.z + p.speed * dt },
+  );
 }
 
 /**
@@ -106,6 +128,7 @@ function stepOnTrail(trail, player) {
 
 /**
  * 追い越した人（2m 以上後ろ）は遠くへ、遠ざかりすぎた人（14m 超）は真後ろへ置き直す（人数は変えない）。
+ * 犯人は置き直さない（制限時間の終わりに追いつくまで、そのまま近づく）。
  * 真後ろに置かれた速い人は、やがてプレイヤーを追い越して画面に入ってくる。
  * @param {import('./types.js').Person[]} people
  * @param {number} playerZ
@@ -115,6 +138,7 @@ function stepOnTrail(trail, player) {
  */
 function recycleBehind(people, playerZ, rnd, width) {
   return people.map((p) => {
+    if (p.kind === 'culprit') return p;
     if (p.z <= playerZ - BEHIND_LIMIT) return placeAhead(p, playerZ, rnd, width);
     if (p.z > playerZ + AHEAD_LIMIT) return { ...p, z: playerZ - SPAWN_BEHIND };
     return p;
