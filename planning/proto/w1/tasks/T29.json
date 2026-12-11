@@ -1,0 +1,17 @@
+{
+  "id": "T29",
+  "title": "自動調整に見抜きとよけ損ないを入れる",
+  "depends": ["T26"],
+  "owns": ["tools/tune-lib.mjs", "tools/tune-targets.json", "test/tune.test.js", "test/tune-pool.test.js"],
+  "reads": ["src/core/sim.js", "src/core/rules.js", "src/core/constants.js", "CONTRACT.md"],
+  "goal": "よける模擬プレイヤーが上手すぎてクリア率が常に 1 になる問題を直し、見抜き率も目標に合わせて調整できるようにする",
+  "steps": [
+    "bot に missRate（反応の機会ごとに、この確率でよけ損なう。シード付きの乱数を使い、同じシードなら同じ結果）を足す。tune-targets.json の bot に missRate: 0.25 を書く",
+    "bot に seekRate を足す：反応の機会ごとに、この確率で焦点を「見えている跡のうち一番遠いもの」までの距離に合わせる（setFocus）。跡が無ければ何もしない。tune-targets.json の bot に seekRate: 0.5",
+    "指標 spottedRate を追加：dodger の模擬プレイで score.spotted が true だったシードの割合。tune-targets.json の metrics に { target: 0.4, scale: 0.2, weight: 1 }",
+    "tune-targets.json の tunables 一覧に clueSeconds を加える",
+    "表と tune-result.json に spottedRate の列を出す",
+    "test/tune.test.js：missRate が大きいほど clearRate が同じか下がる、seekRate 0 なら spottedRate は 0、を追加（同じ調整値・シード）"
+  ],
+  "done": ["npm run verify が合格", "npm run tune -- --quick が 60 秒以内に終わり、spottedRate の列が出る"]
+}

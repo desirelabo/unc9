@@ -1,0 +1,21 @@
+{
+  "id": "T26",
+  "title": "見抜きの累計時間を進める",
+  "depends": ["T25"],
+  "owns": ["src/core/sim.js", "test/sim.test.js"],
+  "reads": [
+    "src/core/types.js",
+    "src/core/constants.js",
+    "src/core/focus.js",
+    "src/render/people.js",
+    "CONTRACT.md"
+  ],
+  "goal": "犯人の足元にピントを合わせ続けると player.clue が増え、累計が clueSeconds に達すると見抜ける（spotted）ようにする",
+  "steps": [
+    "sim.js の advance で、移動後の犯人について dz = culprit.z - player.z（移動後のプレイヤー）を求める。目からの距離は render/people.js がぼかしに使うのと同じ考え方（dz そのもの）で扱う",
+    "0 < dz <= CLUE.range かつ blurForDepth(dz, player.focus, tunables.blurStrength) <= CLUE.maxBlur のとき、player.clue に dt を足す（それ以外は変えない）。CLUE は constants.js から読む",
+    "関数は小さく分ける（ESLint の complexity 10・max-lines 200 を守る。sim.js が 200 行を超えそうなら、見抜きの計算を新しい src/core/clue.js に出してよい。その場合 owns に無いので作らず、sim.js 内で短く書く）",
+    "test/sim.test.js：焦点を犯人の距離に合わせて進めると clue が増える／焦点を大きく外すと増えない／犯人が CLUE.range より遠いと増えない、の3つを追加。テスト内の tunables は自分で固定する（DEFAULT_TUNABLES の数値に依存しない）"
+  ],
+  "done": ["npm run verify が合格"]
+}

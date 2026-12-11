@@ -1,0 +1,21 @@
+{
+  "id": "T28",
+  "title": "結果画面で真相（跡は前の自分）を見せる",
+  "depends": ["T24"],
+  "owns": ["src/render/result.js"],
+  "reads": [
+    "src/core/types.js",
+    "src/render/trail.js",
+    "src/render/sprites.js",
+    "src/render/floor.js",
+    "CONTRACT.md"
+  ],
+  "goal": "成功して見抜けていたときだけ、跡の主が前の周回の自分だったと分かる結末を見せる",
+  "steps": [
+    "score.caught が false：見出し「踏みすぎた」、下に 踏んだ回数、タップでもう一度（今と同じ）",
+    "caught が true で spotted が false：見出し「追いついた」、続けて「でも、顔は見えなかった」、小さく「ヒント：足跡の先にピントを合わせ続けると…」",
+    "caught が true で spotted が true：見出し「追いついた」、続けて「その靴底の欠けは」「自分の靴と同じだった」の2行。その下に、跡の靴底の絵（trail.js が registerPainter で登録した 'sole'）を2つ並べ、左に『あの跡』右に『自分の靴』と小さく添える。drawSprite を使い blur は 0",
+    "文字は日本語、グレースケール。関数は小さく分け、ESLint の制限（complexity 10・max-lines 200）を守る。sole の絵を使うため trail.js を import してよい（登録のため）"
+  ],
+  "done": ["npm run verify が合格"]
+}

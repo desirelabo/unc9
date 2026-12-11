@@ -1,0 +1,15 @@
+{
+  "id": "T27",
+  "title": "操作域に見抜きゲージを出す",
+  "depends": ["T24"],
+  "owns": ["src/render/hud.js", "test/hud.test.js"],
+  "reads": ["src/core/types.js", "src/core/constants.js", "src/render/floor.js", "CONTRACT.md"],
+  "goal": "いまどれだけ犯人を見抜けているかが、操作域の左側で一目で分かるようにする",
+  "steps": [
+    "hud.js の左側（「犯人まで あと N秒」「踏める あと N回」の下）に「見抜き」の横棒ゲージを足す。割合 = min(1, player.clue / tunables.clueSeconds)。枠は GRAY の線、中身は塗り。グレースケールのみ",
+    "割合が 1 になったら、ゲージの横に「見抜いた」と表示する",
+    "既存の文字・焦点ゲージ・下端の案内と重ならないこと（操作域は y >= THUMB_ZONE_TOP）",
+    "test/hud.test.js が無ければ作らなくてよい。既存のテストがあれば、ゲージの割合を計算する小さな純粋関数を export して、0・半分・上限超えで 1 に収まることを確かめる"
+  ],
+  "done": ["npm run verify が合格"]
+}
