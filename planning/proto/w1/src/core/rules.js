@@ -1,5 +1,6 @@
 // やり直し・勝敗の判定（純粋関数。引数の状態は書き換えず、新しい状態を返す）。
 // 指名の操作はない。制限時間までよけ続ければ犯人に追いつき（成功）、stepLimit 回踏めば失敗。
+import { generateCourse } from './course-gen.js';
 import { createInitialState } from './state.js';
 
 /**
@@ -9,7 +10,7 @@ import { createInitialState } from './state.js';
  * @returns {import('./types.js').WorldState}
  */
 export function applyRuleAction(state, action, tunables) {
-  if (action.type === 'restart') return createInitialState(state.seed + 1, tunables, state.course);
+  if (action.type === 'restart') return startRound(state.seed + 1, tunables);
   return state;
 }
 
@@ -34,4 +35,14 @@ export function evaluateRound(state, tunables) {
 function finish(state, caught, tunables) {
   const spotted = state.player.clue >= tunables.clueSeconds;
   return { ...state, phase: 'result', score: { caught, spotted } };
+}
+
+/**
+ * 新しい周回を始める。コースもシードから作り直す（curviness 0 ならまっすぐ）。
+ * @param {number} seed
+ * @param {import('./types.js').Tunables} tunables
+ * @returns {import('./types.js').WorldState}
+ */
+export function startRound(seed, tunables) {
+  return createInitialState(seed, tunables, generateCourse(seed, tunables.curviness));
 }

@@ -1,6 +1,7 @@
 // 組み立ての起点（composition root）。各層をつなぐのはこのファイルだけ。指揮役だけが変更する。
 import { DEFAULT_TUNABLES, SCREEN } from '../core/constants.js';
-import { createInitialState, deepFreeze } from '../core/state.js';
+import { deepFreeze } from '../core/state.js';
+import { startRound } from '../core/rules.js';
 import { parseTunables } from '../core/tunables.js';
 import { update } from '../core/update.js';
 import { attachGestures } from '../input/gestures.js';
@@ -26,7 +27,7 @@ ctx.scale(dpr, dpr);
 
 /** @type {import('../core/types.js').Tunables} */
 let tunables = parseTunables(params.get('t'), DEFAULT_TUNABLES); // ?t=crowdCount:10,... で上書き
-let state = createInitialState(seed, tunables);
+let state = startRound(seed, tunables);
 /** @type {import('../core/types.js').Action[]} */
 let queue = [];
 

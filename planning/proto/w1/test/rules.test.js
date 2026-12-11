@@ -1,7 +1,7 @@
 // ルール：制限時間までよけ続けると犯人に追いつき成功、stepLimit 回踏むと失敗
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
-import { applyRuleAction, evaluateRound } from '../src/core/rules.js';
+import { applyRuleAction, evaluateRound, startRound } from '../src/core/rules.js';
 import { createInitialState } from '../src/core/state.js';
 
 const T = { ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 3 };
@@ -50,5 +50,14 @@ describe('やり直し（restart）', () => {
     expect(s.seed).toBe(2);
     expect(s.time).toBe(0);
     expect(s.score.caught).toBeNull();
+  });
+});
+
+describe('周回の開始（startRound）', () => {
+  it('curviness 0 ならまっすぐ、1 ならカーブ入りのコースになり、同じシードなら同じコース', () => {
+    expect(startRound(3, { ...T, curviness: 0 }).course.segments).toHaveLength(0);
+    const a = startRound(3, { ...T, curviness: 1 }).course;
+    expect(a.segments.some((g) => g.kind === 'arc')).toBe(true);
+    expect(startRound(3, { ...T, curviness: 1 }).course).toEqual(a);
   });
 });

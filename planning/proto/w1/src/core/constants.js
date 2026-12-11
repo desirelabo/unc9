@@ -29,6 +29,7 @@ export const DEFAULT_TUNABLES = Object.freeze({
   culpritSway: 1.5,
   crowdWidth: 3.2,
   clueSeconds: 15,
+  curviness: 1,
 });
 
 /** 群衆が歩く帯の中心 [m]（線路側の点字ブロックと右端の間） */
