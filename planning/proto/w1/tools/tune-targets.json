@@ -12,7 +12,7 @@
     "lookAhead": 2,
     "reactionSec": 0.6,
     "missRate": 0.2,
-    "seekRate": 0.3
+    "seekRate": 0.05
   },
   "metrics": {
     "ambiguity": {
