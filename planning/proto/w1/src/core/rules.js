@@ -3,6 +3,9 @@
 import { generateCourse } from './course-gen.js';
 import { createInitialState } from './state.js';
 
+/** 結果が出てから、やり直しを受け付けるまでの時間 [s]（結果画面の誤タップ防止） */
+const RESTART_LOCK = 0.8;
+
 /**
  * @param {import('./types.js').WorldState} state
  * @param {import('./types.js').Action} action
@@ -10,8 +13,18 @@ import { createInitialState } from './state.js';
  * @returns {import('./types.js').WorldState}
  */
 export function applyRuleAction(state, action, tunables) {
-  if (action.type === 'restart') return startRound(state.seed + 1, tunables);
+  if (action.type === 'restart') return canRestart(state) ? startRound(state.seed + 1, tunables) : state;
   return state;
+}
+
+/**
+ * 今やり直しを受け付けてよいか。結果が出てから RESTART_LOCK 秒たつまでは受け付けない（プレイ中は常に受け付ける）。
+ * @param {Readonly<import('./types.js').WorldState>} state
+ * @returns {boolean}
+ */
+export function canRestart(state) {
+  const { endedAt } = state.score;
+  return !(endedAt >= 0 && state.time - endedAt < RESTART_LOCK - 1e-9);
 }
 
 /**

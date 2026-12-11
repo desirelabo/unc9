@@ -1,6 +1,7 @@
 // 結果画面（白地に黒文字）。状態を読むだけで、描くだけの層。
 // 見抜けて追いついたときだけ、跡の主が前の周回の自分だったという真相を靴底の絵で見せる。
 import { SCREEN, THUMB_ZONE_TOP } from '../core/constants.js';
+import { canRestart } from '../core/rules.js';
 import { GRAY } from './floor.js';
 import './trail.js'; // 靴底の絵 'sole' を登録するため読み込む
 import { drawSprite } from './sprites.js';
@@ -21,7 +22,7 @@ const SOLES = [
   { dx: SOLE_DX, label: '自分の靴' },
 ];
 
-/** @typedef {{ text: string, font: string, y: number }} Line */
+/** @typedef {{ text: string, font: string, y: number, tap?: boolean }} Line  tap＝「タップでもう一度」（やり直しを受け付けてから出す） */
 
 /**
  * @param {CanvasRenderingContext2D} ctx
@@ -35,7 +36,7 @@ export function drawResult(ctx, state) {
   ctx.fillStyle = GRAY.black;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  drawLines(ctx, linesOf(state));
+  drawLines(ctx, linesOf(state), canRestart(state));
   if (isSpotted(state)) drawSoles(ctx);
   ctx.restore();
 }
@@ -80,9 +81,11 @@ function resultLines(state) {
 /**
  * @param {CanvasRenderingContext2D} ctx
  * @param {Line[]} lines
+ * @param {boolean} restartReady やり直しを受け付けている間だけ、tap の行を出す
  */
-function drawLines(ctx, lines) {
-  for (const { text, font, y } of lines) {
+function drawLines(ctx, lines, restartReady) {
+  for (const { text, font, y, tap } of lines) {
+    if (tap && !restartReady) continue;
     ctx.font = font;
     ctx.fillText(text, CX, y);
   }
@@ -93,7 +96,7 @@ function lostLines(state) {
   return [
     { text: '踏みすぎた', font: HEAD, y: 260 },
     { text: `踏んだ回数 ${state.player.stepped} 回`, font: BODY, y: 340 },
-    { text: 'タップでもう一度', font: TAP, y: 500 },
+    { text: 'タップでもう一度', font: TAP, y: 500, tap: true },
   ];
 }
 
@@ -103,7 +106,7 @@ function missedLines() {
     { text: '追いついた', font: HEAD, y: 260 },
     { text: 'でも、顔は見えなかった', font: BODY, y: 320 },
     { text: 'ヒント：足跡の先にピントを合わせ続けると…', font: SMALL, y: 380 },
-    { text: 'タップでもう一度', font: TAP, y: 500 },
+    { text: 'タップでもう一度', font: TAP, y: 500, tap: true },
   ];
 }
 
@@ -113,7 +116,7 @@ function spottedLines() {
     { text: '追いついた', font: HEAD, y: 220 },
     { text: 'その靴底の欠けは', font: BODY, y: 290 },
     { text: '自分の靴と同じだった', font: BODY, y: 326 },
-    { text: 'タップでもう一度', font: TAP, y: 580 },
+    { text: 'タップでもう一度', font: TAP, y: 580, tap: true },
   ];
 }
 
