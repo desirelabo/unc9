@@ -1,5 +1,7 @@
 // 共通の型（約束事）。このファイルは指揮役だけが変更する（tasks/_protected.json）。
-// 座標系：世界座標は X（横、右が正）・z（奥行き、前が正、プレイヤーの目は z=0）。単位はメートル。
+// 座標系：x（中心線からの横ずれ、右が正）・z（中心線に沿った弧長 s、前が正）。単位はメートル。
+// コースが曲がっていても判定・状態はこの (z=s, x) で持ち、画面へは core/course.js の toCamera で変換して描く。
+// 直線コースでは s はそのまま奥行きになる。
 
 /**
  * @typedef {'crowd' | 'culprit'} PersonKind
@@ -33,6 +35,18 @@
  */
 
 /**
+ * @typedef {object} CourseSegment  コースの1区間。中心線は直線か円弧
+ * @property {'straight' | 'arc'} kind
+ * @property {number} length  区間の弧長 [m]
+ * @property {number} [turn]  円弧で曲がる角度 [rad]（右が正）。半径は length / |turn|
+ */
+
+/**
+ * @typedef {object} Course  ホームの中心線。s=0 から区間を順につなぐ。最後の区間より先は直線が続くとみなす
+ * @property {readonly CourseSegment[]} segments
+ */
+
+/**
  * @typedef {'playing' | 'result'} Phase
  */
 
@@ -51,6 +65,7 @@
  * @property {Person[]} people
  * @property {TrailStamp[]} trail
  * @property {Score} score
+ * @property {Course} course  ホームの中心線（直線の既定は STRAIGHT_COURSE）
  */
 
 /**

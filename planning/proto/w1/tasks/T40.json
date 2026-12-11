@@ -1,0 +1,22 @@
+{
+  "id": "T40",
+  "title": "床に擦れ跡の質感と照明の映り込みを足す",
+  "depends": ["T32", "T34"],
+  "owns": ["src/render/course-floor.js"],
+  "reads": [
+    "src/core/course.js",
+    "src/core/focus.js",
+    "src/render/sprites.js",
+    "src/render/trail.js",
+    "../../graphics-highend-w1.md"
+  ],
+  "goal": "駅の床らしい使い込まれた質感を出す。床の擦れは、本物の足跡と紛らわしい「おとり」にもなる",
+  "steps": [
+    "床に、薄い擦れ跡（小さな不規則な楕円や筋。靴底の模様は入れない）を、s を 1m 刻みにしたマスごとにハッシュで決まる位置（0〜2 個）に描く。同じ場所は毎フレーム同じ見た目。色は足跡より薄い灰色",
+    "擦れ跡は距離に応じてぼかす（blurForDepth と sprites.js の drawSprite を使い、registerPainter で絵を登録）",
+    "天井照明の真下の床に、照明の柔らかい映り込み（明るい楕円、不透明度 0.15 程度）を描く",
+    "1 フレームの描く数は擦れ跡 60 個程度まで。fps が大きく下がらないこと",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格", "npm run visual でエラー 0"]
+}

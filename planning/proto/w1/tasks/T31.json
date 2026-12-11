@@ -1,0 +1,16 @@
+{
+  "id": "T31",
+  "title": "緩いカーブのコースを生成する",
+  "depends": ["T30"],
+  "owns": ["src/core/course-gen.js", "test/course-gen.test.js"],
+  "reads": ["src/core/types.js", "src/core/state.js", "src/core/course.js", "../../course-variation-w1.md"],
+  "goal": "シードから、緩いカーブ（半径 10〜15m、30〜45°）と直線が交互に続くコースを作る",
+  "steps": [
+    "generateCourse(seed, curviness) → Course。curviness は 0〜1。0 なら { segments: [] }（直線）",
+    "createRng（state.js）で乱数を作る（seed とは別の流れになるよう seed ^ 0x2c1b3c6d などを混ぜる）",
+    "最初は直線 12〜20m。以後「円弧 → 直線 8〜20m」を合計 250m 以上になるまで繰り返す。円弧は半径 10〜15m、角度 30〜45° に curviness を掛ける。左右の向きは、累積の向きが ±60° を超えないよう選ぶ（超えそうなら逆向き）",
+    "test：同じシードで同じ結果／curviness 0 で segments が空／1000 シードで、全円弧の半径が 10 以上・角度が 45° 以下・累積の向きが ±60° 以内・合計 250m 以上",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

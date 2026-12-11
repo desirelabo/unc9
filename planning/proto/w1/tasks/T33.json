@@ -1,0 +1,22 @@
+{
+  "id": "T33",
+  "title": "踏む・見抜きの判定をコースに合わせる",
+  "depends": ["T30", "T11", "T13", "T23", "T26", "T5"],
+  "owns": ["src/core/sim.js", "test/sim.test.js"],
+  "reads": [
+    "src/core/course.js",
+    "src/core/types.js",
+    "src/core/constants.js",
+    "CONTRACT.md",
+    "../../course-variation-w1.md"
+  ],
+  "goal": "曲がったホームでも、跡を踏んだかどうかと見抜きの距離が正しく測れるようにする",
+  "steps": [
+    "stepOnTrail の距離を、跡と足元の両方を toWorld(state.course, s, x) で世界座標にしてから測る（直線では今と同じ結果）",
+    "clueGain の距離 dz を、toCamera(state.course, { s: player.z, x: player.x }, culprit.z, culprit.x).dz にする（直線では今と同じ）",
+    "advance の引数・戻り値の形は変えない。sim.js は 200 行以内（超えそうなら関数を短くまとめる）",
+    "test/sim.test.js：直線コースの既存テストがそのまま通る／半径 3m の急な円弧のコースで、世界座標で 0.2m 離れた跡は踏み、0.3m 離れた跡は踏まない",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

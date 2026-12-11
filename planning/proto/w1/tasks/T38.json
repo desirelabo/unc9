@@ -1,0 +1,22 @@
+{
+  "id": "T38",
+  "title": "画面に周辺減光と粒状感を重ねる",
+  "depends": [],
+  "owns": ["src/render/post.js"],
+  "reads": [
+    "src/core/constants.js",
+    "src/render/floor.js",
+    "../../graphics-highend-w1.md",
+    "../../graphics-research-w1.md"
+  ],
+  "goal": "白黒写真のような空気感を、軽い処理で足す",
+  "steps": [
+    "src/render/post.js に drawPost(ctx, time) を作る。ゲーム画面（y < THUMB_ZONE_TOP）だけに描く",
+    "周辺減光：画面の四隅を暗くする放射グラデーションを、最初の1回だけ別 canvas に描いておき、毎フレームは drawImage で重ねる（強さは最大で黒 35% 程度）",
+    "粒状感：128px 四方のノイズ画像を 4 枚あらかじめ作り、time に応じて切り替えて createPattern で敷く（不透明度 0.05〜0.07）。毎フレームのノイズ生成はしない",
+    "グレースケールのみ。document が無い環境（テスト）でも import でエラーにならないこと（canvas は初回の描画時に作る）",
+    "main.js への組み込みは指揮役が行う（main.js は触らない）",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

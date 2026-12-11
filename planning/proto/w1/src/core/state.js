@@ -1,5 +1,5 @@
 // 初期状態の生成と、乱数（シード固定で再現できる）。
-import { DEFAULT_TUNABLES, LANE_CENTER_X } from './constants.js';
+import { DEFAULT_TUNABLES, LANE_CENTER_X, STRAIGHT_COURSE } from './constants.js';
 
 /** 犯人は 3〜5m 先から歩き始める（群衆より手前寄りにいて、跡の先として見つけられる距離） */
 const CULPRIT_START_Z = 3;
@@ -25,9 +25,10 @@ export function createRng(seed) {
 /**
  * @param {number} seed
  * @param {import('./types.js').Tunables} [tunables]
+ * @param {import('./types.js').Course} [course] 省略時はまっすぐなホーム
  * @returns {import('./types.js').WorldState}
  */
-export function createInitialState(seed, tunables = DEFAULT_TUNABLES) {
+export function createInitialState(seed, tunables = DEFAULT_TUNABLES, course = STRAIGHT_COURSE) {
   const rnd = createRng(seed);
   const culpritIndex = Math.floor(rnd() * tunables.crowdCount);
   /** @type {import('./types.js').Person[]} */
@@ -46,6 +47,7 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES) {
     people,
     trail: [],
     score: { caught: null, spotted: null },
+    course,
   };
 }
 

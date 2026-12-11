@@ -53,3 +53,9 @@ export const FOCUS = Object.freeze({ min: 0.8, max: 12 });
 /** 見抜き：犯人が目からこの距離以内 [m] で、焦点とのずれ |1/犯人の距離 − 1/焦点| がこの値以下 [ディオプター] のあいだ player.clue が増える。
  * ぼけの強さ（blurStrength）に左右されないよう、ぼけ量ではなくディオプターで判定する */
 export const CLUE = Object.freeze({ range: 5, maxDiopter: 0.06 });
+
+/** 既定のコース（まっすぐなホーム）。どこまでも直線が続く
+ * @type {import('./types.js').Course} */
+export const STRAIGHT_COURSE = Object.freeze({
+  segments: /** @type {import('./types.js').CourseSegment[]} */ ([]),
+});

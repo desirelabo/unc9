@@ -1,0 +1,23 @@
+{
+  "id": "T30",
+  "title": "コースの座標変換（直線と円弧）",
+  "depends": [],
+  "owns": ["src/core/course.js", "test/course.test.js"],
+  "reads": [
+    "src/core/types.js",
+    "src/core/constants.js",
+    "src/core/perspective.js",
+    "CONTRACT.md",
+    "../../course-variation-w1.md"
+  ],
+  "goal": "曲がったホームでも、弧長 s と横ずれ x の位置を世界座標とカメラ基準の (x, dz) に直せるようにする",
+  "steps": [
+    "src/core/course.js に純粋関数を作る：headingAt(course, s) → 進行方向の角度 [rad]（0 が前、右が正）、toWorld(course, s, x) → { X, Y }（中心線上の点 + x × 右法線）、toCamera(course, eye, s, x) → { x, dz }（eye = { s, x } は目の位置。目の位置の進行方向を基準に、dz は前方向、x は右方向の成分）",
+    "区間は state.course.segments を s=0 から順につなぐ。straight は直進、arc は length の間に turn [rad] だけ一定の割合で向きが変わる円弧。s が区間の合計より先、または 0 より手前は、その端の向きの直線が続くとみなす。segments が空なら完全な直線",
+    "式は planning/course-variation-w1.md の 3.1 を参照：進行方向 T(φ)=(sin φ, cos φ)、右法線 N(φ)=(cos φ, −sin φ)、カメラ座標は dz=(P−E)·T(φe)、x=(P−E)·N(φe)",
+    "区間ごとの始点と向きは毎回足し上げてよい（区間は 30 個程度）。速くしたければ course ごとの WeakMap キャッシュを使ってよい",
+    "test/course.test.js：直線（segments 空）で toCamera が (x − eye.x, s − eye.s) と一致（誤差 1e-9）／半径 R=10・右へ 90° の円弧（length=π·R/2、turn=π/2）の終点の toWorld が (10, 10)、向きが π/2／区間の境目の前後で toWorld が連続（差 1e-6 以下）／左カーブ（turn 負）で x が左右反転する",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

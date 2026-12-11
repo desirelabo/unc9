@@ -1,0 +1,16 @@
+{
+  "id": "T36",
+  "title": "見た目の検査にフレーム時間の計測を足す",
+  "depends": ["T8"],
+  "owns": ["tools/check-visual.mjs"],
+  "reads": ["README.md", "../../graphics-research-w1.md"],
+  "goal": "グラフィックを強化しても重くなっていないかを、数字で比べられるようにする",
+  "steps": [
+    "check-visual.mjs で、ページ内の requestAnimationFrame を 5 秒間記録し、フレーム時間の p50・p95 [ms] と平均 fps を出す",
+    "条件を 4 つ測る：deviceScaleFactor 1 と 2 × CPU 絞りなし と 4 倍（Playwright の CDP セッションで Emulation.setCPUThrottlingRate）",
+    "結果は今の JSON 出力に perf: [{ dpr, cpu, p50, p95, fps }] として足す。スクショ 3 枚と既存の出力はそのまま",
+    "全体の実行時間は 60 秒以内",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格", "NODE_PATH=$(npm root -g) npm run visual が perf を出す"]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "T39",
+  "title": "人に接地影と上からの光の陰影を足す",
+  "depends": ["T34", "T37", "T10", "T17", "T2"],
+  "owns": ["src/render/people.js"],
+  "reads": [
+    "src/render/sprites.js",
+    "src/core/constants.js",
+    "src/render/floor.js",
+    "../../graphics-highend-w1.md"
+  ],
+  "goal": "人が床に立っている感じと、天井照明に照らされた立体感を出す",
+  "steps": [
+    "足元に、楕円の柔らかい接地影（黒、不透明度 0.25〜0.35、幅は胴体と同じくらい）を描く。ぼかしは人と同じ値",
+    "胴体と頭に、上が明るく下が暗い縦のグラデーションを入れる（スプライトの絵の中で描くので毎フレームの負担は増えない）。肩の上に細い明るい縁（天井光の反射）",
+    "犯人と群衆の見た目は同じのまま（区別しない）。PERSON_BODY の大きさも変えない",
+    "fps が大きく下がらないこと（npm run visual の fps を見る）",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格", "npm run visual でエラー 0"]
+}

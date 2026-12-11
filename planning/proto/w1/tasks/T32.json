@@ -1,0 +1,24 @@
+{
+  "id": "T32",
+  "title": "曲がる床・ホーム端・壁・天井照明を描く",
+  "depends": ["T30"],
+  "owns": ["src/render/course-floor.js"],
+  "reads": [
+    "src/render/floor.js",
+    "src/core/course.js",
+    "src/core/perspective.js",
+    "src/core/constants.js",
+    "src/render/scene.js",
+    "../../course-variation-w1.md"
+  ],
+  "goal": "コースが曲がっても、床・線路側の段差と点字ブロック・右の壁・天井照明が道に沿って曲がって見えるようにする",
+  "steps": [
+    "src/render/course-floor.js に drawCourseFloor(ctx, state) を作る。見た目（色・帯の位置・照明の間隔と形）は src/render/floor.js の drawFloor と同じにする（GRAY などは floor.js から import する。floor.js は変更しない）",
+    "床の各帯（線路側の段差・点字ブロック・床・右端・壁）は、目の位置から前方 40m まで s を 0.5m 刻みで取り、toCamera(state.course, { s: player.z, x: player.x }, s, 帯のx) → project(x, dz) した点の折れ線で塗る。dz が CAMERA.near 未満の点は使わない",
+    "天井照明は s が 3m ごとの位置に置き、toCamera を通して描く（floor.js の drawCeilingLights の形を参考に）",
+    "直線コースでは floor.js の drawFloor とほぼ同じ絵になること（scene.js への組み込みは別タスク T34 が行う。ここでは関数だけ作る）",
+    "描画は1フレームあたりの toCamera 呼び出しを数百回以内に抑える",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格"]
+}

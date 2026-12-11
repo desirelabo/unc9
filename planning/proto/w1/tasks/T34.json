@@ -1,0 +1,21 @@
+{
+  "id": "T34",
+  "title": "人・足跡・床の描画をコースに合わせる",
+  "depends": ["T30", "T32", "T10", "T17", "T2", "T22"],
+  "owns": ["src/render/scene.js", "src/render/people.js", "src/render/trail.js"],
+  "reads": [
+    "src/core/course.js",
+    "src/render/course-floor.js",
+    "src/core/perspective.js",
+    "src/render/floor.js",
+    "CONTRACT.md"
+  ],
+  "goal": "コースが曲がると、人と足跡も曲がった床の上に乗って見えるようにする",
+  "steps": [
+    "scene.js：drawFloor の代わりに course-floor.js の drawCourseFloor(ctx, state) を呼ぶ",
+    "people.js と trail.js：project(p.x − player.x, p.z − player.z) のような呼び出しを、const c = toCamera(state.course, { s: player.z, x: player.x }, p.z, p.x); project(c.x, c.dz) に置き換える。ぼかしの距離と奥から手前への並べ替えも c.dz を使う",
+    "直線コースでは表示が今と変わらないこと（npm run visual で確認し、スクショを見比べる）",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格", "npm run visual でエラー 0"]
+}

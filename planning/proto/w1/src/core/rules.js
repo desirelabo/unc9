@@ -9,7 +9,7 @@ import { createInitialState } from './state.js';
  * @returns {import('./types.js').WorldState}
  */
 export function applyRuleAction(state, action, tunables) {
-  if (action.type === 'restart') return createInitialState(state.seed + 1, tunables);
+  if (action.type === 'restart') return createInitialState(state.seed + 1, tunables, state.course);
   return state;
 }
 

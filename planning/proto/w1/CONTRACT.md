@@ -5,23 +5,28 @@
 
 ## 座標系
 
-- 世界座標：`x`＝横（右が正）、`z`＝奥行き（前が正）。単位はメートル。
+- 状態の座標：`x`＝中心線からの横ずれ（右が正）、`z`＝中心線に沿った弧長 s（前が正）。単位はメートル。直線コースでは z がそのまま奥行き。
+- コース：`state.course`（`Course`＝直線・円弧の区間の列。空なら直線。既定は `STRAIGHT_COURSE`）。曲がりは描画時だけ `toCamera(course, eye, s, x) → { x, dz }`（`src/core/course.js`）で目の位置・向き基準に直し、`project` に渡す。踏む・見抜きの距離も course.js の変換を通す。
 - 投影：`project(x, dz)`（`x` は目からの横位置＝`x − player.x`、`dz` は目からの奥行き＝`z − player.z`）→ `{ sx, sy, scale }`。手前 0.5m 未満は `null`。
 - 画面：論理解像度 390×844。ゲーム画面は上 633px（`THUMB_ZONE_TOP`）、下は操作域。
 
 ## 担当ごとの関数
 
-| ファイル                | 関数                                                                                                   | 担当 |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ | ---- |
-| `src/app/loop.js`       | `startLoop({ step(dt), render() }) → { stop() }`                                                       | T1   |
-| `src/render/scene.js`   | `drawScene(ctx, state, tunables) → void`                                                               | T2   |
-| `src/core/focus.js`     | `blurForDepth(depth, focus, strength) → number`（px, 0〜12）                                           | T3   |
-| `src/input/gestures.js` | `attachGestures(canvas, dispatch, getState) → detach()`                                                | T4   |
-| `src/core/sim.js`       | `advance(state, dt, tunables) → WorldState`                                                            | T5   |
-| `src/core/rules.js`     | `applyRuleAction(state, action, tunables) → WorldState`、`evaluateRound(state, tunables) → WorldState` | T6   |
-| `src/render/result.js`  | `drawResult(ctx, state) → void`                                                                        | T6   |
-| `src/debug/panel.js`    | `createDebugPanel(container, initial, onChange) → detach()`                                            | T7   |
-| `tools/tune-lib.mjs`    | `runEpisode(tunables, seed, dt) → metrics`、`scoreOf(metrics, targets) → number`                       | T9   |
+| ファイル                     | 関数                                                                                                        | 担当 |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- | ---- |
+| `src/app/loop.js`            | `startLoop({ step(dt), render() }) → { stop() }`                                                            | T1   |
+| `src/render/scene.js`        | `drawScene(ctx, state, tunables) → void`                                                                    | T2   |
+| `src/core/focus.js`          | `blurForDepth(depth, focus, strength) → number`（px, 0〜12）                                                | T3   |
+| `src/input/gestures.js`      | `attachGestures(canvas, dispatch, getState) → detach()`                                                     | T4   |
+| `src/core/sim.js`            | `advance(state, dt, tunables) → WorldState`                                                                 | T5   |
+| `src/core/rules.js`          | `applyRuleAction(state, action, tunables) → WorldState`、`evaluateRound(state, tunables) → WorldState`      | T6   |
+| `src/render/result.js`       | `drawResult(ctx, state) → void`                                                                             | T6   |
+| `src/debug/panel.js`         | `createDebugPanel(container, initial, onChange) → detach()`                                                 | T7   |
+| `src/core/course.js`         | `toWorld(course, s, x) → { X, Y }`、`toCamera(course, eye, s, x) → { x, dz }`、`headingAt(course, s) → rad` | C1   |
+| `src/core/course-gen.js`     | `generateCourse(seed, curviness) → Course`（緩いカーブのみ）                                                | C2   |
+| `src/render/course-floor.js` | `drawCourseFloor(ctx, state) → void`（床・ホーム端・壁・天井照明）                                          | C3   |
+| `src/render/post.js`         | `drawPost(ctx, time) → void`（周辺減光・粒状感）                                                            | G3   |
+| `tools/tune-lib.mjs`         | `runEpisode(tunables, seed, dt) → metrics`、`scoreOf(metrics, targets) → number`                            | T9   |
 
 ## 調整値（指揮役が管理）
 

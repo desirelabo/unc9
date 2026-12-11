@@ -1,0 +1,29 @@
+{
+  "id": "T35",
+  "title": "自動調整をコースに合わせる",
+  "depends": ["T30", "T31", "T33", "T12", "T14", "T15", "T16", "T20", "T21", "T25", "T29", "T9"],
+  "owns": [
+    "tools/tune-lib.mjs",
+    "tools/tune-vis.mjs",
+    "tools/tune-targets.json",
+    "test/tune.test.js",
+    "test/tune-pool.test.js"
+  ],
+  "reads": [
+    "src/core/course.js",
+    "src/core/course-gen.js",
+    "src/core/state.js",
+    "../../course-variation-w1.md"
+  ],
+  "goal": "曲がったコースでも指標を正しく測り、カーブ入りのコースで調整できるようにする",
+  "steps": [
+    "simulate は createInitialState(seed, rules, generateCourse(seed, config の curviness)) で始める。tune-targets.json に \"curviness\": 1 を足す（無ければ 0＝直線）",
+    "measureFrame・visibilityOf の奥行き（culprit.z − eye、t.z − eye など）を toCamera(state.course, { s: player.z, x: player.x }, z, x).dz に直す",
+    "tune-vis.mjs の project 呼び出しも toCamera 経由にする",
+    "模擬プレイヤーのよけ・焦点合わせは (s, x) のままでよい（設計書 5.1）",
+    "test：curviness 0 のとき指標が今と同じ（同じシード・調整値）／curviness 1 でも runEpisode が例外なく終わる",
+    "npm run tune -- --quick が 60 秒以内",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200）を守る。"
+  ],
+  "done": ["npm run verify が合格", "npm run tune -- --quick が 60 秒以内に終わる"]
+}
