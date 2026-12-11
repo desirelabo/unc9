@@ -87,20 +87,23 @@ function drawFocusMarker(ctx, focus) {
 }
 
 /**
- * 左上の「犯人まで あと N秒」「踏める あと N回」「点数 N」（0 未満は 0）
+ * 左上の「犯人まで あと N秒」「失敗まで あと N回」「点数 N」（0 未満は 0）。
+ * 結果画面の間は時計が止まっていて古い数字になるので、残り秒と回数は出さない（点数だけ残す）
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {import('../core/types.js').Tunables} tunables
  */
 function drawStatus(ctx, state, tunables) {
-  const secondsLeft = Math.max(0, Math.ceil(tunables.roundSeconds - state.time));
-  const stepsLeft = Math.max(0, tunables.stepLimit - state.player.stepped);
   ctx.font = '13px sans-serif';
   ctx.fillStyle = GRAY.black;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(`犯人まで あと ${secondsLeft}秒`, TEXT_LEFT, STATUS_TOP);
-  ctx.fillText(`踏める あと ${stepsLeft}回`, TEXT_LEFT, STATUS_TOP + STATUS_LINE);
+  if (state.phase === 'playing') {
+    const secondsLeft = Math.max(0, Math.ceil(tunables.roundSeconds - state.time));
+    const stepsLeft = Math.max(0, tunables.stepLimit - state.player.stepped);
+    ctx.fillText(`犯人まで あと ${secondsLeft}秒`, TEXT_LEFT, STATUS_TOP);
+    ctx.fillText(`失敗まで あと ${stepsLeft}回`, TEXT_LEFT, STATUS_TOP + STATUS_LINE);
+  }
   ctx.fillText(`点数 ${state.score.points}`, TEXT_LEFT, STATUS_TOP + STATUS_LINE * 2);
 }
 
@@ -115,7 +118,7 @@ export function slowRatio(time, slowUntil) {
 }
 
 /**
- * 減速中だけ、ゲーム画面の下端に白い細い線を描く。残り時間に比例して左から伸びる。プレイ中だけ（結果画面の白地には重ねない）
+ * 減速中だけ、ゲーム画面の下端に黒い細い線を描く。残り時間に比例して左から伸びる。プレイ中だけ（結果画面の白地には重ねない）
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state
  */
@@ -123,7 +126,7 @@ function drawSlowLine(ctx, state) {
   if (state.phase !== 'playing') return;
   const ratio = slowRatio(state.time, state.player.slowUntil);
   if (ratio <= 0) return;
-  ctx.fillStyle = GRAY.white;
+  ctx.fillStyle = GRAY.black;
   ctx.fillRect(0, THUMB_ZONE_TOP - SLOW_LINE_HEIGHT, SCREEN.width * ratio, SLOW_LINE_HEIGHT);
 }
 
