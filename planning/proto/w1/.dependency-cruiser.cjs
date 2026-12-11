@@ -22,6 +22,8 @@ module.exports = {
           '^src/core/types\\.js$',
           // 組み込み待ち（カーブ・グラフィック強化の途中。指揮役が main.js / scene.js へ組み込んだら外す）
           '^src/render/course-floor\\.js$',
+          '^src/core/sight\\.js$',
+          '^src/render/walls\\.js$',
         ],
       },
       to: {},
