@@ -1,4 +1,4 @@
-// 操作域（画面の下 1/4）の表示：焦点の目盛り・今の焦点・残り時間・踏んだ回数・案内。白黒のみ。
+// 操作域（画面の下 1/4）の表示：焦点の目盛り・今の焦点・犯人までの残り秒・踏める残り回数・案内。白黒のみ。
 import { FOCUS, SCREEN, THUMB_ZONE_TOP } from '../core/constants.js';
 import { GRAY } from './floor.js';
 
@@ -78,23 +78,24 @@ function drawFocusMarker(ctx, focus) {
 }
 
 /**
- * 左上の残り時間と踏んだ回数
+ * 左上の「犯人まで あと N秒」と「踏める あと N回」（0 未満は 0）
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {import('../core/types.js').Tunables} tunables
  */
 function drawStatus(ctx, state, tunables) {
-  const left = Math.max(0, Math.ceil(tunables.roundSeconds - state.time));
+  const secondsLeft = Math.max(0, Math.ceil(tunables.roundSeconds - state.time));
+  const stepsLeft = Math.max(0, tunables.stepLimit - state.player.stepped);
   ctx.font = '13px sans-serif';
   ctx.fillStyle = GRAY.black;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(`残り ${left}秒`, TEXT_LEFT, STATUS_TOP);
-  ctx.fillText(`踏んだ ${state.player.stepped}回`, TEXT_LEFT, STATUS_TOP + STATUS_LINE);
+  ctx.fillText(`犯人まで あと ${secondsLeft}秒`, TEXT_LEFT, STATUS_TOP);
+  ctx.fillText(`踏める あと ${stepsLeft}回`, TEXT_LEFT, STATUS_TOP + STATUS_LINE);
 }
 
 /**
- * 中央下の案内文
+ * 中央下の案内文（指名の操作は廃止したので、タップの案内は出さない）
  * @param {CanvasRenderingContext2D} ctx
  */
 function drawGuide(ctx) {
@@ -102,7 +103,7 @@ function drawGuide(ctx) {
   ctx.fillStyle = GRAY.sole;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText('上下＝焦点／左右＝よける／タップ＝指名', SCREEN.width / 2, SCREEN.height - 20);
+  ctx.fillText('上下＝焦点／左右＝よける', SCREEN.width / 2, SCREEN.height - 20);
 }
 
 /**
