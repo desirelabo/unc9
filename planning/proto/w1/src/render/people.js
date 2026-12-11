@@ -28,7 +28,7 @@ export function projectOnCourse(state, z, x) {
  * @param {number} strength
  * @returns {{ blur: number, items: T[] }[]}
  */
-export function blurRuns(items, focus, strength) {
+function blurRuns(items, focus, strength) {
   const sorted = [...items].sort((a, b) => b.dz - a.dz);
   /** @type {{ blur: number, items: T[] }[]} */
   const runs = [];

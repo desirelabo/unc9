@@ -14,7 +14,8 @@ import { applyRuleAction, evaluateRound } from './rules.js';
 export function update(state, actions, dt, tunables) {
   let s = state;
   for (const a of actions) s = reduceAction(s, a, tunables);
-  if (s.phase !== 'playing') return s;
+  // 結果画面の間も時刻だけ進める（やり直しの受付を endedAt からの経過で決めるため。世界は止めたまま）
+  if (s.phase !== 'playing') return { ...s, time: s.time + dt };
   return evaluateRound(advance(s, dt, tunables), tunables);
 }
 
