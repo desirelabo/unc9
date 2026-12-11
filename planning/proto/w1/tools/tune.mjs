@@ -4,6 +4,7 @@
 //   --apply  src/core/constants.js の DEFAULT_TUNABLES を最良値で書き換える
 //   --workers N  評価に使う worker_threads の数（既定は CPU の論理コア数）。1 なら1スレッド
 //   --out <file> / --constants <file>  保存先・書き換え先を変える（試験用）
+//   --targets <file>  tune-targets.json の代わりに使う設定（試験用の小さな探索）
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { dirname } from 'node:path';
@@ -13,9 +14,9 @@ import { applyConstants, formatConstants, searchAsync } from './tune-lib.mjs';
 import { createPool } from './tune-pool.mjs';
 
 const here = (rel) => fileURLToPath(new URL(rel, import.meta.url));
-const config = JSON.parse(readFileSync(here('./tune-targets.json'), 'utf8'));
 const args = process.argv.slice(2);
 const flagValue = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
+const config = JSON.parse(readFileSync(flagValue('--targets', here('./tune-targets.json')), 'utf8'));
 const quick = args.includes('--quick');
 const workers = Number(flagValue('--workers', availableParallelism()));
 if (!Number.isInteger(workers) || workers < 1) throw new Error(`--workers は 1 以上の整数: ${workers}`);

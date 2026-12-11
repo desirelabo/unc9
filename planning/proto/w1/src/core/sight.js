@@ -1,12 +1,12 @@
 // 見通し（目から点が壁に遮られず見えるか）の判定（純粋関数）。
 // 目と点を結ぶ線分を世界座標で区切り、各点について中心線上で一番近い位置 s' を求めて横ずれ x' を出す。
 // x' が s' の位置の壁の外に出た点が1つでもあれば、壁に遮られたとみなす。
-import { headingAt, toWorld, wallsAt } from './course.js';
+import { headingAt, isStraightSpan, toWorld, wallsAt } from './course.js';
 
 /** 目から点までの線分の上に取る点の数（終点を含む） */
 const SAMPLE_COUNT = 12;
 /** 中心線上の最も近い位置を探す粗い刻み [m] */
-const COARSE_STEP = 0.1;
+const COARSE_STEP = 0.25;
 /** 粗く見つけた位置の周りを細かく刻み直す回数 */
 const REFINE_ROUNDS = 4;
 /** 細かく刻むときの1回あたりの点の数 */
@@ -93,10 +93,7 @@ function lateralAt(course, Q, s) {
  */
 function withinWalls(course, Q, lo, hi) {
   const sp = nearestS(course, Q, lo, hi);
-  const x = lateralAt(course, Q, sp);
-  const walls = wallsAt(course, sp);
-  if (walls.left !== null && x < walls.left) return false;
-  return x <= walls.right;
+  return insideWalls(course, sp, lateralAt(course, Q, sp));
 }
 
 /**
@@ -109,14 +106,29 @@ function withinWalls(course, Q, lo, hi) {
  * @returns {boolean}
  */
 export function lineOfSight(course, eye, s, x) {
-  const E = toWorld(course, eye.s, eye.x);
-  const P = toWorld(course, s, x);
   const lo = Math.min(eye.s, s);
   const hi = Math.max(eye.s, s);
+  // まっすぐな 1 区間の中なら、壁の内側は凸なので、両端が内側にあれば線分全体も内側
+  if (isStraightSpan(course, lo, hi)) return insideWalls(course, eye.s, eye.x) && insideWalls(course, s, x);
+  const E = toWorld(course, eye.s, eye.x);
+  const P = toWorld(course, s, x);
   for (let i = 1; i <= SAMPLE_COUNT; i++) {
     const t = i / SAMPLE_COUNT;
     const Q = { X: E.X + (P.X - E.X) * t, Y: E.Y + (P.Y - E.Y) * t };
     if (!withinWalls(course, Q, lo, hi)) return false;
   }
   return true;
+}
+
+/**
+ * 中心線の座標 (s, x) の点が、その位置の壁の内側にあるか。
+ * @param {import('./types.js').Course} course
+ * @param {number} s
+ * @param {number} x
+ * @returns {boolean}
+ */
+function insideWalls(course, s, x) {
+  const walls = wallsAt(course, s);
+  if (walls.left !== null && x < walls.left) return false;
+  return x <= walls.right;
 }

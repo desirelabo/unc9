@@ -2,7 +2,14 @@
   "id": "T45",
   "title": "自動調整で壁の陰を見えないものとして数える",
   "depends": ["T35", "T41", "T42"],
-  "owns": ["tools/tune-lib.mjs", "tools/tune-vis.mjs", "test/tune.test.js", "test/tune-course.test.js"],
+  "owns": [
+    "tools/tune-lib.mjs",
+    "tools/tune-vis.mjs",
+    "test/tune.test.js",
+    "test/tune-course.test.js",
+    "tools/tune.mjs",
+    "tools/tune-targets.json"
+  ],
   "reads": ["src/core/sight.js", "src/core/course.js", "src/core/course-gen.js"],
   "goal": "曲がり角で犯人や足跡が壁に隠れることを、指標（犯人の見え率・見える人数・見える足跡）に反映する",
   "steps": [
