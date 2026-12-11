@@ -4,7 +4,7 @@ import { copyFileSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_TUNABLES } from '../src/core/constants.js';
+import { DEFAULT_TUNABLES, STRAIGHT_COURSE } from '../src/core/constants.js';
 import { TUNABLE_RANGES, formatTunables } from '../src/core/tunables.js';
 import {
   ambiguityWindowOf,
@@ -193,6 +193,7 @@ describe('--apply', () => {
 describe('visiblePeople', () => {
   const stateOf = (people) => ({
     player: { x: 0, z: 0 },
+    course: STRAIGHT_COURSE,
     people: people.map(([id, x, z]) => ({ id, kind: 'crowd', x, z, speed: 0 })),
   });
 
@@ -362,5 +363,38 @@ describe('模擬プレイヤーのよけ損ない（missRate）と焦点合わ�
     for (const s of [1, 2, 3]) {
       expect([0, 1]).toContain(runEpisode(LONG, s, DT, { kind: 'dodger', bot: withBot({}) }).spottedRate);
     }
+  });
+});
+
+describe('曲がったコース（tunables.curviness）', () => {
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60 };
+
+  it('既定は curviness 1（探索の対象外の固定値）。0 の simulate は直線、1 ならカーブ（arc）を含む', () => {
+    expect(config.tunables).not.toContain('curviness');
+    expect(simulate({ ...SHORT, curviness: 0 }, 1, DT).state.course.segments).toEqual([]);
+    expect(simulate(SHORT, 1, DT).state.course.segments.some((seg) => seg.kind === 'arc')).toBe(true);
+  });
+
+  it('curviness 0 の指標は従来の直線と同じ値（同じシード・調整値。キーの順は runEpisode の返り値）', () => {
+    const golden = [3.317544, 0.673333, 0.488333, 18, 2.151667, 6.053333, 4.166667, 0, 0, 0, 0];
+    const got = Object.values(runEpisode({ ...SHORT, curviness: 0 }, 1, DT));
+    got.forEach((v, i) => expect(v).toBeCloseTo(golden[i], 5));
+  });
+
+  it('curviness 1 でも straight と dodger の runEpisode は例外なく終わり、指標は有限の数になる', () => {
+    for (const kind of ['straight', 'dodger'])
+      for (const s of [1, 2, 3]) {
+        const m = runEpisode({ ...LONG, curviness: 1 }, s, DT, { kind, bot: config.bot });
+        Object.values(m).forEach((v) => expect(Number.isFinite(v)).toBe(true));
+      }
+  });
+
+  it('弧に沿って 20m 先の人は、カメラから見た奥行きが 14m 以内なら見える（直線の弧長では見えない）', () => {
+    // 半径 10m・90° の円弧のあと直線。s=20 の人は、カメラから見ると奥行き 10m
+    const arc = { kind: 'arc', length: 5 * Math.PI, turn: Math.PI / 2 };
+    const course = { segments: [arc, { kind: 'straight', length: 100 }] };
+    const people = [{ id: 1, kind: 'crowd', x: 0, z: 20, speed: 0 }];
+    expect(visiblePeople({ player: { x: 0, z: 0 }, course, people }).has(1)).toBe(true);
+    expect(visiblePeople({ player: { x: 0, z: 0 }, course: STRAIGHT_COURSE, people }).has(1)).toBe(false);
   });
 });
