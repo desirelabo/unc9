@@ -1,9 +1,24 @@
 // 人（群衆と犯人は同じ見た目）を奥から手前へ描く。ぼかし済みの絵を置くだけ。
 import { blurForDepth } from '../core/focus.js';
 import { PERSON_BODY } from '../core/constants.js';
+import { toCamera } from '../core/course.js';
 import { project } from '../core/perspective.js';
 import { GRAY } from './floor.js';
 import { drawSprite, registerPainter } from './sprites.js';
+
+/**
+ * 中心線の弧長 z・横位置 x の点を、曲がった床の上で目から見た画面位置に投影する。
+ * 目は state.player の足元。dz は目からの奥行き（ぼかしと奥から手前の並べ替えに使う）。直線コースでは従来と同じ値になる。
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ * @param {number} z
+ * @param {number} x
+ * @returns {{ dz: number, s: { sx: number, sy: number, scale: number } } | null}  手前すぎる点は null
+ */
+export function projectOnCourse(state, z, x) {
+  const c = toCamera(state.course, { s: state.player.z, x: state.player.x }, z, x);
+  const s = project(c.x, c.dz);
+  return s ? { dz: c.dz, s } : null;
+}
 
 /**
  * 奥から手前に並べ、ぼかし量（整数 px）が同じ連続区間にまとめる。
@@ -71,9 +86,8 @@ registerPainter('person', {
 export function drawPeople(ctx, state, tunables) {
   const items = [];
   for (const p of state.people) {
-    const dz = p.z - state.player.z;
-    const s = project(p.x - state.player.x, dz);
-    if (s) items.push({ dz, s });
+    const it = projectOnCourse(state, p.z, p.x);
+    if (it) items.push(it);
   }
   for (const run of blurRuns(items, state.player.focus, tunables.blurStrength)) {
     for (const it of run.items) {
