@@ -17,7 +17,9 @@ const seed = Number(params.get('seed') ?? 1);
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('game'));
 const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
-const dpr = window.devicePixelRatio || 1;
+/** 描画の解像度の上限。ぼけと粒状感が主の画面なので 1.5 倍で十分。高密度のスマホで描く画素数を抑える */
+const MAX_DPR = 1.5;
+const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
 canvas.width = SCREEN.width * dpr;
 canvas.height = SCREEN.height * dpr; // 操作域（下 1/4）も同じキャンバスに描き、そこでもスワイプを受ける
 ctx.scale(dpr, dpr);
