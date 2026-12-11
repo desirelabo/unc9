@@ -33,6 +33,7 @@ description: Use when you are a worker implementing one W1 prototype task (plann
    ```
 4. 「合格」と書く前に、そのコマンドを実際に実行して出力を見る（`.claude/skills/verification-before-completion`）
 5. コミットする（Conventional Commits。commitlint が検査する）
+   - 署名行は `Co-Authored-By: Claude <noreply@anthropic.com>` と、指示文にある Claude-Session 行だけ。モデル名（Haiku など）は書かない。
    ```bash
    git add <担当ファイル>
    git commit -m "feat(<ID>): <何ができるようになったか>"

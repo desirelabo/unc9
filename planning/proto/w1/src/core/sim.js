@@ -3,7 +3,6 @@
 
 import { CATCH_GAP, CLUE, SIDESTEP } from './constants.js';
 import { separate } from './crowd.js';
-import { blurForDepth } from './focus.js';
 import { createRng, crowdX } from './state.js';
 
 /** プレイヤーの前進速度 [m/s] */
@@ -43,7 +42,7 @@ export function advance(state, dt, tunables) {
     player: {
       ...player,
       stepped: player.stepped + stepped,
-      clue: player.clue + clueGain(people, player, dt, tunables),
+      clue: player.clue + clueGain(people, player, dt),
     },
     people: recycleBehind(people, player.z, rnd, tunables.crowdWidth),
     trail: trail.filter((t) => t.z > player.z - BEHIND_LIMIT),
@@ -115,20 +114,19 @@ function culpritTrail(state, people, dt, interval) {
 }
 
 /**
- * 犯人が目から CLUE.range m 以内にいて、そのぼけが CLUE.maxBlur px 以下なら dt を返す（見抜きの累計に足す分）。
+ * 犯人が目から CLUE.range m 以内にいて、焦点とのずれが CLUE.maxDiopter 以下なら dt を返す（見抜きの累計に足す分）。
  * 判定は移動後の位置で行う。
  * @param {import('./types.js').Person[]} people 移動後の人
  * @param {{ z: number, focus: number }} player 移動後のプレイヤー
  * @param {number} dt [s]
- * @param {import('./types.js').Tunables} tunables
  * @returns {number} 0 または dt
  */
-function clueGain(people, player, dt, tunables) {
+function clueGain(people, player, dt) {
   const culprit = people.find((p) => p.kind === 'culprit');
   if (!culprit) return 0;
   const dz = culprit.z - player.z;
-  const blur = blurForDepth(dz, player.focus, tunables.blurStrength);
-  return dz > 0 && dz <= CLUE.range && blur <= CLUE.maxBlur ? dt : 0;
+  if (dz <= 0 || dz > CLUE.range) return 0;
+  return Math.abs(1 / dz - 1 / player.focus) <= CLUE.maxDiopter ? dt : 0;
 }
 
 /**

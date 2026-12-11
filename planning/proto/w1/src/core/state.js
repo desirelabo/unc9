@@ -3,6 +3,8 @@ import { DEFAULT_TUNABLES, LANE_CENTER_X } from './constants.js';
 
 /** 犯人は 3〜5m 先から歩き始める（群衆より手前寄りにいて、跡の先として見つけられる距離） */
 const CULPRIT_START_Z = 3;
+/** 焦点の初期値 [m]。犯人の出発位置（3〜5m）から外し、何もしなくても見抜けてしまうのを防ぐ */
+const INITIAL_FOCUS = 8;
 
 /**
  * 再現可能な乱数（mulberry32）。
@@ -40,7 +42,7 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES) {
     time: 0,
     seed,
     phase: 'playing',
-    player: { x: 0, z: 0, focus: 4, stepped: 0, targetX: 0, clue: 0 },
+    player: { x: 0, z: 0, focus: INITIAL_FOCUS, stepped: 0, targetX: 0, clue: 0 },
     people,
     trail: [],
     score: { caught: null, spotted: null },
