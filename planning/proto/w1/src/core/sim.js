@@ -1,6 +1,7 @@
 // 【T5 担当】群衆の移動・跡の生成・踏んだ判定（純粋関数）。
 // 引数の状態は書き換えず、新しい状態を返す。
 
+import { toCamera, toWorld } from './course.js';
 import { CATCH_GAP, CLUE, SIDESTEP } from './constants.js';
 import { separate } from './crowd.js';
 import { createRng, crowdX } from './state.js';
@@ -36,7 +37,7 @@ export function advance(state, dt, tunables) {
   const people = separate(moved, dt, { minX: SIDESTEP.minX, maxX: SIDESTEP.maxX });
   const born = culpritTrail(state, people, dt, tunables.trailInterval);
   const player = { ...state.player, x: approachX(state.player, dt), z: state.player.z + PLAYER_SPEED * dt };
-  const { trail, stepped } = stepOnTrail([...state.trail, ...born], player);
+  const { trail, stepped } = stepOnTrail(state.course, [...state.trail, ...born], player);
   const rnd = createRng(state.seed ^ Math.floor(time * 1000));
   return {
     ...state,
@@ -44,7 +45,7 @@ export function advance(state, dt, tunables) {
     player: {
       ...player,
       stepped: player.stepped + stepped,
-      clue: player.clue + clueGain(people, player, dt),
+      clue: player.clue + clueGain(state.course, people, player, dt),
     },
     people: recycleBehind(people, player.z, rnd, tunables.crowdWidth),
     trail: trail.filter((t) => t.z > player.z - BEHIND_LIMIT),
@@ -130,34 +131,36 @@ function culpritTrail(state, people, dt, interval) {
 }
 
 /**
- * 犯人が目から CLUE.range m 以内にいて、焦点とのずれが CLUE.maxDiopter 以下なら dt を返す（見抜きの累計に足す分）。
- * 判定は移動後の位置で行う。
+ * 犯人が目から CLUE.range m 以内にいて、焦点とのずれが CLUE.maxDiopter 以下なら dt を返す（移動後の位置で判定）。
+ * @param {import('./types.js').Course} course
  * @param {import('./types.js').Person[]} people 移動後の人
- * @param {{ z: number, focus: number }} player 移動後のプレイヤー
+ * @param {{ x: number, z: number, focus: number }} player 移動後のプレイヤー
  * @param {number} dt [s]
  * @returns {number} 0 または dt
  */
-function clueGain(people, player, dt) {
+function clueGain(course, people, player, dt) {
   const culprit = people.find((p) => p.kind === 'culprit');
   if (!culprit) return 0;
-  const dz = culprit.z - player.z;
+  const dz = toCamera(course, { s: player.z, x: player.x }, culprit.z, culprit.x).dz;
   if (dz <= 0 || dz > CLUE.range) return 0;
   return Math.abs(1 / dz - 1 / player.focus) <= CLUE.maxDiopter ? dt : 0;
 }
 
 /**
  * 足元の近くにある跡は踏まれたものとして取り除く（同じ跡を二度数えないため）。
+ * @param {import('./types.js').Course} course
  * @param {import('./types.js').TrailStamp[]} trail
  * @param {{ x: number, z: number }} player
  * @returns {{ trail: import('./types.js').TrailStamp[], stepped: number }}
  */
-function stepOnTrail(trail, player) {
+function stepOnTrail(course, trail, player) {
+  const foot = toWorld(course, player.z, player.x);
   /** @type {import('./types.js').TrailStamp[]} */
   const kept = [];
   for (const t of trail) {
-    const dx = t.x - player.x;
-    const dz = t.z - player.z;
-    if (dx * dx + dz * dz > STEP_RADIUS * STEP_RADIUS) kept.push(t);
+    const at = toWorld(course, t.z, t.x);
+    const dist2 = (at.X - foot.X) ** 2 + (at.Y - foot.Y) ** 2;
+    if (dist2 > STEP_RADIUS * STEP_RADIUS) kept.push(t);
   }
   return { trail: kept, stepped: trail.length - kept.length };
 }
