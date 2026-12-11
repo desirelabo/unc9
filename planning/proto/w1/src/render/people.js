@@ -128,20 +128,25 @@ registerPainter('person', {
 });
 
 /**
- * @param {CanvasRenderingContext2D} ctx
+ * 人を 1 人ずつの描画項目（{ dz, draw(ctx) }）にする。見た目とぼかしは従来どおり（blurRuns の区分けのまま）。
+ * 描く順番は scene.js が壁と合わせて決める（奥から手前へ）。描画だけで、状態は読むだけ。
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {import('../core/types.js').Tunables} tunables
+ * @returns {{ dz: number, draw: (ctx: CanvasRenderingContext2D) => void }[]}
  */
-export function drawPeople(ctx, state, tunables) {
+export function peopleItems(state, tunables) {
   const items = [];
   for (const p of state.people) {
     const it = projectOnCourse(state, p.z, p.x);
     if (it) items.push(it);
   }
+  /** @type {{ dz: number, draw: (ctx: CanvasRenderingContext2D) => void }[]} */
+  const out = [];
   for (const run of blurRuns(items, state.player.focus, tunables.blurStrength)) {
     for (const it of run.items) {
       const sprite = { kind: 'person', size: PERSON_BODY.height * it.s.scale, blur: run.blur };
-      drawSprite(ctx, sprite, { x: it.s.sx, y: it.s.sy });
+      out.push({ dz: it.dz, draw: (ctx) => drawSprite(ctx, sprite, { x: it.s.sx, y: it.s.sy }) });
     }
   }
+  return out;
 }
