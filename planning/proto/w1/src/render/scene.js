@@ -11,7 +11,7 @@ import { drawTrail } from './trail.js';
  * @param {import('../core/types.js').Tunables} tunables
  */
 export function drawScene(ctx, state, tunables) {
-  drawCourseFloor(ctx, state);
+  drawCourseFloor(ctx, state, tunables.blurStrength);
   drawTrail(ctx, state, tunables);
   drawPeople(ctx, state, tunables);
   drawToes(ctx, state, tunables);

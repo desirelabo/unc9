@@ -166,8 +166,8 @@ for (let v = 0; v < SCUFF.variants; v++) {
   });
 }
 
-/** 床の擦れ跡を手前から描く（上限まで）。同じ場所は毎フレーム同じ見た目になる。 @param {CanvasRenderingContext2D} ctx @param {Readonly<import('../core/types.js').WorldState>} state @param {{ s: number, x: number }} eye */
-function drawScuffs(ctx, state, eye) {
+/** 床の擦れ跡を手前から描く（上限まで）。同じ場所は毎フレーム同じ見た目になる。 @param {CanvasRenderingContext2D} ctx @param {Readonly<import('../core/types.js').WorldState>} state @param {{ s: number, x: number }} eye @param {number} strength ぼかしの強さ */
+function drawScuffs(ctx, state, eye, strength) {
   const marks = [];
   for (let cell = Math.floor(eye.s + NEAR_S); cell <= Math.floor(eye.s + FAR_S); cell++) {
     marks.push(...scuffsInCell(cell, state.seed));
@@ -177,7 +177,7 @@ function drawScuffs(ctx, state, eye) {
     const p = project(c.x, c.dz);
     const size = p ? m.len * CAMERA.lateralScale * p.scale : 0;
     if (!p || size < SCUFF.minPx) continue;
-    const blur = blurForDepth(c.dz, state.player.focus, DEFAULT_TUNABLES.blurStrength);
+    const blur = blurForDepth(c.dz, state.player.focus, strength);
     drawSprite(
       ctx,
       { kind: `scuff${m.variant}`, size, blur },
@@ -191,8 +191,9 @@ function drawScuffs(ctx, state, eye) {
  * 壁は背景の色（floor.js と同じ）。右端の床の線が曲がることで、壁との境目が道に沿って見える。
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state
+ * @param {number} [blurStrength] 擦れ跡のぼかしの強さ（調整値 blurStrength）
  */
-export function drawCourseFloor(ctx, state) {
+export function drawCourseFloor(ctx, state, blurStrength = DEFAULT_TUNABLES.blurStrength) {
   const eye = eyeOf(state);
   ctx.fillStyle = GRAY.wall;
   ctx.fillRect(0, 0, SCREEN.width, SCREEN.height);
@@ -209,5 +210,5 @@ export function drawCourseFloor(ctx, state) {
   fillStrip(ctx, lines[1], lines[2], GRAY.edge);
   fillStrip(ctx, lines[2], lines[3], GRAY.floor);
   drawReflections(ctx, state, eye);
-  drawScuffs(ctx, state, eye);
+  drawScuffs(ctx, state, eye, blurStrength);
 }
