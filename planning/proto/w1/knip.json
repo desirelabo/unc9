@@ -3,5 +3,5 @@
   "entry": ["src/app/main.js", "test/**/*.test.js", "*.config.js"],
   "project": ["src/**/*.js", "tools/**/*.mjs", "test/**/*.js"],
   "ignoreDependencies": ["playwright"],
-  "ignore": ["src/render/course-floor.js"]
+  "ignore": ["src/render/course-floor.js", "src/render/floor.js"]
 }
