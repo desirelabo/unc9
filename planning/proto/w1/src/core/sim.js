@@ -21,7 +21,7 @@ const SPAWN_BEHIND = 1.5;
 /** 犯人はプレイヤーの進路へ少し遅れて寄りながら、左右に揺れて歩く（跡が自分の進路を横切る） */
 const SWAY_OMEGA = 0.55; // 揺れの角速度 [rad/s]。揺れ幅は tunables.culpritSway
 /** 犯人がプレイヤーの進路へ横に寄る速さ [m/s]（よける速さ SIDESTEP.speed よりずっと遅い） */
-const CULPRIT_DRIFT = 0.35;
+const CULPRIT_DRIFT = 0.25;
 
 /**
  * 1 フレーム分、世界を進める。
