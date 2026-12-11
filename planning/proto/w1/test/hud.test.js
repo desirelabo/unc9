@@ -1,6 +1,48 @@
-// 見抜きゲージの割合（clueRatio）の性質を確認する
+// 見抜きゲージ（clueRatio）と、点数・減速中の線（slowRatio・drawHud）の性質を確認する
 import { describe, expect, it } from 'vitest';
-import { clueRatio } from '../src/render/hud.js';
+import { clueRatio, drawHud, slowRatio } from '../src/render/hud.js';
+import { DEFAULT_TUNABLES, SCREEN, SLOW, THUMB_ZONE_TOP } from '../src/core/constants.js';
+import { startRound } from '../src/core/rules.js';
+import { GRAY } from '../src/render/floor.js';
+
+/** 描いた文字（色つき）と塗りつぶしの矩形を記録する偽の描画先。実際には描かない */
+function recordingCtx() {
+  const rec = { texts: [], rects: [] };
+  const noop = () => {};
+  const ctx = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    font: '',
+    textAlign: '',
+    textBaseline: '',
+    beginPath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    closePath: noop,
+    stroke: noop,
+    fill: noop,
+    strokeRect: noop,
+    fillRect: (x, y, w, h) => rec.rects.push({ x, y, w, h, color: ctx.fillStyle }),
+    fillText: (text) => rec.texts.push({ text, color: ctx.fillStyle }),
+  };
+  return { ctx, rec };
+}
+
+/** 点数と減速の終わり時刻を指定したプレイ中の状態。引数の状態は書き換えない */
+function playing({ points = 0, time = 0, slowUntil = 0, phase = 'playing' } = {}) {
+  const base = startRound(1, DEFAULT_TUNABLES);
+  return {
+    ...base,
+    time,
+    phase,
+    score: { ...base.score, points },
+    player: { ...base.player, slowUntil },
+  };
+}
+
+/** 減速を示す細い線（高さ 3px の矩形） */
+const slowLines = (rec) => rec.rects.filter((r) => r.h === 3);
 
 describe('clueRatio（見抜きゲージ）', () => {
   it('見抜きが 0 のときは 0', () => {
@@ -25,5 +67,66 @@ describe('clueRatio（見抜きゲージ）', () => {
 
   it('必要な秒数が 0 以下のときは 1（すぐ見抜いた扱い）', () => {
     expect(clueRatio(0, 0)).toBe(1);
+  });
+});
+
+describe('slowRatio（減速の残りの割合）', () => {
+  it('減速の終わりを過ぎていれば 0', () => {
+    expect(slowRatio(5, 5)).toBe(0);
+    expect(slowRatio(6, 5)).toBe(0);
+  });
+
+  it('減速の残りが十分あれば 1 に収まる', () => {
+    expect(slowRatio(0, SLOW.seconds)).toBe(1);
+    expect(slowRatio(0, 100)).toBe(1);
+  });
+
+  it('残りが半分なら 0.5（残り時間に比例する）', () => {
+    expect(slowRatio(0, SLOW.seconds / 2)).toBeCloseTo(0.5);
+  });
+});
+
+describe('drawHud（点数と減速中の線）', () => {
+  it('点数を「点数 N」と白黒で描く', () => {
+    const { ctx, rec } = recordingCtx();
+    drawHud(ctx, playing({ points: 42 }), DEFAULT_TUNABLES);
+    const line = rec.texts.find((t) => t.text === '点数 42');
+    expect(line).toBeDefined();
+    expect(line.color).toBe(GRAY.black);
+  });
+
+  it('点数が 0 でも「点数 0」と描く', () => {
+    const { ctx, rec } = recordingCtx();
+    drawHud(ctx, playing({ points: 0 }), DEFAULT_TUNABLES);
+    expect(rec.texts.some((t) => t.text === '点数 0')).toBe(true);
+  });
+
+  it('減速中だけ、画面の下端に白い高さ 3px の線を描く', () => {
+    const { ctx, rec } = recordingCtx();
+    drawHud(ctx, playing({ time: 0, slowUntil: SLOW.seconds }), DEFAULT_TUNABLES);
+    const lines = slowLines(rec);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ x: 0, y: THUMB_ZONE_TOP - 3, color: GRAY.white });
+    expect(lines[0].w).toBeCloseTo(SCREEN.width);
+  });
+
+  it('減速していなければ線は描かない', () => {
+    const { ctx, rec } = recordingCtx();
+    drawHud(ctx, playing({ time: 10, slowUntil: 0 }), DEFAULT_TUNABLES);
+    expect(slowLines(rec)).toHaveLength(0);
+  });
+
+  it('線の長さは減速の残り時間に比例する', () => {
+    const full = recordingCtx();
+    drawHud(full.ctx, playing({ slowUntil: SLOW.seconds }), DEFAULT_TUNABLES);
+    const half = recordingCtx();
+    drawHud(half.ctx, playing({ slowUntil: SLOW.seconds / 2 }), DEFAULT_TUNABLES);
+    expect(slowLines(half.rec)[0].w).toBeCloseTo(slowLines(full.rec)[0].w / 2);
+  });
+
+  it('結果画面では減速の線を描かない（結果画面の白地に重ねない）', () => {
+    const { ctx, rec } = recordingCtx();
+    drawHud(ctx, playing({ time: 0, slowUntil: SLOW.seconds, phase: 'result' }), DEFAULT_TUNABLES);
+    expect(slowLines(rec)).toHaveLength(0);
   });
 });

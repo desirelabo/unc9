@@ -1,5 +1,5 @@
 // 操作域（画面の下 1/4）の表示：焦点の目盛り・今の焦点・犯人までの残り秒・踏める残り回数・案内。白黒のみ。
-import { FOCUS, SCREEN, THUMB_ZONE_TOP } from '../core/constants.js';
+import { FOCUS, SCREEN, SLOW, THUMB_ZONE_TOP } from '../core/constants.js';
 import { GRAY } from './floor.js';
 
 /** 焦点の目盛り線の位置（x は右端から 36px、y は上下 24px の余白） */
@@ -15,6 +15,8 @@ const CLUE = Object.freeze({
   width: 160,
   height: 10,
 });
+/** 減速中の細い線：ゲーム画面の下端（操作域の直上）に、高さ 3px で残り時間に比例した長さ */
+const SLOW_LINE_HEIGHT = 3;
 
 /**
  * 焦点距離を目盛り線の縦位置へ変換する。距離の対数に比例し（スワイプの操作と同じ）、FOCUS.min が下端、FOCUS.max が上端。
@@ -85,7 +87,7 @@ function drawFocusMarker(ctx, focus) {
 }
 
 /**
- * 左上の「犯人まで あと N秒」と「踏める あと N回」（0 未満は 0）
+ * 左上の「犯人まで あと N秒」「踏める あと N回」「点数 N」（0 未満は 0）
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {import('../core/types.js').Tunables} tunables
@@ -99,6 +101,30 @@ function drawStatus(ctx, state, tunables) {
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(`犯人まで あと ${secondsLeft}秒`, TEXT_LEFT, STATUS_TOP);
   ctx.fillText(`踏める あと ${stepsLeft}回`, TEXT_LEFT, STATUS_TOP + STATUS_LINE);
+  ctx.fillText(`点数 ${state.score.points}`, TEXT_LEFT, STATUS_TOP + STATUS_LINE * 2);
+}
+
+/**
+ * 減速の残りの割合（0〜1）。減速の終わり slowUntil を過ぎていれば 0、減速の全長（SLOW.seconds）以上残っていれば 1。
+ * @param {number} time 経過時間 [s]
+ * @param {number} slowUntil 減速が終わる時刻 [s]（0 なら減速なし）
+ * @returns {number}
+ */
+export function slowRatio(time, slowUntil) {
+  return Math.min(1, Math.max(0, (slowUntil - time) / SLOW.seconds));
+}
+
+/**
+ * 減速中だけ、ゲーム画面の下端に白い細い線を描く。残り時間に比例して左から伸びる。プレイ中だけ（結果画面の白地には重ねない）
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ */
+function drawSlowLine(ctx, state) {
+  if (state.phase !== 'playing') return;
+  const ratio = slowRatio(state.time, state.player.slowUntil);
+  if (ratio <= 0) return;
+  ctx.fillStyle = GRAY.white;
+  ctx.fillRect(0, THUMB_ZONE_TOP - SLOW_LINE_HEIGHT, SCREEN.width * ratio, SLOW_LINE_HEIGHT);
 }
 
 /**
@@ -162,4 +188,5 @@ export function drawHud(ctx, state, tunables) {
   drawStatus(ctx, state, tunables);
   drawClueGauge(ctx, state, tunables);
   drawGuide(ctx);
+  drawSlowLine(ctx, state);
 }
