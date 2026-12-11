@@ -3,6 +3,7 @@
 import { toCamera, toWorld } from './course.js';
 import { CATCH_GAP, CLUE, ITEM_KINDS, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
 import { separate } from './crowd.js';
+import { driftX, wanderX } from './wander.js';
 import { createRng, crowdX, mimicKindOf } from './state.js';
 /** プレイヤーの前進速度 [m/s]（減速していないときの速さ） */
 const PLAYER_SPEED = 1.0;
@@ -19,8 +20,6 @@ const SPAWN_FAR = 10,
   SPAWN_BEHIND = 1.5;
 /** 犯人はプレイヤーの進路へ少し遅れて寄りながら、左右に揺れて歩く（跡が自分の進路を横切る） */
 const SWAY_OMEGA = 0.55; // 揺れの角速度 [rad/s]。揺れ幅は tunables.culpritSway
-/** 犯人がプレイヤーの進路へ横に寄る速さ [m/s]（よける速さ SIDESTEP.speed よりずっと遅い） */
-const CULPRIT_DRIFT = 0.25;
 
 /**
  * 1 フレーム分、世界を進める。
@@ -108,21 +107,12 @@ function moveCrowd(people, dt, state, tunables) {
   return people.map((p) =>
     p.kind === 'culprit'
       ? { ...p, z: p.z + culpritSpeed(state, dt, tunables, p) * dt, x: driftX(p.x, aimX, dt) }
-      : { ...p, z: p.z + p.speed * dt },
+      : {
+          ...p,
+          z: p.z + p.speed * dt,
+          x: wanderX(p, { seed: state.seed, t: state.time, dt }, tunables.crowdWander),
+        },
   );
-}
-
-/**
- * 犯人の横位置を、プレイヤーの進路＋揺れ（aimX）へ CULPRIT_DRIFT の速さで寄せる。
- * 通路の端へ逃げても、跡は少し遅れて自分の進路へ寄ってくる（端で立ち止まる必勝法を防ぐ）。
- * @param {number} x 今の横位置 [m]
- * @param {number} aimX 寄せる先 [m]
- * @param {number} dt [s]
- */
-function driftX(x, aimX, dt) {
-  const target = Math.min(Math.max(aimX, SIDESTEP.minX), SIDESTEP.maxX);
-  const gap = target - x;
-  return x + Math.sign(gap) * Math.min(Math.abs(gap), CULPRIT_DRIFT * dt);
 }
 
 /**

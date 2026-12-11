@@ -27,7 +27,7 @@ describe('曲がったコース（tunables.curviness）', () => {
       3.024561, 0.673333, 0.49, 18, 1.956667, 0.628183, 6.426667, 4.166667, 0, 0, 0, 0, 0, 0, 0,
     ];
     const fixed = parseTunables(
-      'crowdCount:30,trailInterval:1,blurStrength:5,roundSeconds:20,stepLimit:4,culpritSway:1.5,crowdWidth:3.2,curviness:0',
+      'crowdCount:30,trailInterval:1,blurStrength:5,roundSeconds:20,stepLimit:4,culpritSway:1.5,crowdWidth:3.2,curviness:0,crowdWander:0',
     );
     const got = Object.values(runEpisode(fixed, 1, DT));
     got.forEach((v, i) => expect(v).toBeCloseTo(golden[i], 5));

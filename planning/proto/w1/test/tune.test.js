@@ -323,7 +323,7 @@ describe('新しいルール（stepLimit で失敗・制限時間までよけ続
   });
 
   it('dodger は stepLimit に達したところで止まり、進んだ時間で per-minute を割る', () => {
-    const tight = { ...LONG, stepLimit: 1 };
+    const tight = { ...LONG, stepLimit: 1, trailInterval: 0.3 }; // 確実に踏むよう跡を密にする
     const { state } = simulate(tight, 1, DT, { kind: 'dodger' });
     expect(state.phase).toBe('result');
     expect(state.time).toBeLessThan(tight.roundSeconds);

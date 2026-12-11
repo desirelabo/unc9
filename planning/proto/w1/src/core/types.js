@@ -102,6 +102,7 @@
  * @property {number} crowdWidth   群衆が歩く帯の横幅 [m]（狭いほど犯人の近くに人が集まり紛らわしい）
  * @property {number} curviness  ホームの曲がり具合（0＝まっすぐ、1＝半径 10〜15m・30〜45° のカーブ）
  * @property {number} clueSeconds  犯人にピントを合わせ続けてこの累計秒数に達すると「見抜いた」になる [s]
+ * @property {number} crowdWander  群衆が左右にふらつく幅 [m]（0＝まっすぐ歩く。犯人は culpritSway で揺れる）
  */
 
 export {};

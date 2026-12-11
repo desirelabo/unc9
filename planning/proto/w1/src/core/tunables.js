@@ -16,6 +16,7 @@ export const TUNABLE_RANGES = Object.freeze({
   crowdWidth: { min: 0.8, max: 3.2, step: 0.1 },
   clueSeconds: { min: 2, max: 30, step: 1 },
   curviness: { min: 0, max: 1, step: 0.1 },
+  crowdWander: { min: 0, max: 1.5, step: 0.05 },
 });
 
 /** @type {(keyof import('./types.js').Tunables)[]} */
