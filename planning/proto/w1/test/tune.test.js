@@ -317,3 +317,50 @@ describe('新しいルール（stepLimit で失敗・制限時間までよけ続
     expect(got).toBeCloseTo(each.reduce((a, b) => a + b, 0) / each.length, 9);
   });
 });
+
+describe('模擬プレイヤーのよけ損ない（missRate）と焦点合わせ（seekRate）・見抜き（spottedRate）', () => {
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60 };
+  const seeds = [1, 2, 3, 4, 5, 6];
+  const withBot = (over) => ({ ...config.bot, ...over });
+  const clearMean = (missRate) =>
+    seeds.reduce(
+      (a, s) => a + runEpisode(LONG, s, DT, { kind: 'dodger', bot: withBot({ missRate }) }).clearRate,
+      0,
+    ) / seeds.length;
+
+  it('tune-targets.json に missRate・seekRate・spottedRate・clueSeconds が書かれている', () => {
+    expect(config.bot.missRate).toBe(0.25);
+    expect(config.bot.seekRate).toBe(0.5);
+    expect(config.metrics.spottedRate).toEqual({ target: 0.4, scale: 0.2, weight: 1 });
+    expect(config.tunables).toContain('clueSeconds');
+  });
+
+  it('missRate が大きいほど clearRate は同じか下がる（同じ調整値・シード）', () => {
+    const rates = [0, 0.25, 0.5, 1].map(clearMean);
+    for (let i = 1; i < rates.length; i++) expect(rates[i]).toBeLessThanOrEqual(rates[i - 1]);
+  });
+
+  it('missRate 1 なら一度もよけない（sidestepTimes は空）', () => {
+    const { sidestepTimes } = simulate(LONG, 1, DT, { kind: 'dodger', bot: withBot({ missRate: 1 }) });
+    expect(sidestepTimes).toEqual([]);
+  });
+
+  it('同じ missRate・シードなら同じ結果になる', () => {
+    const bot = withBot({ missRate: 0.5 });
+    expect(runEpisode(LONG, 2, DT, { kind: 'dodger', bot })).toEqual(
+      runEpisode(LONG, 2, DT, { kind: 'dodger', bot }),
+    );
+  });
+
+  it('seekRate 0 なら spottedRate は 0（同じ調整値・シード）', () => {
+    const cfg = { ...config, seeds: [1, 2, 3], dt: DT, bot: withBot({ seekRate: 0 }) };
+    expect(evaluate(LONG, cfg).metrics.spottedRate).toBe(0);
+  });
+
+  it('straight の spottedRate は 0 で、dodger の spottedRate は 0 か 1（シードごと）', () => {
+    expect(runEpisode(LONG, 1, DT).spottedRate).toBe(0);
+    for (const s of [1, 2, 3]) {
+      expect([0, 1]).toContain(runEpisode(LONG, s, DT, { kind: 'dodger', bot: withBot({}) }).spottedRate);
+    }
+  });
+});

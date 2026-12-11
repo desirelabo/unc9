@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
 import { blurForDepth } from '../src/core/focus.js';
-import { createInitialState } from '../src/core/state.js';
+import { createInitialState, createRng } from '../src/core/state.js';
 import { TUNABLE_KEYS, TUNABLE_RANGES, clampTunable, formatTunables } from '../src/core/tunables.js';
 import { update } from '../src/core/update.js';
 import { visiblePeople } from './tune-vis.mjs';
@@ -55,13 +55,17 @@ function measureFrame(s, win, judge) {
   const culprit = s.people.find((p) => p.kind === 'culprit');
   const base = {
     inView: culprit !== undefined && within(culprit.z - eye, 2, 12),
-    trailVisible: s.trail.filter((t) => within(t.z - eye, 0.5, 6)).length,
+    trailVisible: s.trail.filter((t) => within(t.z - eye, TRAIL_SEEN.near, TRAIL_SEEN.far)).length,
   };
   return judge ? { ...base, judged: true, ...visibilityOf(s, win) } : { ...base, judged: false };
 }
 
-/** 'dodger' の既定（tune-targets.json の bot で上書きする） */
-const DEFAULT_BOT = { lookAhead: 2, reactionSec: 0.6 };
+/** 'dodger' の既定（tune-targets.json の bot で上書きする）。missRate：よけ損なう確率、seekRate：焦点を跡の遠くに合わせる確率 */
+const DEFAULT_BOT = { lookAhead: 2, reactionSec: 0.6, missRate: 0, seekRate: 0 };
+/** 跡が「見えている」奥行き [m]（目からの距離。trailVisible と焦点合わせの両方で使う） */
+const TRAIL_SEEN = { near: 0.5, far: 6 };
+/** 乱数の流れを模擬プレイヤーごとに分けるための値（犯人や群衆の乱数と混ぜない） */
+const BOT_SEED_SALT = 0x6b8b4567;
 /** 跡がこの横幅以内なら自分の進路にあるとみなす [m] */
 const LANE_HALF = 0.3;
 /** これより近い跡は、もう間に合わないので見ない [m] */
@@ -106,10 +110,32 @@ function tally(sum, f) {
   }
 }
 
-/** 模擬プレイヤーの今フレームの Action（よけない・反応時間内なら null）。last は直前によけた時刻 */
-function botAction(state, kind, bot, last) {
+/** 見えている跡のうち一番遠いものまでの距離に焦点を合わせる Action（見えている跡が無ければ null） */
+function seekAction(s) {
+  const eye = s.player.z;
+  const far = s.trail
+    .filter((t) => within(t.z - eye, TRAIL_SEEN.near, TRAIL_SEEN.far))
+    .sort((a, b) => b.z - a.z)[0];
+  return far ? { type: 'setFocus', focus: far.z - eye } : null;
+}
+
+/**
+ * 反応の機会（反応時間が空いていて、進路に近い跡がある）の1回ぶん。機会でなければ null。
+ * 機会のたびに乱数を必ず2つ引く（率を変えても引く順は同じ。率を上げると失敗が増えるだけになる）。
+ * @param {import('../src/core/types.js').WorldState} state
+ * @param {{ lookAhead: number, reactionSec: number, missRate: number, seekRate: number }} bot
+ * @param {number | undefined} last 直前の反応の機会の時刻
+ * @param {() => number} rnd
+ */
+function reaction(state, bot, last, rnd) {
   const ready = last === undefined || state.time - last >= bot.reactionSec;
-  return kind === 'dodger' && ready ? dodgeAction(state, bot.lookAhead) : null;
+  const dodge = ready ? dodgeAction(state, bot.lookAhead) : null;
+  if (!dodge) return null;
+  const seekRoll = rnd();
+  const missRoll = rnd();
+  const seek = seekRoll < bot.seekRate ? seekAction(state) : null;
+  const missed = missRoll < bot.missRate;
+  return { actions: [...(seek ? [seek] : []), ...(missed ? [] : [dodge])], dodged: !missed };
 }
 
 /** straight（よけない人）は踏みすぎても止めない。踏む回数の多さを測るための大きな値 */
@@ -125,28 +151,48 @@ const STRAIGHT_STEP_LIMIT = 1e9;
  * @param {{ kind?: 'straight' | 'dodger', bot?: { lookAhead: number, reactionSec: number }, window?: typeof AMBIGUITY_DEFAULT, visEvery?: number }} [player]
  */
 export function simulate(tunables, seed, dt, player = {}) {
-  const { kind = 'straight', bot = DEFAULT_BOT, visEvery = 1 } = player;
+  const { kind = 'straight', visEvery = 1 } = player;
+  const bot = { ...DEFAULT_BOT, ...player.bot };
   const win = { ...AMBIGUITY_DEFAULT, ...player.window };
   const rules = kind === 'straight' ? { ...tunables, stepLimit: STRAIGHT_STEP_LIMIT } : tunables;
   // 浮動小数点の誤差で最後の1フレームが余ることがあるので、少し余裕を持たせる（止まるのは phase で決まる）
   const maxFrames = Math.round(Math.min(tunables.roundSeconds, MAX_ROUND_SECONDS) / dt) + 2;
   let state = createInitialState(seed, rules);
-  const sidestepTimes = [];
+  const brain = { rnd: createRng(seed ^ BOT_SEED_SALT), last: undefined, sidestepTimes: [] };
   const sum = { amb: 0, ambFrames: 0, inView: 0, judged: 0, culpritSeen: 0, trail: 0, vis: 0 };
   let frames = 0;
   while (state.phase === 'playing' && frames < maxFrames) {
-    const act = botAction(state, kind, bot, sidestepTimes.at(-1));
-    if (act) sidestepTimes.push(state.time);
-    state = update(state, act ? [act] : [], dt, rules);
+    state = update(state, reactFrame(state, kind, bot, brain), dt, rules);
     tally(sum, measureFrame(state, win, frames % visEvery === 0));
     frames++;
   }
-  return { state, frames, sidestepTimes, sum };
+  return { state, frames, sidestepTimes: brain.sidestepTimes, sum };
+}
+
+/**
+ * 1フレームぶんの模擬プレイヤーの Action。機会でなければ空。よけた時刻と反応の機会の時刻は brain に記録する。
+ * @param {import('../src/core/types.js').WorldState} state
+ * @param {'straight' | 'dodger'} kind
+ * @param {{ lookAhead: number, reactionSec: number, missRate: number, seekRate: number }} bot
+ * @param {{ rnd: () => number, last: number | undefined, sidestepTimes: number[] }} brain
+ * @returns {import('../src/core/types.js').Action[]}
+ */
+function reactFrame(state, kind, bot, brain) {
+  const r = kind === 'dodger' ? reaction(state, bot, brain.last, brain.rnd) : null;
+  if (!r) return [];
+  brain.last = state.time;
+  if (r.dodged) brain.sidestepTimes.push(state.time);
+  return r.actions;
 }
 
 /** 制限時間まで成功したら 1（dodger だけ数える）。 */
 function clearRateOf(state, dodger) {
   return dodger && state.score.caught === true ? 1 : 0;
+}
+
+/** 犯人の靴底の欠けを見抜けたら 1（dodger だけ数える）。 */
+function spottedRateOf(state, dodger) {
+  return dodger && state.score.spotted === true ? 1 : 0;
 }
 
 /**
@@ -173,6 +219,7 @@ export function runEpisode(tunables, seed, dt, player = {}) {
     dodgesPerMin: dodger ? sidestepTimes.length / minutes : 0,
     steppedWhenDodging: dodger ? state.player.stepped / minutes : 0,
     clearRate: clearRateOf(state, dodger),
+    spottedRate: spottedRateOf(state, dodger),
   };
 }
 
@@ -187,6 +234,7 @@ function runBoth(tunables, seed, config) {
     dodgesPerMin: d.dodgesPerMin,
     steppedWhenDodging: d.steppedWhenDodging,
     clearRate: d.clearRate,
+    spottedRate: d.spottedRate,
   };
 }
 

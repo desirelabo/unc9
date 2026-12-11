@@ -7,10 +7,20 @@
     "x": 1.4
   },
   "visEvery": 3,
-  "tunables": ["crowdCount", "trailInterval", "blurStrength", "culpritSway", "crowdWidth", "stepLimit"],
+  "tunables": [
+    "crowdCount",
+    "trailInterval",
+    "blurStrength",
+    "culpritSway",
+    "crowdWidth",
+    "stepLimit",
+    "clueSeconds"
+  ],
   "bot": {
-    "lookAhead": 2.0,
-    "reactionSec": 0.6
+    "lookAhead": 2,
+    "reactionSec": 0.6,
+    "missRate": 0.2,
+    "seekRate": 0.3
   },
   "metrics": {
     "ambiguity": {
@@ -21,17 +31,17 @@
     "culpritInView": {
       "target": 0.95,
       "scale": 0.1,
-      "weight": 0.3
+      "weight": 0
     },
     "steppedPerMin": {
-      "target": 8,
-      "scale": 4,
+      "target": 15,
+      "scale": 5,
       "weight": 0.3
     },
     "trailVisible": {
-      "target": 10,
-      "scale": 3,
-      "weight": 1
+      "target": 3,
+      "scale": 2,
+      "weight": 0.3
     },
     "focusContrast": {
       "target": 4,
@@ -44,7 +54,7 @@
       "weight": 1
     },
     "steppedWhenDodging": {
-      "target": 1,
+      "target": 2,
       "scale": 1,
       "weight": 1
     },
@@ -62,6 +72,11 @@
       "target": 0.6,
       "scale": 0.2,
       "weight": 2
+    },
+    "spottedRate": {
+      "target": 0.4,
+      "scale": 0.2,
+      "weight": 1
     }
   }
 }
