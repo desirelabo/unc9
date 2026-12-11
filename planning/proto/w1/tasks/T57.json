@@ -1,0 +1,20 @@
+{
+  "id": "T57",
+  "title": "擬態のルールを入れた後、模擬プレイヤーが成功・見抜きできない原因を直す",
+  "depends": ["T49"],
+  "owns": ["tools/tune-lib.mjs", "tools/tune-bot.mjs", "test/tune.test.js", "test/tune-course.test.js"],
+  "reads": ["src/core/sim.js", "src/core/constants.js", "tools/tune-targets.json", "../../mimic-items-w1.md"],
+  "goal": "既定の調整値（群衆 30 人）で、模擬プレイヤー（dodger）の clearRate が 0.4〜0.8、spottedRate が 0.2〜0.6 に戻る",
+  "steps": [
+    "背景：T49 で床に本物（拾うと点数）とウンコ（踏むと減速と失敗）を入れた後、既定の調整値で dodger の clearRate が 0、spottedRate が 0、mimicStepsPerMin が約 10（以前の steppedWhenDodging は目標 2 前後）になった。自動調整は群衆を 12 人に減らして逃げようとする。",
+    "まず原因を調べて報告に書く：dodger が本物へ寄る動き（readRate）でウンコを踏んでいないか／減速中の先読み（lookAhead を時間で計算していて速度が変わると合わない等）／よける判定がウンコ（fake）と本物を区別しているか／本物を避けて道が塞がっていないか。npm run tune 相当の評価を、シード 1〜2 個・短い roundSeconds で回して数字で確かめる",
+    "直すのは模擬プレイヤー側（tune-lib.mjs。長くなるなら新しい tools/tune-bot.mjs に分けてよい）。人の遊び方として自然な動き（ウンコは避ける、本物は安全なときだけ寄る）にする",
+    "ゲームのルールや定数（sim.js・constants.js）を変えるべきだと判断したら、変えずに、変更案と根拠（数字）を報告に書く（指揮役が決める）",
+    "テストに時間をかけすぎない（新しいテストは 1 件 2 秒以内）。タイムアウトの値は伸ばさない。自分が起動したもの以外のプロセスを止めない。セッションを作る・止める道具は使わない",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・max-lines 200、tools は 400 行）を守る。"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "既定の調整値で dodger の clearRate と spottedRate が目標の範囲に入ったことを、数字で報告する"
+  ]
+}
