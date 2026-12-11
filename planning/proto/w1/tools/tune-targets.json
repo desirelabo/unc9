@@ -6,7 +6,7 @@
     "zMax": 2.5,
     "x": 1.4
   },
-  "visEvery": 3,
+  "visEvery": 10,
   "tunables": ["crowdCount", "trailInterval", "blurStrength", "culpritSway", "crowdWidth", "stepLimit"],
   "bot": {
     "lookAhead": 2,

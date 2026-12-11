@@ -1,7 +1,38 @@
 // ぼかし済みの絵（スプライト）の使い回し。ctx.filter は絵を作るときに一度だけ使い、毎フレームは drawImage だけにする。
+// 色の版（tint）と DPR は、絵を作るときのキーに入る（版や DPR が変われば別の絵として作り直す）。
+import { THEME } from './palette.js';
 
 const STEP = 4; // 大きさの刻み [px]
 const LIMIT = 300; // 保存数の上限
+
+/**
+ * 色の版の文字列を作る。形は「色相:彩度」（例 `0:0`）。既定は palette.js の THEME から作る。
+ * @param {{ hue: number, saturation: number }} theme
+ * @returns {string}
+ */
+export const tintOf = (theme) => `${theme.hue}:${theme.saturation}`;
+
+/** 既定の色の版（今は彩度 0 で白黒）。setSpriteTint で変えられる */
+let currentTint = tintOf(THEME);
+/** 設定された DPR。null のあいだは drawSprite が getTransform から読む
+ * @type {number | null} */
+let currentDpr = null;
+
+/**
+ * 以後に作る絵の色の版を変える。キャッシュのキーに入るので、変えると次に描くとき絵を作り直す。
+ * @param {string} tint 色の版の文字列（tintOf の形）
+ */
+export function setSpriteTint(tint) {
+  currentTint = tint;
+}
+
+/**
+ * 絵を作るときの DPR を渡す。null に戻すと、今どおり drawSprite が ctx.getTransform から読む。
+ * @param {number | null} dpr
+ */
+export function setSpriteDpr(dpr) {
+  currentDpr = dpr;
+}
 
 /**
  * @typedef {object} Painter
@@ -43,6 +74,32 @@ function layoutOf(kind, size, blur) {
 }
 
 /**
+ * 色の版の文字列「色相:彩度」を、色相（度）と彩度（0〜1）に読む
+ * @param {string} tint
+ */
+function parseTint(tint) {
+  const [hue, saturation] = tint.split(':').map(Number);
+  return { hue, saturation };
+}
+
+/**
+ * painter で描いた絵の上に色を重ねる。source-atop なので、絵のある画素だけが色づく。
+ * 彩度 0 のときは何もしない（描いた画素は変わらない）。色はぼかした後に重ねるので、先に ctx.filter を切る。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string} tint
+ * @param {{ w: number, h: number, ax: number, ay: number }} layout
+ */
+function applyTint(ctx, tint, layout) {
+  const { hue, saturation } = parseTint(tint);
+  if (saturation === 0) return;
+  ctx.filter = 'none';
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = saturation;
+  ctx.fillStyle = `hsl(${hue}, ${Math.round(saturation * 100)}%, 50%)`;
+  ctx.fillRect(-layout.ax, -layout.ay, layout.w, layout.h); // 基準点を原点にしているので、左上から全体を覆う
+}
+
+/**
  * @param {(w: number, h: number) => OffscreenCanvas} [makeCanvas]
  * @param {number} [limit]
  */
@@ -50,19 +107,23 @@ export function createSpriteCache(makeCanvas = (w, h) => new OffscreenCanvas(w, 
   /** @type {Map<string, OffscreenCanvas>} */
   const store = new Map();
   return {
-    /** @param {string} kind @param {number} size @param {number} blur */
-    get(kind, size, blur) {
+    /**
+     * @param {string} kind @param {number} size @param {number} blur
+     * @param {string} [tint] 色の版（省略時は setSpriteTint で設定した版）
+     */
+    get(kind, size, blur, tint = currentTint) {
       const bucket = bucketOf(size);
       const px = Math.max(0, Math.round(blur));
-      const key = `${kind}|${bucket}|${px}`;
+      const key = `${kind}|${bucket}|${px}|${tint}`;
       const hit = store.get(key);
       if (hit) return hit;
-      const { w, h, ax, ay } = layoutOf(kind, bucket, px);
-      const canvas = makeCanvas(w, h);
+      const layout = layoutOf(kind, bucket, px);
+      const canvas = makeCanvas(layout.w, layout.h);
       const ctx = /** @type {CanvasRenderingContext2D} */ (/** @type {unknown} */ (canvas.getContext('2d')));
       ctx.filter = px > 0 ? `blur(${px}px)` : 'none';
-      ctx.translate(ax, ay);
+      ctx.translate(layout.ax, layout.ay);
       (painters.get(kind) ?? FALLBACK).paint(ctx, bucket);
+      applyTint(ctx, tint, layout);
       store.set(key, canvas);
       if (store.size > limit) store.delete(/** @type {string} */ (store.keys().next().value));
       return canvas;
@@ -83,7 +144,7 @@ const sharedCache = () => (shared ??= createSpriteCache());
  * @param {{ x: number, y: number, alpha?: number, angle?: number }} at 基準点の画面位置
  */
 export function drawSprite(ctx, sprite, at) {
-  const dpr = ctx.getTransform().a;
+  const dpr = currentDpr ?? ctx.getTransform().a; // setSpriteDpr で設定があればそれを使う（無ければ今どおり）
   const real = sprite.size * dpr;
   const bucket = bucketOf(real);
   const px = Math.max(0, Math.round(sprite.blur));

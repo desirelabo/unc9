@@ -1,10 +1,11 @@
-// 犯人の足跡を床に描く。古いほど薄く、靴底の模様（欠けあり）を入れる。
+// 床に落ちている物（犯人の跡の擬態物と本物）を描く。古いほど薄く、ぼけ量ごとにまとめて描く（物の絵は item.js）。
+import { mimicKindOf } from '../core/state.js';
 import { GRAY } from './floor.js';
+import { drawItem } from './item.js';
 import { blurRuns, projectOnCourse } from './people.js';
-import { drawSprite, registerPainter } from './sprites.js';
+import { registerPainter } from './sprites.js';
 
-/** @typedef {{ sx: number, sy: number, scale: number }} Pt */
-/** @typedef {{ dz: number, s: Pt, side: number, alpha: number, blur: number }} Stamp */
+/** @typedef {import('./item.js').ItemView} ItemView */
 
 /**
  * 時間が経つほど薄くする（1.0 → 0.2）
@@ -15,8 +16,8 @@ function alphaOf(age, lifetime) {
   return 1 - 0.8 * Math.min(1, Math.max(0, age) / lifetime);
 }
 
+// 結果画面の靴底の絵（'sole'）。床の跡には使わないが、result.js がこの絵を描くため登録だけ残す。
 const SOLE_LEN = 18; // 靴底の長さ（絵の座標）
-const SOLE_K = 1.84; // 靴底の拡大率（scale に掛ける）。従来の 1.6 の 1.15 倍
 
 /**
  * 靴底の模様（欠けあり）。中心が原点、size は縦の長さ（絵の座標では 18）。縦は 0.6 倍に潰す。
@@ -44,27 +45,24 @@ registerPainter('sole', {
   paint: paintSole,
 });
 
-/** @param {CanvasRenderingContext2D} ctx @param {Stamp} it */
-function drawSole(ctx, it) {
-  const k = SOLE_K * it.s.scale;
-  const x = it.s.sx + (it.side ? -5 : 5) * k;
-  const sprite = { kind: 'sole', size: SOLE_LEN * k, blur: it.blur };
-  drawSprite(ctx, sprite, { x, y: it.s.sy, alpha: it.alpha });
-}
-
 /**
+ * 床の物を描画用の項目にする。種類と本物／偽物は、省略されていればラウンドの擬態の種類と「偽物」にする。
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {import('../core/types.js').Tunables} tunables
+ * @returns {ItemView[]}
  */
 function collect(state, tunables) {
   const lifetime = Math.max(1, tunables.roundSeconds);
-  /** @type {Stamp[]} */
+  const seedKind = mimicKindOf(state.seed);
+  /** @type {ItemView[]} */
   const items = [];
-  state.trail.forEach((t, i) => {
+  for (const t of state.trail) {
     const it = projectOnCourse(state, t.z, t.x);
-    if (!it) return;
-    items.push({ ...it, side: i % 2, alpha: alphaOf(state.time - t.bornAt, lifetime), blur: 0 });
-  });
+    if (!it) continue;
+    const kind = t.kind ?? seedKind;
+    const fake = t.fake ?? true;
+    items.push({ ...it, kind, fake, alpha: alphaOf(state.time - t.bornAt, lifetime), blur: 0 });
+  }
   return items;
 }
 
@@ -78,7 +76,7 @@ export function drawTrail(ctx, state, tunables) {
   for (const run of blurRuns(items, state.player.focus, tunables.blurStrength)) {
     for (const it of run.items) {
       it.blur = run.blur;
-      drawSole(ctx, it);
+      drawItem(ctx, it);
     }
   }
 }

@@ -8,7 +8,7 @@ import { startRound } from '../src/core/rules.js';
 import { createRng } from '../src/core/state.js';
 import { TUNABLE_KEYS, TUNABLE_RANGES, clampTunable, formatTunables } from '../src/core/tunables.js';
 import { update } from '../src/core/update.js';
-import { visiblePeople } from './tune-vis.mjs';
+import { seenFrom, visiblePeople } from './tune-vis.mjs';
 
 const MAX_ROUND_SECONDS = 120;
 /** 上位何件を山登りの出発点にするか */
@@ -62,7 +62,7 @@ function measureFrame(s, win, judge) {
   const culprit = s.people.find((p) => p.kind === 'culprit');
   const base = {
     inView: culprit !== undefined && within(depthOf(s, culprit.z, culprit.x), 2, 12),
-    trailVisible: s.trail.filter((t) => within(depthOf(s, t.z, t.x), TRAIL_SEEN.near, TRAIL_SEEN.far)).length,
+    trailVisible: s.trail.filter((t) => trailSeen(s, t)).length,
   };
   return judge ? { ...base, judged: true, ...visibilityOf(s, win) } : { ...base, judged: false };
 }
@@ -117,11 +117,16 @@ function tally(sum, f) {
   }
 }
 
+/** 跡が見えているか（奥行きが範囲内で、角の壁に遮られていない） */
+function trailSeen(s, t) {
+  return within(depthOf(s, t.z, t.x), TRAIL_SEEN.near, TRAIL_SEEN.far) && seenFrom(s, t.z, t.x);
+}
+
 /** 見えている跡のうち一番遠いものまでの距離に焦点を合わせる Action（見えている跡が無ければ null） */
 function seekAction(s) {
   const eye = s.player.z;
   const far = s.trail
-    .filter((t) => within(t.z - eye, TRAIL_SEEN.near, TRAIL_SEEN.far))
+    .filter((t) => within(t.z - eye, TRAIL_SEEN.near, TRAIL_SEEN.far) && seenFrom(s, t.z, t.x))
     .sort((a, b) => b.z - a.z)[0];
   return far ? { type: 'setFocus', focus: far.z - eye } : null;
 }

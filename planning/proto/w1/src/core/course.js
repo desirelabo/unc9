@@ -152,6 +152,22 @@ export function toCamera(course, eye, s, x) {
 }
 
 /**
+ * 弧長 lo〜hi が、まっすぐな 1 つの区間（または末尾の延長）の中に収まっているか。
+ * 収まっていれば壁の位置も一定なので、見通しの判定を端点だけで済ませられる（sight.js が使う）。
+ * s < 0 を含む範囲は、コースが空でなければ false（遅い判定に回す）。
+ * @param {import('./types.js').Course} course
+ * @param {number} lo
+ * @param {number} hi
+ * @returns {boolean}
+ */
+export function isStraightSpan(course, lo, hi) {
+  if (course.segments.length === 0) return true;
+  if (lo < 0) return false;
+  const { piece, k } = locate(course, lo);
+  return k === 0 && hi <= piece.s0 + piece.length;
+}
+
+/**
  * 弧長 s を含む区間の種類（zone）を返す。区間の外は端の区間の種類、区間が無ければ platform。
  * 区間の境目（s が区間の終わりちょうど）は後ろの区間に属する。
  * @param {import('./types.js').Course} course

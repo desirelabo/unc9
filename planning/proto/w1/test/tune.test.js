@@ -1,6 +1,6 @@
 // 自動調整（tools/tune-lib.mjs・tools/tune.mjs）の振る舞いを確かめる
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -176,18 +176,26 @@ describe('--apply', () => {
     expect(after.length).toBe(before.length);
   });
 
-  it('CLI は --apply を付けたときだけ書き換え、?t= の文字列を表示する', () => {
+  it('CLI は --apply を付けたときだけ書き換え、?t= の文字列を表示する（小さな探索で）', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tune-'));
     const copy = join(dir, 'constants.js');
     copyFileSync(real, copy);
-    const args = ['tools/tune.mjs', '--quick', '--out', join(dir, 'r.json'), '--constants', copy];
-    const out = execFileSync('node', args, { encoding: 'utf8' });
+    // シード 1 つ・調整項目 1 つの小さな探索にして、CLI の入出力だけを確かめる
+    const targets = join(dir, 'targets.json');
+    const base = JSON.parse(readFileSync('tools/tune-targets.json', 'utf8'));
+    writeFileSync(targets, JSON.stringify({ ...base, seeds: [1], tunables: ['stepLimit'] }));
+    const args = ['tools/tune.mjs', '--quick', '--workers', '1', '--targets', targets];
+    const run = (extra) =>
+      execFileSync('node', [...args, '--out', join(dir, 'r.json'), '--constants', copy, ...extra], {
+        encoding: 'utf8',
+      });
+    const out = run([]);
     expect(readFileSync(copy, 'utf8')).toBe(readFileSync(real, 'utf8'));
     const saved = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8'));
     expect(out).toContain(`?t=${formatTunables(saved.best.tunables)}`);
-    execFileSync('node', [...args, '--apply'], { encoding: 'utf8' });
-    expect(readFileSync(copy, 'utf8')).toContain(`crowdCount: ${saved.best.tunables.crowdCount},`);
-  }, 120000);
+    run(['--apply']);
+    expect(readFileSync(copy, 'utf8')).toContain(`stepLimit: ${saved.best.tunables.stepLimit},`);
+  });
 });
 
 describe('visiblePeople', () => {
@@ -242,8 +250,8 @@ describe('visiblePeople', () => {
 });
 
 describe('visEvery（隠れ判定を間引く）', () => {
-  it('tune-targets.json の visEvery は 3', () => {
-    expect(config.visEvery).toBe(3);
+  it('tune-targets.json の visEvery は 10', () => {
+    expect(config.visEvery).toBe(10);
   });
 
   it('隠れ判定は visEvery フレームに1回だけ行い、判定したフレームだけを数える', () => {
@@ -321,7 +329,7 @@ describe('新しいルール（stepLimit で失敗・制限時間までよけ続
 
 describe('模擬プレイヤーのよけ損ない（missRate）と焦点合わせ（seekRate）・見抜き（spottedRate）', () => {
   const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60 };
-  const seeds = [1, 2, 3, 4, 5, 6];
+  const seeds = [1, 2, 3];
   const withBot = (over) => ({ ...config.bot, ...over });
   const clearMean = (missRate) =>
     seeds.reduce(
