@@ -1,14 +1,14 @@
 // 自動調整の部品（DOM なしの純粋関数＋定数ファイルの書き換え）。
 // 乱数は createRng（シード固定）だけを使うので、同じ引数なら同じ結果になる。
 import { readFileSync, writeFileSync } from 'node:fs';
-import { CLUE, DEFAULT_TUNABLES, REAL_ITEM, SIDESTEP } from '../src/core/constants.js';
-import { toCamera } from '../src/core/course.js';
+import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { blurForDepth } from '../src/core/focus.js';
 import { startRound } from '../src/core/rules.js';
 import { createRng } from '../src/core/state.js';
 import { TUNABLE_KEYS, TUNABLE_RANGES, clampTunable, formatTunables } from '../src/core/tunables.js';
 import { update } from '../src/core/update.js';
-import { seenFrom, visiblePeople } from './tune-vis.mjs';
+import { DEFAULT_BOT, BOT_SEED_SALT, depthOf, isFake, reactFrame, trailSeen } from './tune-bot.mjs';
+import { visiblePeople } from './tune-vis.mjs';
 
 const MAX_ROUND_SECONDS = 120;
 /** 上位何件を山登りの出発点にするか */
@@ -28,12 +28,6 @@ export function ambiguityWindowOf(targets) {
   return { ...AMBIGUITY_DEFAULT, ...targets.ambiguityWindow };
 }
 
-/**
- * 人・跡の (s, x) を、プレイヤーの目から見たカメラ基準の奥行き dz に直す。
- * カーブでは弧長 s と奥行きがずれるので、距離の判定はこの値で行う。
- */
-const depthOf = (s, z, x) => toCamera(s.course, { s: s.player.z, x: s.player.x }, z, x).dz;
-
 /** 隠れ判定（visiblePeople）を使う指標。判定したフレームだけ計算する */
 function visibilityOf(s, win) {
   const seen = visiblePeople(s);
@@ -52,8 +46,6 @@ function visibilityOf(s, win) {
   };
 }
 
-const isFake = (t) => t.fake !== false;
-
 /**
  * 1フレームぶんの計測値（人数・個数）を返す。隠れ判定は judge のフレームだけ行う。
  * @param {import('../src/core/types.js').WorldState} s
@@ -69,42 +61,6 @@ function measureFrame(s, win, judge) {
   return judge ? { ...base, judged: true, ...visibilityOf(s, win) } : { ...base, judged: false };
 }
 
-/** 'dodger' の既定（tune-targets.json の bot で上書きする）。missRate：よけ損なう確率、seekRate：焦点を跡の遠くに合わせる確率 */
-const DEFAULT_BOT = { lookAhead: 2, reactionSec: 0.6, missRate: 0, seekRate: 0, readRate: 0.5 };
-/** 跡が「見えている」奥行き [m]（目からの距離。trailVisible と焦点合わせの両方で使う） */
-const TRAIL_SEEN = { near: 0.5, far: 6 };
-/** 乱数の流れを模擬プレイヤーごとに分けるための値（犯人や群衆の乱数と混ぜない） */
-const BOT_SEED_SALT = 0x6b8b4567;
-/** 跡がこの横幅以内なら自分の進路にあるとみなす [m] */
-const LANE_HALF = 0.3;
-/** これより近い跡は、もう間に合わないので見ない [m] */
-const MIN_AHEAD = 0.5;
-
-/** 跡から遠ざかる向き（同じ位置なら空いている側）。壁に当たるなら逆向き */
-function dodgeDir(targetX, trailX) {
-  const away =
-    Math.abs(targetX - trailX) < 1e-9
-      ? (SIDESTEP.minX + SIDESTEP.maxX) / 2 > targetX
-        ? 1
-        : -1
-      : Math.sign(targetX - trailX);
-  const next = targetX + away * SIDESTEP.step;
-  return next < SIDESTEP.minX || next > SIDESTEP.maxX ? -away : away;
-}
-
-/**
- * 進路上の近い跡があれば、よける Action を返す（なければ null）。
- * @param {import('../src/core/types.js').WorldState} s
- * @param {number} lookAhead
- */
-function dodgeAction(s, lookAhead) {
-  const { z, targetX } = s.player;
-  const ahead = s.trail
-    .filter((t) => isFake(t) && within(t.z - z, MIN_AHEAD, lookAhead) && Math.abs(t.x - targetX) < LANE_HALF)
-    .sort((a, b) => a.z - b.z)[0];
-  return ahead ? { type: 'sidestep', dir: dodgeDir(targetX, ahead.x) } : null;
-}
-
 /** 1フレームの計測値を合計に足す。隠れ判定の値は、判定したフレームだけ足す */
 function tally(sum, f) {
   if (f.inView) sum.inView++;
@@ -117,56 +73,6 @@ function tally(sum, f) {
     sum.amb += f.ambiguity;
     sum.ambFrames++;
   }
-}
-
-/** 跡が見えているか（奥行きが範囲内で、角の壁に遮られていない） */
-function trailSeen(s, t) {
-  return within(depthOf(s, t.z, t.x), TRAIL_SEEN.near, TRAIL_SEEN.far) && seenFrom(s, t.z, t.x);
-}
-
-/** 見えている跡のうち一番遠いものまでの距離に焦点を合わせる Action（見えている跡が無ければ null） */
-function seekAction(s) {
-  const eye = s.player.z;
-  const far = s.trail
-    .filter((t) => isFake(t) && within(t.z - eye, TRAIL_SEEN.near, TRAIL_SEEN.far) && seenFrom(s, t.z, t.x))
-    .sort((a, b) => b.z - a.z)[0];
-  return far ? { type: 'setFocus', focus: far.z - eye } : null;
-}
-
-/**
- * 反応の機会（反応時間が空いている）の1回ぶん。機会でなければ null。
- * 進路に跡があればよける（機会のたびに乱数を2つ引く）。なければ見分けのつく本物へ寄る（1つ引く）。
- * @param {import('../src/core/types.js').WorldState} state
- * @param {{ lookAhead: number, reactionSec: number, missRate: number, seekRate: number, readRate: number }} bot
- * @param {number | undefined} last 直前の反応の機会の時刻
- * @param {() => number} rnd
- */
-function reaction(state, bot, last, rnd) {
-  const ready = last === undefined || state.time - last >= bot.reactionSec;
-  if (!ready) return null;
-  const dodge = dodgeAction(state, bot.lookAhead);
-  if (!dodge) {
-    const pick = itemAction(state, bot, rnd);
-    return pick ? { actions: [pick], dodged: false } : null;
-  }
-  const seekRoll = rnd();
-  const missRoll = rnd();
-  const seek = seekRoll < bot.seekRate ? seekAction(state) : null;
-  const missed = missRoll < bot.missRate;
-  return { actions: [...(seek ? [seek] : []), ...(missed ? [] : [dodge])], dodged: !missed };
-}
-
-/** 焦点が合っている（焦点とのずれが CLUE.maxDiopter 以下の）本物のうち一番近いものへ、readRate の確率で寄る Action */
-function itemAction(state, bot, rnd) {
-  const sharp = (dz) =>
-    within(dz, MIN_AHEAD, REAL_ITEM.aheadMax) && Math.abs(1 / dz - 1 / state.player.focus) <= CLUE.maxDiopter;
-  const near = state.trail
-    .filter((t) => t.fake === false)
-    .map((t) => ({ x: t.x, dz: depthOf(state, t.z, t.x) }))
-    .filter((o) => sharp(o.dz))
-    .sort((a, b) => a.dz - b.dz)[0];
-  const dir = near ? Math.sign(near.x - state.player.targetX) : 0;
-  return rnd() < bot.readRate && dir !== 0 ? { type: 'sidestep', dir } : null;
 }
 
 function pickedBetween(prev, next) {
@@ -208,22 +114,6 @@ export function simulate(tunables, seed, dt, player = {}) {
     frames++;
   }
   return { state, frames, sidestepTimes: brain.sidestepTimes, sum, extra };
-}
-
-/**
- * 1フレームぶんの模擬プレイヤーの Action。機会でなければ空。よけた時刻と反応の機会の時刻は brain に記録する。
- * @param {import('../src/core/types.js').WorldState} state
- * @param {'straight' | 'dodger'} kind
- * @param {{ lookAhead: number, reactionSec: number, missRate: number, seekRate: number }} bot
- * @param {{ rnd: () => number, last: number | undefined, sidestepTimes: number[] }} brain
- * @returns {import('../src/core/types.js').Action[]}
- */
-function reactFrame(state, kind, bot, brain) {
-  const r = kind === 'dodger' ? reaction(state, bot, brain.last, brain.rnd) : null;
-  if (!r) return [];
-  brain.last = state.time;
-  if (r.dodged) brain.sidestepTimes.push(state.time);
-  return r.actions;
 }
 
 /** 制限時間まで成功したら 1（dodger だけ数える）。 */
