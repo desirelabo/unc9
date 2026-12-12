@@ -26,7 +26,9 @@ const BASEBOARD = Object.freeze({ color: '#5a5a5a', width: 0.05 });
  */
 const OVERLAP = 0.02;
 /** 壁の模様（wall-noise.js）の 1m あたりの解像度 [px/m]、貼る四角形の余白 [px] */
-const TILE_PX_PER_M = 512;
+const TILE_PX_PER_M = 260;
+/** これより近い帯には模様を描かない [m]（画面の端で大きく引き伸ばされ、描画が重いため。fps の基準のため） */
+const NEAR_CUT = 0.8;
 const PATTERN_PAD = 4;
 
 /**
@@ -116,13 +118,14 @@ function tracePath(ctx, p0, p1) {
 }
 
 /**
- * 壁の帯に素数の模様を重ねる。帯の四角形で clip し、模様の 1 枚（0.45m 四方）を、帯の手前の下端を原点とするアフィンで貼る。
+ * 壁の帯に素数の模様を重ねる。帯の四角形で clip し、模様の 1 枚（1.05m 四方）を、帯の手前の下端を原点とするアフィンで貼る。
  * 横は下端の 2 隅の画面の向き（1m あたりの長さ L）、縦は同じ L（模様が画面で正方形に見えるよう。推測）。
  * 点 1 つの画面の幅が 4px 未満、または 30m より遠い帯は何もしない（wall-noise.js の係数が 0）。
  * @param {CanvasRenderingContext2D} ctx
  * @param {NonNullable<ReturnType<typeof wallQuad>>} q
  */
 function paintNoise(ctx, q) {
+  if (q.dz < NEAR_CUT) return;
   const { p0, p1, m } = q;
   const ux = (p1.sx - p0.sx) / m;
   const uy = (p1.sy - p0.sy) / m;

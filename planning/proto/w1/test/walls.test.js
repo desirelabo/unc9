@@ -166,8 +166,15 @@ describe('壁の模様（遠い帯には描かない）', () => {
   it('(d) 近い帯（模様の係数が 0 より大きい）は、帯の四角形で clip してから模様を重ねる', () => {
     const { ctx, clips } = paintRecorder();
     const items = wallItems(createInitialState(1, undefined, STRAIGHT));
-    items[items.length - 1].draw(ctx); // 0.5〜1m
+    items[items.length - 2].draw(ctx); // 1.0〜1.5m
     expect(clips()).toBeGreaterThan(0);
+  });
+
+  it('(d) 目の前 0.8m より近い帯は、模様を描かない（画面の端で大きく引き伸ばされるため）', () => {
+    const { ctx, clips } = paintRecorder();
+    const items = wallItems(createInitialState(1, undefined, STRAIGHT));
+    items[items.length - 1].draw(ctx); // 0.5〜1m の帯は手前 0.5m 〜 1m。dz は帯の手前端 0.5m
+    expect(clips()).toBe(0);
   });
 
   it('(e) 状態を凍結しても、帯の計算と描画は例外を出さない', () => {
