@@ -1,0 +1,25 @@
+{
+  "id": "T66",
+  "title": "操作域の焦点の目盛りを、指で回すレンズのピントリングの見た目にする",
+  "depends": ["T62"],
+  "owns": ["src/render/hud.js", "src/render/focus-ring.js", "test/hud.test.js", "test/focus-ring.test.js"],
+  "reads": [
+    "src/core/constants.js",
+    "src/render/floor.js",
+    "src/input/gestures.js",
+    "../../design-review-w1.md"
+  ],
+  "goal": "操作域（下 1/4）の右側の焦点の目盛りが、縦に回るレンズのピントリングに見え、ピントを変えるとリングの溝が指と同じ向きに流れる。何をつかめばピントが変わるかが、説明なしで分かる",
+  "steps": [
+    "背景：別のタスクで、操作域の縦ドラッグがピント専用になる（感度は FOCUS.ringPxPerEfold＝78px で焦点距離が e 倍、下へ動かすと近く）。今の操作域の右側には、縦線と 1・2・4・8m の目盛り、今の焦点を示す ▶ と数字がある（hud.js の drawFocusScale など）。これを、レンズのピントリングを横から見た姿にする。",
+    "リング：操作域の右寄りに、縦長の角丸の帯（幅 40〜48px、上下は操作域の余白 24px を残す）を描く。帯の左右の端は暗く中央は明るいグラデーションで、円筒に見せる。帯の上に、滑り止めの溝（横向きの短い線、間隔 6〜8px）を並べる。",
+    "溝の流れ：溝の縦位置のずれ ＝ −ln(focus) × FOCUS.ringPxPerEfold を溝の間隔で割った余り。こうすると、指で下へ動かして焦点が近くなるとき、溝も指と同じく下へ流れる。帯の上下の端に近い溝は薄く（円筒の奥へ回り込む見え方）。",
+    "目盛り：1・2・4・8m の数字と短い線は、今と同じ位置の決め方（距離の対数、FOCUS.min が下、FOCUS.max が上）で、リングの左側に置く。今の焦点を示す ▶ と数字（例 8.0m）も今と同じ動きで残す。白黒のみ（灰色の濃淡）。",
+    "hud.js は 220 行を超えられないので、リングの描画は新しいファイル src/render/focus-ring.js に分ける。溝の位置を計算する純粋関数（例 ringGrooves(focus) → y の配列）を export する。",
+    "テスト（test/focus-ring.test.js を新しく作る。test/hud.test.js は必要な分だけ直す）：(a) 焦点を e 分の 1 にすると、溝の位置が ringPxPerEfold を溝の間隔で割った余りの分だけ下へずれる。(b) 溝はすべて帯の上下の範囲内。(c) 焦点 FOCUS.min と FOCUS.max で ▶ の位置が今と同じ。",
+    "実際の画面で確かめる：Playwright（NODE_PATH=$(npm root -g) で require('playwright')。chromium.launch() は引数なし。入れ直さない）で、Node の http で index.html を配り（?sound=0&seed=1）、1 秒後の画面を deviceScaleFactor 2 で PNG に撮る。画像とスクリプトは /home/user/unc9-worktrees/_reports/T66/ に置き、リポジトリには入れない。報告に画像のパスを書く。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(c) がある", "実画面の PNG のパスを報告する"]
+}

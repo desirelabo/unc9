@@ -1,0 +1,41 @@
+{
+  "id": "T64",
+  "title": "自分の足を、足の位置に立つリアルな靴（交互に出る足・接地の影）で描く",
+  "depends": ["T62", "T34", "T44", "T59"],
+  "owns": [
+    "src/render/toes.js",
+    "src/render/step-zone.js",
+    "src/render/scene.js",
+    "test/step-zone.test.js",
+    "test/toes.test.js"
+  ],
+  "reads": [
+    "src/core/foot.js",
+    "src/core/constants.js",
+    "src/core/perspective.js",
+    "src/core/focus.js",
+    "src/render/sprites.js",
+    "src/render/floor.js",
+    "src/render/item.js",
+    "CONTRACT.md",
+    "../../player-figure-w1.md",
+    "../../mocks/src/player-mocks.mjs",
+    "../../mocks/player/sheet.png"
+  ],
+  "goal": "画面の自分の足が、足の位置（目の前 footDepth(player) m の床、基準で画面 y≈543）に立つ、見下ろした靴として見える。歩くと左右の靴が交互にわずかに前に出る。カメラ（画面）は揺らさない",
+  "steps": [
+    "背景：今のつま先は、白縁の灰色の半円が 2 つ、画面 y=633（操作域の上端）に固定で描かれているだけで、リアルでない。足の位置の約束は指揮役が用意済み：src/core/foot.js の footDepth(player)（目から足までの奥行き [m]、基準 1.25m、前後に ±0.25m 動く）。図柄の検討は ../../player-figure-w1.md（planning/player-figure-w1.md）とモック ../../mocks/player/sheet.png。採用はその P1（見下ろした靴先）＋P5（歩くと交互に出る足）＋P4 の接地の影。",
+    "位置：足の点の画面 y は project(0, footDepth(state.player)).sy（perspective.js）。x は画面中央 195 のまま（横に動くのは世界の方）。左右の靴の中心の間隔は、基準の奥行きで 44px、奥行きに反比例（44 × 1.25 / depth）。大きさも奥行きに反比例させる。",
+    "靴の形（白黒、灰色の濃淡だけ）：つま先が足の点の少し上（奥）にあり、靴の本体は画面の手前（下）へ 70px ほど伸びる（操作域の帯 y≥633 に入る部分は、後から描く操作域で隠れるのでそのままでよい）。描き込み：甲の盛り上がり（中央が明るく、縁が暗いグラデーション）、靴底の厚み（つま先の外周に明るい細い縁 2〜3px）、左右で非対称（内側の線は直線に近く、外側は膨らむ。左は右の鏡像）、靴紐の部分を示す数本の短い横線。実在のブランドの意匠（ロゴ・特徴的な線）は入れない。",
+    "接地の影：それぞれの靴の下（つま先寄り）に、柔らかい楕円の影（黒、不透明度 0.2〜0.3）を床に描く。",
+    "交互に出る足：歩いた距離 state.player.z から位相を作り（歩幅 0.7m）、左右の靴が反対の位相で前後に最大 12px（奥＝上へ）動く。前に出ている方はわずかに小さく（奥なので）・明るく。カメラや床・人は揺らさない。動きは sin で滑らかに。",
+    "ぼかし：靴のぼかしは blurForDepth(footDepth(player), focus, blurStrength) にする（今の 0.6m 固定をやめる）。",
+    "踏む範囲の楕円（step-zone.js）：中心を足の点（195, project(0, depth).sy）に、横半径を 0.25 × CAMERA.lateralScale / depth にする。stepZoneGeometry と drawStepZone は状態（player）を受け取る形に変え、scene.js から渡す。test/step-zone.test.js を合わせて直す。",
+    "描画の負荷：sprites.js のキャッシュを使う場合、大きさ・ぼかしは整数に丸め、キャッシュの種類が増えすぎないようにする（交互の動きは描く位置で出し、絵そのものは作り直さない）。",
+    "テスト（test/toes.test.js を新しく作る）：(a) footOffset 0 で足の点の y が project(0, 1.25).sy（約 543）、footOffset 0.25 で project(0, 1.5).sy。(b) 左右の靴の位置は 195 を中心に左右対称（交互の動きを除いた位置）。(c) 交互の動きで左右が反対向きに動き、ずれは 12px 以下。(d) step-zone の中心と半径が足の奥行きに合う。テストでは、位置を計算する純粋関数を export して確かめる（canvas に描いた結果の画素は見なくてよい）。",
+    "実際の画面で確かめる：Playwright（NODE_PATH=$(npm root -g) で require('playwright')。chromium.launch() は引数なし。入れ直さない）で、Node の http で index.html を配り（?sound=0&seed=1）、2 秒後の画面を deviceScaleFactor 1 で PNG に撮る。画像とスクリプトは /home/user/unc9-worktrees/_reports/T64/ に置き、リポジトリには入れない。報告に画像のパスを書く。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(d) がある", "実画面の PNG のパスを報告する"]
+}

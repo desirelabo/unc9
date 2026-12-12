@@ -1,0 +1,37 @@
+{
+  "id": "T63",
+  "title": "踏む判定を足の位置（目の前 1.25m＋前後のずれ）に移し、模擬プレイヤーも合わせる",
+  "depends": ["T62", "T57", "T61"],
+  "owns": [
+    "src/core/sim.js",
+    "tools/tune-bot.mjs",
+    "test/sim.test.js",
+    "test/foot-sim.test.js",
+    "test/tune.test.js",
+    "test/tune-find.test.js",
+    "test/tune-course.test.js"
+  ],
+  "reads": [
+    "src/core/foot.js",
+    "src/core/constants.js",
+    "src/core/types.js",
+    "src/core/update.js",
+    "src/core/course.js",
+    "src/core/wander.js",
+    "CONTRACT.md",
+    "test/core-contract.test.js",
+    "../../player-position-w1.md"
+  ],
+  "goal": "踏む判定の中心が、つま先の絵と同じ「目の前 footDepth(player) m」の床になる。足の前後のずれ footOffset は毎フレーム footTarget へ滑らかに近づく。模擬プレイヤーも新しい足の位置でよける",
+  "steps": [
+    "背景：今は、つま先の絵を 1m 先の床に描いているのに、踏む判定は目の真下（sim.js の stepOnTrail で toWorld(course, player.z, player.x)）で行っていて、絵と判定が 1m ずれている。これを直し、足を目の前 1.25m に立たせる。約束は指揮役が用意済み：constants.js の FOOT（ahead 1.25・range 0.25・speed 0.6）、types.js の Player.footOffset・footTarget と Action の footTo、update.js の footTo の受け取り、src/core/foot.js の footDepth(player)・footStep(player, dt)。これらのファイルは変えない。詳しい検討は ../../player-position-w1.md（planning/player-position-w1.md）の 2〜3 章。",
+    "src/core/sim.js の advance：横の動き（lateral）のあとで、footOffset を footStep(state.player, dt) で更新する（walked に footOffset を入れる）。stepOnTrail の足の点を toWorld(course, player.z + footDepth(player), player.x) にする（player は walked）。見抜き（clue）は目基準のまま変えない。sim.js は 220 行を超えないこと。",
+    "tools/tune-bot.mjs（模擬プレイヤー）：自分の足を基準にしている判定を、目からの距離ではなく足の位置基準に直す。特に laneClear の窓（今は t.z − z が 0〜ahead）を、足の点 footDepth(state.player) の少し手前（−0.3m）から footDepth + ahead までにする。dodgeAction の『前にある一番近い跡』も足の点より先（足の点 −0.3m 以降）を見る。模擬プレイヤーは footTo を送らない（足は基準の位置のまま）。",
+    "テスト（test/foot-sim.test.js を新しく作る）：(a) 目の前 1.25m の床に跡（fake）を置き、足と同じ x なら、その跡が足の点に来たフレームで踏む（目の真下に来るまで待たない）。(b) 目の真下（z＝player.z）にだけある跡は踏まない。(c) footTarget＝0.25 の状態で 1 秒進めると footOffset が 0.25 になり、途中のどのフレームも 1 フレームの変化が FOOT.speed × dt 以下。(d) footOffset＝0.25 なら足の点は目の前 1.5m（跡を 1.5m 先に置いて踏むことで確かめる）。(e) 見抜き（clue）の増え方は footOffset によらず同じ。",
+    "既存のテストで、踏む時刻が早まったために壊れるものは、意図どおりの変化なら期待値を直す（何をなぜ直したかを報告に書く）。test/tune-course.test.js の記録値（golden）は取り直してよいが、古い値と新しい値を報告に並べる。",
+    "最後に npm run tune（--apply は付けない）を 1 回走らせ、上位 5 件の確かめの表（clearRate・spottedRate）を報告に貼る。既定値の変更は指揮役がするので constants.js は触らない。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで・テストと tools は 400 行まで）を守る。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(e) がある", "npm run tune の確かめの表を報告する"]
+}

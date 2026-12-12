@@ -69,8 +69,9 @@ export const CROWD_GAP = Object.freeze({ x: 1.1, z: 0.9 });
 /** 制限時間の終わりに犯人とぶつかる距離 [m]（犯人はこの距離まで少しずつ近づいてくる） */
 export const CATCH_GAP = 0.6;
 
-/** 焦点距離の範囲 [m] */
-export const FOCUS = Object.freeze({ min: 0.8, max: 12 });
+/** 焦点距離の範囲 [m]。ringPxPerEfold：操作域（下 1/4）の縦ドラッグで焦点距離が e 倍になる移動量 [px]。
+ * 全範囲 0.8〜12m が約 210px（操作域の高さ）に収まる。ホイール・↑↓キーは従来どおり gestures.js の 140px */
+export const FOCUS = Object.freeze({ min: 0.8, max: 12, ringPxPerEfold: 78 });
 
 /** 見抜き：犯人が目からこの距離以内 [m] で、焦点とのずれ |1/犯人の距離 − 1/焦点| がこの値以下 [ディオプター] のあいだ player.clue が増える。
  * ぼけの強さ（blurStrength）に左右されないよう、ぼけ量ではなくディオプターで判定する */
