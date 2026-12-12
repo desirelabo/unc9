@@ -18,9 +18,7 @@ export function drawScene(ctx, state, tunables) {
   drawCourseFloor(ctx, state, tunables.blurStrength);
   drawStepZone(ctx, state.player);
   drawTrail(ctx, state, tunables);
-  drawFarToNear(ctx, [...wallItems(state), ...peopleItems(state, tunables)]);
-  // 案内板は壁の面に貼るので、壁の帯の後に描く（帯は手前側の dz で並ぶため、同じ列では帯に隠れる）
-  for (const it of signItems(state)) it.draw(ctx);
+  drawFarToNear(ctx, [...wallItems(state), ...peopleItems(state, tunables), ...signItems(state)]);
   drawToes(ctx, state, tunables);
   ctx.filter = 'none';
 }

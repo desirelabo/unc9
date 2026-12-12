@@ -21,7 +21,7 @@ const NEAR = 2;
 const FAR = 30;
 
 /** 板の大きさ [m]（正方形）と、床からの高さの範囲 [m] */
-const BOARD = Object.freeze({ size: 0.8, low: 1.5, high: 2.3 });
+const BOARD = Object.freeze({ size: 1.2, low: 1.4, high: 2.6 });
 
 /** 板の四隅（壁の中心線に沿う距離のずれ [m]、床からの高さ [m]）。左下・右下・右上・左上の順 */
 const CORNERS = Object.freeze([
@@ -36,7 +36,7 @@ const COLOR = Object.freeze({ board: '#4a4a4a', edge: '#8a8a8a', star: '#e6e6e6'
 
 /** 星の外接円の半径（板の幅・高さに対する比）と、線の太さ（板の幅に対する比） */
 const STAR_RADIUS = 0.36;
-const STAR_STROKE = 0.03;
+const STAR_STROKE = 0.04;
 
 /** 人の背丈（PERSON_BODY.height px）が 1.7m に当たる縮尺。床からの高さ [m] を画面の px にするのに使う */
 const PERSON_HEIGHT_M = 1.7;
@@ -87,6 +87,20 @@ function pointAt(view, s, x, h) {
 }
 
 /**
+ * 板の描く順番に使う dz。板の位置 s より 0.5m 手前の壁の点の dz より、わずかに大きくする（+0.01）。
+ * 理由：壁の帯は手前端の dz で並ぶ。板の中心を含む帯（手前端が s − 0.5 より後）は板より先に描かれ、板に覆われない。
+ * 一方、板より 0.5m 以上手前にいる人は、板より後に描かれ、板の上に乗る（壁際の人が板に隠れない）。
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ * @param {number} s  板の中心の弧長 [m]
+ * @returns {number}
+ */
+function drawOrderDz(state, s) {
+  const eye = { s: state.player.z, x: state.player.x };
+  const x = wallsAt(state.course, s).right;
+  return toCamera(state.course, eye, s - 0.5, x).dz + 0.01;
+}
+
+/**
  * 弧長 s の位置の板（右の壁に貼る）。奥行きが範囲外、または四隅のどれかが手前すぎるなら null。
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {number} s
@@ -102,7 +116,7 @@ function boardAt(state, s) {
   if (pts.some((p) => p === null)) return null;
   const corners = /** @type {{ sx: number, sy: number, scale: number }[]} */ (pts);
   const star = starFor(state.seed);
-  return { dz: center.dz, draw: (ctx) => paintBoard(ctx, corners, star) };
+  return { dz: drawOrderDz(state, s), draw: (ctx) => paintBoard(ctx, corners, star) };
 }
 
 /**
