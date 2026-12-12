@@ -1,61 +1,40 @@
-// 偽物の見分けの窓（気泡・白い粉・湯気・ハエ）の絵。近距離の偽物にだけ描く。
-// 絵の座標は item.js の paintItem が縦を 0.6 倍に潰した後の座標。窓の太さは 1 単位以上にして、
-// 近距離（画面上の大きさ 48px 以上）では縦でも 2px 以上に見えるようにする。
-import { GRAY } from './floor.js';
-
+// 擬態（ウンコ版）の見分けの手がかりの絵（近距離の絵だけ。crystal.js から呼ぶ）。絵の座標は物の半径 1 単位。
+// 2 段構え：曇り（面に付いて回る・正面のコマだけ見える）と、湯気・ハエ（結晶の上に浮いていて、回っても動かない・全コマで見える）。
 const TAU = Math.PI * 2;
 
-/**
- * 種類ごとの窓。種類ごとに 1 つだけ、画面で読める大きさで描く
- * @type {Readonly<Record<import('../core/types.js').ItemKind, (ctx: CanvasRenderingContext2D) => void>>}
- */
-const WINDOWS = Object.freeze({
-  // 宝石：中の気泡（明るい輪）
-  gem(ctx) {
-    ctx.beginPath();
-    ctx.arc(-1.5, 0, 1.3, 0, TAU);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = GRAY.light;
-    ctx.stroke();
-  },
-  // チョコレート：表面の白い粉（3 つの点）
-  choco(ctx) {
-    ctx.fillStyle = GRAY.light;
-    for (const [x, y] of [
-      [-2, 1],
-      [1, -1],
-      [2, 2],
-    ]) {
-      ctx.beginPath();
-      ctx.arc(x, y, 0.9, 0, TAU);
-      ctx.fill();
-    }
-  },
-  // カレー：立ち上る湯気（3 本の波線。床の明るい灰の上で見えるように暗く描く）
-  curry(ctx) {
-    ctx.beginPath();
-    for (const x of [-2, 0, 2]) {
-      ctx.moveTo(x, -7);
-      ctx.bezierCurveTo(x + 1.2, -8.5, x - 1.2, -9.5, x, -11);
-    }
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = GRAY.trail;
-    ctx.stroke();
-  },
-  // どんぐり：帽子の上に止まったハエ（黒い点）
-  acorn(ctx) {
-    ctx.beginPath();
-    ctx.arc(3, -4, 1, 0, TAU);
-    ctx.fillStyle = GRAY.black;
-    ctx.fill();
-  },
-});
+/** 曇りの塗り（面の上の濁り。半透明の灰） */
+export const CLOUD_FILL = 'rgba(40,40,40,0.55)';
+/** 湯気・ハエの墨（白黒の黒） */
+export const FLOAT_INK = '#111111';
 
 /**
- * 偽物の窓を 1 つ描く（絵の座標に描く。呼び出し側が基準点と潰し率を決めておく）
+ * 湯気（3 本の波線）とハエ（黒い点）。結晶の上に浮いていて、どのコマも同じ場所に描く
  * @param {CanvasRenderingContext2D} ctx
- * @param {import('../core/types.js').ItemKind} kind
  */
-export function paintWindow(ctx, kind) {
-  WINDOWS[kind](ctx);
+export function paintFloaters(ctx) {
+  ctx.strokeStyle = FLOAT_INK;
+  ctx.lineWidth = 0.07;
+  ctx.beginPath();
+  for (const x of [-0.35, 0, 0.35]) {
+    ctx.moveTo(x, -1.0);
+    ctx.bezierCurveTo(x + 0.12, -1.2, x - 0.12, -1.35, x, -1.6);
+  }
+  ctx.stroke();
+  ctx.fillStyle = FLOAT_INK;
+  ctx.beginPath();
+  ctx.arc(0.7, -0.8, 0.09, 0, TAU);
+  ctx.fill();
+}
+
+/**
+ * 曇り：面に付いた濁り。(x, y) は面の上の位置（投影後）、w は正面からの見え方（余弦。1 で正面、0.6 で端に寄る）。
+ * 面と一緒に回るので、横を向くほど細くなる。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x @param {number} y @param {number} w
+ */
+export function paintCloud(ctx, x, y, w) {
+  ctx.fillStyle = CLOUD_FILL;
+  ctx.beginPath();
+  ctx.ellipse(x, y, 0.08 + 0.3 * w, 0.3, 0, 0, TAU);
+  ctx.fill();
 }

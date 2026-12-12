@@ -1,7 +1,8 @@
 // 床に落ちている物（犯人の跡の擬態物と本物）を描く。古いほど薄くする。焦点に関係なくぼかさない（物の絵は item.js）。
+// 各物は itemSpin 秒で一周して回る（コマは物ごとの位相でずれる）。
 import { mimicKindOf } from '../core/state.js';
 import { GRAY } from './floor.js';
-import { drawItem } from './item.js';
+import { drawItem, phaseOf, spinFrame } from './item.js';
 import { projectOnCourse } from './people.js';
 import { registerPainter } from './sprites.js';
 
@@ -61,7 +62,8 @@ function collect(state, tunables) {
     if (!it) continue;
     const kind = t.kind ?? seedKind;
     const fake = t.fake ?? true;
-    items.push({ ...it, kind, fake, alpha: alphaOf(state.time - t.bornAt, lifetime), blur: 0 });
+    const frame = spinFrame(state.time, tunables.itemSpin, phaseOf(t));
+    items.push({ ...it, kind, fake, alpha: alphaOf(state.time - t.bornAt, lifetime), frame });
   }
   return items;
 }
@@ -72,6 +74,6 @@ function collect(state, tunables) {
  * @param {import('../core/types.js').Tunables} tunables
  */
 export function drawTrail(ctx, state, tunables) {
-  // 床の物はぼかさない（焦点に関係なく細部まで見える）。見分けの難しさは、群衆の人数（隠れ）で調整する
+  // 床の物はぼかさない（焦点に関係なく細部まで見える）。見分けの難しさは、群衆の人数（隠れ）と回転（itemSpin）で調整する
   for (const it of collect(state, tunables)) drawItem(ctx, it);
 }

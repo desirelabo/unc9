@@ -1,7 +1,8 @@
 // 【T5 担当】群衆の移動・跡の生成・踏んだ判定（純粋関数）。
 // 引数の状態は書き換えず、新しい状態を返す。
-import { advanceAlong, toCamera, toWorld } from './course.js';
+import { advanceAlong, toCamera } from './course.js';
 import { CATCH_GAP, CLUE, ITEM_KINDS, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
+import { FOOTPRINT } from './constants.js';
 import { bodyPose } from './body.js';
 import { separate } from './crowd.js';
 import { footDepth, footStep } from './foot.js';
@@ -11,8 +12,6 @@ import { createRng, crowdX, mimicKindOf } from './state.js';
 const PLAYER_SPEED = 1.0;
 /** 犯人の速さの上限（プレイヤーの速さの何倍まで） */
 const CULPRIT_MAX_FACTOR = 1.5;
-/** 足元からこの距離以内の跡を踏んだとみなす [m] */
-const STEP_RADIUS = 0.25;
 /** プレイヤーより、これ以上後ろになった人と跡は取り除く／前へ配置し直す [m] */
 const BEHIND_LIMIT = 2;
 /** 追い越した人は遠く（見え始める距離）へ、遠ざかりすぎた人は真後ろへ置き直す [m] */
@@ -153,21 +152,20 @@ function clueGain(course, people, player, dt) {
 }
 
 /**
- * 足（目の前 footDepth m）の近くの物は踏んだものとして取り除く。踏んだうち、ウンコは数（fake）、本物は配列（real）で返す。
- * @param {import('./types.js').Course} course
- * @param {import('./types.js').TrailStamp[]} trail
- * @param {{ x: number, z: number, footOffset?: number }} player
+ * 足の矩形（FOOTPRINT：足の点中心、奥行き ±depthHalf・横 ±halfWidth）の中の物は踏んだとして取り除く。
+ * 目から見た前後と横（toCamera）で測る。ウンコは数（fake）、本物は配列（real）で返す。
+ * @param {import('./types.js').Course} course @param {import('./types.js').TrailStamp[]} trail @param {{ x: number, z: number, footOffset?: number }} player
  * @returns {{ trail: import('./types.js').TrailStamp[], fake: number, real: import('./types.js').TrailStamp[] }}
  */
 function stepOnTrail(course, trail, player) {
-  const foot = toWorld(course, player.z + footDepth(player), player.x);
   /** @type {import('./types.js').TrailStamp[]} */
   const kept = [];
   const real = /** @type {import('./types.js').TrailStamp[]} */ ([]);
   for (const t of trail) {
-    const at = toWorld(course, t.z, t.x);
-    const dist2 = (at.X - foot.X) ** 2 + (at.Y - foot.Y) ** 2;
-    if (dist2 > STEP_RADIUS * STEP_RADIUS) kept.push(t);
+    const c = toCamera(course, { s: player.z, x: player.x }, t.z, t.x);
+    const hit =
+      Math.abs(c.dz - footDepth(player)) <= FOOTPRINT.depthHalf && Math.abs(c.x) <= FOOTPRINT.halfWidth;
+    if (!hit) kept.push(t);
     else if (t.fake === false) real.push(t);
   }
   return { trail: kept, fake: trail.length - kept.length - real.length, real };
