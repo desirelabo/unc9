@@ -1,0 +1,62 @@
+{
+  "id": "T84",
+  "title": "踏む判定を 2 つの靴の足裏の形にし、靴の絵を同じ寸法に合わせ、接地の影を強める（浮いて見える・判定が感覚とずれる問題）",
+  "depends": [
+    "T2",
+    "T5",
+    "T10",
+    "T11",
+    "T13",
+    "T23",
+    "T26",
+    "T33",
+    "T45",
+    "T49",
+    "T57",
+    "T58",
+    "T59",
+    "T61",
+    "T62",
+    "T63",
+    "T64",
+    "T67",
+    "T70",
+    "T75"
+  ],
+  "owns": [
+    "src/core/sim.js",
+    "src/render/toes.js",
+    "src/render/step-zone.js",
+    "tools/tune-bot.mjs",
+    "test/sim.test.js",
+    "test/toes.test.js",
+    "test/step-zone.test.js",
+    "test/foot-sim.test.js",
+    "test/tune-course.test.js"
+  ],
+  "reads": [
+    "../../foot-feel-w1.md",
+    "../../mocks/foot-feel/fig3-proposals.png",
+    "src/core/constants.js",
+    "src/core/foot.js",
+    "src/core/perspective.js",
+    "src/core/course.js",
+    "src/render/fx.js",
+    "CONTRACT.md"
+  ],
+  "goal": "ユーザーの指摘『靴の位置が浮いて見える』『判定エリアが感覚と一致していない』を直す。床の物が靴のつま先に触れた瞬間に拾う（踏む）。靴が床に貼りついて見える",
+  "steps": [
+    "背景：../../foot-feel-w1.md（検討メモ。推奨は案2＋案3）。今の判定は足の点（目の前 footDepth、既定 1.25m）中心の半径 0.25m の円で、床の上では奥行き 1.0〜1.5m。靴の絵は奥行き 1.06〜1.27m に描かれ、判定は靴の先より 0.23m 奥から始まる（1m/s で約 0.23 秒早く拾う）。画面の輪（step-zone）は判定の 1/6.5 の大きさしかない。靴の絵の横幅は実寸の約 5 倍。",
+    "約束（指揮役が用意済み）：src/core/constants.js の FOOTPRINT = { halfWidth: 0.25, depthHalf: 0.135, shoeWidth: 0.2, shoeGap: 0.15 }。判定は、足の点を中心に、進む向きの奥行き ±depthHalf（1.115〜1.385m）・横 ±halfWidth の矩形。constants.js は変えない。",
+    "sim.js：stepOnTrail の判定を円から矩形に替える。床の物の位置を、足の点を原点にした『進む向き（前後）と横』の座標に直して（toCamera(course, eye, …) を使うと、目の向きでの前後 dz と横 x が出る。足の点は dz = footDepth、x = player.x の位置）、|前後 − footDepth| ≤ depthHalf かつ |横 − player.x| ≤ halfWidth なら踏んだとする。STEP_RADIUS は消す。sim.js は 220 行を超えないこと（超えそうなら判定の関数を短くまとめる）。",
+    "tools/tune-bot.mjs：模擬プレイヤーが『足の窓』を見る範囲（footWindow）を新しい判定の奥行きに合わせる（FOOT_BACK などの値を FOOTPRINT から出す）。",
+    "toes.js：靴の絵を判定と同じ寸法で描く。2 つの靴は、足の点から横に ±shoeGap、幅 shoeWidth、長さ 2 × depthHalf（つま先が奥の縁 footDepth + depthHalf、かかとが手前の縁 footDepth − depthHalf）。寸法は床の透視（project）でそのまま出す（実寸）。今の『交互に前に出る足』は、前後の出入りを ±0.04m 程度に小さくして残す。接地の影（案3）：靴の下の影を濃く・近くに（不透明度 0.55、靴の輪郭より少し大きい楕円を靴のすぐ下に）。今の靴の質感（陰影・縫い目の線など）の考え方は保つ。",
+    "step-zone.js：踏む範囲の表示を、判定と同じ矩形の床の輪郭（透視の台形、細い線）にする。STEP_RADIUS_M は消す。",
+    "テスト：(a) 足の点の真上（前後 0・横 0）、奥の縁の内側（+0.13m）、外側（+0.14m）、横 0.24m（内）と 0.26m（外）で、踏む・踏まないが表どおり。(b) 本物・擬態の数え方（real・fake）は今までどおり。(c) 曲がりの中でも、足の点の前後と横で判定される（toCamera を使っていることの検査）。(d) 靴の絵のつま先の画面の y が、判定の奥の縁の y と ±2px で一致し、かかとが手前の縁と一致。(e) step-zone の台形の 4 隅が判定の矩形の 4 隅の投影と一致。(f) tune-course の golden（curviness 0 の指標）は判定の形が変わると値が変わるので取り直し、旧値をコメントに残す。既存のテストで、半径 0.25m の円を前提にした値は、理由を書いて直す。",
+    "画面で確かめる：Playwright（chromium.launch() は引数なし。入れ直さない）で、Node の http で作業フォルダの planning/proto/w1 を配り、index.html?seed=1&sound=0&dev=0 を開いて 6.5 秒後（page.clock.install と runFor を使う。/tmp/claude-0/s/465150359984/scratchpad/curve-shots.mjs をコピーして W1 のパスを変えてよい）と、床の物を踏む直前・直後の 2 枚を撮り（deviceScaleFactor 2）、靴が床に貼りついて見え、物が靴の先に触れたときに拾われることを自分で Read して確かめる。画像は /home/user/unc9-worktrees/_reports/T84/ に置き、リポジトリには入れない。動画は作らない。",
+    "難しさ：npm run tune は実行しなくてよい（指揮役が後で確かめる）。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具（セッションの中断やメッセージ送信を含む）は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。fps を測るなら 1 回 3 秒以内。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。白黒のみ。画面全体を揺らさない。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(f) がある", "3 枚の画像のパスを報告する"]
+}

@@ -51,6 +51,13 @@ export const LANE_CENTER_X = 0.3;
  */
 export const FOOT = Object.freeze({ ahead: 1.25, range: 0.25, speed: 0.6 });
 
+/**
+ * 踏む判定の形：2 つの靴の足裏を合わせた矩形（足の点 footDepth を中心に、奥行き ±depthHalf・横 ±halfWidth [m]）。
+ * 判定の奥の縁が靴のつま先と一致するように、靴の絵も同じ寸法で描く（planning/foot-feel-w1.md 案2）。
+ * shoeWidth は靴 1 つの幅、shoeGap は左右の靴の中心の間隔の半分 [m]。
+ */
+export const FOOTPRINT = Object.freeze({ halfWidth: 0.25, depthHalf: 0.135, shoeWidth: 0.2, shoeGap: 0.15 });
+
 export const SIDESTEP = Object.freeze({
   step: 0.5,
   speed: 8,
