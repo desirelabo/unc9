@@ -1,0 +1,23 @@
+{
+  "id": "T90",
+  "title": "作業者が自作していた道具を共通化する：撮影（tools/shot.mjs）・速さの計測（tools/fps.mjs）・失敗だけを出す検査（npm run verify:quiet）",
+  "depends": [],
+  "owns": ["tools/shot.mjs", "tools/fps.mjs", "tools/verify-quiet.mjs", "test/tools-shot.test.js"],
+  "reads": [
+    "tools/check-visual.mjs",
+    "tools/golden.mjs",
+    "/tmp/claude-0/s/465150359984/scratchpad/realB.mjs",
+    "/tmp/claude-0/s/465150359984/scratchpad/fps3.mjs"
+  ],
+  "goal": "トークンの節約。作業者が毎回 Playwright のスクリプトを書いて試行錯誤していた分と、検査の長い出力を読む分をなくす",
+  "steps": [
+    "tools/shot.mjs（CLI）：Node の http で planning/proto/w1（または --root で指定したフォルダ。作業フォルダの w1 を渡せる）を配り、Playwright（createRequire で読む。chromium.launch() は引数なし。入れ直さない）で page.clock.install({ time: 0 }) の後に index.html を開き、--t の時刻（秒、カンマ区切り。例 2,6.5,30）まで runFor で進めて #frame を撮る。引数：--query（例 seed=1&sound=0&dev=0&t=stepLimit:99）、--times、--out（PNG のパス。既定は /tmp/claude-0/s/465150359984/scratchpad/shot.png）、--dpr（既定 1）、--crop x,y,w,h（論理 px。省略時は全体）、--sheet（複数の時刻を横に並べた 1 枚にする。既定は並べる）。各コマの上に時刻を小さく書く。1 回の実行は 60 秒以内で終わる。console のエラー件数と、各時刻の state.time・player.z・phase を 1 行の JSON で標準出力に出す。",
+    "tools/fps.mjs（CLI）：同じ配り方で、--dpr（既定 2）・--cpu（既定 4）・--sec（既定 1.5、上限 3。3 を超える値は 3 にする）・--runs（既定 2）・--root で、rAF の fps・p50・p95 を 1 行ずつ出す。最後に平均を 1 行。",
+    "tools/verify-quiet.mjs を作る（package.json の scripts の verify:quiet は指揮役が足し済み。package.json は変えない）：npm run verify と同じ順で lint・format:check・typecheck・deps・knip・dup・test を実行し、成功したものは『✓ 名前』の 1 行だけ、失敗したものはその出力の最後 40 行だけを出す。終了コードは失敗があれば 1。vitest はreporter を dot にする。knip.json の entry には指揮役が 3 つの道具を足し済み。",
+    "テスト（test/tools-shot.test.js）：引数の読み取り（--times・--crop・--sec の上限 3）を純粋関数として export して確かめる。ブラウザは起動しない。",
+    "動作確認：node tools/shot.mjs --times 2,6.5 --query 'seed=1&sound=0&dev=0' と node tools/fps.mjs --runs 1 と npm run verify:quiet を実行し、出力の全文を報告に貼る。shot の画像を 1 枚 Read して確かめる。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具（セッションの中断やメッセージ送信を含む）は使わない。テストのタイムアウトの値は伸ばさない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4）を守る。"
+  ],
+  "done": ["npm run verify が合格", "3 つの道具の実行結果を報告する"]
+}

@@ -5,7 +5,10 @@
     "test/**/*.test.js",
     "*.config.js",
     "tools/golden.mjs",
-    "tools/sound-meter.mjs"
+    "tools/sound-meter.mjs",
+    "tools/shot.mjs",
+    "tools/fps.mjs",
+    "tools/verify-quiet.mjs"
   ],
   "project": ["src/**/*.js", "tools/**/*.mjs", "test/**/*.js"],
   "ignore": ["src/render/palette.js", "src/render/grade.js"],

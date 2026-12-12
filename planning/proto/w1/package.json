@@ -11,6 +11,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
+    "verify:quiet": "node tools/verify-quiet.mjs",
     "verify": "npm run lint && npm run format:check && npm run typecheck && npm run deps && npm run knip && npm run dup && npm run test",
     "task": "node tools/task.mjs",
     "prepare": "cd ../../.. && husky planning/proto/w1/.husky",
