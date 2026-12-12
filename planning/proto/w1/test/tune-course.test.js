@@ -24,7 +24,9 @@ describe('曲がったコース（tunables.curviness）', () => {
   it('curviness 0 の指標は従来の直線と同じ値（同じシード・固定の調整値。キーの順は runEpisode の返り値）', () => {
     // 順は runEpisode の返り値（ambiguity, culpritInView, culpritVisible, steppedPerMin, trailVisible, itemVisibleRate, visibleCrowd, …）
     // 通路を幅 6m に広げたときに取り直した値（広がって人に隠れにくくなり、見える人・物が増えた）
-    const golden = [2.680702, 0.673333, 0.815, 18, 2.485, 0.887621, 9.255, 4.166667, 0, 0, 0, 0, 0, 0, 0];
+    // T63 で取り直した（踏む判定を足の位置へ移し、踏む時刻が早まったため）。旧値：
+    // [2.680702, 0.673333, 0.815, 18, 2.485, 0.887621, 9.255, 4.166667, 0, 0, 0, 0, 0, 0, 0]
+    const golden = [2.764912, 0.673333, 0.815, 18, 2.146667, 0.871696, 9.095, 4.166667, 0, 0, 0, 0, 0, 0, 0];
     const fixed = parseTunables(
       'crowdCount:30,trailInterval:1,blurStrength:5,roundSeconds:20,stepLimit:4,culpritSway:1.5,crowdWidth:3.2,curviness:0,crowdWander:0',
     );
