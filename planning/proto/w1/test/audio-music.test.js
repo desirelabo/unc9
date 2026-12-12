@@ -208,3 +208,27 @@ describe('音の部品（music-voices）', () => {
     expect(ir.getChannelData(1)).not.toEqual(d);
   });
 });
+
+describe('和音と効果音の入口（chordAt・sfxIn・reverbIn）', () => {
+  it('chordAt は tick の前は 0、そのあとは時刻どおりの和音の番号（4 小節で一周）', () => {
+    const ctx = fakeContext();
+    const music = createMusic(ctx, fakeOut(), { seed: 1 });
+    expect(music.chordAt(5)).toBe(0);
+    music.tick(0);
+    expect(music.chordAt(0.1)).toBe(0);
+    expect(music.chordAt(BAR + 0.1)).toBe(1);
+    expect(music.chordAt(3 * BAR + 0.1)).toBe(3);
+    expect(music.chordAt(4 * BAR + 0.1)).toBe(0);
+  });
+
+  it('sfxIn は直接だけ out へつなぎ、reverbIn は残響（convolver）を通って out へ', () => {
+    const ctx = fakeContext();
+    const out = fakeOut();
+    const music = createMusic(ctx, out, { seed: 1 });
+    expect(music.sfxIn.edges).toEqual([out]);
+    expect(music.reverbIn.edges).toHaveLength(1);
+    const reverb = music.reverbIn.edges[0];
+    expect(reverb.kind).toBe('convolver');
+    expect(reverb.edges).toEqual([out]);
+  });
+});

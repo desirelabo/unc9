@@ -70,12 +70,6 @@ const oneShots = (ctx) => ctx.nodes.filter((n) => n.kind === 'source' && n.loop 
 const withPoints = (s, add) => ({ ...s, score: { ...s.score, points: s.score.points + add } });
 const withStepped = (s, add) => ({ ...s, player: { ...s.player, stepped: s.player.stepped + add } });
 
-/** 1 frame 分の前後の状態を作って、音を鳴らす（unlock 済みの audio に与える） */
-function playBetween(audio, prev, next) {
-  audio.update(prev, T);
-  audio.update(next, T);
-}
-
 describe('unlock の前後', () => {
   it('unlock の前は AudioContext もノードも作らない。unlock で 1 回だけ作る', () => {
     const ctx = fakeContext();
@@ -116,43 +110,58 @@ describe('unlock の前後', () => {
   });
 });
 
-describe('SE の経路（圧縮器を使わず、軟クリップを通す）', () => {
-  it('圧縮器は作らず、SE は WaveShaper（軟クリップ）を通って出る', () => {
+describe('効果音（sfx）の経路（圧縮器を使わず、軟クリップを通す）', () => {
+  /** 効果音の発音（オシレーター）。鍵盤の音も踏んだ音も、sfx.js は oscillator で鳴らす */
+  const sfxOscs = (ctx) => ctx.nodes.filter((n) => n.kind === 'osc');
+
+  /**
+   * prev の後に next へ進めたときに増えた発音（効果音のもの）だけを返す。
+   * 楽曲は小節を組むときにも発音を作るので、prev の時点までに作られたものは数えない。
+   */
+  function sfxAdded(audio, ctx, prev, next) {
+    audio.update(prev, T);
+    const before = sfxOscs(ctx).length;
+    audio.update(next, T);
+    return sfxOscs(ctx).slice(before);
+  }
+
+  it('圧縮器は作らず、効果音は 楽曲の入口（sfxIn）から WaveShaper（軟クリップ）を通って出る', () => {
     const ctx = fakeContext();
     const audio = createAudio(() => ctx);
     audio.unlock();
     const s0 = createInitialState(3);
-    playBetween(audio, s0, withStepped(s0, 1));
+    const added = sfxAdded(audio, ctx, s0, withStepped(s0, 1));
     expect(ctx.nodes.some((n) => n.kind === 'compressor')).toBe(false);
-    const [src] = oneShots(ctx);
-    expect(src).toBeDefined();
-    const reach = reachable(src);
+    expect(added.length).toBeGreaterThan(0);
+    const reach = reachable(added[0]);
     expect([...reach].some((n) => n.kind === 'shaper')).toBe(true);
     expect(reach.has(ctx.destination)).toBe(true);
   });
 
-  it('情報の SE（ウンコを踏んだ音）は帯のローパスを通らない', () => {
+  it('効果音（情報の音：ウンコを踏んだ音）は帯のローパスを通らない', () => {
     const ctx = fakeContext();
     const audio = createAudio(() => ctx);
     audio.unlock();
     const s0 = createInitialState(3);
-    playBetween(audio, s0, withStepped(s0, 1));
-    playBetween(audio, withStepped(s0, 1), withStepped(s0, 2));
-    const sources = oneShots(ctx);
-    expect(sources.length).toBe(2);
-    for (const src of sources) {
-      expect([...reachable(src)].some((n) => n.kind === 'biquad')).toBe(false);
+    sfxAdded(audio, ctx, s0, withStepped(s0, 1));
+    ctx.currentTime = 1; // 150ms の間隔を空けて、2 回目も鳴らす
+    const second = sfxAdded(audio, ctx, withStepped(s0, 1), withStepped(s0, 2));
+    expect(second.length).toBeGreaterThan(0);
+    for (const o of second) {
+      expect([...reachable(o)].some((n) => n.kind === 'biquad')).toBe(false);
     }
   });
 
-  it('見抜いた音は 3 音の和音（同時に 3 つの one-shot）で鳴る', () => {
+  it('見抜いた音は鍵盤の音 4 つ（0・80・160・240ms）で鳴り、軟クリップを通る', () => {
     const ctx = fakeContext();
     const audio = createAudio(() => ctx);
     audio.unlock();
     const s0 = createInitialState(3);
     const spotted = { ...s0, player: { ...s0.player, clue: T.clueSeconds } };
-    playBetween(audio, s0, spotted);
-    expect(oneShots(ctx)).toHaveLength(3);
+    const added = sfxAdded(audio, ctx, s0, spotted);
+    const starts = [...new Set(added.map((o) => Math.round(o.start.mock.calls[0][0] * 1000)))];
+    expect(starts.sort((a, b) => a - b)).toEqual([0, 80, 160, 240]);
+    expect([...reachable(added[0])].some((n) => n.kind === 'shaper')).toBe(true);
   });
 });
 
