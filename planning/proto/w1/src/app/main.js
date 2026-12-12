@@ -64,6 +64,7 @@ if (audio) {
 }
 const panel = document.getElementById('debug');
 if (DEV && panel) createDebugPanel(panel, tunables, (t) => (tunables = t));
+else document.getElementById('debug-box')?.remove(); // ?dev=0 では空の「調整」の箱を残さない
 
 startLoop({
   step(dt) {
