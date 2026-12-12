@@ -58,6 +58,19 @@ const rampsTo = (ctx, value) =>
     0,
   );
 
+/**
+ * 層 2・3 の音量の、0 へ向かう予定の数。層の音量だけを数える（setLayer が予定を組み直すノードには cancelScheduledValues が呼ばれる）。
+ * 効果音（sfx.js）も音量を 0 へ下げるので、全部の音量を数えると結果の画面の成功・失敗の音まで入ってしまう。
+ */
+const layerRampsTo = (ctx, value) =>
+  ctx.nodes.reduce(
+    (sum, n) =>
+      n.gain && n.gain.cancelScheduledValues.mock.calls.length > 0
+        ? sum + n.gain.linearRampToValueAtTime.mock.calls.filter(([v]) => v === value).length
+        : sum,
+    0,
+  );
+
 const withPoints = (s, points) => ({ ...s, score: { ...s.score, points } });
 const withClue = (s, clue) => ({ ...s, player: { ...s.player, clue } });
 
@@ -115,11 +128,11 @@ describe('拾う音と楽曲（unlock 後）', () => {
     const { ctx, audio, s0 } = started();
     const full = withPoints(s0, 100);
     audio.update(full, T);
-    const offBefore = rampsTo(ctx, 0);
+    const offBefore = layerRampsTo(ctx, 0);
     const result = { ...full, phase: 'result', score: { ...full.score, caught: true, endedAt: 1 } };
     audio.update(result, T);
     // 消えたのは層 2・3 の 2 本だけ（パッドは 0 へ向かわない）
-    expect(rampsTo(ctx, 0) - offBefore).toBe(2);
+    expect(layerRampsTo(ctx, 0) - offBefore).toBe(2);
   });
 
   it('(f) 新しいラウンド（時刻が戻る）では層の状態を最初に戻し、また層 2・3 が入る', () => {
@@ -135,10 +148,12 @@ describe('拾う音と楽曲（unlock 後）', () => {
     expect(rampsTo(ctx, 1) - onBefore).toBe(2);
   });
 
-  it('(e) 踏んだ音（stepFake）など、ほかの cue は今までどおり one-shot で 1 回鳴る', () => {
+  it('(e) 踏んだ音（stepFake）は sfx で鳴る（engine.play の one-shot は作らず、発音が増える）', () => {
     const { ctx, audio, s0 } = started();
-    const before = oneShotBuffers(ctx).length;
+    const shotsBefore = oneShotBuffers(ctx).length;
+    const oscBefore = oscillators(ctx).length;
     audio.update({ ...s0, player: { ...s0.player, stepped: s0.player.stepped + 1 } }, T);
-    expect(oneShotBuffers(ctx).length - before).toBe(1);
+    expect(oneShotBuffers(ctx).length).toBe(shotsBefore);
+    expect(oscillators(ctx).length - oscBefore).toBe(4); // MIDI 69・70 の 2 音 × 部分音 2 つ
   });
 });
