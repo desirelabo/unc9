@@ -15,14 +15,14 @@
   ],
   "goal": "画面の上 3/4（ゲーム画面）では、指で自分の足を縦横に動かせる（横はよけ、縦は足の前後）。下 1/4（操作域）では、縦ドラッグでピントを合わせる。指を離すと足は基準の位置へ戻る",
   "steps": [
-    "背景：今は縦ドラッグが画面のどこでもピント。足の前後の約束は指揮役が用意済み：Action { type: 'footTo', offset }（行き先の前後のずれ [m]、前が正。update.js が ±FOOT.range に収める）、Player.footTarget、FOOT.range＝0.25、FOCUS.ringPxPerEfold＝78。これらのファイルは変えない。詳しい検討は ../../player-position-w1.md（planning/player-position-w1.md）の 4 章の案A。",
+    "背景：今は縦ドラッグが画面のどこでもピント。足の前後の約束は指揮役が用意済み：Action { type: 'footTo', offset }（行き先の前後のずれ [m]、前が正。update.js が ±FOOT.range に収める）、Player.footTarget、FOOT.range＝0.25、FOCUS.ringPxPerEfold＝60。これらのファイルは変えない。詳しい検討は ../../player-position-w1.md（planning/player-position-w1.md）の 4 章の案A。",
     "押し始めの y で領域を決めて指を離すまで変えない：y < THUMB_ZONE_TOP（633、キャンバスの論理座標）なら game、それ以外は control。軸（side／focus）は今の axisOf のまま最初に動いた向きで決める。",
     "game 領域で縦の軸：{ type: 'footTo', offset: 押し始めの footTarget + (押し始めの y − 今の y) / FOOT_DRAG_PX_PER_M } を送る（上へ動かすと前へ。FOOT_DRAG_PX_PER_M＝300、つまり 75px で 0.25m）。指を離したとき（pointerup・pointercancel）に、この押しが足の前後を動かしていたなら { type: 'footTo', offset: 0 } を送る（足が基準へ戻る）。",
-    "control 領域で縦の軸：今と同じ焦点の操作だが、感度は FOCUS.ringPxPerEfold（78px で e 倍）にする。下へ動かすと近く（今と同じ向き）。",
+    "control 領域で縦の軸：今と同じ焦点の操作だが、感度は FOCUS.ringPxPerEfold（60px で e 倍）にする。下へ動かすと近く（今と同じ向き）。",
     "横の軸は両方の領域で今と同じ（moveTo で指についてくる）。タップの扱いも今と同じ。ホイールと ↑↓ キーは今と同じ焦点の操作（感度 140px のまま。tools/golden.mjs がこの値を使っているため）。",
     "キー：W（または w）の keydown で footTo +FOOT.range、S（または s）で footTo −FOOT.range、離したら footTo 0（e.repeat は無視）。",
     "src/input/gestures.js は今 219 行で、220 行を超えられない。押しの扱い（領域・軸・足の前後の計算）を新しいファイル src/input/press.js に分けてよい。関数 attachGestures(canvas, dispatch, getState) の形は変えない（CONTRACT.md）。",
-    "テスト（test/foot-drag.test.js を新しく作る。gestures.test.js は今の縦ドラッグのテストを新しい領域の分け方に合わせて直す）：(a) game 領域で上へ 75px ドラッグすると footTo 0.25 を送る。(b) 離すと footTo 0。(c) control 領域で上へ 78px ドラッグすると焦点が e 倍（setFocus）。(d) game 領域の縦ドラッグでは焦点は変わらず、control 領域の縦ドラッグでは footTo を送らない。(e) 横ドラッグは両方の領域で moveTo。(f) W/S キーで footTo ±0.25、離すと 0、e.repeat は無視。",
+    "テスト（test/foot-drag.test.js を新しく作る。gestures.test.js は今の縦ドラッグのテストを新しい領域の分け方に合わせて直す）：(a) game 領域で上へ 75px ドラッグすると footTo 0.25 を送る。(b) 離すと footTo 0。(c) control 領域で上へ FOCUS.ringPxPerEfold px ドラッグすると焦点が e 倍（setFocus）。(d) game 領域の縦ドラッグでは焦点は変わらず、control 領域の縦ドラッグでは footTo を送らない。(e) 横ドラッグは両方の領域で moveTo。(f) W/S キーで footTo ±0.25、離すと 0、e.repeat は無視。",
     "tools/check-visual.mjs など、ゲーム画面の縦ドラッグで焦点を変えている道具やテストがあれば grep で探し、報告に書く（担当外のファイルは直さない）。",
     "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。",
     "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。"

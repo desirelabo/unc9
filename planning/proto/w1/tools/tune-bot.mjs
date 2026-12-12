@@ -5,6 +5,7 @@
 // 見失う（人に隠れる）まで焦点を合わせ続ける。人が多いほど紛れて見つけにくい（群衆の人数＝見抜きの難しさ）。
 // 乱数は createBrain が作る rnd だけを使う（同じシードなら同じ結果）。
 import { CLUE, REAL_ITEM, SIDESTEP } from '../src/core/constants.js';
+import { footDepth } from '../src/core/foot.js';
 import { toCamera } from '../src/core/course.js';
 import { createRng } from '../src/core/state.js';
 import { ITEM_SEEN, viewOf } from './tune-vis.mjs';
@@ -31,13 +32,23 @@ export const ITEM_MEMORY_SEC = 3;
 const LOOK_SEC = 0.5;
 /** 跡がこの横幅以内なら自分の進路にあるとみなす [m] */
 const LANE_HALF = 0.3;
-/** これより近い跡は、もう間に合わないので見ない [m] */
+/** これより近い跡は、もう間に合わないので見ない [m]（足の点の前後で測る） */
 const MIN_AHEAD = 0.5;
+/** 足の点より手前このくらい（足の点の −0.3m）までの跡は、まだ踏む範囲に入るので見る [m] */
+const FOOT_BACK = 0.3;
 /** よける先を探す段数の上限（1段は SIDESTEP.step） */
 const LANE_SEARCH = 6;
 
 /** @param {number} v @param {number} lo @param {number} hi */
 const within = (v, lo, hi) => v >= lo && v <= hi;
+
+/**
+ * 足（目の前 footDepth m）の少し手前（FOOT_BACK）から先 ahead m までの、目から見た奥行きの範囲 [m]。
+ * @param {import('../src/core/types.js').Player} player
+ * @param {number} ahead [m]
+ * @returns {[number, number]}
+ */
+const footWindow = (player, ahead) => [footDepth(player) - FOOT_BACK, footDepth(player) + ahead];
 
 /** ウンコ（擬態物）かどうか。fake の省略時はウンコ扱い */
 export const isFake = (t) => t.fake !== false;
@@ -146,14 +157,15 @@ function knownState(state, brain) {
 }
 
 /**
- * 横位置 x の進路に、先 ahead m 以内（自分の足元を含む）のウンコがないか（知っている物だけで判断）。
+ * 横位置 x の進路に、足の点の少し手前から先 ahead m（足の点から測る）までのウンコがないか（知っている物だけで判断）。
  * @param {import('../src/core/types.js').WorldState} state
  * @param {number} x [m]
  * @param {number} ahead [m]
  */
 function laneClear(state, x, ahead) {
   const { z } = state.player;
-  return !state.trail.some((t) => isFake(t) && within(t.z - z, 0, ahead) && Math.abs(t.x - x) < LANE_HALF);
+  const [lo, hi] = footWindow(state.player, ahead);
+  return !state.trail.some((t) => isFake(t) && within(t.z - z, lo, hi) && Math.abs(t.x - x) < LANE_HALF);
 }
 
 /**
@@ -192,14 +204,15 @@ function dodgeDir(state, trailX, lookAhead) {
 }
 
 /**
- * 進路上の近いウンコがあれば、よける Action を返す（なければ null）。
+ * 進路上の近いウンコ（足の点の −0.3m 以降から先 lookAhead m）があれば、よける Action を返す（なければ null）。
  * @param {import('../src/core/types.js').WorldState} s
  * @param {number} lookAhead
  */
 function dodgeAction(s, lookAhead) {
   const { z, targetX } = s.player;
+  const [lo, hi] = footWindow(s.player, lookAhead);
   const ahead = s.trail
-    .filter((t) => isFake(t) && within(t.z - z, MIN_AHEAD, lookAhead) && Math.abs(t.x - targetX) < LANE_HALF)
+    .filter((t) => isFake(t) && within(t.z - z, lo, hi) && Math.abs(t.x - targetX) < LANE_HALF)
     .sort((a, b) => a.z - b.z)[0];
   return ahead ? { type: 'sidestep', dir: dodgeDir(s, ahead.x, lookAhead) } : null;
 }

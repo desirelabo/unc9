@@ -4,6 +4,7 @@ import {
   CATCH_GAP,
   CLUE,
   DEFAULT_TUNABLES,
+  FOOT,
   ITEM_KINDS,
   ITEM_POINTS,
   REAL_ITEM,
@@ -107,9 +108,9 @@ describe('踏んだ判定', () => {
       ...base,
       people: [],
       trail: [
-        { x: 0, z: 0.1, bornAt: 0 },
-        { x: 0, z: 0.2, bornAt: 0 },
-        { x: 0, z: 0.5, bornAt: 0 },
+        { x: 0, z: FOOT.ahead + 0.1, bornAt: 0 },
+        { x: 0, z: FOOT.ahead + 0.2, bornAt: 0 },
+        { x: 0, z: FOOT.ahead + 0.5, bornAt: 0 },
       ],
     };
     const once = advance(s, 0, DEFAULT_TUNABLES);
@@ -197,7 +198,7 @@ describe('よける操作（targetX への横移動）', () => {
     expect(max).toBeLessThanOrEqual(1 + 0.02);
   });
   it('横へずれれば、同じ列の跡を踏まない（移動後の位置で判定）', () => {
-    const trail = [{ x: 0, z: 0.05, bornAt: 0 }];
+    const trail = [{ x: 0, z: FOOT.ahead + 0.05, bornAt: 0 }];
     const base = alone(0, 0);
     const stay = advance({ ...base, trail }, 0.1, DEFAULT_TUNABLES);
     expect(stay.player.stepped).toBe(1);
@@ -213,7 +214,7 @@ describe('よける操作（targetX への横移動）', () => {
 describe('半径 3m の円弧コースでの踏んだ判定（世界座標で測る）', () => {
   // 半径 3m・90 度の右カーブ。足元は内側の車線（x = 1）にいる
   const course = { segments: [{ kind: 'arc', length: (3 * Math.PI) / 2, turn: Math.PI / 2 }] };
-  const foot = { z: 0, x: 1 };
+  const foot = { z: FOOT.ahead, x: 1 };
   /** 世界座標で foot から d [m] 離れた、同じ車線（x = 1）上の跡を探す（二分法） */
   const trailAt = (d) => {
     const worldDist = (z) => {
@@ -221,8 +222,8 @@ describe('半径 3m の円弧コースでの踏んだ判定（世界座標で測
       const b = toWorld(course, foot.z, foot.x);
       return Math.hypot(a.X - b.X, a.Y - b.Y);
     };
-    let lo = 0;
-    let hi = 2;
+    let lo = foot.z;
+    let hi = foot.z + 2;
     for (let i = 0; i < 60; i++) {
       const mid = (lo + hi) / 2;
       if (worldDist(mid) < d) lo = mid;
@@ -238,7 +239,7 @@ describe('半径 3m の円弧コースでの踏んだ判定（世界座標で測
       course,
       people: [],
       trail: [trailAt(d)],
-      player: { ...b.player, z: foot.z, x: foot.x, targetX: foot.x },
+      player: { ...b.player, z: 0, x: foot.x, targetX: foot.x },
     };
     return advance(s, 0, DEFAULT_TUNABLES).player.stepped;
   };
@@ -253,10 +254,11 @@ describe('半径 3m の円弧コースでの踏んだ判定（世界座標で測
 
 describe('本物とウンコの踏み分け（T49）', () => {
   const T = DEFAULT_TUNABLES;
-  /** 足元（z=0.1）に物を 1 つ置き、時刻を time にした凍結状態（dt=0 で踏ませる） */
+  /** 足（z=FOOT.ahead+0.1）に物を 1 つ置き、時刻を time にした凍結状態（dt=0 で踏ませる） */
   const onFoot = (stamp, time = 0) => {
     const b = createInitialState(12);
-    return deepFreeze({ ...b, time, people: [], trail: [{ x: 0, z: 0.1, bornAt: 0, ...stamp }] });
+    const trail = [{ x: 0, z: FOOT.ahead + 0.1, bornAt: 0, ...stamp }];
+    return deepFreeze({ ...b, time, people: [], trail });
   };
 
   it('本物を踏むと点数（ITEM_POINTS）が増え、stepped は増えず、物は消える', () => {
@@ -273,8 +275,8 @@ describe('本物とウンコの踏み分け（T49）', () => {
       ...b,
       people: [],
       trail: [
-        { x: 0, z: 0.1, bornAt: 0, kind: 'gem', fake: false },
-        { x: 0, z: 0.2, bornAt: 0, kind: 'choco', fake: false },
+        { x: 0, z: FOOT.ahead + 0.1, bornAt: 0, kind: 'gem', fake: false },
+        { x: 0, z: FOOT.ahead + 0.2, bornAt: 0, kind: 'choco', fake: false },
       ],
     });
     expect(advance(s, 0, T).score.points).toBe(ITEM_POINTS.gem + ITEM_POINTS.choco);
@@ -363,7 +365,7 @@ describe('拾った・踏んだ時刻の記録（手応えの表示に使う）'
   });
 
   it('本物を拾ったフレームで pickedAt＝その時刻、pickedPoints＝そのフレームで得た点数', () => {
-    const s = withTrail([{ x: 0, z: 0.45, bornAt: 0, kind: 'curry', fake: false }]);
+    const s = withTrail([{ x: 0, z: FOOT.ahead + 0.45, bornAt: 0, kind: 'curry', fake: false }]);
     const next = advance(s, 0.5, T);
     expect(next.player.pickedAt).toBeCloseTo(0.5, 9);
     expect(next.player.pickedPoints).toBe(ITEM_POINTS.curry);
@@ -372,14 +374,14 @@ describe('拾った・踏んだ時刻の記録（手応えの表示に使う）'
   });
 
   it('ウンコを踏んだフレームで steppedAt＝その時刻。拾った記録は変わらない', () => {
-    const s = withTrail([{ x: 0, z: 0.45, bornAt: 0, kind: 'choco', fake: true }]);
+    const s = withTrail([{ x: 0, z: FOOT.ahead + 0.45, bornAt: 0, kind: 'choco', fake: true }]);
     const next = advance(s, 0.5, T);
     expect(next.player.steppedAt).toBeCloseTo(0.5, 9);
     expect(next.player.pickedAt).toBe(-1);
   });
 
   it('何も踏まないフレームでは、前に記録した時刻と点数をそのまま残す', () => {
-    const s = withTrail([{ x: 0, z: 0.45, bornAt: 0, kind: 'gem', fake: false }]);
+    const s = withTrail([{ x: 0, z: FOOT.ahead + 0.45, bornAt: 0, kind: 'gem', fake: false }]);
     const picked = advance(s, 0.5, T);
     const later = advance(picked, 0.5, T);
     expect(later.player.pickedAt).toBeCloseTo(0.5, 9);
@@ -388,8 +390,8 @@ describe('拾った・踏んだ時刻の記録（手応えの表示に使う）'
 
   it('同じフレームで拾い、踏んだときは両方の時刻が記録される', () => {
     const s = withTrail([
-      { x: 0, z: 0.45, bornAt: 0, kind: 'gem', fake: false },
-      { x: 0, z: 0.5, bornAt: 0, kind: 'choco', fake: true },
+      { x: 0, z: FOOT.ahead + 0.45, bornAt: 0, kind: 'gem', fake: false },
+      { x: 0, z: FOOT.ahead + 0.5, bornAt: 0, kind: 'choco', fake: true },
     ]);
     const next = advance(s, 0.5, T);
     expect(next.player.pickedAt).toBeCloseTo(0.5, 9);

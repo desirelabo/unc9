@@ -3,6 +3,7 @@
 import { toCamera, toWorld } from './course.js';
 import { CATCH_GAP, CLUE, ITEM_KINDS, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
 import { separate } from './crowd.js';
+import { footDepth, footStep } from './foot.js';
 import { driftX, lateral, wanderX } from './wander.js';
 import { createRng, crowdX, mimicKindOf } from './state.js';
 /** プレイヤーの前進速度 [m/s]（減速していないときの速さ） */
@@ -35,7 +36,13 @@ export function advance(state, dt, tunables) {
   const born = culpritTrail(state, people, dt, tunables.trailInterval);
   const rnd = createRng(state.seed ^ Math.floor(time * 1000));
   const speed = playerSpeed(state.player.slowUntil, time);
-  const walked = { ...state.player, ...lateral(state.player, dt), z: state.player.z + speed * dt };
+  // 足の前後（footOffset）は footTarget へ滑らかに近づく。踏む判定の点はこの足の位置にある
+  const walked = {
+    ...state.player,
+    ...lateral(state.player, dt),
+    z: state.player.z + speed * dt,
+    footOffset: footStep(state.player, dt),
+  };
   const { trail, fake, real } = stepOnTrail(state.course, [...state.trail, ...born], walked);
   const left = Math.max(tunables.roundSeconds - time, 0) / Math.max(tunables.roundSeconds, dt);
   const items = rnd() < REAL_ITEM.perSecond * left * dt ? [realItemAt(walked, time, rnd)] : [];
@@ -143,14 +150,14 @@ function clueGain(course, people, player, dt) {
 }
 
 /**
- * 足元の近くの物は踏んだものとして取り除く。踏んだうち、ウンコは数（fake）、本物は配列（real）で返す。
+ * 足（目の前 footDepth m）の近くの物は踏んだものとして取り除く。踏んだうち、ウンコは数（fake）、本物は配列（real）で返す。
  * @param {import('./types.js').Course} course
  * @param {import('./types.js').TrailStamp[]} trail
- * @param {{ x: number, z: number }} player
+ * @param {{ x: number, z: number, footOffset?: number }} player
  * @returns {{ trail: import('./types.js').TrailStamp[], fake: number, real: import('./types.js').TrailStamp[] }}
  */
 function stepOnTrail(course, trail, player) {
-  const foot = toWorld(course, player.z, player.x);
+  const foot = toWorld(course, player.z + footDepth(player), player.x);
   /** @type {import('./types.js').TrailStamp[]} */
   const kept = [];
   const real = /** @type {import('./types.js').TrailStamp[]} */ ([]);
