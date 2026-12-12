@@ -1,0 +1,39 @@
+{
+  "id": "T68",
+  "title": "人の姿勢を描く：膝を曲げて腰を落とす・左右に傾く・呼吸・コマ落とし",
+  "depends": ["T66", "T34", "T39", "T44"],
+  "owns": [
+    "src/render/people.js",
+    "src/render/person-pose.js",
+    "test/people.test.js",
+    "test/person-pose.test.js"
+  ],
+  "reads": [
+    "src/core/body.js",
+    "src/core/constants.js",
+    "src/core/types.js",
+    "src/render/sprites.js",
+    "src/render/floor.js",
+    "src/render/scene.js",
+    "CONTRACT.md",
+    "../../wobble-w1.md"
+  ],
+  "goal": "群衆と犯人（同じ見た目・同じ規則）が、ときどき膝を曲げて腰を落とす、左右にゆっくり傾く、ゆっくり呼吸する。姿勢は peopleFps の回数だけ描き直され、人形劇のようなコマ落としの動きになる。体が混乱するような、少し不気味でおかしみのある動き",
+  "steps": [
+    "背景：ユーザーの要望は『膝を曲げて少し腰を落としたり、左右にゆっくり揺れたり、立ち止まったり、体を混乱させるような動作が面白い』。立ち止まり（前進を止める）は別のタスク T67 が sim でする。このタスクは姿勢の描画。約束は指揮役が用意済み：src/core/body.js の bodyPose(p, { seed, t }, bodyChaos) → { stop, crouch（0〜1）, lean（−1〜1、右が正）, breath（−1〜1） }、Tunables.bodyChaos（既定 0.7）と peopleFps（既定 12、0 なら毎フレーム滑らか）。これらのファイルは変えない。参考：../../wobble-w1.md（揺れの検討）。",
+    "時刻：姿勢に使う時刻は、peopleFps > 0 なら t を 1/peopleFps 秒単位に切り捨てる（Math.floor(t × fps) / fps）。人の位置（画面の x・y）は毎フレーム滑らかなまま、姿勢だけがコマ落としで変わる。カメラ・床・壁・靴は揺らさない。",
+    "人の絵に脚を足す：今の人は胴体（角丸長方形）＋頭の柱で、膝が無い。胴体の下 3 割ほどを、腰から伸びる 2 本の脚（太ももとすねの 2 区間の先細りの形）に描き分ける。crouch のとき、膝を外側前に曲げ（太ももとすねの角度が開く）、腰の位置が下がる（体の高さが最大 15〜20% 低くなる。足の位置は地面のまま）。膝の曲がりは見て分かる大きさにする。白黒の今の配色・陰影（lightGradient・paintRim・接地の影）の考え方は保つ。",
+    "傾き：lean は、足元を中心に体全体を回す（最大 ±8〜10°）。呼吸：breath で胴体の縦横をわずかに伸び縮みさせる（縦 ±2〜3%、横はその逆向き）。傾きと呼吸は、描くときの変形（ctx.translate・rotate・scale）でかけ、絵の作り置き（sprites.js のキャッシュ）の種類を増やさない。",
+    "作り置きの数：crouch は 0〜1 を 5 段階に丸めて絵の種類（sprites の kind または size のキー）にする。人の大きさとぼかしと掛け算で増えるので、sprites.js の上限 300 を超えて作り直しが起きないか、描いた種類の数を数えて報告する。sprites.js は担当外なので変えない（必要なら報告）。",
+    "群衆と犯人は同じ見た目・同じ規則（犯人だけの手がかりにしない）。peopleItems(state, tunables) の形は変えない。people.js は 220 行を超えられないので、姿勢の計算と脚の描画は新しいファイル src/render/person-pose.js に分けてよい。",
+    "テスト（test/person-pose.test.js を新しく作る。姿勢の計算は純粋関数として export して確かめる）：(a) peopleFps 12 のとき、1/12 秒の間は姿勢が変わらず、次の区切りで変わりうる。peopleFps 0 なら毎回の t そのまま。(b) crouch 1 で体の高さが 15〜20% 低く、足の位置（原点）は変わらない。(c) lean ±1 で回転が ±8〜10° 以内。(d) bodyChaos 0 なら、傾き・かがみは 0（呼吸だけ）。(e) crouch の段階は 5 種類以内。",
+    "実際の画面で確かめる：Playwright（NODE_PATH=$(npm root -g) で require('playwright')。chromium.launch() は引数なし。入れ直さない）で、Node の http で index.html を配り、?sound=0&seed=1&t=bodyChaos:1.5 で、1 秒ごとに 6 枚（deviceScaleFactor 1）撮る。人がかがむ・傾く様子が写っているかを自分で Read して見て確かめる。近くの人の膝の曲がりが見える 1 枚を、ピントを近くに合わせて撮る（__w1 の状態を変えずに、操作域を縦にドラッグしてピントを近くへ）。画像とスクリプトは /home/user/unc9-worktrees/_reports/T68/ に置き、リポジトリには入れない。動画は作らない。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "テスト (a)〜(e) がある",
+    "実画面の PNG のパスと、作り置きの種類の数を報告する"
+  ]
+}

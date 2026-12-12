@@ -1,0 +1,32 @@
+{
+  "id": "T67",
+  "title": "人が bodyPose に従って立ち止まる（群衆と犯人に同じく）",
+  "depends": ["T63"],
+  "owns": [
+    "src/core/sim.js",
+    "test/sim.test.js",
+    "test/body-sim.test.js",
+    "test/tune-course.test.js",
+    "test/crowd-wander.test.js"
+  ],
+  "reads": [
+    "src/core/body.js",
+    "src/core/constants.js",
+    "src/core/types.js",
+    "src/core/tunables.js",
+    "src/core/wander.js",
+    "CONTRACT.md",
+    "test/core-contract.test.js"
+  ],
+  "goal": "群衆も犯人も、ときどき滑らかに立ち止まってまた歩き出す。止まり方は src/core/body.js の bodyPose(p, { seed, t }, bodyChaos).stop（0 歩く〜1 止まる）に従う",
+  "steps": [
+    "背景：人の体の振る舞い（立ち止まる・膝を曲げて腰を落とす・左右に傾く・呼吸）を入れる。約束は指揮役が用意済み：src/core/body.js の bodyPose（純粋関数。stop・crouch・lean・breath を返す）、Tunables.bodyChaos（既定 0.7、0 なら振る舞いなし）と peopleFps（描画用）。これらのファイルは変えない。姿勢（かがむ・傾く・呼吸）の描画は別のタスク（T68）がする。このタスクは前進を止めることだけ。",
+    "src/core/sim.js の moveCrowd：群衆は z の進み（p.speed × dt）に (1 − stop) を掛ける。犯人も culpritSpeed(...) × dt に (1 − stop) を掛ける（群衆と同じ規則。犯人だけ止めない・止めすぎないようにはしない）。stop は bodyPose(p, { seed: state.seed, t: state.time }, tunables.bodyChaos).stop。横のふらつき（wanderX・driftX）は今のまま。sim.js は 220 行を超えないこと。",
+    "テスト（test/body-sim.test.js を新しく作る）：(a) bodyChaos 0 なら、人の z の進みは今までと同じ（同じシードで、変更前の式と一致）。(b) bodyChaos 1 で、bodyPose の stop が 1 に近い（0.99 以上の）時刻では、その人の z はそのフレームでほとんど進まない（p.speed × dt × 0.02 以下）。(c) 犯人にも同じく効く（犯人の stop が 0.99 以上のフレームで、犯人の z の進みが小さい）。(d) 60 秒進めても、人が通路の外に出たり、NaN になったりしない。",
+    "既存のテストで、人の動きが変わって壊れるものは、bodyChaos: 0 を渡して元の前提に戻すのを基本にする（特に test/tune-course.test.js の記録値の文字列には bodyChaos:0 を足して、記録値を変えない）。直したテストと理由を報告に書く。",
+    "最後に npm run tune（--apply は付けない）を 1 回走らせ、上位 5 件の確かめの表（clearRate・spottedRate）を報告に貼る。既定値の変更は指揮役がする。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで・テストは 400 行まで）を守る。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(d) がある", "npm run tune の確かめの表を報告する"]
+}

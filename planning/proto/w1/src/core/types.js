@@ -109,6 +109,8 @@
  * @property {number} curviness  ホームの曲がり具合（0＝まっすぐ、1＝半径 10〜15m・30〜45° のカーブ）
  * @property {number} clueSeconds  犯人にピントを合わせ続けてこの累計秒数に達すると「見抜いた」になる [s]
  * @property {number} crowdWander  群衆が左右にふらつく幅 [m]（0＝まっすぐ歩く。犯人は culpritSway で揺れる）
+ * @property {number} bodyChaos  人の体の振る舞い（立ち止まる・かがむ・傾く）の多さ（0＝ずっと普通に歩く。body.js の bodyPose）。群衆と犯人に同じく効く
+ * @property {number} peopleFps  人の姿勢を描き直す回数 [回/s]（0＝毎フレーム滑らか。小さいほどコマ落としの人形劇のような動き）。描画だけに効く
  */
 
 export {};

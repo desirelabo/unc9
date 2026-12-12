@@ -1,6 +1,7 @@
 // 共通の約束事（型・座標系・状態の扱い）が守られていることを確認する
 import { describe, expect, it } from 'vitest';
 import { CAMERA, DEFAULT_TUNABLES, FOCUS, FOOT, SIDESTEP, THUMB_ZONE_TOP } from '../src/core/constants.js';
+import { bodyPose } from '../src/core/body.js';
 import { footDepth, footStep } from '../src/core/foot.js';
 import { depthAtScreenY, project } from '../src/core/perspective.js';
 import { createInitialState, createRng, deepFreeze } from '../src/core/state.js';
@@ -120,5 +121,48 @@ describe('足の前後（footTo）', () => {
     expect(footDepth({})).toBe(FOOT.ahead);
     expect(footStep({ footOffset: 0, footTarget: 1 }, 0.1)).toBeCloseTo(FOOT.speed * 0.1, 9);
     expect(footStep({ footOffset: 0.2, footTarget: 0.21 }, 0.1)).toBeCloseTo(0.21, 9);
+  });
+});
+
+describe('人の体の振る舞い（bodyPose）', () => {
+  const at = (/** @type {number} */ id, /** @type {number} */ t, /** @type {number} */ chaos) =>
+    bodyPose({ id }, { seed: 7, t }, chaos);
+  it('bodyChaos 0 なら、止まる・かがむ・傾くはすべて 0（呼吸だけ）', () => {
+    for (let t = 0; t < 20; t += 0.37) {
+      const b = at(3, t, 0);
+      expect([b.stop, b.crouch, b.lean]).toEqual([0, 0, 0]);
+      expect(Math.abs(b.breath)).toBeLessThanOrEqual(1);
+    }
+  });
+  it('値はすべて範囲内で、同じ入力なら同じ姿勢', () => {
+    for (let t = 0; t < 30; t += 0.21) {
+      const b = at(5, t, 1.5);
+      expect(b.stop).toBeGreaterThanOrEqual(0);
+      expect(b.stop).toBeLessThanOrEqual(1);
+      expect(b.crouch).toBeGreaterThanOrEqual(0);
+      expect(b.crouch).toBeLessThanOrEqual(1);
+      expect(Math.abs(b.lean)).toBeLessThanOrEqual(1);
+      expect(at(5, t, 1.5)).toEqual(b);
+    }
+  });
+  it('bodyChaos 1 で 60 秒のあいだに、止まる・かがむ・傾くがどれも起きる（群衆 10 人で）', () => {
+    const seen = { stop: 0, crouch: 0, lean: 0 };
+    for (let id = 1; id <= 10; id++) {
+      for (let t = 0; t < 60; t += 0.1) {
+        const b = at(id, t, 1);
+        if (b.stop > 0.9) seen.stop++;
+        if (b.crouch > 0.9) seen.crouch++;
+        if (Math.abs(b.lean) > 0.9) seen.lean++;
+      }
+    }
+    expect(seen.stop * seen.crouch * seen.lean).toBeGreaterThan(0);
+  });
+  it('姿勢は滑らかに変わる（0.1 秒で 0.5 以上は跳ばない）', () => {
+    for (let t = 0; t < 30; t += 0.1) {
+      const a = at(2, t, 1),
+        b = at(2, t + 0.1, 1);
+      expect(Math.abs(a.stop - b.stop)).toBeLessThan(0.5);
+      expect(Math.abs(a.crouch - b.crouch)).toBeLessThan(0.5);
+    }
   });
 });
