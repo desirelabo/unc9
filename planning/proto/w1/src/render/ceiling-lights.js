@@ -15,8 +15,8 @@ const SLOTS = PRIMES.map((p) => (p - 2) * UNIT);
 
 /** 天井の照明の形（長さ [m]、半幅 [m]）と、見える範囲 [m]（この先の照明は描かない） */
 const LIGHT = Object.freeze({ length: 0.6, halfWidth: 0.5, far: 30 });
-/** 照明の映り込み：照明の真下の楕円の半径 [m]（奥行き・横）と不透明度 */
-const REFLECT = Object.freeze({ along: 0.7, across: 0.9, alpha: 0.15 });
+/** 照明の映り込み：照明の真下の楕円の半径 [m]（奥行き・横）と不透明度。カメラを正しい透視にして照明の楕円が大きくなりすぎたので、半径は前の半分・不透明度は 0.15 → 0.1 */
+export const REFLECT = Object.freeze({ along: 0.35, across: 0.45, alpha: 0.1 });
 
 /**
  * 弧長 from〜to [m] にある照明の位置（照明の手前端の s）を、奥へ向かう順に返す。
@@ -83,7 +83,7 @@ function ellipseOnFloor(state, eye, s) {
   return pts;
 }
 
-/** 天井照明の真下の床に、照明の柔らかい映り込み（不透明度 0.15 の明るい楕円）を描く。 @param {CanvasRenderingContext2D} ctx @param {Readonly<import('../core/types.js').WorldState>} state @param {{ s: number, x: number }} eye */
+/** 天井照明の真下の床に、照明の柔らかい映り込み（不透明度 0.1 の明るい楕円）を描く。 @param {CanvasRenderingContext2D} ctx @param {Readonly<import('../core/types.js').WorldState>} state @param {{ s: number, x: number }} eye */
 export function drawReflections(ctx, state, eye) {
   ctx.save();
   ctx.globalAlpha = REFLECT.alpha;

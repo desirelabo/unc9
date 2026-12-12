@@ -89,6 +89,21 @@ describe('結晶の回転（8 コマ）と曇りの見え方', () => {
 });
 
 describe('結晶の絵の見た目', () => {
+  it('(b) 結晶の体の面は床（#d6d6d6）より暗い灰色。白は縁・筋・きらめき（光る一面）だけ', () => {
+    for (const kind of ITEM_KINDS) {
+      for (let f = 0; f < FRAMES; f++) {
+        const fills = fillsOf(paintLog(kind, false, f, 128));
+        const glints = fills.filter((v) => v === '#ffffff');
+        const inner = fills.filter((v) => v.startsWith('rgba(255,255,255'));
+        const body = fills.filter((v) => v !== '#ffffff' && !v.startsWith('rgba(255,255,255'));
+        expect(glints.length).toBe(1);
+        expect(inner.length).toBeGreaterThanOrEqual(1);
+        expect(body.length).toBeGreaterThan(0);
+        expect(body.every((v) => grayOf(v) < 0xd6)).toBe(true);
+      }
+    }
+  });
+
   it('どのコマでも光に向いた一面だけが白く光る（白い面がちょうど 1 つ）を含む', () => {
     for (const kind of ITEM_KINDS) {
       for (let f = 0; f < FRAMES; f++) {

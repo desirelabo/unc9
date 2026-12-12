@@ -18,8 +18,8 @@ const TILT = 0.22; // 手前ほど画面で下に寄せる
 const SQUASH = 0.9; // 床の見え方の縦の潰し
 const EDGE = 0.04; // 縁の線の太さ（物の単位）
 const CLOUD_COS = 0.6; // 曇りが見えるコマ：正面からの角の余弦がこれより大きいとき（8 コマのうち 3 コマ）
-/** 切子面の明暗 4 段（白黒）。本物と擬態で同じ。違いは近距離の手がかりだけ */
-const SHADE = Object.freeze(['#3c3c3c', '#7a7a7a', '#b4b4b4', '#eaeaea']);
+/** 切子面の明暗 4 段（白黒）。本物と擬態で同じ。違いは近距離の手がかりだけ。床（#d6d6d6）に埋もれないよう中間の灰色（明るい面 #c8c8c8・暗い面 #5a5a5a 程度）。白は縁・筋・きらめきに残す */
+const SHADE = Object.freeze(['#5a5a5a', '#7e7e7e', '#a6a6a6', '#c8c8c8']);
 
 /** @param {number[]} a @param {number[]} b */
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CAMERA, PLATFORM } from '../src/core/constants.js';
 import { project } from '../src/core/perspective.js';
 import { deepFreeze } from '../src/core/state.js';
-import { drawTrackBed, lowered, RAIL_X, sleeperZs, TRACK_DEPTH } from '../src/render/track.js';
+import { drawTrackBed, lowered, NEAR_M, RAIL_X, sleeperZs, TRACK_DEPTH } from '../src/render/track.js';
 
 /** 描画命令を受け取って数える偽の文脈（何でも受け取り、呼ばれた命令を記録する） */
 function countingCtx() {
@@ -80,5 +80,13 @@ describe('線路の描き方（track.js）', () => {
     const course = deepFreeze(structuredClone(PLATFORM_COURSE));
     const eye = deepFreeze({ s: 2, x: 0.5 });
     expect(() => drawTrackBed(ctx, course, eye, CUTS)).not.toThrow();
+  });
+});
+
+describe('線路の描き始め（床と同じ 0.85m）', () => {
+  it('(f) 描き始めは 0.85m（床の描き始めと同じ。0.5m の近さの限り以内）', () => {
+    expect(NEAR_M).toBe(0.85);
+    expect(NEAR_M).toBeGreaterThanOrEqual(CAMERA.near);
+    expect(sleeperZs(0, NEAR_M, 40).every((z) => z >= NEAR_M)).toBe(true);
   });
 });

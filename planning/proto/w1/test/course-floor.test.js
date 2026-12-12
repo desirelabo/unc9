@@ -1,7 +1,11 @@
 // 床の端（壁と床の境）の描き方を確認する。曲がりの近くは 0.25m 刻みで点を取るので、線が折れ線に見えない。
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
+import { CAMERA } from '../src/core/constants.js';
+import { project } from '../src/core/perspective.js';
 import { drawCourseFloor } from '../src/render/course-floor.js';
+import { GRAY } from '../src/render/floor.js';
+import { NEAR_M } from '../src/render/track.js';
 
 /** 描画命令の数を数える偽の文脈（何でも受け取り、呼ばれた命令を記録する） */
 function countingCtx() {
@@ -60,5 +64,54 @@ describe('線路側の溝（T83）', () => {
     const state = deepFreeze(createInitialState(1, undefined, STRAIGHT));
     expect(() => drawCourseFloor(ctx, state, 0)).not.toThrow();
     expect(counts.fill ?? 0).toBeGreaterThan(0);
+  });
+});
+
+/** 床の塗りの点を集める偽の文脈（塗った色ごとに、そのときの点の列を記録する） */
+function fillRecorder() {
+  const fills = [];
+  let path = [];
+  const ctx = new Proxy(
+    { filter: 'none', fillStyle: '#000000' },
+    {
+      get: (t, k) => {
+        if (k in t) return t[k];
+        if (k === 'beginPath') return () => (path = []);
+        if (k === 'moveTo' || k === 'lineTo') return (x, y) => path.push({ sx: x, sy: y });
+        if (k === 'fill') return () => fills.push({ color: t.fillStyle, pts: path });
+        if (k === 'getTransform') return () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
+        return () => undefined;
+      },
+      set: (t, k, v) => {
+        t[k] = v;
+        return true;
+      },
+    },
+  );
+  return { ctx, fills };
+}
+
+describe('床の描き始め（画面の下端の帯をなくす）', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('(a) 床の描き始めは 0.85m で、最も手前の床の点は画面の下端 y=633 以上（下の帯が出ない）', () => {
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        getContext() {
+          return fillRecorder().ctx;
+        }
+      },
+    );
+    const { ctx, fills } = fillRecorder();
+    const state = createInitialState(1, undefined, STRAIGHT);
+    drawCourseFloor(ctx, { ...state, player: { ...state.player, z: 0 } }, 0);
+    const floorPts = fills
+      .filter((f) => f.color === GRAY.floor || f.color === GRAY.edge)
+      .flatMap((f) => f.pts);
+    const nearestY = Math.max(...floorPts.map((p) => p.sy));
+    expect(nearestY).toBeGreaterThanOrEqual(633);
+    expect(nearestY).toBeCloseTo(project(0, NEAR_M).sy, 6);
+    expect(NEAR_M).toBeGreaterThanOrEqual(CAMERA.near);
   });
 });
