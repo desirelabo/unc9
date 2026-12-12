@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>organic-3d mock</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; }
+</style>
+<!-- three.js は CDN を使わず、ローカルの /three/ から配る（render.mjs が /tmp/organic-3d/node_modules から出す） -->
+<script type="importmap">
+{ "imports": {
+    "three": "/three/build/three.module.js",
+    "three/addons/": "/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module" src="/scene/scene.js"></script>
+</body>
+</html>
