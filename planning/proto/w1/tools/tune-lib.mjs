@@ -102,7 +102,7 @@ export function simulate(tunables, seed, dt, player = {}) {
   const maxFrames = Math.round(Math.min(tunables.roundSeconds, MAX_ROUND_SECONDS) / dt) + 2;
   // 曲がり具合は rules.curviness に従う（0 なら直線、1 ならカーブ入りのコース）
   let state = startRound(seed, rules);
-  const brain = createBrain(seed);
+  const brain = createBrain(seed, rules.itemSpin);
   const sum = {
     amb: 0,
     ambFrames: 0,
