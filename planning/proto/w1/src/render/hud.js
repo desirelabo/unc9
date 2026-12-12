@@ -5,11 +5,16 @@ import { RING, drawFocusRing, focusY } from './focus-ring.js';
 
 const TEXT_LEFT = 20;
 const STATUS_TOP = THUMB_ZONE_TOP + 30;
-const STATUS_LINE = 22;
-/** 見抜きゲージ（左側・2行の下）：ラベルの基線、バーの位置と大きさ [px] */
+const STATUS_LINE = 26; // 状態の行の間隔 [px]（18px の数字が重ならない高さ）
+/** 字の大きさ：ラベルは 14px、数字は 18px の太字（一目で読めるように）、焦点の目盛りと操作説明は 13px */
+const LABEL_FONT = '14px sans-serif';
+const NUMBER_FONT = 'bold 18px sans-serif';
+const SCALE_FONT = 'bold 13px sans-serif';
+const GUIDE_FONT = '13px sans-serif';
+/** 見抜きゲージ（左側・3行の下）：ラベルの基線、バーの位置と大きさ [px] */
 const CLUE = Object.freeze({
-  labelY: STATUS_TOP + STATUS_LINE * 2 + 22,
-  barY: STATUS_TOP + STATUS_LINE * 2 + 28,
+  labelY: STATUS_TOP + STATUS_LINE * 3 + 22,
+  barY: STATUS_TOP + STATUS_LINE * 3 + 30,
   width: 160,
   height: 10,
 });
@@ -44,7 +49,7 @@ function drawFocusMarker(ctx, focus) {
   ctx.lineTo(tipX, y);
   ctx.closePath();
   ctx.fill();
-  ctx.font = 'bold 13px sans-serif';
+  ctx.font = SCALE_FONT;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   ctx.fillText(`${focus.toFixed(1)}m`, tipX - 16, y);
@@ -67,27 +72,42 @@ export function countUp(state) {
 }
 
 /**
+ * 1 行を描く：ラベル（14px）→ 数字（18px の太字）→ 単位（14px）。数字の後ろは測った幅で続ける。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} y 基線の高さ [px]
+ * @param {{ label: string, value: string, unit: string }} row
+ */
+function drawRow(ctx, y, { label, value, unit }) {
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = GRAY.black;
+  ctx.font = LABEL_FONT;
+  ctx.fillText(label, TEXT_LEFT, y);
+  let x = TEXT_LEFT + ctx.measureText(label).width;
+  ctx.font = NUMBER_FONT;
+  ctx.fillText(value, x, y);
+  x += ctx.measureText(value).width;
+  if (unit) {
+    ctx.font = LABEL_FONT;
+    ctx.fillText(unit, x, y);
+  }
+}
+
+/**
  * 左上の「犯人まで あと N秒」「失敗まで あと N回」「点数 N」（0 未満は 0）。
- * 結果画面の間は時計が止まっていて古い数字になるので、残り秒と回数は出さない（点数だけ残す）。
- * 点数は拾った直後の間だけ数え上がり、その間は太字にする。
+ * 結果画面の間は時計が止まっていて古い数字になるので、HUD の数字（残り秒・回数・点数）は出さない。
+ * 点数は拾った直後の間だけ数え上がる（描画だけで決める）。
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {import('../core/types.js').Tunables} tunables
  */
 function drawStatus(ctx, state, tunables) {
-  ctx.font = '13px sans-serif';
-  ctx.fillStyle = GRAY.black;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  if (state.phase === 'playing') {
-    const secondsLeft = Math.max(0, Math.ceil(tunables.roundSeconds - state.time));
-    const stepsLeft = Math.max(0, tunables.stepLimit - state.player.stepped);
-    ctx.fillText(`犯人まで あと ${secondsLeft}秒`, TEXT_LEFT, STATUS_TOP);
-    ctx.fillText(`失敗まで あと ${stepsLeft}回`, TEXT_LEFT, STATUS_TOP + STATUS_LINE);
-  }
-  const { value, counting } = countUp(state);
-  ctx.font = counting ? 'bold 13px sans-serif' : '13px sans-serif';
-  ctx.fillText(`点数 ${value}`, TEXT_LEFT, STATUS_TOP + STATUS_LINE * 2);
+  if (state.phase !== 'playing') return;
+  const secondsLeft = Math.max(0, Math.ceil(tunables.roundSeconds - state.time));
+  const stepsLeft = Math.max(0, tunables.stepLimit - state.player.stepped);
+  drawRow(ctx, STATUS_TOP, { label: '犯人まで あと ', value: `${secondsLeft}`, unit: '秒' });
+  drawRow(ctx, STATUS_TOP + STATUS_LINE, { label: '失敗まで あと ', value: `${stepsLeft}`, unit: '回' });
+  drawRow(ctx, STATUS_TOP + STATUS_LINE * 2, { label: '点数 ', value: `${countUp(state).value}`, unit: '' });
 }
 
 /**
@@ -133,7 +153,7 @@ export function clueRatio(clue, clueSeconds) {
 function drawClueGauge(ctx, state, tunables) {
   const ratio = clueRatio(state.player.clue, tunables.clueSeconds);
   const { width, height } = CLUE;
-  ctx.font = '13px sans-serif';
+  ctx.font = LABEL_FONT;
   ctx.fillStyle = GRAY.black;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -154,7 +174,7 @@ function drawClueGauge(ctx, state, tunables) {
  * @param {CanvasRenderingContext2D} ctx
  */
 function drawGuide(ctx) {
-  ctx.font = '11px sans-serif';
+  ctx.font = GUIDE_FONT;
   ctx.fillStyle = GRAY.sole;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
