@@ -20,6 +20,9 @@ const LABELS = Object.freeze({
   bodyChaos: '人の体の乱れ',
   peopleFps: '人の動きのコマ数',
   itemSpin: '物の回転（1 周の秒）',
+  trailJitter: '偽物の出方の乱れ',
+  trailBurst: '偽物がまとめて落ちる確率',
+  crowdNear: '手前を歩く遅い人の割合',
 });
 
 /**

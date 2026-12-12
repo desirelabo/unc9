@@ -23,6 +23,23 @@ export function createRng(seed) {
 }
 
 /**
+ * 人の最初の奥行きと速さ。犯人は CULPRIT_START_Z 付近（実際の速さは sim が決める）。
+ * 群衆のうち crowdNear の割合は、プレイヤー（1 m/s）より遅く歩く人で、手前（1.8〜4.5m）から始まる。
+ * プレイヤーが追いついて目の前を通り過ぎるので、足元の床の物に人が被さる（難しさのつまみ）。
+ * @param {() => number} rnd
+ * @param {import('./types.js').Tunables} tunables
+ * @param {boolean} culprit
+ */
+function crowdStart(rnd, tunables, culprit) {
+  if (culprit) return { z: CULPRIT_START_Z + rnd() * 2, speed: 1 };
+  // crowdNear が 0 のときは乱数を引かない（以前と同じ並びになる）
+  const slow = (tunables.crowdNear ?? 0) > 0 && rnd() < tunables.crowdNear;
+  return slow
+    ? { z: 1.8 + rnd() * 2.7, speed: 0.35 + rnd() * 0.35 }
+    : { z: 2.5 + rnd() * 9, speed: 0.8 + rnd() * 0.6 };
+}
+
+/**
  * @param {number} seed
  * @param {import('./types.js').Tunables} [tunables]
  * @param {import('./types.js').Course} [course] 省略時はまっすぐなホーム
@@ -36,8 +53,7 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES, course = S
     id,
     kind: id === culpritIndex ? 'culprit' : 'crowd',
     x: crowdX(rnd, tunables.crowdWidth),
-    z: id === culpritIndex ? CULPRIT_START_Z + rnd() * 2 : 2.5 + rnd() * 9,
-    speed: id === culpritIndex ? 1 : 0.8 + rnd() * 0.6, // 犯人の実際の速さは sim が決める（制限時間の終わりに追いつく）
+    ...crowdStart(rnd, tunables, id === culpritIndex),
   }));
   return {
     time: 0,
