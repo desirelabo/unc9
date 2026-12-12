@@ -7,6 +7,20 @@ import { createInitialState } from '../src/core/state.js';
 const T = DEFAULT_TUNABLES; // clueSeconds 15
 const RATE = 8000; // 試験は小さいサンプリング周波数で行い、1 件を速く保つ
 
+// 楽曲の呼び出し（setLayers・setPadLevel）を数えるため、createMusic の結果を包む。動きはそのまま。
+const spy = vi.hoisted(() => ({ music: null }));
+vi.mock('../src/audio/music.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    createMusic: (...args) => {
+      const m = actual.createMusic(...args);
+      spy.music = { ...m, setLayers: vi.fn(m.setLayers), setPadLevel: vi.fn(m.setPadLevel) };
+      return spy.music;
+    },
+  };
+});
+
 /** 偽の AudioContext。生成したノードを nodes に、接続と予定（ゲインの変化・オシレーターの開始）を記録する */
 function fakeContext() {
   const nodes = [];
@@ -155,5 +169,72 @@ describe('拾う音と楽曲（unlock 後）', () => {
     audio.update({ ...s0, player: { ...s0.player, stepped: s0.player.stepped + 1 } }, T);
     expect(oneShotBuffers(ctx).length).toBe(shotsBefore);
     expect(oscillators(ctx).length - oscBefore).toBe(4); // MIDI 69・70 の 2 音 × 部分音 2 つ
+  });
+});
+
+// 制限時間 60 秒。残り 10 秒になるのは time 50
+const QUIET_TIME = 50;
+const at = (s, time) => ({ ...s, time });
+const withResult = (s) => ({ ...s, phase: 'result', score: { ...s.score, caught: true, endedAt: s.time } });
+
+describe('残り 10 秒の静けさ', () => {
+  it('(a) 残り 11 秒では何もしない（層もパッドも変えない）', () => {
+    const { audio, s0 } = started();
+    const full = withPoints(s0, 100);
+    audio.update(full, T);
+    spy.music.setLayers.mockClear();
+    spy.music.setPadLevel.mockClear();
+    audio.update(at(full, QUIET_TIME - 1), T); // 残り 11 秒
+    expect(spy.music.setLayers).not.toHaveBeenCalled();
+    expect(spy.music.setPadLevel).not.toHaveBeenCalled();
+  });
+
+  it('(b) 残り 10 秒で層 2・3 を消し、パッドを 0.35 にする。続くフレームでは繰り返さない', () => {
+    const { audio, s0 } = started();
+    const full = withPoints(s0, 100);
+    audio.update(full, T);
+    spy.music.setLayers.mockClear();
+    spy.music.setPadLevel.mockClear();
+    const quiet = at(full, QUIET_TIME);
+    audio.update(quiet, T);
+    expect(spy.music.setLayers).toHaveBeenCalledTimes(1);
+    expect(spy.music.setLayers).toHaveBeenCalledWith({ 2: false, 3: false }, 0);
+    expect(spy.music.setPadLevel).toHaveBeenCalledTimes(1);
+    expect(spy.music.setPadLevel).toHaveBeenCalledWith(0.35, 0);
+    audio.update(quiet, T);
+    audio.update(at(quiet, QUIET_TIME + 1), T);
+    expect(spy.music.setLayers).toHaveBeenCalledTimes(1);
+    expect(spy.music.setPadLevel).toHaveBeenCalledTimes(1);
+  });
+
+  it('(c) 静けさのあとに見抜きや点数が進んでも、層は入らない', () => {
+    const { audio, s0 } = started();
+    audio.update(at(withPoints(s0, 100), QUIET_TIME), T);
+    spy.music.setLayers.mockClear();
+    spy.music.setPadLevel.mockClear();
+    audio.update(at(withClue(withPoints(s0, 200), T.clueSeconds), QUIET_TIME + 2), T);
+    expect(spy.music.setLayers).not.toHaveBeenCalled();
+    expect(spy.music.setPadLevel).not.toHaveBeenCalled();
+  });
+
+  it('(d) 結果の画面に入るとパッドが 1 に戻る（余韻）', () => {
+    const { audio, s0 } = started();
+    const quiet = at(withPoints(s0, 100), QUIET_TIME);
+    audio.update(quiet, T);
+    spy.music.setPadLevel.mockClear();
+    audio.update(withResult(at(quiet, 55)), T);
+    expect(spy.music.setPadLevel).toHaveBeenCalledTimes(1);
+    expect(spy.music.setPadLevel).toHaveBeenCalledWith(1, 0);
+  });
+
+  it('(e) やり直し（restart）で元に戻る：パッドは 1、層はまた点数で入る', () => {
+    const { audio, s0 } = started();
+    audio.update(at(withPoints(s0, 100), QUIET_TIME), T);
+    const fresh = createInitialState(3);
+    audio.update(fresh, T); // 時刻が戻る＝やり直し
+    expect(spy.music.setPadLevel).toHaveBeenLastCalledWith(1, 0);
+    spy.music.setLayers.mockClear();
+    audio.update(withPoints(fresh, 100), T);
+    expect(spy.music.setLayers).toHaveBeenLastCalledWith({ 2: true, 3: true }, 0);
   });
 });

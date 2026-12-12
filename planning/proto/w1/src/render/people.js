@@ -4,8 +4,9 @@ import { PERSON_BODY } from '../core/constants.js';
 import { toCamera } from '../core/course.js';
 import { project } from '../core/perspective.js';
 import { GRAY } from './floor.js';
-import { CROUCH_STAGES, crouchOfStage, figureLayout, kindOfStage, paintLegs, poseOf } from './person-pose.js';
-import { drawSprite, registerPainter, setSpriteDpr } from './sprites.js';
+import { CROUCH_STAGES, bandsOf, crouchOfStage, kindOfStage, poseOf } from './person-pose.js';
+import { JELLY_MIN_PX, figureLayout, paintLegs } from './person-pose.js';
+import { drawSpriteSlice, registerPainter, setSpriteDpr, sliceRows } from './sprites.js';
 
 /**
  * 中心線の弧長 z・横位置 x の点を、曲がった床の上で目から見た画面位置に投影する。
@@ -159,21 +160,29 @@ for (let stage = 0; stage < CROUCH_STAGES; stage++) {
 }
 
 /**
- * 傾き・呼吸を、足元を中心にかける（描くときの変形だけ。絵の作り置きは増やさない）。
- * drawSprite は画素比を ctx の変形から読むため、変形をかける前の値を setSpriteDpr で渡し、すぐ戻す。
+ * 傾き・呼吸をかけ、帯ごとに絵の行を切り出して横ずれ・伸び縮みさせて描く（作り置きは増やさない。帯は 1px 重ねる）。
  * @param {CanvasRenderingContext2D} ctx
- * @param {{ size: number, blur: number }} sprite
+ * @param {{ kind: string, size: number, blur: number, b: ReturnType<typeof boundsOf>, bands: { dx: number, sx: number }[], pose: { angle: number, sx: number, sy: number } }} fig
  * @param {{ x: number, y: number }} at 足元の画面位置
- * @param {{ stage: number, angle: number, sx: number, sy: number }} pose
  */
-function drawPosed(ctx, sprite, at, pose) {
+function drawPosed(ctx, fig, at) {
   const dpr = ctx.getTransform().a;
+  const { b, pose } = fig;
+  const h = (b.u + b.d) / fig.bands.length;
+  const width = b.l + b.r;
   ctx.save();
   ctx.translate(at.x, at.y);
   ctx.rotate(pose.angle);
   ctx.scale(pose.sx, pose.sy);
   setSpriteDpr(dpr);
-  drawSprite(ctx, { kind: kindOfStage(pose.stage), size: sprite.size, blur: sprite.blur }, { x: 0, y: 0 });
+  fig.bands.forEach((band, j) => {
+    const top = -b.u + j * h;
+    ctx.save();
+    ctx.translate(band.dx * width, 0);
+    ctx.scale(band.sx, 1);
+    drawSpriteSlice(ctx, fig, { x: 0, y: 0 }, sliceRows(ctx, fig, top, top + h + 1));
+    ctx.restore();
+  });
   setSpriteDpr(null);
   ctx.restore();
 }
@@ -196,8 +205,11 @@ export function peopleItems(state, tunables) {
   for (const run of blurRuns(items, state.player.focus, tunables.blurStrength)) {
     for (const it of run.items) {
       const pose = poseOf(it.p, state.seed, state.time, tunables);
-      const sprite = { size: PERSON_BODY.height * it.s.scale, blur: run.blur };
-      out.push({ dz: it.dz, draw: (ctx) => drawPosed(ctx, sprite, { x: it.s.sx, y: it.s.sy }, pose) });
+      const size = PERSON_BODY.height * it.s.scale;
+      const bands =
+        size < JELLY_MIN_PX ? [{ dx: 0, sx: 1 }] : bandsOf(it.p, state.seed, state.time, tunables);
+      const fig = { kind: kindOfStage(pose.stage), size, blur: run.blur, b: boundsOf(size), bands, pose };
+      out.push({ dz: it.dz, draw: (ctx) => drawPosed(ctx, fig, { x: it.s.sx, y: it.s.sy }) });
     }
   }
   return out;

@@ -155,3 +155,59 @@ export function paintLegs(ctx, L, lineWidth) {
     taper(ctx, leg.knee, leg.foot, { from: r * 0.16, to: r * 0.11 });
   }
 }
+
+/** 絵を横に分ける帯の数（上から数える。いちばん下の帯が足元） */
+export const JELLY_BANDS = 6;
+/** 横ずれの最大（絵の幅に対する比）と、横の伸び縮みの最大（±の比） */
+const JELLY_DX = 0.04;
+const JELLY_SX = 0.03;
+/** 主の波（0.8Hz）と副の波（0.53Hz）。重みは 7:3 */
+const JELLY_HZ = Object.freeze({ main: 0.8, sub: 0.53, mainShare: 0.7 });
+/** 帯どうしの位相のずれ [rad]（上の帯ほど波が遅れ、体が上下でずれて流れる） */
+const BAND_PHASE = 0.9;
+/** この高さ [px] より小さい人は帯に分けず 1 回で描く（遠くの小さい人の描画の負担を抑える） */
+export const JELLY_MIN_PX = 60;
+/** bodyChaos の上限。振幅は bodyChaos / この値（0〜1） */
+const JELLY_CHAOS_MAX = 1.5;
+
+/** 人ごとの位相（0〜2π）。id と seed から決まる @param {number} id @param {number} seed */
+function jellyPhaseOf(id, seed) {
+  const h = Math.sin(id * 12.9898 + seed * 78.233) * 43758.5453;
+  return 2 * Math.PI * (h - Math.floor(h));
+}
+
+/** 帯 band の波（−1〜1）。主と副を重ね、帯の位置で位相が進む @param {number} phase @param {number} t @param {number} band */
+function jellyWave(phase, t, band) {
+  const k = phase + BAND_PHASE * band;
+  const main = Math.sin(2 * Math.PI * JELLY_HZ.main * t + k);
+  const sub = Math.sin(2 * Math.PI * JELLY_HZ.sub * t + k + 1.3);
+  return JELLY_HZ.mainShare * main + (1 - JELLY_HZ.mainShare) * sub;
+}
+
+/**
+ * 絵を横に分けた帯ごとのずれ（純粋関数）。上へ行くほど大きく、足元の帯は横ずれ 0。dx は絵の幅の比（最大 4%）、
+ * sx は伸び縮みの比（±3%）。amp（0〜1）に比例。群衆と犯人は同じ規則（id・シード・時刻だけで決まる）。
+ * @param {{ id: number }} p @param {number} seed @param {number} t 揺れの時刻 [s] @param {number} amp 振幅（0〜1）
+ * @returns {{ dx: number, sx: number }[]}
+ */
+export function jellyOffsets(p, seed, t, amp) {
+  const a = Math.min(1, Math.max(0, amp));
+  const phase = jellyPhaseOf(p.id, seed);
+  return Array.from({ length: JELLY_BANDS }, (_, band) => {
+    const weight = (JELLY_BANDS - 1 - band) / (JELLY_BANDS - 1); // 上ほど 1、足元は 0
+    const v = a * weight * jellyWave(phase, t, band);
+    // `|| 0` は -0 を 0 にそろえる（足元の帯を符号なしの 0 にする）
+    return { dx: JELLY_DX * v || 0, sx: 1 + JELLY_SX * v };
+  });
+}
+
+/**
+ * 人の今の帯ごとのずれ。peopleFps のコマ落としの時刻で、bodyChaos を振幅にする（poseOf と同じ読み方）。
+ * @param {{ id: number }} p
+ * @param {number} seed
+ * @param {number} t [s]
+ * @param {{ bodyChaos: number, peopleFps: number }} tunables
+ * @returns {{ dx: number, sx: number }[]}
+ */
+export const bandsOf = (p, seed, t, tunables) =>
+  jellyOffsets(p, seed, frameTime(t, tunables.peopleFps), tunables.bodyChaos / JELLY_CHAOS_MAX);
