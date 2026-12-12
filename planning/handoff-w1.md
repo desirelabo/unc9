@@ -1,9 +1,15 @@
-# W1「ピント」引き継ぎメモ（2026-12-12・ライブウンコ３へ）
+# W1「ピント」引き継ぎメモ（2026-12-12・ライブウンコ４へ）
 
-次のスレッドはこのメモから始める。**返答は必ず日本語で書くこと**（ユーザーから何度も指摘あり）。
-作業はこのブランチの最新から始める：`claude/adoring-planck-gji24a`（ライブウンコ２の作業はすべてここに push 済み）。
-遊べる版（アーティファクト）：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（slug be78560f-43f7-43f8-8894-68ddb80bca37。変えたファイルだけ publish_files で差し替える）。
-音の聞き比べページ：https://claude.ai/artifact/Msn5593BKCYg7HXruHBGWA（ユーザーの評価は「全部だめ」）。
+次のスレッドはこのメモから始める。**返答は必ず日本語で書くこと**。
+作業はこのブランチの最新から始める：`claude/adoring-planck-gji24a`。最初に `git rev-parse --is-shallow-repository` を確かめ、true なら `git fetch --unshallow origin claude/adoring-planck-gji24a`（task.mjs の状態判定が狂うため）。
+遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（変えたファイルだけ files で差し替える）。音の聞き比べ 2 版目：https://claude.ai/artifact/GXPmDwYkmawmkUgPePgsy4
+
+## ライブウンコ４の最初にやること
+
+1. **指揮役のモデル**：取り込み・定型の作業が多い時期は Sonnet、設計の判断（遊びの芯・見た目の方針・約束の変更）だけ Opus（ユーザーの指示）。スキル `w1-director` の 0 節とトークン節約の決まりを読む。作業者は Haiku。
+2. **速さの低下を直す（最優先）**：CPU 4 倍・DPR 2 で約 9fps（以前は約 28fps）。原因は crowdNear（手前を歩く遅い人）が画面いっぱいに大きくぼけて映り、巨大なぼかしの絵を作って描いていること（`t=crowdNear:0` で 22fps、`crowdCount:3` でも 22fps）。案：人の絵の作り置きの大きさに上限を設け（例 256px）、それより大きい人は縮めた絵を引き伸ばして置く（ぼけているので見た目はほぼ同じ）。sprites.js・people.js。計測は `node tools/fps.mjs`（3 秒以内）。
+3. **ユーザーの判断待ち（前スレッドの最後の質問）**：`planning/focus-footprints-w1.md` の検証。(1) 案 1「足跡を追う」（犯人の左右交互の足跡を床に出し、ウンコは足跡の脇、ピントは足跡の先の犯人を見抜くためだけ）で進めるか。(2) 見抜けなかったら失敗（取り逃がし）にするか（今はピントが勝ち負けに効かない）。(3) **偽物の見分けの手がかり（湯気・ハエ・曇り）が、足の位置 1.25m を過ぎるまで描かれない不具合**（crystal.js の levelOf：近距離の絵は 48px 以上＝奥行き約 1.17m 以内）を先に直すか。
+4. 共通の道具（T90）：`tools/shot.mjs`（撮影、並べた 1 枚・1 倍）、`tools/fps.mjs`（3 秒以内）、`npm run verify:quiet`（失敗だけ）。作業者にはこれを使わせる。
 
 ## 0. ライブウンコ３で進んだこと（2026-12-12）
 
