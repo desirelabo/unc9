@@ -98,7 +98,7 @@ export function printsBetween(prevZ, nextZ, culpritX, seed, options)
 ```
 あなたは JavaScript（ES モジュール、JSDoc 型つき）で、ゲームの純粋関数を 1 ファイル書きます。
 
-【背景】
+【作業場所】
 接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、src/core/constants.js の FOOT・FOCUS・CLUE・SLOW を読んでから始めてください。
 
 【背景】
@@ -131,7 +131,7 @@ export function printsBetween(prevZ, nextZ, culpritX, seed, options)
 ```
 あなたは JavaScript（ES モジュール、JSDoc 型つき）で、ゲームの純粋関数を 1 ファイル書きます。
 
-【背景】
+【作業場所】
 接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、src/core/rules.js の evaluateRound と finish を読んでから始めてください。
 
 【背景】
