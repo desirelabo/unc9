@@ -8,7 +8,16 @@ import { GRAY } from '../src/render/floor.js';
 
 /** 描いた文字・矩形・濃さ・楕円・塗りを記録する偽の描画先。実際には描かない */
 function recordingCtx() {
-  const rec = { texts: [], strokes: [], rects: [], gradients: 0, radials: [], ellipses: [], fills: 0 };
+  const rec = {
+    texts: [],
+    strokes: [],
+    rects: [],
+    gradients: 0,
+    radials: [],
+    ellipses: [],
+    fills: 0,
+    lines: [],
+  };
   const noop = () => {};
   const ctx = {
     fillStyle: '',
@@ -25,7 +34,7 @@ function recordingCtx() {
     moveTo: noop,
     lineTo: noop,
     closePath: noop,
-    stroke: noop,
+    stroke: () => rec.lines.push({ color: ctx.strokeStyle, lw: ctx.lineWidth, alpha: ctx.globalAlpha }),
     fill: () => {
       rec.fills++;
     },
@@ -140,13 +149,14 @@ describe('拾った瞬間の演出（第 1 段）：(a) 拾っていない・0.5
 describe('(b) 床の輪：足元から半径 0.15→0.6m に 0.3 秒で広がり、不透明度 0.8→0', () => {
   it('0 秒・0.15 秒・0.3 秒の値が表どおり', () => {
     expect(ringAt(0)).toEqual({ radius: 0.15, alpha: 0.8 });
+    expect(ringAt(0.3 - 1e-9).radius).toBeCloseTo(0.8, 6);
     const mid = ringAt(0.15);
-    expect(mid.radius).toBeCloseTo(0.375, 9);
+    expect(mid.radius).toBeCloseTo(0.475, 9);
     expect(mid.alpha).toBeCloseTo(0.4, 9);
     expect(ringAt(0.3)).toBeNull();
   });
 
-  it('描くとき、足元の位置に横長の楕円（縦は横の 0.3）・白・太さ 2px', () => {
+  it('描くとき、足元の位置に横長の楕円（縦は横の 0.3）。暗い縁（5px）の上に白い線（3px）', () => {
     const { ctx, rec } = recordingCtx();
     const state = at({ time: 5, pickedAt: 5, pickedPoints: 30 });
     drawFx(ctx, state);
@@ -157,7 +167,8 @@ describe('(b) 床の輪：足元から半径 0.15→0.6m に 0.3 秒で広がり
     expect(e.ry).toBeCloseTo(rx * 0.3, 9);
     expect(e.x).toBe(SCREEN.width / 2);
     expect(e.alpha).toBeCloseTo(0.8, 9);
-    expect(e.color).toBe(GRAY.white);
+    expect(rec.lines[0]).toMatchObject({ color: 'rgba(0, 0, 0, 0.35)', lw: 5 });
+    expect(rec.lines[1]).toMatchObject({ color: GRAY.white, lw: 3 });
   });
 });
 
@@ -167,11 +178,11 @@ describe('(c) きらめき：白い星 5 個が外へ散り、0.4 秒で消え�
     expect(sparklesAt(0.4, 5)).toHaveLength(0);
   });
 
-  it('距離は 0→40px、不透明度は 1→0 へ変わる', () => {
+  it('距離は 0→56px、不透明度は 1→0 へ変わる', () => {
     const start = sparklesAt(0, 5);
     const later = sparklesAt(0.2, 5);
     expect(start[0].dist).toBe(0);
-    expect(later[0].dist).toBeCloseTo(20, 9);
+    expect(later[0].dist).toBeCloseTo(28, 9);
     expect(later[0].alpha).toBeCloseTo(0.5, 9);
   });
 
