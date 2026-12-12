@@ -1,6 +1,6 @@
 // 立った壁の帯（wallItems）の性質を確認する。描画（draw）は呼ばず、数と dz だけを見る。
-import { describe, expect, it } from 'vitest';
-import { createInitialState } from '../src/core/state.js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createInitialState, deepFreeze } from '../src/core/state.js';
 import { wallItems } from '../src/render/walls.js';
 
 /** 目の前 0.5m〜40m を 0.5m 刻みに分けた帯の数（walls.js の定義どおり） */
@@ -65,6 +65,15 @@ function paintRecorder() {
     },
     closePath() {},
     ellipse() {},
+    clipCount: 0,
+    clip() {
+      this.clipCount++;
+    },
+    setTransform() {},
+    createPattern() {
+      return {};
+    },
+    fillRect() {},
     save() {},
     restore() {},
     fill() {
@@ -80,7 +89,7 @@ function paintRecorder() {
       });
     },
   };
-  return { ctx, log };
+  return { ctx, log, clips: () => ctx.clipCount };
 }
 
 /** 途中に曲がり（90°）がある通路。曲がりは弧長 30〜40m、手前の直線は 30m */
@@ -127,5 +136,53 @@ describe('壁の継ぎ目と幅木（描き方）', () => {
   it('直線だけのコースは従来どおり 0.5m 刻み（79 帯）', () => {
     const state = createInitialState(1, undefined, STRAIGHT);
     expect(wallItems({ ...state, player: { ...state.player, z: 28 } }).length).toBe(79);
+  });
+});
+
+/** 模様の作り置きを作るための偽の document（テストの間だけ差し替える） */
+const docShim = {
+  createElement: () => ({
+    width: 0,
+    height: 0,
+    getContext: () => ({ clearRect() {}, fillRect() {}, beginPath() {}, arc() {}, fill() {} }),
+  }),
+};
+
+describe('壁の模様（遠い帯には描かない）', () => {
+  beforeAll(() => {
+    globalThis.document = docShim;
+  });
+  afterAll(() => {
+    delete globalThis.document;
+  });
+
+  it('(d) 30m より遠い帯（模様の係数が 0）は、clip も模様も描かない', () => {
+    const { ctx, clips } = paintRecorder();
+    const items = wallItems(createInitialState(1, undefined, STRAIGHT));
+    items[0].draw(ctx); // 39.5〜40m
+    expect(clips()).toBe(0);
+  });
+
+  it('(d) 近い帯（模様の係数が 0 より大きい）は、帯の四角形で clip してから模様を重ねる', () => {
+    const { ctx, clips } = paintRecorder();
+    const items = wallItems(createInitialState(1, undefined, STRAIGHT));
+    items[items.length - 2].draw(ctx); // 1.0〜1.5m
+    expect(clips()).toBeGreaterThan(0);
+  });
+
+  it('(d) 目の前 0.8m より近い帯は、模様を描かない（画面の端で大きく引き伸ばされるため）', () => {
+    const { ctx, clips } = paintRecorder();
+    const items = wallItems(createInitialState(1, undefined, STRAIGHT));
+    items[items.length - 1].draw(ctx); // 0.5〜1m の帯は手前 0.5m 〜 1m。dz は帯の手前端 0.5m
+    expect(clips()).toBe(0);
+  });
+
+  it('(e) 状態を凍結しても、帯の計算と描画は例外を出さない', () => {
+    const { ctx } = paintRecorder();
+    const frozen = deepFreeze(createInitialState(1, undefined, ALL_CORRIDOR));
+    const items = wallItems(frozen);
+    expect(() => {
+      for (const it of items) it.draw(ctx);
+    }).not.toThrow();
   });
 });

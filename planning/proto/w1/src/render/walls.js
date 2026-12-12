@@ -5,6 +5,7 @@
 import { CAMERA, WALL_HEIGHT_PX } from '../core/constants.js';
 import { isStraightSpan, toCamera, wallsAt } from '../core/course.js';
 import { project } from '../core/perspective.js';
+import { noiseTile, noiseVisibleAlpha, POINT_M } from './wall-noise.js';
 
 /** 帯の幅 [m]、曲がりの近くの細かい帯の幅 [m]、細かくする範囲（目の前から）[m] */
 const STEP = 0.5;
@@ -24,6 +25,11 @@ const BASEBOARD = Object.freeze({ color: '#5a5a5a', width: 0.05 });
  * 同じ色で塗るので、重なっても見た目は変わらない。縁なぞりの stroke より描画の負担が軽い。
  */
 const OVERLAP = 0.02;
+/** 壁の模様（wall-noise.js）の 1m あたりの解像度 [px/m]、貼る四角形の余白 [px] */
+const TILE_PX_PER_M = 260;
+/** これより近い帯には模様を描かない [m]（画面の端で大きく引き伸ばされ、描画が重いため。fps の基準のため） */
+const NEAR_CUT = 0.8;
+const PATTERN_PAD = 4;
 
 /**
  * 弧長 s から始まる帯の幅 [m]。曲がる区間にかかり、目の前 FINE_RANGE m までなら細かく、それ以外は STEP。
@@ -59,7 +65,7 @@ export function cutsFrom(course, eyeS, from, to) {
  * @param {{ s: number, x: number }} eye
  * @param {{ s0: number, s1: number }} span  区画の手前端と奥端の弧長 [m]
  * @param {number} x   壁の中心線からの横ずれ [m]
- * @returns {{ dz: number, p0: { sx: number, sy: number, scale: number }, p1: { sx: number, sy: number, scale: number } } | null}
+ * @returns {{ dz: number, m: number, p0: { sx: number, sy: number, scale: number }, p1: { sx: number, sy: number, scale: number } } | null}
  */
 function wallQuad(course, eye, span, x) {
   const c0 = toCamera(course, eye, span.s0, x);
@@ -67,7 +73,7 @@ function wallQuad(course, eye, span, x) {
   const p0 = project(c0.x, c0.dz);
   const p1 = project(c1.x, c1.dz);
   if (!p0 || !p1) return null;
-  return { dz: c0.dz, p0, p1 };
+  return { dz: c0.dz, p0, p1, m: span.s1 + OVERLAP - span.s0 };
 }
 
 /**
@@ -79,16 +85,10 @@ function wallQuad(course, eye, span, x) {
  */
 function paintWall(ctx, q, color) {
   const { p0, p1 } = q;
-  const top0 = p0.sy - WALL_HEIGHT_PX * p0.scale;
-  const top1 = p1.sy - WALL_HEIGHT_PX * p1.scale;
   ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(p0.sx, p0.sy);
-  ctx.lineTo(p1.sx, p1.sy);
-  ctx.lineTo(p1.sx, top1);
-  ctx.lineTo(p0.sx, top0);
-  ctx.closePath();
+  tracePath(ctx, p0, p1);
   ctx.fill();
+  paintNoise(ctx, q);
   ctx.strokeStyle = BASEBOARD.color;
   ctx.lineWidth = Math.max(1, BASEBOARD.width * CAMERA.lateralScale * p0.scale);
   ctx.lineCap = 'round';
@@ -100,6 +100,49 @@ function paintWall(ctx, q, color) {
   // 他の絵に丸い端が残らないよう、既定の端と角に戻す
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'miter';
+}
+
+/**
+ * 壁の帯の四角形（下端の 2 点から、壁の高さ WALL_HEIGHT_PX × scale 上の 2 点まで）の道筋を作る。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {{ sx: number, sy: number, scale: number }} p0  手前の下端
+ * @param {{ sx: number, sy: number, scale: number }} p1  奥の下端
+ */
+function tracePath(ctx, p0, p1) {
+  ctx.beginPath();
+  ctx.moveTo(p0.sx, p0.sy);
+  ctx.lineTo(p1.sx, p1.sy);
+  ctx.lineTo(p1.sx, p1.sy - WALL_HEIGHT_PX * p1.scale);
+  ctx.lineTo(p0.sx, p0.sy - WALL_HEIGHT_PX * p0.scale);
+  ctx.closePath();
+}
+
+/**
+ * 壁の帯に素数の模様を重ねる。帯の四角形で clip し、模様の 1 枚（1.05m 四方）を、帯の手前の下端を原点とするアフィンで貼る。
+ * 横は下端の 2 隅の画面の向き（1m あたりの長さ L）、縦は同じ L（模様が画面で正方形に見えるよう。推測）。
+ * 点 1 つの画面の幅が 4px 未満、または 30m より遠い帯は何もしない（wall-noise.js の係数が 0）。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {NonNullable<ReturnType<typeof wallQuad>>} q
+ */
+function paintNoise(ctx, q) {
+  if (q.dz < NEAR_CUT) return;
+  const { p0, p1, m } = q;
+  const ux = (p1.sx - p0.sx) / m;
+  const uy = (p1.sy - p0.sy) / m;
+  const L = Math.hypot(ux, uy);
+  const alpha = noiseVisibleAlpha(q.dz, POINT_M * L);
+  if (alpha <= 0) return;
+  const k = TILE_PX_PER_M;
+  const up = (WALL_HEIGHT_PX * p0.scale * k) / L;
+  ctx.save();
+  tracePath(ctx, p0, p1);
+  ctx.clip();
+  // 模様の px → 画面：横は (ux, uy) / k、縦は (0, L) / k。原点は帯の下端の手前
+  ctx.setTransform(ux / k, uy / k, 0, L / k, p0.sx, p0.sy);
+  ctx.fillStyle = /** @type {CanvasPattern} */ (ctx.createPattern(noiseTile(k), 'repeat'));
+  ctx.globalAlpha = alpha;
+  ctx.fillRect(-PATTERN_PAD, -up - PATTERN_PAD, m * k + 2 * PATTERN_PAD, up + 2 * PATTERN_PAD);
+  ctx.restore();
 }
 
 /**
