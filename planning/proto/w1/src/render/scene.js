@@ -5,6 +5,7 @@ import { peopleItems } from './people.js';
 import { drawStepZone } from './step-zone.js';
 import { drawToes } from './toes.js';
 import { drawTrail } from './trail.js';
+import { posterItems } from './wall-posters.js';
 import { signItems } from './wall-signs.js';
 import { wallItems } from './walls.js';
 
@@ -18,7 +19,12 @@ export function drawScene(ctx, state, tunables) {
   drawCourseFloor(ctx, state, tunables.blurStrength);
   drawStepZone(ctx, state.player);
   drawTrail(ctx, state, tunables);
-  drawFarToNear(ctx, [...wallItems(state), ...peopleItems(state, tunables), ...signItems(state)]);
+  drawFarToNear(ctx, [
+    ...wallItems(state),
+    ...peopleItems(state, tunables),
+    ...signItems(state),
+    ...posterItems(state),
+  ]);
   drawToes(ctx, state, tunables);
   ctx.filter = 'none';
 }
