@@ -1,4 +1,4 @@
-// 通路の右の壁に貼るポスター（わけのわからない内容）。描画だけ。状態は読むだけ。
+// ホームと通路の右の壁に貼るポスター（わけのわからない内容）。描画だけ。状態は読むだけ。
 // 種類は 2 つ：案 C（読めそうで読めない文字。仮名の反転・傾き・濁点を足した実在しない字形）と案 A（無意味な標語）。
 // 紙の絵は種類と字形ごとに一度だけ offscreen canvas に描いて作り置き、毎フレームは縦の細い列ごとに drawImage で貼る。
 // 項目の形は wall-signs.js と同じ { dz, draw }。描く順番は scene.js が決める。
@@ -136,7 +136,7 @@ function paintSlogan(ctx, text) {
 /** 2 つの値の間を割合 u で結ぶ @param {number} a @param {number} b @param {number} u @returns {number} */
 const lerp = (a, b, u) => a + (b - a) * u;
 
-/** 通路の右の壁の、弧長 s・床からの高さ h [m] の点を画面へ投影する（人の背丈の縮尺で上へずらす。手前すぎれば null） @param {{ course: import('../core/types.js').Course, eye: { s: number, x: number }, x: number }} view @param {number} s @param {number} h @returns {{ sx: number, sy: number } | null} */
+/** 右の壁の、弧長 s・床からの高さ h [m] の点を画面へ投影する（人の背丈の縮尺で上へずらす。手前すぎれば null） @param {{ course: import('../core/types.js').Course, eye: { s: number, x: number }, x: number }} view @param {number} s @param {number} h @returns {{ sx: number, sy: number } | null} */
 function pointOn(view, s, h) {
   const c = toCamera(view.course, view.eye, s, view.x);
   const p = project(c.x, c.dz);
@@ -187,8 +187,8 @@ function posterAt(state, site) {
   const x = wallsAt(state.course, site.s).right;
   const dz = toCamera(state.course, eye, site.s, x).dz;
   const half = PAPER.width / 2;
-  const inCorridor = (/** @type {number} */ s) => zoneAt(state.course, s) === 'corridor';
-  if (dz < NEAR || dz > FAR || !inCorridor(site.s - half) || !inCorridor(site.s + half)) return null;
+  const sameZone = zoneAt(state.course, site.s - half) === zoneAt(state.course, site.s + half); // 両端が同じ区間（壁の位置が違うため）
+  if (dz < NEAR || dz > FAR || !sameZone) return null;
   const corners = cornersOf({ course: state.course, eye, x }, site.s);
   if (corners.some((p) => p === null)) return null;
   const pts = /** @type {{ sx: number, sy: number }[]} */ (corners);
@@ -208,7 +208,7 @@ function sitesNear(eyeS) {
   return sites;
 }
 
-/** 右の壁に貼るポスターの項目（目の前 2〜30m・通路の区間の紙だけ）。draw(ctx) で描く @param {Readonly<import('../core/types.js').WorldState>} state @returns {{ dz: number, draw: (ctx: CanvasRenderingContext2D) => void }[]} */
+/** 右の壁に貼るポスターの項目（目の前 2〜30m。ホームと通路の両方）。draw(ctx) で描く @param {Readonly<import('../core/types.js').WorldState>} state @returns {{ dz: number, draw: (ctx: CanvasRenderingContext2D) => void }[]} */
 export function posterItems(state) {
   const items = [];
   for (const site of sitesNear(state.player.z)) {

@@ -93,7 +93,7 @@ describe('posterKindAt（ポスターの種類）', () => {
   });
 });
 
-describe('posterItems の位置（右の壁・通路だけ・目の前 2〜30m）', () => {
+describe('posterItems の位置（右の壁・ホームと通路・目の前 2〜30m）', () => {
   it('中心は s ≡ 3・11（mod 15）の位置で、目の前 2〜30m に入るものだけ出る', () => {
     const z = 0.5;
     const items = posterItems(stateAt(CORRIDOR_ONLY, z));
@@ -108,12 +108,12 @@ describe('posterItems の位置（右の壁・通路だけ・目の前 2〜30m�
     }
   });
 
-  it('platform（ホーム）の区間には出ない。通路の区間だけに出る', () => {
+  it('ホーム（platform）と通路（corridor）の両方に出る（紙の両端が同じ区間にあるものだけ）', () => {
     const z = 0.5;
     const centers = centersOf(posterItems(stateAt(PLATFORM_THEN_CORRIDOR, z)), z, POSTER_S_OFFSET);
-    // 3・11・18 はホームにあるので出ない（18 は紙の端まで含めてホームの 17.55〜18.45m）。通路の 26 だけ出る
-    expect(centers).toHaveLength(1);
-    expect(centers[0]).toBeCloseTo(26, 6);
+    // 3・11・18 はホーム（18 は紙の端まで 17.55〜18.45m でホーム内）、26 は通路（25.55〜26.45m）。33 は 32.5m で遠すぎる
+    expect(centers.length).toBe(4);
+    [3, 11, 18, 26].forEach((s, i) => expect(centers[i]).toBeCloseTo(s, 6));
   });
 });
 
