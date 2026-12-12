@@ -1,4 +1,5 @@
 // 曲がるコースの床・ホーム端・天井照明を描く（描画だけ）。通路（zone corridor）の床は左右の壁のあいだだけ。
+// 線路側の溝・段差・レールは track.js（床より先に描き、床が上から覆う）。
 import { CAMERA, CORRIDOR, DEFAULT_TUNABLES, PLATFORM, SCREEN } from '../core/constants.js';
 import { toCamera, zoneAt } from '../core/course.js';
 import { blurForDepth } from '../core/focus.js';
@@ -6,13 +7,12 @@ import { project } from '../core/perspective.js';
 import { drawCeilingLights, drawReflections } from './ceiling-lights.js';
 import { GRAY } from './floor.js';
 import { drawSprite, registerPainter } from './sprites.js';
+import { drawTrackBed, drawTrackEdge, edgeLine, fillStrip } from './track.js';
 import { cutsFrom } from './walls.js';
 
 /** 目の前から描き始める距離 [m]（floor.js の dz = 1）、前方の描く範囲 [m]（dz = 40）。点の間隔は walls.js の cutsFrom（曲がりの近くは細かい） */
 const NEAR_S = 1;
 const FAR_S = 40;
-/** 線路側の床の左端 [m]（floor.js の -8 と同じ。画面の左へ伸ばす） */
-const TRACK_FAR_X = -8;
 /** 通路の床の色（GRAY.floor より少し暗い） */ const CORRIDOR_FLOOR = '#cfcfcf';
 
 /** 擦れ跡：長さ [m]、1フレームの上限、形の種類数、不透明度、これより小さい [px] は描かない */
@@ -20,50 +20,42 @@ const SCUFF = Object.freeze({ minLen: 0.25, maxLen: 0.6, max: 60, variants: 4, a
 /** 歩ける床の横の範囲 [m]（点字ブロックの外側から右端まで） */
 const WALK_X = [PLATFORM.trackEdgeX + PLATFORM.tactileWidth, PLATFORM.rightX];
 
-/** 横位置 x の線を、区切りの弧長 cuts ごとにたどった画面上の点列（手前すぎる点は null）。 @param {import('../core/types.js').Course} course @param {{ s: number, x: number }} eye @param {number} x @param {number[]} cuts @returns {(ReturnType<typeof project>)[]} */
-function edgeLine(course, eye, x, cuts) {
-  return cuts.map((s) => {
-    const c = toCamera(course, eye, s, x);
-    return project(c.x, c.dz);
-  });
-}
-
-/** 床を区間の種類ごとに塗る（同じ種類の連続した範囲は 1 つの面）。区間の種類は区切りの間の中央で決める（walls.js の帯と同じ）。platform は線路〜床の帯、corridor は左右の壁のあいだだけ。 @param {CanvasRenderingContext2D} ctx @param {import('../core/types.js').Course} course @param {number[]} cuts 区切りの弧長 @param {ReturnType<typeof edgeLine>[]} lines 線路の奥・線路の端・点字の端・右端・通路の左壁・通路の右壁の点列 */
-function drawFloorRuns(ctx, course, cuts, [far, trackEdge, tactileEnd, rightEdge, leftWall, rightWall]) {
-  /** @type {(i: number) => string} */
+/**
+ * 区切りの間ごとの区間の種類を、同じ種類の連続した範囲にまとめる（点の添字 from〜to）。
+ * 区間の種類は区切りの間の中央で決める（walls.js の帯と同じ）。
+ * @param {import('../core/types.js').Course} course
+ * @param {number[]} cuts 区切りの弧長
+ * @returns {{ from: number, to: number, zone: 'platform' | 'corridor' }[]}
+ */
+function zoneRuns(course, cuts) {
+  /** @type {(i: number) => 'platform' | 'corridor'} */
   const zoneOf = (i) => zoneAt(course, (cuts[i] + cuts[i + 1]) / 2);
-  for (let i = 1, from = 0; i < far.length; i++) {
-    if (i < far.length - 1 && zoneOf(i) === zoneOf(from)) continue;
-    /** @type {<T>(line: T[]) => T[]} */ const part = (line) => line.slice(from, i + 1);
-    if (zoneOf(from) === 'corridor') {
-      fillStrip(ctx, part(leftWall), part(rightWall), CORRIDOR_FLOOR);
-    } else {
-      fillStrip(ctx, part(far), part(trackEdge), GRAY.track);
-      fillStrip(ctx, part(trackEdge), part(tactileEnd), GRAY.edge);
-      fillStrip(ctx, part(tactileEnd), part(rightEdge), GRAY.floor);
-    }
+  const runs = [];
+  for (let i = 1, from = 0; i < cuts.length; i++) {
+    if (i < cuts.length - 1 && zoneOf(i) === zoneOf(from)) continue;
+    runs.push({ from, to: i, zone: zoneOf(from) });
     from = i;
   }
+  return runs;
 }
 
-/** 2 本の線のあいだを塗る。両方の点がそろう区間だけを使う。 @param {CanvasRenderingContext2D} ctx @param {ReturnType<typeof edgeLine>} near @param {ReturnType<typeof edgeLine>} far @param {string} color */
-function fillStrip(ctx, near, far, color) {
-  const idx = near.map((_, i) => i).filter((i) => near[i] && far[i]);
-  if (idx.length < 2) return;
-  ctx.beginPath();
-  idx.forEach((i, k) => {
-    const p = near[i];
-    if (!p) return;
-    if (k === 0) ctx.moveTo(p.sx, p.sy);
-    else ctx.lineTo(p.sx, p.sy);
-  });
-  for (let k = idx.length - 1; k >= 0; k--) {
-    const p = far[idx[k]];
-    if (p) ctx.lineTo(p.sx, p.sy);
+/**
+ * 床を区間ごとに塗る（ホームは縁〜点字〜右端の帯、通路は左右の壁のあいだ）。溝は先に描いてあること。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {ReturnType<typeof zoneRuns>} runs
+ * @param {ReturnType<typeof edgeLine>[]} lines 縁・点字の端・右端・通路の左壁・通路の右壁の点列
+ */
+function drawFloorRuns(ctx, runs, [trackEdge, tactileEnd, rightEdge, leftWall, rightWall]) {
+  for (const { from, to, zone } of runs) {
+    /** @type {<T>(line: T[]) => T[]} */ const part = (line) => line.slice(from, to + 1);
+    if (zone === 'corridor') {
+      fillStrip(ctx, part(leftWall), part(rightWall), CORRIDOR_FLOOR);
+    } else {
+      fillStrip(ctx, part(trackEdge), part(tactileEnd), GRAY.edge);
+      fillStrip(ctx, part(tactileEnd), part(rightEdge), GRAY.floor);
+      drawTrackEdge(ctx, part(trackEdge));
+    }
   }
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
 }
 
 /** 0 以上 1 未満の値を、整数の組から決まる値として返す（同じ入力なら同じ値）。 @param {number} a @param {number} b @returns {number} */
@@ -127,7 +119,7 @@ function drawScuffs(ctx, state, eye, strength) {
   }
 }
 
-/** 曲がるコースの床・ホーム端・天井照明を描く。通路の床は左右の壁のあいだだけ。 @param {CanvasRenderingContext2D} ctx @param {Readonly<import('../core/types.js').WorldState>} state @param {number} [blurStrength] 擦れ跡のぼかしの強さ（調整値 blurStrength） */
+/** 曲がるコースの床・ホーム端・天井照明を描く。線路側の溝は床より先に描く。通路の床は左右の壁のあいだだけ。 @param {CanvasRenderingContext2D} ctx @param {Readonly<import('../core/types.js').WorldState>} state @param {number} [blurStrength] 擦れ跡のぼかしの強さ（調整値 blurStrength） */
 export function drawCourseFloor(ctx, state, blurStrength = DEFAULT_TUNABLES.blurStrength) {
   const eye = { s: state.player.z, x: state.player.x };
   ctx.fillStyle = GRAY.wall;
@@ -137,12 +129,16 @@ export function drawCourseFloor(ctx, state, blurStrength = DEFAULT_TUNABLES.blur
   drawCeilingLights(ctx, state, eye);
 
   const e1 = PLATFORM.trackEdgeX;
-  const xs = [TRACK_FAR_X, e1, e1 + PLATFORM.tactileWidth, PLATFORM.rightX, CORRIDOR.leftX, CORRIDOR.rightX];
   const cuts = cutsFrom(state.course, eye.s, NEAR_S, FAR_S);
+  const runs = zoneRuns(state.course, cuts);
+  // 溝・側面・枕木・レールを、ホームの床より先に全部描く（床が上から覆う）
+  for (const { from, to, zone } of runs) {
+    if (zone === 'platform') drawTrackBed(ctx, state.course, eye, cuts.slice(from, to + 1));
+  }
+  const xs = [e1, e1 + PLATFORM.tactileWidth, PLATFORM.rightX, CORRIDOR.leftX, CORRIDOR.rightX];
   drawFloorRuns(
     ctx,
-    state.course,
-    cuts,
+    runs,
     xs.map((x) => edgeLine(state.course, eye, x, cuts)),
   );
   drawReflections(ctx, state, eye);
