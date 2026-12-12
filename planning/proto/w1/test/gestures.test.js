@@ -8,7 +8,7 @@ import {
   focusAfterDrag,
   toScreenPoint,
 } from '../src/input/gestures.js';
-import { FOCUS } from '../src/core/constants.js';
+import { FOCUS, THUMB_ZONE_TOP } from '../src/core/constants.js';
 
 describe('classifyDrag（押して離すまでの動きの分類）', () => {
   it('右に 30px 以上で縦より大きければ right', () => {
@@ -206,11 +206,11 @@ describe('attachGestures（横の追従・軸の固定）', () => {
     detach();
   });
 
-  it('最初に縦へ動いたら焦点の軸に固定し、あとから横へ大きく動いてもよけは出ない', () => {
+  it('操作域（下 1/4）で最初に縦へ動いたら焦点の軸に固定し、あとから横へ大きく動いてもよけは出ない', () => {
     const { canvas, sent, detach } = setup();
-    canvas.dispatchEvent(pointer('pointerdown', 100, 500));
-    moveTo(canvas, 100, 512);
-    moveTo(canvas, 160, 512);
+    canvas.dispatchEvent(pointer('pointerdown', 100, THUMB_ZONE_TOP + 100));
+    moveTo(canvas, 100, THUMB_ZONE_TOP + 112);
+    moveTo(canvas, 160, THUMB_ZONE_TOP + 112);
     expect(sent.some((a) => a.type === 'moveTo')).toBe(false);
     expect(sent.every((a) => a.type === 'setFocus')).toBe(true);
     detach();
