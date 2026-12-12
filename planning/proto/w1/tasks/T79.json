@@ -1,12 +1,14 @@
 {
   "id": "T79",
   "title": "人の体がゼリーのようにぬめっと揺れる（ゆっくりの波で、体の上下の段を少しずつずらして描く）",
-  "depends": ["T2", "T10", "T17", "T34", "T39", "T44", "T68"],
+  "depends": ["T2", "T10", "T17", "T34", "T39", "T44", "T51", "T68"],
   "owns": [
     "src/render/people.js",
     "src/render/person-pose.js",
     "test/people.test.js",
-    "test/person-pose.test.js"
+    "test/person-pose.test.js",
+    "src/render/sprites.js",
+    "test/sprites.test.js"
   ],
   "reads": [
     "../../wobble-w1.md",
@@ -20,6 +22,7 @@
     "背景：../../wobble-w1.md の推奨は『c：人だけに、0.8Hz の低速ノイズ、振幅 弱〜中』。今の人は絵の作り置き（sprites.js、上限 300）を drawImage で置いていて、輪郭をフレームごとに描き直すと作り置きが効かず重い。そこで、作り置きの絵はそのままに、置くときに絵を横の帯（スライス）に分け、帯ごとに少しずつ横にずらし・横幅を伸び縮みさせて描く（drawImage の切り出し版を帯の数だけ呼ぶ）。",
     "中身：(1) person-pose.js に純粋関数 jellyOffsets(p, seed, t, amp) を足す：帯の数 JELLY_BANDS = 6 の、帯ごとの { dx（横ずれ、絵の幅に対する比）, sx（横の伸び縮みの比）} の配列。波は帯の高さ方向に位相が進む sin（周波数 0.8Hz と 0.53Hz の 2 つを 7:3 で重ねる。人ごとに位相を id と seed で変える）。足元の帯（いちばん下）は dx 0（足が地面から滑らない）、上へ行くほど大きく。振幅 amp は bodyChaos に比例（bodyChaos 0 なら揺れない）。最大の横ずれは絵の幅の 4%、伸び縮みは ±3%。(2) people.js で人の絵を置くところを、jellyOffsets の帯ごとの drawImage に替える（帯の継ぎ目が見えないよう、帯どうしを 1px 重ねる）。時刻 t は、姿勢と同じく peopleFps のコマ落としの時刻を使う（揺れもコマ落としになり、人形劇の感じが続く）。",
     "群衆と犯人は同じ規則（犯人だけの手がかりにしない）。絵の作り置きの種類は増やさない。",
+    "速さのため、sprites.js に切り出し描画 drawSpriteSlice（作り置きの絵の縦の一部 srcY〜srcY+srcH を、drawImage の 9 引数版で 1 回で置く。clip は使わない）を足し、帯ごとの描画はこれを使う。",
     "テスト：(a) bodyChaos 0 で全部の帯の dx・sx が 0／1。(b) いちばん下の帯の dx は常に 0。(c) 最大の |dx| が 0.04 以下、sx が 0.97〜1.03。(d) 同じ p・seed・t なら同じ値、t が 1/0.8 秒進むとほぼ元に戻る（主の波の周期）。(e) 人を 1 人描くと drawImage が帯の数だけ呼ばれる（偽の ctx）。",
     "画面：?seed=1&sound=0&dev=0&t=bodyChaos:1.5 で 0.25 秒おきに 4 枚撮って並べ、近くの人の体が波打って見えることを確かめる。Playwright（chromium.launch() は引数なし。入れ直さない）で、Node の http で作業フォルダの planning/proto/w1 を配って index.html を開く。時間を進めるときは page.clock.install({ time: 0 }) と page.clock.runFor を使う（指揮役のスクリプト /tmp/claude-0/s/465150359984/scratchpad/curve-shots.mjs をコピーして W1 のパスを変えて使ってよい）。#frame を deviceScaleFactor 2 で撮り、自分で Read して確かめる。画像とスクリプトは /home/user/unc9-worktrees/_reports/T79/ に置き、リポジトリには入れない。",
     "速さ：CPU 4 倍・DPR 2 の fps を変更前（統合ブランチ）と変更後で各 2 回（3 秒以内）測って報告する。drawImage の回数が 6 倍になるので、遅くなりすぎる（10% 以上）なら、遠くの小さい人（画面の高さ 60px 未満）は帯に分けずに 1 回で描く。",
