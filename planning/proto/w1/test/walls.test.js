@@ -44,3 +44,88 @@ describe('wallItems（立った壁の帯）', () => {
     expect(items[items.length - 1].dz).toBeCloseTo(0.5, 6);
   });
 });
+
+/** 描画命令を記録する偽の文脈。fill と stroke のときの色・太さ・端の形を残す（描画の順番どおり） */
+function paintRecorder() {
+  /** @type {{ op: string, fillStyle?: string, strokeStyle?: string, lineWidth?: number, lineCap?: string, lineJoin?: string }[]} */
+  const log = [];
+  const ctx = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    lineCap: 'butt',
+    lineJoin: 'miter',
+    points: [],
+    beginPath() {},
+    moveTo(sx) {
+      this.points.push({ sx });
+    },
+    lineTo(sx) {
+      this.points.push({ sx });
+    },
+    closePath() {},
+    ellipse() {},
+    save() {},
+    restore() {},
+    fill() {
+      log.push({ op: 'fill', fillStyle: this.fillStyle });
+    },
+    stroke() {
+      log.push({
+        op: 'stroke',
+        strokeStyle: this.strokeStyle,
+        lineWidth: this.lineWidth,
+        lineCap: this.lineCap,
+        lineJoin: this.lineJoin,
+      });
+    },
+  };
+  return { ctx, log };
+}
+
+/** 途中に曲がり（90°）がある通路。曲がりは弧長 30〜40m、手前の直線は 30m */
+const CURVED = {
+  segments: [
+    { kind: 'straight', length: 30, zone: 'corridor' },
+    { kind: 'arc', length: 10, turn: Math.PI / 2, zone: 'corridor' },
+    { kind: 'straight', length: 100, zone: 'corridor' },
+  ],
+};
+
+describe('壁の継ぎ目と幅木（描き方）', () => {
+  it('帯の四角形は奥へ 0.02m 延びて隣と重なり、同じ色の縁なぞりは使わない（継ぎ目を消す）', () => {
+    const { ctx, log } = paintRecorder();
+    const state = createInitialState(1, undefined, STRAIGHT);
+    const items = wallItems(state);
+    items[0].draw(ctx); // 最も奥の帯（39.5〜40m）
+    const fill = log.find((e) => e.op === 'fill');
+    expect(fill).toBeDefined();
+    // 奥端の点は s = 40 + 0.02 の位置（直線なので dz = s − 目の位置）。画面の x は 195 + 横位置 × 95 ÷ dz
+    const far = 195 + ((5 - state.player.x) * 95) / (40.02 - state.player.z);
+    const seen = ctx.points.some((p) => Math.abs(p.sx - far) < 1e-6);
+    expect(seen).toBe(true);
+    expect(log.some((e) => e.op === 'stroke' && e.strokeStyle === fill?.fillStyle)).toBe(false);
+  });
+
+  it('幅木の線は lineCap・lineJoin とも round', () => {
+    const { ctx, log } = paintRecorder();
+    const items = wallItems(createInitialState(1, undefined, STRAIGHT));
+    items[0].draw(ctx);
+    const fill = log.find((e) => e.op === 'fill');
+    const board = log.find((e) => e.op === 'stroke' && e.strokeStyle !== fill?.fillStyle);
+    expect(board?.lineCap).toBe('round');
+    expect(board?.lineJoin).toBe('round');
+  });
+
+  it('曲がりの近く（目の前 8m まで）の帯は 0.25m 刻み、直線と遠くは 0.5m 刻み', () => {
+    // 目を弧長 28m に置く：曲がり（30〜40m）の手前 2m。直線 28.5〜30m は 3 帯、曲がりの近く 30〜36m は 24 帯、遠く 36〜68m は 64 帯
+    const state = createInitialState(1, undefined, CURVED);
+    const near = { ...state, player: { ...state.player, z: 28 } };
+    expect(wallItems(near).length).toBe((3 + 24 + 64) * 2);
+  });
+
+  it('直線だけのコースは従来どおり 0.5m 刻み（79 帯）', () => {
+    const state = createInitialState(1, undefined, STRAIGHT);
+    expect(wallItems({ ...state, player: { ...state.player, z: 28 } }).length).toBe(79);
+  });
+});
