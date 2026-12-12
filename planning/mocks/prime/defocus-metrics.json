@@ -1,0 +1,124 @@
+{
+ "prime-05-defocus-readability.png": [
+  {
+   "row": "細かい剰余の格子 mod 13",
+   "blur": 0,
+   "mean": 129.2,
+   "sd": 42.9
+  },
+  {
+   "row": "細かい剰余の格子 mod 13",
+   "blur": 1,
+   "mean": 129.2,
+   "sd": 13.4
+  },
+  {
+   "row": "細かい剰余の格子 mod 13",
+   "blur": 2,
+   "mean": 129.3,
+   "sd": 6.5
+  },
+  {
+   "row": "細かい剰余の格子 mod 13",
+   "blur": 4,
+   "mean": 129.5,
+   "sd": 1.7
+  },
+  {
+   "row": "細かい剰余の格子 mod 13",
+   "blur": 6,
+   "mean": 129.6,
+   "sd": 1
+  },
+  {
+   "row": "細かい剰余の格子 mod 13",
+   "blur": 8,
+   "mean": 129.5,
+   "sd": 1
+  },
+  {
+   "row": "粗い剰余の格子 mod 13（8 px）",
+   "blur": 0,
+   "mean": 122.6,
+   "sd": 44.5
+  },
+  {
+   "row": "粗い剰余の格子 mod 13（8 px）",
+   "blur": 1,
+   "mean": 122.6,
+   "sd": 39.7
+  },
+  {
+   "row": "粗い剰余の格子 mod 13（8 px）",
+   "blur": 2,
+   "mean": 122.5,
+   "sd": 35
+  },
+  {
+   "row": "粗い剰余の格子 mod 13（8 px）",
+   "blur": 4,
+   "mean": 122.6,
+   "sd": 27.2
+  },
+  {
+   "row": "粗い剰余の格子 mod 13（8 px）",
+   "blur": 6,
+   "mean": 122.7,
+   "sd": 23.4
+  },
+  {
+   "row": "粗い剰余の格子 mod 13（8 px）",
+   "blur": 8,
+   "mean": 123,
+   "sd": 19.4
+  },
+  {
+   "row": "床（中間の灰）＋擬態物＋本物",
+   "blur": 0,
+   "mean": 110.9,
+   "sd": 41.7,
+   "mimicMinusFloor": -82,
+   "realMinusFloor": 100
+  },
+  {
+   "row": "床（中間の灰）＋擬態物＋本物",
+   "blur": 1,
+   "mean": 110.8,
+   "sd": 40.6,
+   "mimicMinusFloor": -82,
+   "realMinusFloor": 100
+  },
+  {
+   "row": "床（中間の灰）＋擬態物＋本物",
+   "blur": 2,
+   "mean": 110.8,
+   "sd": 39.3,
+   "mimicMinusFloor": -82,
+   "realMinusFloor": 100
+  },
+  {
+   "row": "床（中間の灰）＋擬態物＋本物",
+   "blur": 4,
+   "mean": 110.8,
+   "sd": 36.7,
+   "mimicMinusFloor": -83,
+   "realMinusFloor": 99
+  },
+  {
+   "row": "床（中間の灰）＋擬態物＋本物",
+   "blur": 6,
+   "mean": 110.9,
+   "sd": 35,
+   "mimicMinusFloor": -87,
+   "realMinusFloor": 93
+  },
+  {
+   "row": "床（中間の灰）＋擬態物＋本物",
+   "blur": 8,
+   "mean": 111.2,
+   "sd": 32.4,
+   "mimicMinusFloor": -94,
+   "realMinusFloor": 75
+  }
+ ]
+}
