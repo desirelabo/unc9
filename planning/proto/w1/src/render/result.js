@@ -136,7 +136,7 @@ function missedLines() {
   return [
     { text: '追いついた', font: HEAD, y: HEAD_Y },
     { text: 'でも、顔は見えなかった', font: BODY, y: BODY_Y },
-    { text: 'ヒント：足跡の先にピントを合わせ続けると…', font: SMALL, y: BODY_Y + 44 },
+    { text: 'ヒント：落とし物の先にいる人に、ピントを合わせ続けると…', font: SMALL, y: BODY_Y + 44 },
     { text: 'タップでもう一度', font: TAP, y: TAP_Y, tap: true },
   ];
 }

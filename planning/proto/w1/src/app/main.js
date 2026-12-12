@@ -10,6 +10,7 @@ import { drawResult } from '../render/result.js';
 import { drawHud } from '../render/hud.js';
 import { drawPost } from '../render/post.js';
 import { drawFx } from '../render/fx.js';
+import { drawTutorial } from '../render/tutorial.js';
 import { createDebugPanel } from '../debug/panel.js';
 import { createAudio } from '../audio/index.js';
 import { startLoop } from './loop.js';
@@ -77,6 +78,7 @@ startLoop({
     drawScene(ctx, state, tunables);
     drawPost(ctx, state.time);
     if (state.phase === 'playing') drawFx(ctx, state); // 拾った・踏んだ・減速の手応え（ゲーム域）
+    if (state.phase === 'playing') drawTutorial(ctx, state); // 最初の 5 秒だけの操作案内（T81）
     drawHud(ctx, state, tunables);
     if (state.phase === 'result') drawResult(ctx, state);
     audio?.update(state, tunables);
