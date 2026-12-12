@@ -11,7 +11,7 @@ import {
   SIDESTEP,
   SLOW,
 } from '../src/core/constants.js';
-import { toWorld } from '../src/core/course.js';
+import { toCamera } from '../src/core/course.js';
 import { advance } from '../src/core/sim.js';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
 
@@ -102,14 +102,15 @@ describe('跡の生成', () => {
 });
 
 describe('踏んだ判定', () => {
-  it('足元から 0.25m 以内の跡を踏んだ数だけ stepped が増え、同じ跡は二度数えない', () => {
+  it('足の矩形の中の跡を踏んだ数だけ stepped が増え、同じ跡は二度数えない', () => {
     const base = createInitialState(2);
     const s = {
       ...base,
       people: [],
       trail: [
         { x: 0, z: FOOT.ahead + 0.1, bornAt: 0 },
-        { x: 0, z: FOOT.ahead + 0.2, bornAt: 0 },
+        // 判定は足の矩形（奥の縁は +depthHalf＝+0.135m）。+0.2 は外なので +0.13 に直した（半径 0.25m の円の前提をやめた）
+        { x: 0, z: FOOT.ahead + 0.13, bornAt: 0 },
         { x: 0, z: FOOT.ahead + 0.5, bornAt: 0 },
       ],
     };
@@ -211,44 +212,39 @@ describe('よける操作（targetX への横移動）', () => {
   });
 });
 
-describe('半径 3m の円弧コースでの踏んだ判定（世界座標で測る）', () => {
-  // 半径 3m・90 度の右カーブ。足元は内側の車線（x = 1）にいる
+describe('半径 3m の円弧コースでの踏んだ判定（目から見た矩形で測る）', () => {
+  // 半径 3m・90 度の右カーブ。足元は内側の車線（x = 1）にいる。弧の上の距離ではなく、目から見た前後・横で測る
   const course = { segments: [{ kind: 'arc', length: (3 * Math.PI) / 2, turn: Math.PI / 2 }] };
-  const foot = { z: FOOT.ahead, x: 1 };
-  /** 世界座標で foot から d [m] 離れた、同じ車線（x = 1）上の跡を探す（二分法） */
-  const trailAt = (d) => {
-    const worldDist = (z) => {
-      const a = toWorld(course, z, foot.x);
-      const b = toWorld(course, foot.z, foot.x);
-      return Math.hypot(a.X - b.X, a.Y - b.Y);
-    };
-    let lo = foot.z;
-    let hi = foot.z + 2;
+  const eye = { s: 0, x: 1 };
+  /** 車線 x の上で、目から見た奥行きが dz になる弧長（二分法） */
+  const sAtDepth = (dz, x) => {
+    let lo = 0;
+    let hi = 3;
     for (let i = 0; i < 60; i++) {
       const mid = (lo + hi) / 2;
-      if (worldDist(mid) < d) lo = mid;
+      if (toCamera(course, eye, mid, x).dz < dz) lo = mid;
       else hi = mid;
     }
-    return { x: foot.x, z: lo, bornAt: 0 };
+    return lo;
   };
-  /** 足元の跡を d [m] の位置に1つだけ置いて1フレーム進め、踏んだ数を返す */
-  const stepsOn = (d) => {
+  /** 目から見て真正面（横 0）・奥行き dz の床の位置。目から見た横を繰り返し直して 0 に近づける */
+  const frontAt = (dz) => {
+    let x = eye.x;
+    for (let i = 0; i < 8; i++) x -= toCamera(course, eye, sAtDepth(dz, x), x).x;
+    return { x, z: sAtDepth(dz, x) };
+  };
+  /** 目から見て奥行き dz・横 0 の跡を 1 つ置いた、dt=0 の 1 フレームで踏んだ数 */
+  const stepsAtDepth = (dz) => {
     const b = createInitialState(2);
-    const s = {
-      ...b,
-      course,
-      people: [],
-      trail: [trailAt(d)],
-      player: { ...b.player, z: 0, x: foot.x, targetX: foot.x },
-    };
-    return advance(s, 0, DEFAULT_TUNABLES).player.stepped;
+    const { x, z } = frontAt(dz);
+    const player = { ...b.player, z: eye.s, x: eye.x, targetX: eye.x, footOffset: 0, footTarget: 0 };
+    const trail = [{ x, z, bornAt: 0 }];
+    return advance({ ...b, course, people: [], trail, player }, 0, DEFAULT_TUNABLES).player.stepped;
   };
 
-  it('世界座標で 0.2m 離れた跡は踏む（弧長では 0.25m を超えるが、世界では近い）', () => {
-    expect(stepsOn(0.2)).toBe(1);
-  });
-  it('世界座標で 0.3m 離れた跡は踏まない', () => {
-    expect(stepsOn(0.3)).toBe(0);
+  it('目から見た奥行き footDepth+0.13m の跡は踏み、+0.14m は踏まない（弧の上の距離ではない）', () => {
+    expect(stepsAtDepth(FOOT.ahead + 0.13)).toBe(1);
+    expect(stepsAtDepth(FOOT.ahead + 0.14)).toBe(0);
   });
 });
 
@@ -276,7 +272,8 @@ describe('本物とウンコの踏み分け（T49）', () => {
       people: [],
       trail: [
         { x: 0, z: FOOT.ahead + 0.1, bornAt: 0, kind: 'gem', fake: false },
-        { x: 0, z: FOOT.ahead + 0.2, bornAt: 0, kind: 'choco', fake: false },
+        // 判定の奥の縁は +0.135m なので +0.2 は外。+0.13 に直した（円から矩形へ）
+        { x: 0, z: FOOT.ahead + 0.13, bornAt: 0, kind: 'choco', fake: false },
       ],
     });
     expect(advance(s, 0, T).score.points).toBe(ITEM_POINTS.gem + ITEM_POINTS.choco);
