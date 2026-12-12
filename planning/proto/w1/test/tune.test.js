@@ -354,7 +354,7 @@ describe('新しいルール（stepLimit で失敗・制限時間までよけ続
 });
 
 describe('模擬プレイヤーのよけ損ない（missRate）と焦点合わせ（seekRate）・見抜き（spottedRate）', () => {
-  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60 };
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, trailInterval: 0.9 }; // 擬態が十分に出る間隔に固定
   const seeds = [1, 2, 3];
   const withBot = (over) => ({ ...config.bot, ...over });
   const clearMean = (missRate) =>
