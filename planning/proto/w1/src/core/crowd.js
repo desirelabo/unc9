@@ -9,6 +9,17 @@ const GAP_Z = CROWD_GAP.z;
 const SIDE_SPEED = 1.0;
 /** 端にいるとみなす余裕 [m] */
 const EDGE_EPS = 1e-6;
+/**
+ * 端から EDGE_SOFT [m] 以内の群衆は、内側へゆるく押し戻す。
+ * 端に張り付いたままの人を減らすための値（計測で端 0.15m 以内が 13% あったのを 7% 以下へ）。
+ * 0.4m にしたのは、端の 1 割ほどの幅で押し始めれば、人が端へ流れ込む前に内側へ戻せるため。
+ */
+export const EDGE_SOFT = 0.4;
+/**
+ * 端での押し戻しの最大の速さ [m/s]。端ぴったりの人が出す速さで、距離が EDGE_SOFT になると 0 に減る。
+ * 0.35 にしたのは、横よけ（1.0 m/s）より十分遅く、人が急に跳ねて見えないようにするため。
+ */
+export const EDGE_PUSH = 0.35;
 
 /**
  * x だけ差し替えた Person（スプレッドより速い）。
@@ -80,17 +91,39 @@ function shiftSideways(people, dt, bounds) {
 }
 
 /**
- * 端でよけきれずまだ近い組は、後ろの人を前の人の z − CROWD_GAP.z までに詰める。
- * 前の人から順に決まる列は、数フレームで収まる。
+ * 端の近くの群衆（犯人以外）を、内側へ押し戻す。速さは端に近いほど強い（EDGE_PUSH × (1 − d / EDGE_SOFT)）。
+ * 横よけの後に行い、人同士の詰まりは後の squeezeDepth で直す。
  * @param {import('./types.js').Person[]} people
+ * @param {number} dt [s]
  * @param {{ minX: number, maxX: number }} bounds
  * @returns {import('./types.js').Person[]}
  */
-function squeezeDepth(people, bounds) {
+function pushFromEdges(people, dt, bounds) {
+  return people.map((p) => {
+    if (p.kind === 'culprit') return p;
+    const fromLeft = p.x - bounds.minX;
+    const fromRight = bounds.maxX - p.x;
+    const d = Math.max(Math.min(fromLeft, fromRight), 0);
+    if (d >= EDGE_SOFT) return p;
+    const inward = fromLeft <= fromRight ? 1 : -1;
+    return withX(p, p.x + inward * EDGE_PUSH * (1 - d / EDGE_SOFT) * dt);
+  });
+}
+
+/**
+ * 端でよけきれずまだ近い組は、後ろの人を前の人の z − CROWD_GAP.z までに詰める。
+ * 前の人から順に決まる列は、数フレームで収まる。
+ * 端かどうかは押し戻す前の位置（sideways）で決める。押し戻しで端を離れた人も、よけきれなかった組は詰める。
+ * @param {import('./types.js').Person[]} people 押し戻した後の人
+ * @param {import('./types.js').Person[]} sideways 横よけの後（押し戻す前）の人
+ * @param {{ minX: number, maxX: number }} bounds
+ * @returns {import('./types.js').Person[]}
+ */
+function squeezeDepth(people, sideways, bounds) {
   /** @type {Float64Array | null} */
   let zs = null;
   const edges = [];
-  for (let i = 0; i < people.length; i++) if (isEdge(people[i], bounds)) edges.push(i);
+  for (let i = 0; i < people.length; i++) if (isEdge(sideways[i], bounds)) edges.push(i);
   for (const i of edges) {
     for (let j = 0; j < people.length; j++) {
       if (j !== i && isClose(people[i], people[j]))
@@ -132,5 +165,7 @@ function isEdge(p, bounds) {
  * @returns {import('./types.js').Person[]}
  */
 export function separate(people, dt, bounds) {
-  return squeezeDepth(shiftSideways(people, dt, bounds), bounds);
+  // 端の判定は押し戻す前の位置で行う（押し戻しで端を離れた組も、よけきれなかった組は詰める）
+  const sideways = shiftSideways(people, dt, bounds);
+  return squeezeDepth(pushFromEdges(sideways, dt, bounds), sideways, bounds);
 }
