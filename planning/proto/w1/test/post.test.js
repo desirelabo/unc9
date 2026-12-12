@@ -2,28 +2,49 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SCREEN, THUMB_ZONE_TOP } from '../src/core/constants.js';
 
+/** 偽の変形行列（単位行列） */
+const IDENTITY = Object.freeze({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
+
 /**
- * 描画の呼び出しを記録する偽の 2D コンテキスト。
+ * 描画の呼び出しを記録する偽の 2D コンテキスト。変形と save / restore の積み重ねも本物と同じように持つ。
  * @param {object[]} log
  * @param {object} target 描画先（画面、または偽の canvas）
  */
 function makeCtx(log, target) {
+  let m = { ...IDENTITY };
+  const stack = [];
   return {
     globalAlpha: 1,
     fillStyle: '#000000',
     save() {
-      log.push({ op: 'save' });
+      stack.push({ m, alpha: this.globalAlpha, fill: this.fillStyle });
+      log.push({ op: 'save', target });
     },
     restore() {
-      log.push({ op: 'restore' });
+      const s = stack.pop();
+      if (s) {
+        m = s.m;
+        this.globalAlpha = s.alpha;
+        this.fillStyle = s.fill;
+      }
+      log.push({ op: 'restore', target });
+    },
+    getTransform() {
+      return { ...m };
+    },
+    setTransform(...v) {
+      const [a, b, c, d, e, f] = v;
+      m = { a, b, c, d, e, f };
+      log.push({ op: 'setTransform', target, m: { ...m } });
     },
     drawImage(src, x, y) {
-      log.push({ op: 'drawImage', target, src, x, y, alpha: this.globalAlpha });
+      log.push({ op: 'drawImage', target, src, x, y, alpha: this.globalAlpha, m: { ...m } });
     },
     fillRect(x, y, w, h) {
       log.push({ op: 'fillRect', target, x, y, w, h, alpha: this.globalAlpha, fill: this.fillStyle });
     },
     createPattern(src, repeat) {
+      log.push({ op: 'createPattern', target });
       return { kind: 'pattern', src, repeat };
     },
     createRadialGradient() {
@@ -57,19 +78,24 @@ function installFakeDocument(log) {
   };
 }
 
-/** 新しく読み込んだ post.js と、記録用の画面コンテキストを用意する */
-async function setup() {
+/**
+ * 新しく読み込んだ post.js と、記録用の画面コンテキストを用意する。
+ * 画面の変形は main.js と同じく、実画素の倍率（sx, sy）で始まる。
+ * @param {number} [scale]
+ */
+async function setup(scale = 1.6) {
   vi.resetModules();
   const log = [];
   installFakeDocument(log);
   const mod = await import('../src/render/post.js');
   const screen = makeCtx(log, 'screen');
+  screen.setTransform(scale, 0, 0, scale, 0, 0);
   return { log, screen, drawPost: mod.drawPost };
 }
 
 const countOf = (log, op) => log.filter((e) => e.op === op).length;
-const screenDraws = (log) =>
-  log.filter((e) => e.target === 'screen' && (e.op === 'drawImage' || e.op === 'fillRect'));
+/** 画面（target が screen）への描画だけ取り出す */
+const onScreen = (log) => log.filter((e) => e.target === 'screen');
 const alphaOf = (color) => Number(/([\d.]+)\)$/.exec(color)?.[1]);
 
 afterEach(() => {
@@ -84,22 +110,89 @@ describe('drawPost（周辺減光・粒状感）', () => {
     expect(typeof mod.drawPost).toBe('function');
   });
 
-  it('描画はゲーム画面（y < THUMB_ZONE_TOP）の内側だけに収まる', async () => {
+  it('(a) 1 フレームの drawPost は画面へ drawImage をちょうど 1 回だけ行い、fillRect と createPattern は 0 回', async () => {
     const { log, screen, drawPost } = await setup();
+    const before = log.length;
     drawPost(screen, 0.5);
-    const draws = screenDraws(log);
-    expect(draws.length).toBeGreaterThan(0);
-    for (const d of draws) {
-      const w = d.op === 'fillRect' ? d.w : d.src.width;
-      const h = d.op === 'fillRect' ? d.h : d.src.height;
-      expect(d.x + w).toBeLessThanOrEqual(SCREEN.width);
-      expect(d.y + h).toBeLessThanOrEqual(THUMB_ZONE_TOP);
-      expect(d.y).toBe(0);
-    }
-    expect(draws.some((d) => d.op === 'drawImage' && d.src.height === THUMB_ZONE_TOP)).toBe(true);
+    const frame = onScreen(log.slice(before));
+    expect(frame.filter((e) => e.op === 'drawImage')).toHaveLength(1);
+    expect(frame.filter((e) => e.op === 'fillRect')).toHaveLength(0);
+    expect(frame.filter((e) => e.op === 'createPattern')).toHaveLength(0);
   });
 
-  it('周辺減光：中心は素通しで、四隅へ向かって単調に濃くなり、最大は黒 35% 以下', async () => {
+  it('(b) 描くときの変形は単位行列（拡大なし）で、絵の大きさは GAME × 倍率（ゲーム画面の範囲）', async () => {
+    const { log, screen, drawPost } = await setup(1.6);
+    drawPost(screen, 0);
+    const draw = onScreen(log).find((e) => e.op === 'drawImage');
+    expect(draw.m).toEqual(IDENTITY);
+    expect(draw.x).toBe(0);
+    expect(draw.y).toBe(0);
+    expect(draw.alpha).toBe(1);
+    // 390×633 に倍率 1.6 を掛けて丸めた大きさ（624×1013）。操作域（下 1/4）の高さまでしか描かない
+    expect(draw.src.width).toBe(Math.round(SCREEN.width * 1.6));
+    expect(draw.src.height).toBe(Math.round(THUMB_ZONE_TOP * 1.6));
+  });
+
+  it('(b) drawPost の後、画面の変形は元の倍率のまま（save / restore で守る）', async () => {
+    const { screen, drawPost } = await setup(1.6);
+    drawPost(screen, 0);
+    expect(screen.getTransform().a).toBeCloseTo(1.6, 9);
+    expect(screen.getTransform().d).toBeCloseTo(1.6, 9);
+  });
+
+  it('(c) 倍率が変わると絵を作り直し、同じ倍率なら作り直さない', async () => {
+    const { log, screen, drawPost } = await setup(1.6);
+    drawPost(screen, 0);
+    const first = onScreen(log).find((e) => e.op === 'drawImage').src;
+    const made = countOf(log, 'createElement');
+
+    for (let i = 1; i <= 100; i++) drawPost(screen, i / 30);
+    expect(countOf(log, 'createElement')).toBe(made);
+
+    screen.setTransform(2, 0, 0, 2, 0, 0);
+    drawPost(screen, 0);
+    const draws = onScreen(log).filter((e) => e.op === 'drawImage');
+    const second = draws[draws.length - 1].src;
+    expect(countOf(log, 'createElement')).toBeGreaterThan(made);
+    expect(second).not.toBe(first);
+    expect(second.width).toBe(SCREEN.width * 2);
+    expect(second.height).toBe(THUMB_ZONE_TOP * 2);
+  });
+
+  it('(d) 時間で 4 枚を 12fps で切り替え、4 フレームで一周する', async () => {
+    const { log, screen, drawPost } = await setup();
+    const srcs = [];
+    for (let k = 0; k < 5; k++) {
+      const before = log.length;
+      drawPost(screen, (k + 0.5) / 12);
+      srcs.push(onScreen(log.slice(before)).find((e) => e.op === 'drawImage').src);
+    }
+    expect(new Set(srcs.slice(0, 4)).size).toBe(4);
+    expect(srcs[4]).toBe(srcs[0]);
+  });
+});
+
+describe('drawPost の作り置き（減光・粒の中身）', () => {
+  it('作り置きの 4 枚は、粒の不透明度 0.05・0.06・0.07・0.06 を焼き込んでいる', async () => {
+    const { log, screen, drawPost } = await setup();
+    drawPost(screen, 0);
+    const grains = log.filter(
+      (e) => e.op === 'fillRect' && e.target !== 'screen' && e.fill?.kind === 'pattern',
+    );
+    expect(grains.map((g) => g.alpha)).toEqual([0.05, 0.06, 0.07, 0.06]);
+  });
+
+  it('作り置きは倍率の大きさで作る（粒のノイズ 4 枚を含めて canvas を 8 枚作る）', async () => {
+    const { log, screen, drawPost } = await setup(2);
+    drawPost(screen, 0);
+    expect(countOf(log, 'createElement')).toBe(8);
+    const sizes = onScreen(log)
+      .filter((e) => e.op === 'drawImage')
+      .map((e) => [e.src.width, e.src.height]);
+    expect(sizes).toEqual([[SCREEN.width * 2, THUMB_ZONE_TOP * 2]]);
+  });
+
+  it('減光：中心は素通しで、四隅へ向かって単調に濃くなり、最大は黒 35% 以下', async () => {
     const { log, screen, drawPost } = await setup();
     drawPost(screen, 0);
     const grad = log.find((e) => e.op === 'gradient');
@@ -111,15 +204,6 @@ describe('drawPost（周辺減光・粒状感）', () => {
     expect(alphas[alphas.length - 1]).toBeCloseTo(0.35, 6);
     for (let i = 1; i < alphas.length; i++) expect(alphas[i]).toBeGreaterThanOrEqual(alphas[i - 1]);
     for (const a of alphas) expect(a).toBeLessThanOrEqual(0.35 + 1e-9);
-  });
-
-  it('減光の画像は、ゲーム画面と同じ大きさで、白黒（黒の透明度）だけで作る', async () => {
-    const { log, screen, drawPost } = await setup();
-    drawPost(screen, 0);
-    const vignetteDraw = log.find((e) => e.op === 'drawImage' && e.target === 'screen');
-    expect(vignetteDraw.src.width).toBe(SCREEN.width);
-    expect(vignetteDraw.src.height).toBe(THUMB_ZONE_TOP);
-    expect(vignetteDraw.alpha).toBe(1);
     for (const e of log.filter((x) => x.op === 'gradient')) {
       for (const s of e.stops) expect(s.color).toMatch(/^rgba\(0,0,0,[\d.]+\)$/);
     }
@@ -143,39 +227,11 @@ describe('drawPost（周辺減光・粒状感）', () => {
     }
   });
 
-  it('粒状感の不透明度は 0.05〜0.07 の範囲に収まる', async () => {
-    const { log, screen, drawPost } = await setup();
-    for (let k = 0; k < 24; k++) drawPost(screen, k / 12);
-    const grains = screenDraws(log).filter((d) => d.op === 'fillRect');
-    expect(grains.length).toBe(24);
-    for (const g of grains) {
-      expect(g.alpha).toBeGreaterThanOrEqual(0.05 - 1e-9);
-      expect(g.alpha).toBeLessThanOrEqual(0.07 + 1e-9);
-      expect(g.fill.kind).toBe('pattern');
-    }
-  });
-
-  it('粒状感は time に応じて 4 枚を切り替え、4 フレームで一周する', async () => {
-    const { log, screen, drawPost } = await setup();
-    const srcs = [];
-    for (let k = 0; k < 5; k++) {
-      const before = log.length;
-      drawPost(screen, (k + 0.5) / 12);
-      const fill = log.slice(before).find((e) => e.op === 'fillRect' && e.fill?.kind === 'pattern');
-      srcs.push(fill.fill.src);
-    }
-    expect(new Set(srcs.slice(0, 4)).size).toBe(4);
-    expect(srcs[4]).toBe(srcs[0]);
-  });
-
-  it('毎フレームのノイズ生成と減光の作り直しはしない（初回だけ作る）', async () => {
-    const { log, screen, drawPost } = await setup();
+  it('倍率を変えても、粒のノイズ 4 枚は作り直さない（作り置きだけ作り直す）', async () => {
+    const { log, screen, drawPost } = await setup(1.6);
     drawPost(screen, 0);
-    const canvases = countOf(log, 'createElement');
-    const puts = countOf(log, 'putImageData');
-    for (let i = 1; i <= 100; i++) drawPost(screen, i / 30);
-    expect(countOf(log, 'createElement')).toBe(canvases);
-    expect(countOf(log, 'putImageData')).toBe(puts);
-    expect(canvases).toBe(5);
+    screen.setTransform(2, 0, 0, 2, 0, 0);
+    drawPost(screen, 0);
+    expect(countOf(log, 'putImageData')).toBe(4);
   });
 });
