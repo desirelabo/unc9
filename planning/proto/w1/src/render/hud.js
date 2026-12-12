@@ -135,9 +135,10 @@ function drawClueGauge(ctx, state, tunables) {
 function drawGuide(ctx) {
   ctx.font = '11px sans-serif';
   ctx.fillStyle = GRAY.sole;
-  ctx.textAlign = 'center';
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText('上下＝焦点／左右＝よける', SCREEN.width / 2, SCREEN.height - 20);
+  // 右側のピントリングと ▶ に重ならないよう、左寄せで短く
+  ctx.fillText('なぞる＝足を動かす／リング＝ピント', TEXT_LEFT, SCREEN.height - 20);
 }
 
 /**

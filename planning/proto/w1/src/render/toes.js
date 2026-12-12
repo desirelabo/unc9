@@ -161,6 +161,9 @@ function drawShadow(ctx, pose) {
   ctx.restore();
 }
 
+/** 自分の靴のぼかしの上限 [px]。目の前の足は遠くにピントが合っていても形が読める程度に留める */
+const SHOE_MAX_BLUR = 3;
+
 /**
  * 自分の靴を描く（影を先に、靴をそのあとに）。状態は読むだけ。
  * @param {CanvasRenderingContext2D} ctx
@@ -168,7 +171,8 @@ function drawShadow(ctx, pose) {
  * @param {import('../core/types.js').Tunables} tunables
  */
 export function drawToes(ctx, state, tunables) {
-  const blur = Math.round(blurForDepth(footDepth(state.player), state.player.focus, tunables.blurStrength));
+  const depthBlur = blurForDepth(footDepth(state.player), state.player.focus, tunables.blurStrength);
+  const blur = Math.round(Math.min(SHOE_MAX_BLUR, depthBlur));
   const poses = shoePoses(state.player);
   for (const pose of poses) drawShadow(ctx, pose);
   for (const pose of poses) {
