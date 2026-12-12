@@ -87,9 +87,11 @@ function pointAt(view, s, x, h) {
 }
 
 /**
- * 板の描く順番に使う dz。板の位置 s より 0.5m 手前の壁の点の dz より、わずかに大きくする（+0.01）。
- * 理由：壁の帯は手前端の dz で並ぶ。板の中心を含む帯（手前端が s − 0.5 より後）は板より先に描かれ、板に覆われない。
- * 一方、板より 0.5m 以上手前にいる人は、板より後に描かれ、板の上に乗る（壁際の人が板に隠れない）。
+ * 板の描く順番に使う dz：板の位置 s より 1.1m 手前（板の左端 s − 0.6 から、壁の帯の最大幅 0.5m 手前）の壁の点の dz に、+0.01。
+ * 理由：壁の帯は手前端の dz で並ぶ。板と重なる帯の手前端は s − 1.1 より後（s − 0.6 までに始まるもの）なので、
+ * どの帯も板より先に描かれ、板を覆わない。板の後に描かれるのは、板より奥（dz が大きい）の物だけになる。
+ * 代償：板より 0.5m 手前の人の dz は、この値より大きい（奥にいる）ので、人が先に描かれ、板に覆われる。
+ *   人と板の描き順を両立させることはできない（帯の条件と人の条件が逆向きになるため）。
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {number} s  板の中心の弧長 [m]
  * @returns {number}
@@ -97,7 +99,7 @@ function pointAt(view, s, x, h) {
 function drawOrderDz(state, s) {
   const eye = { s: state.player.z, x: state.player.x };
   const x = wallsAt(state.course, s).right;
-  return toCamera(state.course, eye, s - 0.5, x).dz + 0.01;
+  return toCamera(state.course, eye, s - 1.1, x).dz + 0.01;
 }
 
 /**

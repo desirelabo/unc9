@@ -84,8 +84,8 @@ describe('signItems（通路の壁の案内板）', () => {
     const items = signItems(state);
     const dzs = items.map((it) => it.dz).sort((a, b) => a - b);
     expect(dzs.length).toBe(2);
-    expect(dzs[0]).toBeCloseTo(7 - 0.5 - 0.5 + 0.01, 6);
-    expect(dzs[1]).toBeCloseTo(22 - 0.5 - 0.5 + 0.01, 6);
+    expect(dzs[0]).toBeCloseTo(7 - 1.1 - 0.5 + 0.01, 6);
+    expect(dzs[1]).toBeCloseTo(22 - 1.1 - 0.5 + 0.01, 6);
     for (const dz of dzs) {
       expect(dz).toBeGreaterThanOrEqual(2);
       expect(dz).toBeLessThanOrEqual(30);
@@ -98,21 +98,18 @@ describe('signItems（通路の壁の案内板）', () => {
     const dzs = signItems(state).map((it) => it.dz);
     expect(dzs.length).toBeGreaterThan(0);
     for (const dz of dzs) {
-      const s = dz + 1.25 + 0.5 - 0.01;
+      const s = dz + 1.25 + 1.1 - 0.01;
       expect(Math.abs((s - 7) / 15 - Math.round((s - 7) / 15))).toBeLessThan(1e-6);
     }
   });
 
-  it('板の dz は、板を含む壁の帯より小さく、0.5m 手前の人より大きい（描く順番：帯→板→手前の人）', () => {
+  it('板の dz は、板の左端を含む帯より小さく、s − 1.1 の点より大きい（板と重なる帯は板より先に描かれる）', () => {
     const base = createInitialState(3, undefined, STRAIGHT);
     const eye = { s: 0.5, x: base.player.x };
     const state = { ...base, player: { ...base.player, z: eye.s } };
     const [board] = signItems(state);
-    // 板の中心 s=7 を含む帯：0.5m 刻みの帯の手前端は 7.0（dz 6.5）
-    const bandDz = 7.0 - eye.s;
-    // 0.5m 手前（s=6.5）の人の dz
-    const personDz = 6.5 - eye.s;
-    expect(board.dz).toBeLessThan(bandDz);
-    expect(board.dz).toBeGreaterThan(personDz);
+    // 板の中心 s=7、左端 s−0.6=6.4、基準 s−1.1=5.9（目からの距離はどれも s − 0.5）
+    expect(board.dz).toBeLessThan(6.4 - eye.s);
+    expect(board.dz).toBeGreaterThan(5.9 - eye.s);
   });
 });
