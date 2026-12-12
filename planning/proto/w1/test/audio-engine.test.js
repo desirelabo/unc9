@@ -1,4 +1,4 @@
-// 音の経路（engine.js）と音の入口（index.js）を、偽の AudioContext（ノードの生成と接続を記録する）で確かめる
+// 音の経路（engine.js）と環境音（ambience.js）を、偽の AudioContext（ノードの生成と接続を記録する）で確かめる
 import { describe, expect, it, vi } from 'vitest';
 import { createAmbience } from '../src/audio/ambience.js';
 import { createEngine } from '../src/audio/engine.js';
@@ -12,7 +12,13 @@ const RATE = 8000; // 試験は小さいサンプリング周波数で行い、1
 /** 偽の AudioContext。生成したノードを nodes に、接続の向きを各ノードの edges に記録する */
 function fakeContext() {
   const nodes = [];
-  const param = () => ({ value: 0, setTargetAtTime: vi.fn() });
+  const param = () => ({
+    value: 0,
+    setTargetAtTime: vi.fn(),
+    setValueAtTime: vi.fn(),
+    linearRampToValueAtTime: vi.fn(),
+    cancelScheduledValues: vi.fn(),
+  });
   const node = (kind, extra = {}) => {
     const n = { kind, edges: [], disconnect: vi.fn(), gain: param(), frequency: param(), ...extra };
     n.connect = vi.fn((to) => {
@@ -31,9 +37,11 @@ function fakeContext() {
     suspend: vi.fn(() => Promise.resolve()),
     resume: vi.fn(() => Promise.resolve()),
     createGain: () => node('gain'),
-    createDynamicsCompressor: () => node('compressor'),
     createBiquadFilter: () => node('biquad', { Q: param() }),
     createConvolver: () => node('convolver'),
+    createDynamicsCompressor: () => node('compressor'),
+    createWaveShaper: () => node('shaper', { curve: null, oversample: 'none' }),
+    createOscillator: () => node('osc', { type: 'sine', start: vi.fn(), stop: vi.fn() }),
     createBufferSource: () => node('source', { start: vi.fn(), loop: false, buffer: null }),
     createBuffer: (channels, length, rate) => {
       const data = new Float32Array(length);
@@ -108,27 +116,28 @@ describe('unlock の前後', () => {
   });
 });
 
-describe('SE の経路', () => {
-  it('SE（本物を拾う音）は圧縮を通って出る', () => {
-    const ctx = fakeContext();
-    const audio = createAudio(() => ctx);
-    audio.unlock();
-    const s0 = createInitialState(3);
-    playBetween(audio, s0, withPoints(s0, 30));
-    const [src] = oneShots(ctx);
-    expect(src).toBeDefined();
-    const reach = reachable(src);
-    expect([...reach].some((n) => n.kind === 'compressor')).toBe(true);
-    expect(reach.has(ctx.destination)).toBe(true);
-  });
-
-  it('情報の SE（ウンコを踏んだ音・拾った音）は帯のローパスを通らない', () => {
+describe('SE の経路（圧縮器を使わず、軟クリップを通す）', () => {
+  it('圧縮器は作らず、SE は WaveShaper（軟クリップ）を通って出る', () => {
     const ctx = fakeContext();
     const audio = createAudio(() => ctx);
     audio.unlock();
     const s0 = createInitialState(3);
     playBetween(audio, s0, withStepped(s0, 1));
-    playBetween(audio, withStepped(s0, 1), withPoints(withStepped(s0, 1), 15));
+    expect(ctx.nodes.some((n) => n.kind === 'compressor')).toBe(false);
+    const [src] = oneShots(ctx);
+    expect(src).toBeDefined();
+    const reach = reachable(src);
+    expect([...reach].some((n) => n.kind === 'shaper')).toBe(true);
+    expect(reach.has(ctx.destination)).toBe(true);
+  });
+
+  it('情報の SE（ウンコを踏んだ音）は帯のローパスを通らない', () => {
+    const ctx = fakeContext();
+    const audio = createAudio(() => ctx);
+    audio.unlock();
+    const s0 = createInitialState(3);
+    playBetween(audio, s0, withStepped(s0, 1));
+    playBetween(audio, withStepped(s0, 1), withStepped(s0, 2));
     const sources = oneShots(ctx);
     expect(sources.length).toBe(2);
     for (const src of sources) {
@@ -182,12 +191,41 @@ describe('engine（音の経路と上限）', () => {
     expect(near.frequency.setTargetAtTime).toHaveBeenLastCalledWith(6400, 0, 0.05);
   });
 
+  it('軟クリップは WaveShaper（4 倍のオーバーサンプル・4096 点の曲線）で、圧縮器は無い', () => {
+    const ctx = fakeContext();
+    createEngine(() => ctx);
+    const shaper = ctx.nodes.find((n) => n.kind === 'shaper');
+    expect(shaper.oversample).toBe('4x');
+    expect(shaper.curve.length).toBe(4096);
+  });
+
+  it('楽曲の入口（musicIn）は帯のローパスを通らず、軟クリップへ入る', () => {
+    const ctx = fakeContext();
+    const engine = createEngine(() => ctx);
+    const reach = reachable(engine.musicIn);
+    expect([...reach].some((n) => n.kind === 'shaper')).toBe(true);
+    expect([...reach].some((n) => n.kind === 'biquad')).toBe(false);
+  });
+
   it('createEngine は AudioContext が null なら何も作らずに null を返す', () => {
     expect(createEngine(() => null)).toBeNull();
   });
 });
 
 describe('環境音（ambience）', () => {
+  it('ピンクノイズの音源は 12 秒のループで、lowpass 2000Hz を通り、7 秒周期で揺れる', () => {
+    const ctx = fakeContext();
+    const engine = createEngine(() => ctx);
+    createAmbience(engine);
+    const src = ctx.nodes.find((n) => n.kind === 'source');
+    expect(src.loop).toBe(true);
+    expect(src.buffer.length).toBe(12 * RATE);
+    expect(src.edges[0].kind).toBe('biquad');
+    expect(src.edges[0].frequency.value).toBe(2000);
+    const lfo = ctx.nodes.find((n) => n.kind === 'osc');
+    expect(lfo.frequency.value).toBeCloseTo(1 / 7);
+  });
+
   it('通路に入ると通路の反響が上がり、ホームの反響が下がる（作った順は ホーム → 通路）', () => {
     const ctx = fakeContext();
     const engine = createEngine(() => ctx);
