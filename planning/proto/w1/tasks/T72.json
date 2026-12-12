@@ -1,0 +1,37 @@
+{
+  "id": "T72",
+  "title": "音の試作 2 版目（拾う音・3 層 BGM）を src/audio に移す：音の部品・楽曲の時計・層の決め方",
+  "depends": ["T71"],
+  "owns": [
+    "src/audio/music-voices.js",
+    "src/audio/music.js",
+    "src/audio/music-plan.js",
+    "test/audio-music.test.js",
+    "test/audio-music-plan.test.js"
+  ],
+  "reads": [
+    "../../sound-proto2-w1.md",
+    "../../sound-lab/lab.js",
+    "src/audio/engine.js",
+    "src/audio/index.js",
+    "src/core/types.js",
+    "src/core/constants.js",
+    "src/core/state.js",
+    "src/render/hud.js",
+    "test/audio-engine.test.js",
+    "CONTRACT.md"
+  ],
+  "goal": "ユーザーが『音はいいね』と評価した試作（planning/sound-lab/lab.js）を、ゲーム本体の src/audio に、ESLint・型検査・テストの規則を守る形で移す。このタスクでは部品を作るだけで、ゲームの音の入口（index.js）にはつながない（次の T73 がつなぐ）",
+  "steps": [
+    "背景：設計は ../../sound-proto2-w1.md、動く見本は ../../sound-lab/lab.js（約 580 行、Web Audio だけ）。ブラシは外し済み（2・4 拍目は鳴らさない）。音色・和音・音符・音量の係数（LEVEL：key 0.099・pad 0.038・bass 0.12）・立ち上がり 8ms・残響・軟クリップは、lab.js の値をそのまま使う。環境音（ピンクノイズ）はこのタスクでは移さない（T73 が ambience.js に入れる）。CLIPS・setVolume・聞き比べ用の関数は移さない。",
+    "ファイルの分け方（src は 1 ファイル 220 行まで、complexity 10、max-params 4。型は JSDoc で書き、npm run typecheck を通す）：(1) src/audio/music-voices.js：音の部品。mulberry32 のシード付き乱数は使わず、core の createRng（src/core/state.js）を使う。export：keyVoice(ctx, dest, { freq, peak, t, rnd })（鍵盤の音 1 音。部分音 3 つ・立ち上がり 8ms・揺らぎ）、bassNote(ctx, dest, { freq, peak, t })、padChord(ctx, dest, { midis, t, tNext, level })（パッド 1 小節）、reverbImpulse(ctx, rnd)、softClipCurve()（tanh の曲線）、mtof(m)。(2) src/audio/music.js：楽曲の時計と層。export：createMusic(ctx, out, { seed })。返す物：pickup(when)、tick(now)、setLayers(layers, when)、stop(when)。(3) src/audio/music-plan.js：純粋関数だけ（Web Audio を使わない）。",
+    "music.js の中身：(a) 経路：各音 → 層ごとの GainNode（層 1・2・3。拾う音は層とは別の GainNode）→ 直接と残響（ConvolverNode）の送り → out。軟クリップと全体音量は out の先（engine 側、T73）なので、music.js では作らない。(b) 時計：最初の tick(now) を楽曲の 0 小節目の頭とし、1 小節 = 4 × 60/76 秒。tick(now) は毎フレーム呼ばれる前提で、now + 1 小節ぶん先までの小節を、まだ組んでいなければ組む（setInterval・setTimeout は使わない）。同じ小節を 2 度組まない。(c) 層：setLayers({ 2: true, 3: false }, when) は、when 以降の最初の小節の頭から 2 秒かけて層の音量を 0↔1 に動かす（層 1 は常に 1）。状態が変わらない層には何もしない。(d) pickup(when)：そのときの小節の和音から、lab.js と同じ規則（下の音は MIDI 72 以上、上の音は使う音で 1 つか 2 つ上、袋から引く、直前の組を続けない）で 2 音を 70ms ずらして鳴らす。時刻は拍に合わせず when に鳴らす。tick がまだ一度も呼ばれていなければ 1 小節目の和音を使う。(e) stop(when)：全部の層と拾う音を 0.3 秒で 0 にし、以後の tick では新しい小節を組まない。",
+    "music-plan.js（純粋関数。テストで確かめる）：layersFor(progress, prev, now) → { layers: { 2: boolean, 3: boolean }, changedAt: { 2: number, 3: number } }。progress は 0 以上の数（T73 が clueRatio と点数から作る。ここでは数として受け取る）。progress ≥ 0.3 で層 2、≥ 0.7 で層 3 を入れる。消すのは progress が境目 − 0.1 を下回ったときだけ（ヒステリシス）。入れても消しても、その層はその後 4 秒は変えない（changedAt からの経過で判定）。prev は前回の戻り値（最初は null）。境目・幅・4 秒は定数として export し、日本語で理由を書く。progressOf(state, tunables)：clueRatio(player.clue, tunables.clueSeconds)（src/render/hud.js の clueRatio と同じ式。render からは import しない。core か自前で同じ式を書く）と、score.points / 100 の和を返す。",
+    "テスト（test/audio-music-plan.test.js）：(a) progress 0 で層 2・3 とも false。(b) 0.3 で層 2 が入り、0.7 で層 3 が入る。(c) 入った直後に progress が下がっても 4 秒は消えない。(d) 4 秒後でも 0.2 以上なら層 2 は消えない（ヒステリシス）、0.19 なら消える。(e) progressOf が見抜き 50% と点数 30 で 0.8。",
+    "テスト（test/audio-music.test.js。偽の AudioContext を使う。test/audio-engine.test.js の偽物の作り方を参考に、必要な createGain・createOscillator・createBiquadFilter・createConvolver・createBuffer・createWaveShaper と AudioParam の set/ramp 系を記録する偽物を作る）：(f) tick(0) と tick(0.5) で 0 小節目と 1 小節目だけが組まれ、同じ小節は 2 度組まれない。(g) pickup(1.0) で鍵盤の音が 2 つ、1.0 と 1.07 に始まり、下の音の周波数が MIDI 72 以上で、その小節の和音の使う音に含まれる。(h) setLayers({2:true,3:false}, 1.0) で層 2 の音量が次の小節の頭（約 3.158）から 2 秒で 1 になる予定が入る。同じ値で 2 回呼んでも予定は増えない。(i) stop の後の tick は新しい小節を組まない。(j) 同じ seed なら同じ音（周波数と時刻の列が一致）。テストは 1 件 1 秒以内。",
+    "耳での確認は指揮役がする。作業者は、Playwright（chromium.launch() は引数なし。入れ直さない）で次を確かめてよい：src/audio/music.js を import する小さな HTML を _reports/T72/ に置き、OfflineAudioContext（48000Hz、2ch、13 秒）に createMusic → tick を 0.5 秒刻みで呼んで → setLayers({2:true,3:true}, 0) → pickup(5) を組み、描いた音を WAV にして、cd planning/proto/w1 && node tools/sound-meter.mjs --wav でピークと LUFS を測り、../../sound-proto2-w1.md の 7 節の層 1＋2＋3（約 −27.5 LUFS）とおおむね同じ（±2dB）ことを報告する（軟クリップと全体音量は無いので少し違ってよい）。HTML・WAV はリポジトリに入れない。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(j) がある", "オフライン描画の LUFS とピークを報告する"]
+}

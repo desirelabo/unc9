@@ -1,0 +1,41 @@
+{
+  "id": "T73",
+  "title": "新しい音をゲームにつなぐ：拾う音と 3 層 BGM を鳴らし、環境音をピンクノイズに替え、圧縮器を軟クリップに替える",
+  "depends": ["T72", "T56"],
+  "owns": [
+    "src/audio/index.js",
+    "src/audio/engine.js",
+    "src/audio/ambience.js",
+    "test/audio-engine.test.js",
+    "test/audio-index.test.js"
+  ],
+  "reads": [
+    "../../sound-proto2-w1.md",
+    "../../sound-lab/lab.js",
+    "src/audio/music.js",
+    "src/audio/music-plan.js",
+    "src/audio/music-voices.js",
+    "src/audio/mix.js",
+    "src/audio/cues.js",
+    "src/app/main.js",
+    "src/core/types.js",
+    "CONTRACT.md"
+  ],
+  "goal": "ゲームで、本物を拾うと試作 2 版目の『ポロン』が鳴り、BGM はパッドから始まって、見抜きと点数が進むと分散和音・低音の拍の層が加わる。環境音は静かなピンクノイズ（焦点で帯のこもり方が変わる仕組みは保つ）。圧縮器は使わない。ほかの効果音（踏んだ・よけた・見抜いた・失敗など）は今のまま鳴る（作り直しは別タスク）",
+  "steps": [
+    "背景：ユーザーは試作 2 版目の音を『いいね』と評価した（設計 ../../sound-proto2-w1.md、見本 ../../sound-lab/lab.js）。部品は T72 が src/audio/music.js・music-voices.js・music-plan.js に作った。main.js（指揮役のファイル）は createAudio() と unlock・setHidden・update(state, tunables) を呼ぶだけで、この形は変えない。",
+    "engine.js：DynamicsCompressorNode をやめ、WaveShaperNode（music-voices.js の softClipCurve、oversample '4x'）に替える。経路は（SE と環境音の 3 帯と、新しく足す楽曲の入口 musicIn）→ 軟クリップ → 全体音量 → 出力。Engine に musicIn（GainNode）を足す。楽曲は帯のローパスを通さない（焦点でこもらせない）。全体音量 MASTER_GAIN は 0.8 のまま。",
+    "ambience.js：空気とざわめきの白色ノイズを、lab.js の startAmbience と同じピンクノイズ（Paul Kellet の簡易版、12 秒のループを継ぎ目なしに作る、lowpass 2000Hz、7 秒周期で ±2dB ゆっくり揺らす）に替える。乱数は core の createRng。出す先は今と同じ engine の 3 帯の入口（焦点と人数で帯の音量・こもり方が変わる仕組み mix.js はそのまま効く）。音量は、ゲームの中で約 −32 LUFS になる係数を目安に（lab.js の ambience 0.26 は帯 3 つに分ける前の値なので、3 帯に分けて足したときに同じくらいになるよう割る）。ホームと通路の反響の切り替えは今のまま残してよい。",
+    "index.js：unlock で engine を作るときに createMusic(ctx, engine.musicIn, { seed: 1 }) も作る。update(state, tunables) で：(1) music.tick(ctx.currentTime)。(2) progressOf(state, tunables) と layersFor(progress, prev, ctx.currentTime) で層を決め、変わったら music.setLayers(layers, ctx.currentTime)。(3) cues のうち pickReal は PATCHES の音でなく music.pickup(ctx.currentTime) を鳴らす（物の種類で音を変えない。種類で変えると擬態の見分けの手がかりになるため、とコメントに書く）。ほかの cue は今のまま。(4) 結果の画面（state.phase が結果）に入ったら層 2・3 を消す（パッドは残す）。restart（新しいラウンド）では層の状態を最初に戻す。setHidden の suspend・resume は今のまま。",
+    "index.js が 220 行を超えそうなら、pickReal の差し替えや楽曲の更新を小さな関数に分ける（新しいファイルは作らない。どうしても必要なら報告して止まる）。",
+    "テスト：test/audio-engine.test.js は圧縮器を前提にしたところを軟クリップに直す（WaveShaper があり、圧縮器が無いこと）。test/audio-index.test.js を新しく作り、偽の AudioContext で (a) unlock 前の update は何も鳴らさない。(b) pickReal の出来事で鍵盤の音が 2 つ鳴り、PATCHES.pickReal の波形は鳴らない。(c) 見抜きと点数が進むと setLayers が呼ばれて層 2・3 が入る。(d) 結果の画面で層 2・3 が消える。(e) stepFake など他の cue は今までどおり engine.play で鳴る。テストは 1 件 1 秒以内。",
+    "画面で確かめる：Playwright（chromium.launch() は引数なし。入れ直さない）で index.html（?seed=1）を開き、画面をタップして音を有効にし、5 秒進めて console のエラーが 0 件であることを確かめる。音は耳で確かめられないので、page.evaluate で AudioContext の状態（running）と、globalThis.__w1 があれば state.phase を報告する。動画は作らない。計測は 60 秒以内で終える。スクリプトは /home/user/unc9-worktrees/_reports/T73/ に置き、リポジトリには入れない。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "テスト (a)〜(e) がある",
+    "画面で console エラー 0 件と AudioContext の状態を報告する"
+  ]
+}
