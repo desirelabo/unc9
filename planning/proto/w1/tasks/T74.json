@@ -1,0 +1,36 @@
+{
+  "id": "T74",
+  "title": "残りの効果音（ピント・踏んだ・見抜いた・残り秒・成功・失敗）を、試作 2 版目と同じ鍵盤の音色と和音で作り直す。よける音は消す",
+  "depends": ["T73"],
+  "owns": [
+    "src/audio/sfx.js",
+    "test/audio-sfx.test.js",
+    "src/audio/index.js",
+    "test/audio-index.test.js",
+    "src/audio/music.js",
+    "test/audio-music.test.js"
+  ],
+  "reads": [
+    "../../sound-proto2-w1.md",
+    "src/audio/music-voices.js",
+    "src/audio/music-plan.js",
+    "src/audio/cues.js",
+    "src/audio/engine.js",
+    "src/audio/patches.js",
+    "tools/sound-meter.mjs",
+    "CONTRACT.md"
+  ],
+  "goal": "ゲームの効果音がすべて、拾う音・BGM と同じ考え方（木の鍵盤の音色・そのときの和音から高さを選ぶ・スマホで聞こえる帯・静かめ・圧縮しない）になる。古い数値表の音（patches.js の波形）はゲームでは鳴らなくなる",
+  "steps": [
+    "背景と数値：../../sound-proto2-w1.md の 8 節の表が唯一の正。拾う音（T72・T73 で済み）と同じ鍵盤の音（music-voices.js の keyVoice）と、和音の表（music-plan.js の CHORDS・chordIndexAt）を使う。ユーザーは試作 2 版目を『いいね』と評価し、残りの効果音も同じ方針でと指示した。",
+    "music.js：Music に 2 つ足す。(1) chordAt(when)：その時刻の和音の番号（chordIndexAt(song.base, when)。tick 前は 0）。(2) sfxIn：効果音の入口の GainNode（拾う音と同じく、直接と残響の送りを通って out へ）。残響の送りの量は効果音ごとに変えたいので、sfxIn は直接だけにし、残響へは sfx.js が別に送れるよう reverbIn（残響の入口）も Music に出す。music.js は 220 行を超えないこと（超えるなら型の説明を短くするなどで収める）。",
+    "src/audio/sfx.js（新しく作る）：export createSfx(ctx, music, { seed }) → { play(cue, when) }。play は cue.type ごとに 8 節の表の音を組む。音の高さは music.chordAt(when) の和音の『使う音』から選ぶ。鍵盤の音は keyVoice、部分音や時定数が違う音（focusTick・stepFake・countdown）は sfx.js の中に小さな関数を作る（立ち上がりは直線、減衰は setTargetAtTime、止める前に 20ms で 0）。乱数は core の createRng。sidestep・slowStart・restart・pickReal は何もしない（pickReal は今までどおり index.js が music.pickup を呼ぶ）。同じ種類の音は前回から 150ms（focusTick は 70ms）たっていなければ鳴らさない。countdown は sec ≤ 5 のときだけ鳴らす。",
+    "index.js：unlock で createSfx(ctx, music, { seed: 2 }) も作る。playCues は pickReal 以外を sfx.play(cue, now) に渡す。SOUND_OF・soundsFor・waveOf・PATCHES・renderPatch の import と、波形の作り置きは index.js から消す（engine.play は使わなくなる。engine.js は担当外なので変えない）。消したことで不要になった定数（SPOTTED_CHORD・URGENT_SEC など）も消す。patches.js・synth.js は tools/sound-meter.mjs が古い音の比較に使うので、消さない。",
+    "テスト（test/audio-sfx.test.js、偽の AudioContext。test/audio-music.test.js の偽物を参考に）：(a) spotted で鍵盤の音が 4 つ、0・80・160・240ms に始まり、周波数がそのときの和音の使う音（最後は +12）。(b) sidestep・slowStart・restart では何も作られない。(c) countdown は sec 6 では鳴らず、sec 5 で 1 音、sec 3 で 7 半音上。(d) focusTick を 30ms おきに 3 回呼ぶと 2 回だけ鳴る（70ms の間隔）。(e) stepFake で 2 音（MIDI 69 と 70）、周波数が 0.15 秒で 8% 下がる予定が入る。(f) caught で 6 音、failed で 3 音が、表の順と間隔で始まる。(g) 同じ seed なら同じ周波数と時刻の列。test/audio-index.test.js は、(e) の『stepFake は engine.play で鳴る』を『sfx で鳴る（engine.play は呼ばれない）』に直し、ほかの検査は保つ。test/audio-music.test.js に chordAt と sfxIn・reverbIn の検査を 1 つずつ足す。テストは 1 件 1 秒以内。",
+    "音を測る（必ず行う）：Playwright（chromium.launch() は引数なし。入れ直さない）で、作業フォルダの src/audio を import する小さな HTML を /home/user/unc9-worktrees/_reports/T74/ に置き、OfflineAudioContext（48000Hz、2ch）に createMusic（tick(0) だけ呼び、層は入れない。パッドの音が混ざらないよう、music の層 1 の音量を測る間は 0 にしてよい。ゲームのコードは変えずに、ノードの gain を測定用の HTML の中で 0 にする）と createSfx を作り、効果音を 1 種類ずつ 2.5 秒の WAV に描き出す（focusTick・stepFake・spotted・countdown5・countdown3・caught・failed の 7 つ）。cd planning/proto/w1 && node tools/sound-meter.mjs --wav /home/user/unc9-worktrees/_reports/T74/*.wav の出力の全文を報告に貼り、8k+ が 10% 以下、0-200 が 30% 以下、500-4k が 50% 以上かを書く（focusTick・countdown はピークが小さいのは意図どおり）。WAV はリポジトリに入れない。動画は作らない。各計測は 60 秒以内で終える。",
+    "画面で確かめる：index.html?seed=1 を開いてタップし、5 秒進めて console のエラーが 0 件。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(g) がある", "効果音 7 つの sound-meter の表を報告する"]
+}
