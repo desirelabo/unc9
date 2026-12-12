@@ -21,8 +21,10 @@ const TRACK_FAR_X = -8;
 const SIDE_COLOR = '#555555';
 /** ホーム端の縁の明るい線（色と太さ [px]） */
 const EDGE = Object.freeze({ color: '#c8c8c8', width: 2 });
-/** 枕木：間隔・奥行き・レールの外側へのはみ出し [m]、色、描く範囲（目の前の near〜far [m]） */
-const SLEEPER = Object.freeze({ pitch: 0.6, depth: 0.2, overhang: 0.3, color: '#5e5e5e', near: 1, far: 25 });
+/** 床と線路の描き始め [m]（目の前）。画面の下端 y=633 の奥行き（約 0.91m）より少し手前。CAMERA.near（0.5m）より手前は描かない */
+export const NEAR_M = 0.85;
+/** 枕木：間隔・奥行き・レールの外側へのはみ出し [m]、色、描く範囲（目の前の NEAR_M〜far [m]） */
+const SLEEPER = Object.freeze({ pitch: 0.6, depth: 0.2, overhang: 0.3, color: '#5e5e5e', far: 25 });
 /** レール：軌間 [m]。レールの幅 [m]、1px 未満にしない下限 [px]、色、上面の光の色 */
 const GAUGE = 1.067;
 export const RAIL_X = Object.freeze([PLATFORM.trackEdgeX - 1.2, PLATFORM.trackEdgeX - 1.2 - GAUGE]);
@@ -131,7 +133,7 @@ export function drawTrackEdge(ctx, line) {
  * @returns {number[]}
  */
 export function sleeperZs(eyeS, s0, s1) {
-  const lo = Math.max(s0, eyeS + SLEEPER.near);
+  const lo = Math.max(s0, eyeS + NEAR_M);
   const hi = Math.min(s1, eyeS + SLEEPER.far);
   const zs = [];
   for (let k = Math.ceil(lo / SLEEPER.pitch - 1e-9); k * SLEEPER.pitch <= hi + 1e-9; k++) {

@@ -38,10 +38,18 @@ const SOLE = [
   [-0.98, 0.2],
   [-0.8, 0.05],
 ];
-/** 甲（靴底の内側の明るい面）：靴底を横に狭め、両端を少し内側へ。 */
-const UPPER = SOLE.map(([u, v]) => /** @type {[number, number]} */ ([u * 0.8, 0.07 + v * 0.86]));
-/** 縫い目の線の位置（v）と、横の長さ（±u）。甲の上の薄い線 */
-const SEAMS = Object.freeze([0.4, 0.6]);
+/** 甲の位置（靴底の内側）：横は 0.9 倍（縁の黒が靴底の半分の太さ）、奥行きは縁を薄く残して詰める */
+/** @param {number} u @param {number} v @returns {[number, number]} */
+const upperAt = (u, v) => [u * 0.9, 0.035 + v * 0.93];
+/** 甲（靴底の内側の明るい面） */
+const UPPER = SOLE.map(([u, v]) => upperAt(u, v));
+/** つま先の丸いゴムの段差：つま先の丸みに沿った浅い曲線（中央がつま先寄り）。点は [u, v] */
+const RUBBER = Object.freeze(
+  [-0.75, -0.4, 0, 0.4, 0.75].map((u) => /** @type {[number, number]} */ ([u, 0.2 + 0.12 * u * u])),
+);
+/** 靴ひもの短い線 3 本の位置（v）と、横の長さ（±LACE_U） */
+const LACES_V = Object.freeze([0.42, 0.56, 0.7]);
+const LACE_U = 0.3;
 
 /**
  * @typedef {{ x: number, y: number }} Pt 画面の点 [px]
@@ -50,7 +58,8 @@ const SEAMS = Object.freeze([0.4, 0.6]);
  * @property {number} alpha 不透明度（前に出た靴は薄く）
  * @property {Pt[]} sole 靴底の外形（閉じた順）
  * @property {Pt[]} upper 甲の明るい面（閉じた順）
- * @property {[Pt, Pt][]} seams 縫い目の線（両端）
+ * @property {[Pt, Pt][]} laces 靴ひもの短い線（両端）
+ * @property {Pt[]} rubber つま先の丸いゴムの段差（奥へ丸く反る線）
  * @property {Pt} toe つま先の中央（判定の奥の縁の高さ）
  * @property {Pt} heel かかとの中央（判定の手前の縁の高さ）
  * @property {Pt} center 靴の中心
@@ -109,7 +118,8 @@ function shoePose(depth, adv, side) {
     alpha: 1 - ADV_FADE * Math.max(0, adv),
     sole: SOLE.map(([u, v]) => at(u, v)),
     upper: UPPER.map(([u, v]) => at(u, v)),
-    seams: SEAMS.map((v) => /** @type {[Pt, Pt]} */ ([at(-0.6, v), at(0.6, v)])),
+    laces: LACES_V.map((v) => /** @type {[Pt, Pt]} */ ([at(-LACE_U, v), at(LACE_U, v)])),
+    rubber: RUBBER.map(([u, v]) => at(...upperAt(u, v))),
     toe: toScreen(cx, far),
     heel: toScreen(cx, near),
     center: toScreen(cx, mid),
@@ -160,7 +170,7 @@ function pathOf(ctx, pts) {
 }
 
 /**
- * 靴 1 足を描く。靴底の縁は暗い線（外形を暗く塗る）、甲は明るい面（中央が明るく縁が暗い白黒の濃淡）、縫い目を 2 本。
+ * 靴 1 足を描く。靴底の縁は暗い線（外形を暗く塗る）、甲は明るい面（中央が明るく縁が暗い白黒の濃淡）、つま先のゴムの段差と靴ひもの線。
  * @param {CanvasRenderingContext2D} ctx
  * @param {ShoePose} pose
  */
@@ -181,12 +191,17 @@ function paintShoe(ctx, pose) {
   ctx.fillStyle = g;
   ctx.fill();
   ctx.beginPath();
-  for (const [a, b] of pose.seams) {
+  for (const [a, b] of pose.laces) {
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
   }
   ctx.strokeStyle = '#5a5a5a';
   ctx.lineWidth = 0.6;
+  ctx.stroke();
+  ctx.beginPath();
+  pose.rubber.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+  ctx.strokeStyle = '#3a3a3a';
+  ctx.lineWidth = 0.7;
   ctx.stroke();
   ctx.restore();
 }

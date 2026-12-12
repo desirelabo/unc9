@@ -7,11 +7,11 @@ import { project } from '../core/perspective.js';
 import { drawCeilingLights, drawReflections } from './ceiling-lights.js';
 import { GRAY } from './floor.js';
 import { drawSprite, registerPainter } from './sprites.js';
-import { drawTrackBed, drawTrackEdge, edgeLine, fillStrip } from './track.js';
+import { drawTrackBed, drawTrackEdge, edgeLine, fillStrip, NEAR_M } from './track.js';
 import { cutsFrom } from './walls.js';
 
-/** 目の前から描き始める距離 [m]（floor.js の dz = 1）、前方の描く範囲 [m]（dz = 40）。点の間隔は walls.js の cutsFrom（曲がりの近くは細かい） */
-const NEAR_S = 1;
+/** 目の前から描き始める距離 [m]（線路と同じ NEAR_M。画面の下端まで床を塗る）、前方の描く範囲 [m]（dz = 40）。点の間隔は walls.js の cutsFrom（曲がりの近くは細かい） */
+const NEAR_S = NEAR_M;
 const FAR_S = 40;
 /** 通路の床の色（GRAY.floor より少し暗い） */ const CORRIDOR_FLOOR = '#cfcfcf';
 

@@ -76,3 +76,19 @@ describe('toes.js（自分の靴の位置と寸法）', () => {
     }
   });
 });
+
+describe('靴の縁取りと細部（(c)）', () => {
+  it('(c) 靴底の縁の太さ（靴底の外形と甲の外形の差）は前（靴幅の半分の 20%）の半分以下', () => {
+    const [left] = shoePoses(player(0, 0));
+    const rim = Math.max(...left.sole.map((p) => p.x)) - Math.max(...left.upper.map((p) => p.x));
+    // 前の縁は靴幅の半分の 20%（甲が 0.8 倍）。今回は半分の 10% 以下
+    expect(rim).toBeLessThanOrEqual(0.5 * 0.2 * (left.width / 2));
+    expect(rim).toBeGreaterThan(0);
+  });
+
+  it('甲の細部：つま先の丸いゴムの段差 1 本と、靴ひもの短い線 3 本', () => {
+    const [left] = shoePoses(player(0, 0));
+    expect(left.rubber.length).toBeGreaterThanOrEqual(3);
+    expect(left.laces.length).toBe(3);
+  });
+});
