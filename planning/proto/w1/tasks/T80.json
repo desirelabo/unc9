@@ -1,0 +1,26 @@
+{
+  "id": "T80",
+  "title": "拾ったときの見え方（第 1 段）：床の輪・きらめき・周りが一瞬沈む・+N の弾み・点数の数え上がり",
+  "depends": ["T19", "T24", "T27", "T50", "T58", "T60", "T66"],
+  "owns": ["src/render/fx.js", "src/render/hud.js", "test/fx.test.js", "test/hud.test.js"],
+  "reads": [
+    "../../pickup-feedback-w1.md",
+    "src/core/perspective.js",
+    "src/core/constants.js",
+    "src/render/floor.js",
+    "src/app/main.js",
+    "CONTRACT.md"
+  ],
+  "goal": "本物を拾った瞬間が、目で見てはっきり気持ちよく分かる。sim と状態（core）は変えない（player.pickedAt と pickedPoints だけを使う）",
+  "steps": [
+    "背景：../../pickup-feedback-w1.md の『組み合わせ 1：sim を変えない版』（M2・M3・M4・M6・A3）をユーザーが了承した。種類は画面に出さない（擬態の見分けの手がかりになるため）。",
+    "fx.js：拾った時刻 pickedAt からの経過 a（秒）で決まる純粋関数を作り、描く。(M2) 床の輪：足の位置（目の前 FOOT.ahead m の床。core/foot.js の footDepth と project で画面の位置と縮尺を出す）に、透視の平たい楕円（横長、縦は横の 0.3）が 0〜0.3 秒で半径 0.15→0.6m に広がり、線の不透明度 0.8→0 で消える。白い線、太さ 2px。(M3) きらめき：同じ中心から 4 角の小さな星（白、長さ 6px）を 5 個、外へ散らす（0〜0.4 秒、距離 0→40px、不透明度 1→0）。向きは 72° おきに、pickedAt から決まる少しの回転を足す（毎回同じ向きにしない）。(M4) 周りが一瞬沈む：ゲーム域に、足の位置を中心とした放射状の暗がり（中心は透明、外側 rgba(0,0,0,0.18)）を 0〜0.3 秒で 0.18→0 に。(M6) +N の弾み：今の +N を、最初の 0.15 秒で 1.0→1.3→1.0 倍に。",
+    "hud.js：(A3) 点数の数え上がり：点数が増えたら、表示の数字を 0.4 秒かけて前の値から今の値へ数え上げる（前の値は score.points − pickedPoints、経過は state.time − pickedAt）。数え上がっている間は数字を太字に。状態は書き換えない（描画だけで決める）。",
+    "約束：擬態（踏んだ）には新しい表示を出さない。描画は状態を書き換えない。画面全体を揺らさない（座標全体を動かす変換は使わない）。白黒のみ。",
+    "テスト：(a) 拾っていない（pickedAt が無い・0.5 秒より前）なら何も描かない。(b) 輪の半径・不透明度が 0・0.15・0.3 秒で表どおり。(c) きらめきが 5 個、0.4 秒で消える。(d) +N の倍率が 0.075 秒で 1.3 付近、0.15 秒で 1.0。(e) 点数の数え上がりが 0・0.2・0.4 秒で 前の値・中間・今の値。(f) 状態を凍結しても例外が出ない。",
+    "画面：?seed=1&sound=0&dev=0 で、本物を拾う時刻を探して（state.player.pickedAt が変わる時刻。page.evaluate で __w1.state を読む）、拾った直後 0.05・0.15・0.3 秒を撮る。Playwright（chromium.launch() は引数なし。入れ直さない）で、Node の http で作業フォルダの planning/proto/w1 を配って index.html を開く。時間を進めるときは page.clock.install({ time: 0 }) と page.clock.runFor を使う（指揮役のスクリプト /tmp/claude-0/s/465150359984/scratchpad/curve-shots.mjs をコピーして W1 のパスを変えて使ってよい）。#frame を deviceScaleFactor 2 で撮り、自分で Read して確かめる。画像とスクリプトは /home/user/unc9-worktrees/_reports/T80/ に置き、リポジトリには入れない。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。動画は作らない。計測・撮影は各 60 秒以内で終える。fps を測るときは必ず 3 秒以内の計測にする（/tmp/claude-0/s/465150359984/scratchpad/fps3.mjs のパスを作業フォルダに変えて使ってよい）。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。白黒のみ。画面全体を揺らさない（人や物の形・動きは揺らしてよい）。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(f) がある", "3 枚の画像のパスを報告する"]
+}

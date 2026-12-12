@@ -1,0 +1,30 @@
+{
+  "id": "T82",
+  "title": "残り 10 秒は、BGM を静めて緊張を作る（分散和音と低音を止め、パッドも小さく）",
+  "depends": ["T56", "T72", "T73", "T74"],
+  "owns": [
+    "src/audio/index.js",
+    "src/audio/music.js",
+    "test/audio-index.test.js",
+    "test/audio-music.test.js"
+  ],
+  "reads": [
+    "../../sound-proto2-w1.md",
+    "../../sound-ergonomics-w1.md",
+    "src/audio/music-plan.js",
+    "src/audio/sfx.js",
+    "src/core/types.js",
+    "CONTRACT.md"
+  ],
+  "goal": "ラウンドの残り 10 秒になると、BGM の層 2・3 が消え、パッドも小さくなり、環境音と残り 5 秒からの木の音だけが目立つ『静けさの緊張』になる（../../sound-ergonomics-w1.md の BG-3 の考え）",
+  "steps": [
+    "背景：ユーザーが了承した。今の BGM は見抜き＋点数で層 2・3 が入り、結果画面で層 2・3 が消える（index.js）。",
+    "music.js：setPadLevel(level, when)：パッド（層 1）の音量を when から 2 秒かけて level（0〜1、既定 1）へ動かす。同じ値なら何もしない。Music の型にも足す。",
+    "index.js：残り時間（tunables.roundSeconds − state.time）が 10 秒以下になったら、層 2・3 を消し（layersFor の結果より優先）、setPadLevel(0.35)。やり直し（restart）で元に戻す（層は最初から、パッドは 1）。結果画面に入ったら、パッドを 1 に戻して余韻にする。",
+    "テスト：(a) 残り 11 秒では何もしない。(b) 残り 10 秒で setLayers({2:false,3:false}) と setPadLevel(0.35) が 1 回ずつ。続くフレームで繰り返さない。(c) その後に見抜きや点数が進んでも層は入らない。(d) 結果画面でパッドが 1 に戻る。(e) restart で元に戻る。(f) music の setPadLevel が 2 秒の予定を入れ、同じ値では入れない。",
+    "耳での確認は指揮役がする。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。動画は作らない。計測・撮影は各 60 秒以内で終える。fps を測るときは必ず 3 秒以内の計測にする（/tmp/claude-0/s/465150359984/scratchpad/fps3.mjs のパスを作業フォルダに変えて使ってよい）。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。白黒のみ。画面全体を揺らさない（人や物の形・動きは揺らしてよい）。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(f) がある"]
+}
