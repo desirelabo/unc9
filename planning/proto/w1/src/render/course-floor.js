@@ -3,40 +3,35 @@ import { CAMERA, CORRIDOR, DEFAULT_TUNABLES, PLATFORM, SCREEN } from '../core/co
 import { toCamera, zoneAt } from '../core/course.js';
 import { blurForDepth } from '../core/focus.js';
 import { project } from '../core/perspective.js';
+import { drawCeilingLights, drawReflections } from './ceiling-lights.js';
 import { GRAY } from './floor.js';
 import { drawSprite, registerPainter } from './sprites.js';
+import { cutsFrom } from './walls.js';
 
-/** 床の線を取る間隔 [m]、目の前から描き始める距離 [m]（floor.js の dz = 1）、前方の描く範囲 [m]（dz = 40） */
-const STEP = 0.5;
+/** 目の前から描き始める距離 [m]（floor.js の dz = 1）、前方の描く範囲 [m]（dz = 40）。点の間隔は walls.js の cutsFrom（曲がりの近くは細かい） */
 const NEAR_S = 1;
 const FAR_S = 40;
 /** 線路側の床の左端 [m]（floor.js の -8 と同じ。画面の左へ伸ばす） */
 const TRACK_FAR_X = -8;
 /** 通路の床の色（GRAY.floor より少し暗い） */ const CORRIDOR_FLOOR = '#cfcfcf';
 
-/** 天井の照明（floor.js の LIGHT と同じ形。3m おきに、手前から奥へ並ぶ） */
-const LIGHT = Object.freeze({ every: 3, length: 0.6, halfWidth: 0.5, far: 30 });
 /** 擦れ跡：長さ [m]、1フレームの上限、形の種類数、不透明度、これより小さい [px] は描かない */
 const SCUFF = Object.freeze({ minLen: 0.25, maxLen: 0.6, max: 60, variants: 4, alpha: 0.7, minPx: 1.5 });
 /** 歩ける床の横の範囲 [m]（点字ブロックの外側から右端まで） */
 const WALK_X = [PLATFORM.trackEdgeX + PLATFORM.tactileWidth, PLATFORM.rightX];
-/** 照明の映り込み：照明の真下の楕円の半径 [m]（奥行き・横）と不透明度 */
-const REFLECT = Object.freeze({ along: 0.7, across: 0.9, alpha: 0.15 });
 
-/** 横位置 x の線を、目の前 1m から前方 40m まで 0.5m 刻みでたどった画面上の点列（手前すぎる点は null）。 @param {Readonly<import('../core/types.js').WorldState>} state @param {{ s: number, x: number }} eye @param {number} x @returns {(ReturnType<typeof project>)[]} */
-function edgeLine(state, eye, x) {
-  const pts = [];
-  for (let s = eye.s + NEAR_S; s <= eye.s + FAR_S + 1e-9; s += STEP) {
-    const c = toCamera(state.course, eye, s, x);
-    pts.push(project(c.x, c.dz));
-  }
-  return pts;
+/** 横位置 x の線を、区切りの弧長 cuts ごとにたどった画面上の点列（手前すぎる点は null）。 @param {import('../core/types.js').Course} course @param {{ s: number, x: number }} eye @param {number} x @param {number[]} cuts @returns {(ReturnType<typeof project>)[]} */
+function edgeLine(course, eye, x, cuts) {
+  return cuts.map((s) => {
+    const c = toCamera(course, eye, s, x);
+    return project(c.x, c.dz);
+  });
 }
 
-/** 床を区間の種類ごとに塗る（同じ種類の連続した範囲は 1 つの面）。区間の種類は walls.js の帯と同じ位置（区間の中央）で決める。platform は線路〜床の帯、corridor は左右の壁のあいだだけ。 @param {CanvasRenderingContext2D} ctx @param {Readonly<import('../core/types.js').WorldState>} state @param {{ s: number, x: number }} eye @param {ReturnType<typeof edgeLine>[]} lines 線路の奥・線路の端・点字の端・右端・通路の左壁・通路の右壁の点列 */
-function drawFloorRuns(ctx, state, eye, [far, trackEdge, tactileEnd, rightEdge, leftWall, rightWall]) {
+/** 床を区間の種類ごとに塗る（同じ種類の連続した範囲は 1 つの面）。区間の種類は区切りの間の中央で決める（walls.js の帯と同じ）。platform は線路〜床の帯、corridor は左右の壁のあいだだけ。 @param {CanvasRenderingContext2D} ctx @param {import('../core/types.js').Course} course @param {number[]} cuts 区切りの弧長 @param {ReturnType<typeof edgeLine>[]} lines 線路の奥・線路の端・点字の端・右端・通路の左壁・通路の右壁の点列 */
+function drawFloorRuns(ctx, course, cuts, [far, trackEdge, tactileEnd, rightEdge, leftWall, rightWall]) {
   /** @type {(i: number) => string} */
-  const zoneOf = (i) => zoneAt(state.course, eye.s + NEAR_S + (i + 0.5) * STEP);
+  const zoneOf = (i) => zoneAt(course, (cuts[i] + cuts[i + 1]) / 2);
   for (let i = 1, from = 0; i < far.length; i++) {
     if (i < far.length - 1 && zoneOf(i) === zoneOf(from)) continue;
     /** @type {<T>(line: T[]) => T[]} */ const part = (line) => line.slice(from, i + 1);
@@ -69,71 +64,6 @@ function fillStrip(ctx, near, far, color) {
   ctx.closePath();
   ctx.fillStyle = color;
   ctx.fill();
-}
-
-/** 天井の照明の 1 つ（s0 から length m の細長い光）の四隅を画面に置く。手前 1m より近い隅があれば null。 @param {Readonly<import('../core/types.js').WorldState>} state @param {{ s: number, x: number }} eye @param {number} s0 @returns {{ sx: number, sy: number }[] | null} */
-function lightQuad(state, eye, s0) {
-  const h = LIGHT.halfWidth;
-  const corners = [
-    [s0, -h],
-    [s0, h],
-    [s0 + LIGHT.length, h],
-    [s0 + LIGHT.length, -h],
-  ];
-  const quad = [];
-  for (const [s, x] of corners) {
-    const c = toCamera(state.course, eye, s, x);
-    if (c.dz < 1) return null;
-    quad.push({
-      sx: SCREEN.width / 2 + (c.x * CAMERA.lateralScale) / c.dz,
-      sy: CAMERA.horizonY - CAMERA.horizonY / c.dz,
-    });
-  }
-  return quad;
-}
-
-/** 天井の照明を奥から手前へ描く（天井は床を地平線で折り返した面として投影する）。 @param {CanvasRenderingContext2D} ctx @param {Readonly<import('../core/types.js').WorldState>} state @param {{ s: number, x: number }} eye */
-function drawCeilingLights(ctx, state, eye) {
-  const first = Math.ceil(eye.s / LIGHT.every) * LIGHT.every;
-  ctx.fillStyle = GRAY.light;
-  for (let s0 = first; s0 <= first + LIGHT.far; s0 += LIGHT.every) {
-    const quad = lightQuad(state, eye, s0);
-    if (!quad) continue;
-    ctx.beginPath();
-    quad.forEach((p, i) => (i === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
-    ctx.closePath();
-    ctx.fill();
-  }
-}
-
-/** 中心線上の弧長 s の床に、照明の楕円（半径 REFLECT）を 16 点で置く。手前すぎる点があれば null。 @param {Readonly<import('../core/types.js').WorldState>} state @param {{ s: number, x: number }} eye @param {number} s @returns {{ sx: number, sy: number }[] | null} */
-function ellipseOnFloor(state, eye, s) {
-  const pts = [];
-  for (let i = 0; i < 16; i++) {
-    const t = (i / 16) * Math.PI * 2;
-    const c = toCamera(state.course, eye, s + REFLECT.along * Math.cos(t), REFLECT.across * Math.sin(t));
-    const p = project(c.x, c.dz);
-    if (!p) return null;
-    pts.push(p);
-  }
-  return pts;
-}
-
-/** 天井照明の真下の床に、照明の柔らかい映り込み（不透明度 0.15 の明るい楕円）を描く。 @param {CanvasRenderingContext2D} ctx @param {Readonly<import('../core/types.js').WorldState>} state @param {{ s: number, x: number }} eye */
-function drawReflections(ctx, state, eye) {
-  const first = Math.ceil(eye.s / LIGHT.every) * LIGHT.every;
-  ctx.save();
-  ctx.globalAlpha = REFLECT.alpha;
-  ctx.fillStyle = GRAY.white;
-  for (let s0 = first; s0 <= first + LIGHT.far; s0 += LIGHT.every) {
-    const pts = ellipseOnFloor(state, eye, s0 + LIGHT.length / 2);
-    if (!pts) continue;
-    ctx.beginPath();
-    pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
 }
 
 /** 0 以上 1 未満の値を、整数の組から決まる値として返す（同じ入力なら同じ値）。 @param {number} a @param {number} b @returns {number} */
@@ -208,11 +138,12 @@ export function drawCourseFloor(ctx, state, blurStrength = DEFAULT_TUNABLES.blur
 
   const e1 = PLATFORM.trackEdgeX;
   const xs = [TRACK_FAR_X, e1, e1 + PLATFORM.tactileWidth, PLATFORM.rightX, CORRIDOR.leftX, CORRIDOR.rightX];
+  const cuts = cutsFrom(state.course, eye.s, NEAR_S, FAR_S);
   drawFloorRuns(
     ctx,
-    state,
-    eye,
-    xs.map((x) => edgeLine(state, eye, x)),
+    state.course,
+    cuts,
+    xs.map((x) => edgeLine(state.course, eye, x, cuts)),
   );
   drawReflections(ctx, state, eye);
   drawScuffs(ctx, state, eye, blurStrength);
