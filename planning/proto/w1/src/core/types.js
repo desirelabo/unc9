@@ -110,6 +110,7 @@
  * @property {number} clueSeconds  犯人にピントを合わせ続けてこの累計秒数に達すると「見抜いた」になる [s]
  * @property {number} crowdWander  群衆が左右にふらつく幅 [m]（0＝まっすぐ歩く。犯人は culpritSway で揺れる）
  * @property {number} bodyChaos  人の体の振る舞い（立ち止まる・かがむ・傾く）の多さ（0＝ずっと普通に歩く。body.js の bodyPose）。群衆と犯人に同じく効く
+ * @property {number} itemSpin  床の物（結晶）が 1 周回る秒数 [s]（0＝回らない）。遅いほど、面に付いた見分けの手がかり（曇り）が見える向きになる時間が長く空き、見分けが難しくなる
  * @property {number} peopleFps  人の姿勢を描き直す回数 [回/s]（0＝毎フレーム滑らか。小さいほどコマ落としの人形劇のような動き）。描画だけに効く
  */
 

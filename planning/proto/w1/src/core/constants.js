@@ -33,6 +33,7 @@ export const DEFAULT_TUNABLES = Object.freeze({
   crowdWander: 0.5,
   bodyChaos: 0.7,
   peopleFps: 12,
+  itemSpin: 5,
 });
 
 /** 群衆が歩く帯の中心 [m]（線路側の点字ブロックと右端の間） */
