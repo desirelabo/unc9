@@ -6,7 +6,7 @@ import { project } from '../core/perspective.js';
 import { GRAY } from './floor.js';
 import { CROUCH_STAGES, bandsOf, crouchOfStage, kindOfStage, poseOf } from './person-pose.js';
 import { JELLY_MIN_PX, figureLayout, paintLegs } from './person-pose.js';
-import { drawSprite, registerPainter, setSpriteDpr } from './sprites.js';
+import { drawSpriteSlice, registerPainter, setSpriteDpr, sliceRows } from './sprites.js';
 
 /**
  * 中心線の弧長 z・横位置 x の点を、曲がった床の上で目から見た画面位置に投影する。
@@ -160,7 +160,7 @@ for (let stage = 0; stage < CROUCH_STAGES; stage++) {
 }
 
 /**
- * 傾き・呼吸をかけ、帯ごとに clip で切って横ずれ・伸び縮みさせて描く（作り置きは増やさない。帯は 1px 重ねる）。
+ * 傾き・呼吸をかけ、帯ごとに絵の行を切り出して横ずれ・伸び縮みさせて描く（作り置きは増やさない。帯は 1px 重ねる）。
  * @param {CanvasRenderingContext2D} ctx
  * @param {{ kind: string, size: number, blur: number, b: ReturnType<typeof boundsOf>, bands: { dx: number, sx: number }[], pose: { angle: number, sx: number, sy: number } }} fig
  * @param {{ x: number, y: number }} at 足元の画面位置
@@ -176,13 +176,11 @@ function drawPosed(ctx, fig, at) {
   ctx.scale(pose.sx, pose.sy);
   setSpriteDpr(dpr);
   fig.bands.forEach((band, j) => {
+    const top = -b.u + j * h;
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(-width, -b.u + j * h, 2 * width, h + 1);
-    ctx.clip();
     ctx.translate(band.dx * width, 0);
     ctx.scale(band.sx, 1);
-    drawSprite(ctx, fig, { x: 0, y: 0 });
+    drawSpriteSlice(ctx, fig, { x: 0, y: 0 }, sliceRows(ctx, fig, top, top + h + 1));
     ctx.restore();
   });
   setSpriteDpr(null);

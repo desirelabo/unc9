@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createSpriteCache,
   drawSprite,
+  drawSpriteSlice,
   registerPainter,
   setSpriteDpr,
   setSpriteTint,
@@ -180,5 +181,44 @@ describe('setSpriteDpr', () => {
     drawSprite(drawCtx, { kind: 'dpr-probe', size: 60, blur: 0 }, { x: 0, y: 0 });
     expect(widths.length).toBe(before + 1);
     expect(widths[before]).toBeGreaterThan(widths[0]);
+  });
+});
+
+describe('drawSpriteSlice', () => {
+  it('絵の縦の一部を 9 引数の drawImage で 1 回だけ置き、clip は使わない', () => {
+    const ops = [];
+    const ctx = new Proxy(
+      { filter: 'none', getTransform: () => ({ a: 1 }) },
+      {
+        get: (t, k) => (k in t ? t[k] : (...args) => void ops.push([k, ...args])),
+        set: (t, k, v) => ((t[k] = v), true),
+      },
+    );
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        constructor(w, h) {
+          this.width = w;
+          this.height = h;
+        }
+        getContext() {
+          return { filter: 'none', translate() {}, fillRect() {} };
+        }
+      },
+    );
+    registerPainter(
+      'slice-probe',
+      boxOf(() => {}),
+    );
+    setSpriteDpr(1);
+    drawSpriteSlice(ctx, { kind: 'slice-probe', size: 60, blur: 0 }, { x: 0, y: 0 }, { srcY: 5, srcH: 10 });
+    setSpriteDpr(null);
+    const draws = ops.filter((o) => o[0] === 'drawImage');
+    expect(draws).toHaveLength(1);
+    expect(draws[0]).toHaveLength(10); // 名前と 9 引数
+    expect(draws[0][3]).toBe(5); // sy = srcY
+    expect(draws[0][5]).toBe(10); // sh = srcH
+    expect(draws[0][9]).toBe(10); // dh = srcH
+    expect(ops.some((o) => o[0] === 'clip')).toBe(false);
   });
 });

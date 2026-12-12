@@ -142,6 +142,19 @@ let shared = null;
 const sharedCache = () => (shared ??= createSpriteCache());
 
 /**
+ * 絵を置く倍率・大きさ・余白（drawSprite と drawSpriteSlice で共通）。画素比は setSpriteDpr か ctx の変形から読む。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {{ kind: string, size: number, blur: number }} sprite
+ */
+function frameOf(ctx, sprite) {
+  const dpr = currentDpr ?? ctx.getTransform().a;
+  const real = sprite.size * dpr;
+  const bucket = bucketOf(real);
+  const px = Math.max(0, Math.round(sprite.blur));
+  return { bucket, px, f: real / bucket / dpr, ...layoutOf(sprite.kind, bucket, px) };
+}
+
+/**
  * キャッシュの絵を画面に置く。絵は実画素（devicePixelRatio 倍）で作り、ぼかしの px も実画素で効かせる
  * （これまでの ctx.filter と同じ見た目）。大きさの丸め分は拡大縮小で合わせる。画面の ctx.filter は使わない。
  * @param {CanvasRenderingContext2D} ctx
@@ -149,18 +162,47 @@ const sharedCache = () => (shared ??= createSpriteCache());
  * @param {{ x: number, y: number, alpha?: number, angle?: number }} at 基準点の画面位置
  */
 export function drawSprite(ctx, sprite, at) {
-  const dpr = currentDpr ?? ctx.getTransform().a; // setSpriteDpr で設定があればそれを使う（無ければ今どおり）
-  const real = sprite.size * dpr;
-  const bucket = bucketOf(real);
-  const px = Math.max(0, Math.round(sprite.blur));
-  const canvas = sharedCache().get(sprite.kind, bucket, px);
-  const { ax, ay } = layoutOf(sprite.kind, bucket, px);
-  const f = real / bucket / dpr;
+  const fr = frameOf(ctx, sprite);
+  const canvas = sharedCache().get(sprite.kind, fr.bucket, fr.px);
   ctx.save();
   ctx.translate(at.x, at.y);
   ctx.rotate(at.angle ?? 0);
-  ctx.scale(f, f);
+  ctx.scale(fr.f, fr.f);
   ctx.globalAlpha = at.alpha ?? 1;
-  ctx.drawImage(canvas, -ax, -ay);
+  ctx.drawImage(canvas, -fr.ax, -fr.ay);
   ctx.restore();
+}
+
+/**
+ * 絵の縦の一部（実画素の行 srcY〜srcY+srcH）を、1 回の drawImage（9 引数）で置く。clip は使わない。
+ * 位置・倍率は drawSprite と同じ。帯に分けて描くときに使う（行は sliceRows で求める）。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {{ kind: string, size: number, blur: number }} sprite
+ * @param {{ x: number, y: number }} at 基準点の画面位置
+ * @param {{ srcY: number, srcH: number }} slice 切り出す行（上端と高さ [実画素]。sliceRows の戻り値）
+ */
+export function drawSpriteSlice(ctx, sprite, at, slice) {
+  const { srcY, srcH } = slice;
+  const fr = frameOf(ctx, sprite);
+  const canvas = sharedCache().get(sprite.kind, fr.bucket, fr.px);
+  ctx.save();
+  ctx.translate(at.x, at.y);
+  ctx.scale(fr.f, fr.f);
+  ctx.drawImage(canvas, 0, srcY, fr.w, srcH, -fr.ax, -fr.ay + srcY, fr.w, srcH);
+  ctx.restore();
+}
+
+/**
+ * 基準点からの縦の位置 [論理px]（上が負）の範囲 y0〜y1 を、絵の実画素の行に直す（drawSpriteSlice の srcY・srcH）。
+ * 範囲は絵の高さの内側に収める。canvas は作らない（キャッシュを読まない）。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {{ kind: string, size: number, blur: number }} sprite
+ * @param {number} y0 @param {number} y1
+ * @returns {{ srcY: number, srcH: number }}
+ */
+export function sliceRows(ctx, sprite, y0, y1) {
+  const fr = frameOf(ctx, sprite);
+  const top = Math.min(fr.h, Math.max(0, Math.round(fr.ay + y0 / fr.f)));
+  const bottom = Math.min(fr.h, Math.max(0, Math.round(fr.ay + y1 / fr.f)));
+  return { srcY: top, srcH: bottom - top };
 }
