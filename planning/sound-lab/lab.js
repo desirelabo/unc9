@@ -54,8 +54,6 @@ const PAD_LFO_DEPTH = 200; // ±200Hz
 
 const BASS_ATTACK = 0.01; // 低音の立ち上がり 10ms
 const BASS_TAU = 0.25; // 低音の時定数
-const BRUSH_LEN = 0.03; // ブラシ 30ms
-const BRUSH_BP_HZ = 2500;
 
 const AMB_LFO_HZ = 1 / 7; // 環境音の揺れ（7 秒周期）
 const AMB_LFO_DEPTH = 0.2589; // ±2dB を線形にした値
@@ -179,15 +177,6 @@ function reverbImpulse(ctx, rnd) {
   return ir;
 }
 
-/** 白色ノイズ（ブラシ用。0.5 秒） */
-function whiteNoiseBuffer(ctx, rnd) {
-  const n = Math.round(0.5 * ctx.sampleRate);
-  const buf = ctx.createBuffer(1, n, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = rnd() * 2 - 1;
-  return buf;
-}
-
 // ---------------------------------------------------------------------------
 // 本体
 // ---------------------------------------------------------------------------
@@ -239,13 +228,12 @@ export function createLab(ctx, opts = {}) {
   padFilter.Q.value = 0.5;
   padFilter.connect(layerIn[1]);
 
-  // 層 3：低音の経路（ブラシは通さない）
+  // 層 3：低音の経路
   const bassLP = ctx.createBiquadFilter();
   bassLP.type = 'lowpass';
   bassLP.frequency.value = 900;
   bassLP.connect(layerIn[3]);
 
-  const noise = whiteNoiseBuffer(ctx, rnd);
 
   // --- 拾う音の袋：和音ごとに、4 組ずつ引く。同じ組を続けない ---
   const bags = CHORDS.map(() => ({ pool: [], last: null }));
@@ -318,23 +306,7 @@ export function createLab(ctx, opts = {}) {
     }
   }
 
-  /** ブラシ（ノイズを 2500Hz の帯域通過に通した 30ms の音） */
-  function brush(t) {
-    const src = ctx.createBufferSource();
-    src.buffer = noise;
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = BRUSH_BP_HZ;
-    bp.Q.value = 1;
-    const g = ctx.createGain();
-    const peak = LEVEL.bass / 6;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(peak, t + 0.003);
-    g.gain.linearRampToValueAtTime(0, t + BRUSH_LEN);
-    src.connect(bp).connect(g).connect(layerIn[3]);
-    const offset = rnd() * (noise.duration - BRUSH_LEN - 0.01);
-    src.start(t, offset, BRUSH_LEN);
-  }
+
 
   // --- 層 1：パッド（小節ごとに次の和音へ） ---
   function schedulePad(chord, tb, tNext) {
@@ -363,7 +335,7 @@ export function createLab(ctx, opts = {}) {
     }
   }
 
-  /** 1 小節ぶんの音（パッド・分散和音・低音・ブラシ）を組む */
+  /** 1 小節ぶんの音（パッド・分散和音・低音）を組む。2・4 拍目は何も鳴らさない（拍の裏は「間」で表す。ブラシは安っぽく聞こえたので外した） */
   function scheduleBar(chord, tb, tNext) {
     const { use, root } = CHORDS[chord];
     schedulePad(chord, tb, tNext);
@@ -373,9 +345,7 @@ export function createLab(ctx, opts = {}) {
       keyVoice(layerIn[2], mtof(use[ARP_IDX[i]]), LEVEL.key * ARP_RATIO, t);
     });
     bassNote(tb, mtof(root)); // 1 拍目
-    brush(tb + BEAT); // 2 拍目
     bassNote(tb + 2 * BEAT, mtof(root)); // 3 拍目
-    brush(tb + 3 * BEAT); // 4 拍目
   }
 
   // --- BGM の時計 ---
@@ -554,7 +524,7 @@ export const CLIPS = Object.freeze([
   {
     name: 'bgm-L123',
     label: '層 1＋2＋3（1 周 12.6 秒）',
-    desc: 'さらに、低音の拍とブラシが加わる。',
+    desc: 'さらに、低音の拍が加わる（2・4 拍目は鳴らさない「間」）。',
     length: CYCLE,
     page: true,
     schedule(lab, t0 = 0) {
