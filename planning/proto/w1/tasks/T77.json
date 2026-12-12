@@ -1,0 +1,24 @@
+{
+  "id": "T77",
+  "title": "素数の紋章（1）：天井の照明を、素数の差の間隔で並べる",
+  "depends": ["T76"],
+  "owns": ["src/render/ceiling-lights.js", "src/render/course-floor.js", "test/ceiling-lights.test.js"],
+  "reads": [
+    "../../prime-patterns-w1.md",
+    "src/core/course.js",
+    "src/core/perspective.js",
+    "src/render/floor.js",
+    "CONTRACT.md"
+  ],
+  "goal": "天井の照明が等間隔（3m）でなく、素数の差（1, 2, 2, 4, 2, 4, 2, 4, 6, 2, …）のリズムで奥へ並ぶ。規則と不規則が混ざった並びが、通路を歩くと見える。床の物の見分けには影響しない",
+  "steps": [
+    "背景：ユーザーの依頼『素数を用いた美しい模様』。検討（../../prime-patterns-w1.md）の結論は、床に薄く敷くと見えないので、目に見える場所に『紋章』として使う。このタスクは天井の照明の並び。",
+    "src/render/ceiling-lights.js（新しく作る）：export lightPositions(from, to)：弧長 from〜to [m] の照明の位置（照明の手前端の s）の配列。位置は、30m を 1 周期として、周期の中の位置 (p − 2) × 1.0m（p は 2 から 31 までの素数：2,3,5,7,11,13,17,19,23,29,31）に置く。つまり 1 周期に 11 個、間隔は 1,2,2,4,2,4,2,4,6,2,1（周期の継ぎ目）。純粋関数で、同じ範囲なら同じ結果。定数（周期 30m、1 単位 1.0m）は日本語で理由を書く。",
+    "course-floor.js：天井の照明と、その真下の床の映り込みの楕円は、今は LIGHT.every（3m）おきに並べている。この 2 か所の位置の列を lightPositions(eye.s, eye.s + LIGHT.far) に替える。照明の形（長さ 0.6m・幅）と描き方は変えない。course-floor.js は 220 行以内に収める（照明を描く関数ごと ceiling-lights.js に移してよい）。",
+    "テスト（test/ceiling-lights.test.js）：(a) 0〜30m で 11 個、位置が 0,1,3,5,9,11,15,17,21,27,29。(b) 30〜60m は (a) に 30 を足したもの。(c) 間隔の列が素数の差（1,2,2,4,2,4,2,4,6,2）を含む。(d) 範囲の端を含む・含まないの扱いが一定（from 以上 to 以下）。",
+    "画面で確かめる：Playwright（chromium.launch() は引数なし。入れ直さない）で index.html?seed=1&sound=0&dev=0 を開き、2 秒後と 6 秒後に #frame を撮って（deviceScaleFactor 2）、照明の並びが不規則なリズムになっていることを自分で Read して確かめる。画像は /home/user/unc9-worktrees/_reports/T77/ に置く。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。動画は作らない。計測・撮影は各 60 秒以内で終える。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(d) がある", "画面の PNG のパスを報告する"]
+}

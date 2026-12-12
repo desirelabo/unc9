@@ -1,0 +1,27 @@
+{
+  "id": "T78",
+  "title": "素数の紋章（2）：通路の壁に、星形 {p/q} の紋章の案内板を掛ける",
+  "depends": ["T10", "T2", "T32", "T34", "T44", "T59", "T64", "T68", "T76"],
+  "owns": ["src/render/wall-signs.js", "src/render/scene.js", "test/wall-signs.test.js"],
+  "reads": [
+    "../../prime-patterns-w1.md",
+    "src/render/walls.js",
+    "src/core/course.js",
+    "src/core/perspective.js",
+    "src/core/constants.js",
+    "src/render/people.js",
+    "CONTRACT.md"
+  ],
+  "goal": "通路の右の壁に、約 15m おきに小さな案内板がある。板には、素数 p の頂点を q 飛ばしで結んだ一筆書きの星（{p/q}）が描かれ、遊ぶたびに（seed で）p が変わる。美しく、静かで、遊びの手がかりにはならない",
+  "steps": [
+    "背景：ユーザーの依頼『素数を用いた美しい模様』。紋章の方向（../../prime-patterns-w1.md、指揮役の提案）をユーザーが了承した。p が素数なら、どの q（1 < q < p/2）でも一筆書きの閉じた星になる。実在の駅名・鉄道会社のデザインは使わない（文字は書かない）。",
+    "src/render/wall-signs.js（新しく作る）：(1) starFor(seed)：[{p:5,q:2},{p:7,q:3},{p:11,q:4},{p:13,q:5}] から seed で 1 つ選ぶ（純粋関数）。(2) starPoints(p, q, cx, cy, r)：星の一筆書きの頂点の列（p+1 点で閉じる。上向きの頂点から始める）。(3) signItems(state)：目の前 2〜30m の、15m おき（s ≡ 7 mod 15）の右の壁（wallsAt(course, s).right）の板の項目 { dz, draw } の配列。walls.js の wallItems と同じ形で、scene.js が壁と人と一緒に奥から並べる。",
+    "板の形：壁の面に貼った、横 0.8m × 縦 0.8m の正方形。床からの高さ 1.5〜2.3m。壁は中心線に沿う面なので、板の四隅は (s, x=右の壁, 高さ h) を toCamera と project で画面に置く（高さ h [m] は、人の背丈 PERSON_BODY.height px が 1.7m に当たる縮尺で sy から上へ。h × PERSON_BODY.height / 1.7 × scale）。板は暗い灰色（#4a4a4a）に細い明るい縁、星は明るい灰色（#e6e6e6）の線（太さは板の幅の 3%、lineJoin round）。星は板の 4 隅から作った台形の中に、射影を近似して描く（板の中心と大きさで描いて、横の縮みは 4 隅の幅の比で潰す、で十分）。手前すぎる（点が null）なら描かない。",
+    "scene.js：drawFarToNear の列に signItems(state) を足す（壁・人と同じ列）。ほかは変えない。",
+    "テスト：(a) starFor は seed で 4 種のどれかを返し、p は素数、q と p は互いに素。(b) starPoints が p+1 点で、最初と最後が同じ点、全部の点が中心から半径 r。(c) {7/3} で、すべての頂点をちょうど 1 回ずつ通る（一筆書き）。(d) signItems の位置が 15m おきで、目の前 2〜30m に入るものだけ。(e) 直線のコースでは、板の dz が s − 目の位置。",
+    "画面で確かめる：Playwright（chromium.launch() は引数なし。入れ直さない）で index.html?seed=1&sound=0&dev=0 を開き、2・6・10 秒後に #frame を撮って（deviceScaleFactor 2）、壁に星の板が見えることを自分で Read して確かめる。seed 2 でも 1 枚撮り、星の形が変わることを確かめる。画像は /home/user/unc9-worktrees/_reports/T78/ に置く。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。動画は作らない。計測・撮影は各 60 秒以内で終える。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(e) がある", "画面の PNG のパスを報告する"]
+}

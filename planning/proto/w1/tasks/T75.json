@@ -1,0 +1,33 @@
+{
+  "id": "T75",
+  "title": "カーブで遅く見える問題：曲がりの半径を大きくし、横にずれていても実際の歩く速さが変わらないようにする",
+  "depends": ["T45", "T42", "T70", "T67", "T63"],
+  "owns": [
+    "src/core/course-gen.js",
+    "src/core/course.js",
+    "src/core/sim.js",
+    "test/course-gen.test.js",
+    "test/course.test.js",
+    "test/sim.test.js"
+  ],
+  "reads": [
+    "src/core/constants.js",
+    "src/core/types.js",
+    "src/render/course-floor.js",
+    "src/render/walls.js",
+    "CONTRACT.md"
+  ],
+  "goal": "ユーザーの指摘『カーブのときに速度が落ちているように見える』を直す。曲がりがゆるやかになり、カーブの中でも前へ進む感じが直線と同じになる",
+  "steps": [
+    "背景（指揮役の調べ）：曲がりの半径は中心線で 3.6m（右）・3.0m（左）で、90° を 4.7m（約 4.7 秒）で曲がる。1 秒に約 19° 向きが変わるので、床の手がかりが前から来ずに横へ流れ、遅く見える。さらに前進は中心線の弧長 z を 1m/s で進めているので、内側（右折で x>0）にいると実際の歩く距離は (1 − k·x) 倍に縮む（k は曲率、右が正）。",
+    "course-gen.js：曲がりの中心線の半径を、どちら向きでも CORNER_RADIUS = 8m にする（理由のコメントつき：ゆるやかに曲がり、1 秒に変わる向きを約 7° に抑える）。角度（90°・45°）と曲がる確率は変えない。RIGHT_RADIUS・LEFT_RADIUS は消すか CORNER_RADIUS にまとめる。",
+    "course.js：curvatureAt(course, s)（その弧長の曲率 k [1/m]、直線は 0、右折が正）と、advanceAlong(course, s, x, dist)（横ずれ x の線の上で dist [m] 歩いたときの新しい弧長。s + dist / max(0.5, 1 − k·x)。区間の境目をまたぐ 1 フレーム分の誤差は気にしない）を export する。",
+    "sim.js：プレイヤーの前進 z: state.player.z + speed * dt を advanceAlong(state.course, state.player.z, state.player.x, speed * dt) にする。群衆と犯人の動きは変えない。sim.js は 218 行なので、220 行を超えないように 1 行の置き換えで済ませる。",
+    "テスト：(a) 直線では curvatureAt が 0、右折の弧では 1/8、左折では −1/8。(b) advanceAlong で右折の弧の内側 x=2 を 0.1m 歩くと、toWorld で測った実際の移動距離が 0.1m ±1%。外側 x=−2 も同じ。(c) course-gen の曲がりの半径の検査を 8m に直す。(d) sim の 1 フレームで、弧の中でもプレイヤーの実際の移動距離が speed × dt ±1%。既存のテストで、曲がりの長さを前提にした値が変わったら、理由を書いて直す（golden を取り直すときは旧値をコメントに残す）。",
+    "画面で確かめる方法：Playwright（chromium.launch() は引数なし。入れ直さない）で Node の http で作業フォルダの planning/proto/w1 を配り、page.clock.install({ time: 0 }) の後に index.html?seed=1&sound=0&dev=0&t=stepLimit:99,roundSeconds:120,trailInterval:2 を開き、page.clock.runFor で時間を進める（seed 1 では弧長 32.6〜37.3m が 90° の曲がり。今の速さでは約 37〜41 秒）。#frame を deviceScaleFactor 2 で撮る。指揮役の撮影スクリプト /tmp/claude-0/s/465150359984/scratchpad/curve-shots.mjs をコピーして W1 のパスを自分の作業フォルダに変えて使ってよい。画像とスクリプトは /home/user/unc9-worktrees/_reports/T75/ に置き、リポジトリには入れない。 曲がりの入り・真ん中・出の 3 枚を撮り、自分で Read して、曲がりがゆるやかになったことを確かめる。曲がりは長くなるので、時刻は state.player.z と course.segments から計算して選ぶ。",
+    "難しさへの影響：npm run tune は実行しなくてよい（指揮役が後で確かめる）。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。動画は作らない。計測・撮影は各 60 秒以内で終える。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(d) がある", "曲がりの 3 枚の PNG のパスを報告する"]
+}

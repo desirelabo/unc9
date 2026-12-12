@@ -1,0 +1,34 @@
+{
+  "id": "T76",
+  "title": "カーブのシャギーを消す：壁の帯の継ぎ目と幅木の折れ線を、継ぎ目なく滑らかに描く",
+  "depends": ["T43", "T44", "T34", "T40", "T32"],
+  "owns": [
+    "src/render/walls.js",
+    "src/render/course-floor.js",
+    "test/walls.test.js",
+    "test/course-floor.test.js"
+  ],
+  "reads": [
+    "src/core/course.js",
+    "src/core/perspective.js",
+    "src/core/constants.js",
+    "src/render/scene.js",
+    "CONTRACT.md"
+  ],
+  "goal": "ユーザーの指摘『カーブにシャギーがある』を直す。壁に縦の細い線（帯の継ぎ目）が見えず、幅木と床の端の線がカーブで折れ線や段差に見えない",
+  "steps": [
+    "背景（指揮役の画面確認）：壁は 0.5m ごとの四角形（帯）を別々に塗っていて、隣り合う帯の境に、アンチエイリアスの薄い縦線（継ぎ目）が見える。幅木（壁の下端の暗い線）も帯ごとに別の線で引いていて、カーブでは線の端が揃わず、折れ線と段差に見える。カーブでは近くの帯の 0.5m の直線が角張って見える。",
+    "walls.js：(1) 帯の四角形を塗るとき、同じ色で lineWidth 1（論理 px）の stroke も重ねるか、帯を隣と 0.5px 重なるように少し広げて、継ぎ目を消す。(2) 幅木は lineCap 'round'・lineJoin 'round' にし、帯の線の端が隣とつながって見えるようにする。(3) 曲がり（curvatureAt は T75 が作るので使わない。course.js の isStraightSpan(course, s, s + STEP) が false の帯）では、目の前 8m までの帯を 0.25m 刻みに細かくする（帯の数が増えすぎないよう、遠くと直線は 0.5m のまま）。帯の項目の形（{ dz, draw }）と、奥から並べる順は変えない。",
+    "course-floor.js：床の端（壁と床の境、ホーム端）の線を引いているところがあれば、同じく lineJoin 'round' にし、曲がりの近くは 0.25m 刻みにする。course-floor.js は今 219 行なので、増やすなら小さな関数を walls.js 側に移すなどして 220 行以内に収める（新しいファイルは作らない。どうしても必要なら報告して止まる）。",
+    "テスト：(a) 帯を塗るとき、継ぎ目を消す処理（stroke か重なり）が入っている（偽の ctx で記録）。(b) 幅木の lineCap・lineJoin が round。(c) 曲がりの近くの帯が 0.25m 刻み、直線と遠くは 0.5m 刻み。(d) 帯の項目は奥から手前の順のまま。test/course-floor.test.js は無ければ作ってよい。",
+    "画面で確かめる方法：Playwright（chromium.launch() は引数なし。入れ直さない）で Node の http で作業フォルダの planning/proto/w1 を配り、page.clock.install({ time: 0 }) の後に index.html?seed=1&sound=0&dev=0&t=stepLimit:99,roundSeconds:120,trailInterval:2 を開き、page.clock.runFor で時間を進める（seed 1 では弧長 32.6〜37.3m が 90° の曲がり。今の速さでは約 37〜41 秒）。#frame を deviceScaleFactor 2 で撮る。指揮役の撮影スクリプト /tmp/claude-0/s/465150359984/scratchpad/curve-shots.mjs をコピーして W1 のパスを自分の作業フォルダに変えて使ってよい。画像とスクリプトは /home/user/unc9-worktrees/_reports/T76/ に置き、リポジトリには入れない。 変更前（統合ブランチ）と変更後を、曲がりの中（seed 1 で約 38 秒と 40 秒）で 2 枚ずつ撮り、壁の縦の継ぎ目と幅木の段差が消えたことを、画像を拡大（sharp などで切り出しても、canvas で切り出してもよい）して自分で Read して確かめる。T75 がカーブの半径を変える前提なので、時刻がずれても曲がりが写っていればよい。",
+    "速さ：fps を測るときは必ず 3 秒以内で（/tmp/claude-0/s/465150359984/scratchpad/fps3.mjs を作業フォルダのパスに変えて使ってよい）。DPR 2・CPU 4 倍の fps を変更前後で報告する。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。動画は作らない。計測・撮影は各 60 秒以内で終える。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "テスト (a)〜(d) がある",
+    "変更前後の拡大画像のパスと、fps（3 秒以内の計測）を報告する"
+  ]
+}
