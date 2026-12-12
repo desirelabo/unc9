@@ -166,6 +166,23 @@ describe('層の予定（setLayers）', () => {
   });
 });
 
+describe('パッドの音量（setPadLevel）', () => {
+  it('(f) setPadLevel(0.35, 1.0) は 1.0 から 2 秒（3.0 まで）で 0.35 へ動かす予定を入れ、同じ値では入れない', () => {
+    const ctx = fakeContext();
+    const music = createMusic(ctx, fakeOut(), { seed: 1 });
+    const rampsTo35 = () =>
+      ctx.params.filter((p) => p.events.some((e) => e.kind === 'ramp' && e.v === 0.35 && near(e.t, 3.0)));
+    music.setPadLevel(0.35, 1.0);
+    expect(rampsTo35()).toHaveLength(1);
+    // 1.0 の時点で今の音量（1）から始める
+    expect(rampsTo35()[0].events.some((e) => e.kind === 'set' && e.v === 1 && near(e.t, 1.0))).toBe(true);
+    // 同じ値をもう一度呼んでも予定は増えない
+    const count = ctx.params.reduce((n, p) => n + p.events.length, 0);
+    music.setPadLevel(0.35, 5.0);
+    expect(ctx.params.reduce((n, p) => n + p.events.length, 0)).toBe(count);
+  });
+});
+
 describe('同じ seed', () => {
   it('(j) 同じ seed なら同じ音（周波数と時刻の列が一致）。違う seed なら違う', () => {
     /** 同じ操作をして、記録された発音の列（種類・周波数・開始時刻）を返す */
