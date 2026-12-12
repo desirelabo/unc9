@@ -1,5 +1,5 @@
 // 【T56 担当・T73 でつなぐ・T74 で効果音を sfx.js に移す】音の入口。最初のタップで音の経路・楽曲・効果音を作って再開し、差から鳴らす出来事を決め、焦点のミックスで環境音を変える。
-// 拾う音は楽曲（music.js）が鍵盤の音で鳴らし、そのほかの効果音は sfx.js が和音から高さを選んで鳴らす。層 2・3 は見抜き・点数で入る。AudioContext は unlock まで作らない。
+// 拾う音は楽曲（music.js）が鍵盤の音で鳴らし、そのほかの効果音は sfx.js が和音から高さを選んで鳴らす。層 2・3 は見抜き・点数で入り、残り 10 秒では消してパッドを小さくする（T82）。AudioContext は unlock まで作らない。
 // 裏に回ると止め、戻ると再開する。状態は読むだけ。AudioContext が無い環境（Node など）でも import と操作で落ちない。
 import { createAmbience } from './ambience.js';
 import { cuesFor } from './cues.js';
@@ -21,6 +21,10 @@ import { createSfx } from './sfx.js';
 const MUSIC_SEED = 1;
 /** 効果音の乱数のシード（同じ値なら同じ音になる） */
 const SFX_SEED = 2;
+/** 残りの秒数がこれ以下になったら、BGM を静める（層 2・3 を消し、パッドを小さくする） */
+const QUIET_SECONDS = 10;
+/** 静けさのときのパッドの音量（通常は 1） */
+const QUIET_PAD = 0.35;
 
 /**
  * 既定の AudioContext。ブラウザに無い環境（Node など）では null を返す。
@@ -36,16 +40,38 @@ function defaultContext() {
 }
 
 /**
- * 今の状態での層 2・3。結果の画面では消す（パッドは残す）。ほかは見抜きと点数から決める。
+ * 残り 10 秒（制限時間の終わりまで QUIET_SECONDS）以下か。結果の画面かどうかは見ない。
+ * @param {WorldState} state
+ * @param {Tunables} tunables
+ * @returns {boolean}
+ */
+function isQuiet(state, tunables) {
+  return tunables.roundSeconds - state.time <= QUIET_SECONDS;
+}
+
+/**
+ * 今の状態での層 2・3。結果の画面と残り 10 秒は消す（静けさが優先）。ほかは見抜きと点数から決める。
  * @param {LayerState | null} last 前回の層（最初とやり直しの後は null）
  * @param {WorldState} state
- * @param {number} progress 見抜きと点数から決まる育ち具合
+ * @param {Tunables} tunables
  * @param {number} now [s]
  * @returns {LayerState}
  */
-function layerFor(last, state, progress, now) {
-  if (state.phase === 'result') return { layers: { 2: false, 3: false }, changedAt: { 2: now, 3: now } };
-  return layersFor(progress, last, now);
+function layerFor(last, state, tunables, now) {
+  if (state.phase === 'result' || isQuiet(state, tunables)) {
+    return { layers: { 2: false, 3: false }, changedAt: { 2: now, 3: now } };
+  }
+  return layersFor(progressOf(state, tunables), last, now);
+}
+
+/**
+ * 今のパッド（層 1）の目標の音量。プレイ中の残り 10 秒は小さく、ほかは 1（結果の画面の余韻も 1）。
+ * @param {WorldState} state
+ * @param {Tunables} tunables
+ * @returns {number}
+ */
+function padLevelFor(state, tunables) {
+  return state.phase === 'playing' && isQuiet(state, tunables) ? QUIET_PAD : 1;
 }
 
 /**
@@ -78,6 +104,8 @@ export function createAudio(makeContext = defaultContext) {
   let sfx = null;
   /** @type {LayerState | null} */
   let layerState = null;
+  /** @type {number | null} 楽曲のパッドに最後に指示した音量（まだ無ければ null） */
+  let padLevel = null;
   /** @type {WorldState | null} */
   let prev = null;
   let hidden = false;
@@ -124,11 +152,14 @@ export function createAudio(makeContext = defaultContext) {
     // 新しいラウンドは層の状態を最初に戻す（前のラウンドの「変えた時刻」で待たせない）
     if (cues.some((c) => c.type === 'restart')) layerState = null;
     m.tick(now);
-    const next = layerFor(layerState, state, progressOf(state, tunables), now);
+    const next = layerFor(layerState, state, tunables, now);
     const changed =
       !layerState || next.layers[2] !== layerState.layers[2] || next.layers[3] !== layerState.layers[3];
     if (changed) m.setLayers(next.layers, now);
     layerState = next;
+    const pad = padLevelFor(state, tunables);
+    if (pad !== padLevel) m.setPadLevel(pad, now);
+    padLevel = pad;
     const mix = mixFor(state, tunables);
     e.setMix(mix);
     a.update(mix);

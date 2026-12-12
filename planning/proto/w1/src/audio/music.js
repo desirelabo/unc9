@@ -28,10 +28,12 @@ const PAD_LFO_DEPTH = 200;
 /** 層の入りと出の時間 [s]（小節の頭から）。停止の消す時間 [s] */
 const LAYER_FADE = 2;
 const STOP_FADE = 0.3;
+/** パッド（層 1）の音量を動かす時間 [s]（when から） */
+const PAD_FADE = 2;
 
-/** 楽曲の状態（1 つに 1 つ）。layerOn は層 2・3 が入っているか。base は 0 小節目の頭（最初の tick まで null） */
-/** @typedef {{ ctx: BaseAudioContext, rnd: () => number, route: import('./music-voices.js').Route, bags: import('./music-plan.js').Bag[], layerOn: { 2: boolean, 3: boolean }, base: number | null, nextBar: number, stopped: boolean, lfo: OscillatorNode | null }} Song */
-/** 楽曲の操作。tick は now から 1 小節先まで組む。stop は 0.3 秒で消して以後は組まない。 chordAt は時刻 when の和音の番号。sfxIn・reverbIn は効果音の入口（直接・残響） @typedef {{ tick: (now: number) => void, pickup: (when: number) => void, setLayers: (layers: { 2?: boolean, 3?: boolean }, when: number) => void, stop: (when: number) => void, chordAt: (when: number) => number, sfxIn: GainNode, reverbIn: GainNode }} Music */
+/** 楽曲の状態（1 つに 1 つ）。layerOn は層 2・3 が入っているか。padLevel はパッドの目標の音量。base は 0 小節目の頭（最初の tick まで null） */
+/** @typedef {{ ctx: BaseAudioContext, rnd: () => number, route: import('./music-voices.js').Route, bags: import('./music-plan.js').Bag[], layerOn: { 2: boolean, 3: boolean }, padLevel: number, base: number | null, nextBar: number, stopped: boolean, lfo: OscillatorNode | null }} Song */
+/** 楽曲の操作。tick は now から 1 小節先まで組む。stop は 0.3 秒で消して以後は組まない。 chordAt は時刻 when の和音の番号。sfxIn・reverbIn は効果音の入口（直接・残響）。setPadLevel は層 1 の音量を when から 2 秒かけて level へ @typedef {{ tick: (now: number) => void, pickup: (when: number) => void, setLayers: (layers: { 2?: boolean, 3?: boolean }, when: number) => void, setPadLevel: (level: number, when: number) => void, stop: (when: number) => void, chordAt: (when: number) => number, sfxIn: GainNode, reverbIn: GainNode }} Music */
 
 /** 楽曲を作る。音は鳴らさず、経路と乱数だけを用意する。 @param {BaseAudioContext} ctx @param {AudioNode} out 出力先（軟クリップと全体音量の入口） @param {{ seed: number }} opts 同じ seed なら同じ音になる @returns {Music} */
 export function createMusic(ctx, out, { seed }) {
@@ -41,6 +43,7 @@ export function createMusic(ctx, out, { seed }) {
     tick: (now) => tickSong(song, now),
     pickup: (when) => pickupAt(song, when),
     setLayers: (layers, when) => setLayers(song, layers, when),
+    setPadLevel: (level, when) => setPadLevel(song, level, when),
     stop: (when) => stopSong(song, when),
     chordAt: (when) => chordIndexAt(song.base, when),
     sfxIn: sfx.sfxIn,
@@ -69,6 +72,7 @@ function createSong(ctx, out, seed) {
     route: buildRoute(ctx, out, rnd),
     bags: emptyBags(),
     layerOn: { 2: false, 3: false },
+    padLevel: 1,
     base: null,
     nextBar: 0,
     stopped: false,
@@ -153,6 +157,22 @@ function setLayer(song, n, on, when) {
   g.cancelScheduledValues(at);
   g.setValueAtTime(on ? 0 : 1, at);
   g.linearRampToValueAtTime(on ? 1 : 0, at + LAYER_FADE);
+}
+
+/**
+ * パッド（層 1）の音量を、when から PAD_FADE 秒かけて level へ動かす。同じ値なら何もしない。
+ * 動かし始めの値は前に決めた目標の値（途中の値は使わない。短い間隔で続けて呼ぶと段差が出うる）。
+ * @param {Song} song
+ * @param {number} level 0〜1
+ * @param {number} when [s]
+ */
+function setPadLevel(song, level, when) {
+  if (song.stopped || song.padLevel === level) return;
+  const g = song.route.layers[1].gain;
+  g.cancelScheduledValues(when);
+  g.setValueAtTime(song.padLevel, when);
+  g.linearRampToValueAtTime(level, when + PAD_FADE);
+  song.padLevel = level;
 }
 
 /** 音量を、止める直前の値から STOP_FADE 秒かけて 0 へ（予定は消して組み直す） @param {AudioParam} param @param {number} level @param {number} when */
