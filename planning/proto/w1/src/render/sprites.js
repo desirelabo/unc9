@@ -116,7 +116,12 @@ export function createSpriteCache(makeCanvas = (w, h) => new OffscreenCanvas(w, 
       const px = Math.max(0, Math.round(blur));
       const key = `${kind}|${bucket}|${px}|${tint}`;
       const hit = store.get(key);
-      if (hit) return hit;
+      if (hit) {
+        // 使った絵を最後に並べ直す（上限を超えたときは、いちばん長く使っていない絵から捨てる）
+        store.delete(key);
+        store.set(key, hit);
+        return hit;
+      }
       const layout = layoutOf(kind, bucket, px);
       const canvas = makeCanvas(layout.w, layout.h);
       const ctx = /** @type {CanvasRenderingContext2D} */ (/** @type {unknown} */ (canvas.getContext('2d')));

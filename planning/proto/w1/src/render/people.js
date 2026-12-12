@@ -1,10 +1,11 @@
-// 人（群衆と犯人は同じ見た目）を奥から手前へ描く。ぼかし済みの絵を置くだけ。
+// 人（群衆と犯人は同じ見た目）を奥から手前へ描く。ぼかし済みの絵を置き、姿勢（かがみ・傾き・呼吸）は描くときの変形と段階ごとの絵で出す。
 import { blurForDepth } from '../core/focus.js';
 import { PERSON_BODY } from '../core/constants.js';
 import { toCamera } from '../core/course.js';
 import { project } from '../core/perspective.js';
 import { GRAY } from './floor.js';
-import { drawSprite, registerPainter } from './sprites.js';
+import { CROUCH_STAGES, crouchOfStage, figureLayout, kindOfStage, paintLegs, poseOf } from './person-pose.js';
+import { drawSprite, registerPainter, setSpriteDpr } from './sprites.js';
 
 /**
  * 中心線の弧長 z・横位置 x の点を、曲がった床の上で目から見た画面位置に投影する。
@@ -74,7 +75,7 @@ function lightGradient(ctx, y0, y1) {
  * 肩の上に細い明るい縁を引く（天井光の反射）。頭より後に描くと、中央は頭に隠れて両肩だけ見える。
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} bw 胴体の幅 [px]
- * @param {number} bh 胴体の高さ [px]
+ * @param {number} bh 胴体の上端までの高さ [px]（足元から）
  * @param {number} k 大きさの倍率
  */
 function paintRim(ctx, bw, bh, k) {
@@ -87,45 +88,95 @@ function paintRim(ctx, bw, bh, k) {
 }
 
 /**
- * 胴体（角丸長方形）＋頭（円）＋足元の影。寸法は PERSON_BODY（判定・隠れ判定と共通）から求める。足元が原点、size は胴体の高さ。
- * 陰影はこの絵の中で描くので、毎フレームの描画の負担は増えない。
+ * 胴体（角丸長方形、腰より上）。かがむと上端が下がる。
  * @param {CanvasRenderingContext2D} ctx
- * @param {number} size
+ * @param {ReturnType<typeof figureLayout>} L
+ * @param {number} lw 線の太さ
  */
-function paintPerson(ctx, size) {
-  const k = size / PERSON_BODY.height;
-  const bw = 2 * PERSON_BODY.halfWidth * k;
-  const bh = size;
-  const hr = PERSON_BODY.halfWidth * 0.567 * k;
-  const headY = -bh - hr * 0.7;
-  paintShadow(ctx, bw);
+function paintTorso(ctx, L, lw) {
+  const bw = 2 * L.hw;
   ctx.fillStyle = GRAY.crowd;
   ctx.strokeStyle = GRAY.crowdLine;
-  ctx.lineWidth = Math.max(1, 3 * k);
+  ctx.lineWidth = lw;
   ctx.beginPath();
-  ctx.roundRect(-bw / 2, -bh, bw, bh, bw * 0.35);
+  ctx.roundRect(-bw / 2, L.topY, bw, L.hipY - L.topY, bw * 0.35);
   ctx.fill();
-  ctx.fillStyle = lightGradient(ctx, -bh, 0);
+  ctx.fillStyle = lightGradient(ctx, L.topY, L.hipY);
   ctx.fill();
   ctx.stroke();
-  paintRim(ctx, bw, bh, k);
-  ctx.lineWidth = Math.max(1, 3 * k);
+  paintRim(ctx, bw, -L.topY, L.k);
+}
+
+/**
+ * 頭（円）。胴体の上に乗り、かがむと一緒に下がる。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {ReturnType<typeof figureLayout>} L
+ * @param {number} lw
+ */
+function paintHead(ctx, L, lw) {
+  ctx.lineWidth = lw;
   ctx.beginPath();
-  ctx.arc(0, headY, hr, 0, Math.PI * 2);
+  ctx.arc(0, L.headY, L.hr, 0, Math.PI * 2);
   ctx.fillStyle = GRAY.crowd;
   ctx.fill();
-  ctx.fillStyle = lightGradient(ctx, headY - hr, headY + hr);
+  ctx.fillStyle = lightGradient(ctx, L.headY - L.hr, L.headY + L.hr);
   ctx.fill();
   ctx.stroke();
 }
 
-registerPainter('person', {
-  bounds: (size) => {
-    const k = size / PERSON_BODY.height;
-    return { l: 66 * k + 2, r: 66 * k + 2, u: size + 58 * k + 2, d: 15 * k + 2 };
-  },
-  paint: paintPerson,
-});
+/**
+ * 影・脚・胴体・頭を、かがみの量（0〜1）で描く。足元が原点、size は体の高さ（立ったとき）。
+ * 陰影はこの絵の中で描くので、毎フレームの描画の負担は増えない。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} size
+ * @param {number} crouch
+ */
+function paintPerson(ctx, size, crouch) {
+  const L = figureLayout(size, crouch);
+  const lw = Math.max(1, 3 * L.k);
+  paintShadow(ctx, 2 * L.hw);
+  paintLegs(ctx, L, lw);
+  paintTorso(ctx, L, lw);
+  paintHead(ctx, L, lw);
+}
+
+/**
+ * 人の絵の外形（基準点から各方向へ広がる量 [px]）。傾きは描くときの回転なので、外形は直立の大きさで足りる
+ * @param {number} size
+ */
+const boundsOf = (size) => {
+  const k = size / PERSON_BODY.height;
+  return { l: 0.26 * size + 2, r: 0.26 * size + 2, u: size + 58 * k + 2, d: 15 * k + 2 };
+};
+
+// かがみの段階ごとに絵を 1 種類ずつ登録する（段階は 0〜CROUCH_STAGES-1）
+for (let stage = 0; stage < CROUCH_STAGES; stage++) {
+  const crouch = crouchOfStage(stage);
+  registerPainter(kindOfStage(stage), {
+    bounds: boundsOf,
+    paint: (ctx, size) => paintPerson(ctx, size, crouch),
+  });
+}
+
+/**
+ * 傾き・呼吸を、足元を中心にかける（描くときの変形だけ。絵の作り置きは増やさない）。
+ * drawSprite は画素比を ctx の変形から読むため、変形をかける前の値を setSpriteDpr で渡し、すぐ戻す。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {{ size: number, blur: number }} sprite
+ * @param {{ x: number, y: number }} at 足元の画面位置
+ * @param {{ stage: number, angle: number, sx: number, sy: number }} pose
+ */
+function drawPosed(ctx, sprite, at, pose) {
+  const dpr = ctx.getTransform().a;
+  ctx.save();
+  ctx.translate(at.x, at.y);
+  ctx.rotate(pose.angle);
+  ctx.scale(pose.sx, pose.sy);
+  setSpriteDpr(dpr);
+  drawSprite(ctx, { kind: kindOfStage(pose.stage), size: sprite.size, blur: sprite.blur }, { x: 0, y: 0 });
+  setSpriteDpr(null);
+  ctx.restore();
+}
 
 /**
  * 人を 1 人ずつの描画項目（{ dz, draw(ctx) }）にする。見た目とぼかしは従来どおり（blurRuns の区分けのまま）。
@@ -138,14 +189,15 @@ export function peopleItems(state, tunables) {
   const items = [];
   for (const p of state.people) {
     const it = projectOnCourse(state, p.z, p.x);
-    if (it) items.push(it);
+    if (it) items.push({ ...it, p });
   }
   /** @type {{ dz: number, draw: (ctx: CanvasRenderingContext2D) => void }[]} */
   const out = [];
   for (const run of blurRuns(items, state.player.focus, tunables.blurStrength)) {
     for (const it of run.items) {
-      const sprite = { kind: 'person', size: PERSON_BODY.height * it.s.scale, blur: run.blur };
-      out.push({ dz: it.dz, draw: (ctx) => drawSprite(ctx, sprite, { x: it.s.sx, y: it.s.sy }) });
+      const pose = poseOf(it.p, state.seed, state.time, tunables);
+      const sprite = { size: PERSON_BODY.height * it.s.scale, blur: run.blur };
+      out.push({ dz: it.dz, draw: (ctx) => drawPosed(ctx, sprite, { x: it.s.sx, y: it.s.sy }, pose) });
     }
   }
   return out;
