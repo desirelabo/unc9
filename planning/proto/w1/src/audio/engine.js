@@ -1,6 +1,9 @@
-// 【T56 担当】Web Audio の音の経路を組む。SE は圧縮と全体音量へ直接つなぎ、環境音は 3 帯それぞれのローパスを通ってから圧縮へ入る。
-// SE は帯のローパスを通らない（情報の音をこもらせないため）。同時に鳴らす SE は 16 個まで。鳴り終わった音のノードは外す。
+// 【T56 担当・T73 で変更】Web Audio の音の経路を組む。SE・環境音の 3 帯・楽曲の入口（musicIn）を、軟クリップ（WaveShaper）→ 全体音量 → 出力へつなぐ。
+// 圧縮器は使わない（立ち上がりが削れて遅れるため）。楽曲と SE は帯のローパスを通らない（焦点でこもらせない・情報の音をこもらせないため）。
+// 同時に鳴らす SE は 16 個まで。鳴り終わった音のノードは外す。
 // 状態は読まない（Mix の値を受け取るだけ）。AudioContext は makeContext() で作り、テストでは偽物を渡す。
+
+import { softClipCurve } from './music-voices.js';
 
 /** @typedef {import('./mix.js').Mix} Mix */
 
@@ -22,6 +25,7 @@ const BAND_COUNT = 3;
  * @typedef {object} Engine
  * @property {AudioContext} ctx
  * @property {GainNode[]} inputs  環境音をつなぐ入口（近く・中・遠く）
+ * @property {GainNode} musicIn   楽曲の入口。帯のローパスを通らず、軟クリップへ入る
  * @property {(samples: Float32Array, opts?: { volume?: number }) => boolean} play  one-shot の SE を鳴らす。上限なら false
  * @property {(mix: Mix) => void} setMix  帯のローパスと音量を、なめらかに目標へ寄せる
  * @property {() => number} voiceCount    いま鳴っている SE の数
@@ -40,9 +44,9 @@ function effectiveCutoff(cutoffHz, muffle) {
 }
 
 /**
- * 3 帯それぞれの経路（入口 → ローパス → 音量 → 圧縮）を作る。
+ * 3 帯それぞれの経路（入口 → ローパス → 音量 → 軟クリップ）を作る。
  * @param {AudioContext} ctx
- * @param {AudioNode} out 圧縮（すべての帯がつながる先）
+ * @param {AudioNode} out 軟クリップ（すべての帯がつながる先）
  * @returns {{ input: GainNode, filter: BiquadFilterNode, gain: GainNode }[]}
  */
 function buildBands(ctx, out) {
@@ -88,14 +92,19 @@ export function createEngine(makeContext) {
 function buildEngine(ctx) {
   const master = ctx.createGain();
   master.gain.value = MASTER_GAIN;
-  const limiter = ctx.createDynamicsCompressor();
-  limiter.connect(master);
+  // 軟クリップ（tanh）。圧縮器の代わりに、大きい音だけを弱く丸める
+  const clip = ctx.createWaveShaper();
+  clip.curve = /** @type {Float32Array<ArrayBuffer>} */ (softClipCurve());
+  clip.oversample = '4x';
+  clip.connect(master);
   master.connect(ctx.destination);
 
   const seBus = ctx.createGain();
-  seBus.connect(limiter);
+  seBus.connect(clip);
+  const musicIn = ctx.createGain();
+  musicIn.connect(clip);
 
-  const bands = buildBands(ctx, limiter);
+  const bands = buildBands(ctx, clip);
   let voices = 0;
 
   /**
@@ -141,6 +150,7 @@ function buildEngine(ctx) {
   return {
     ctx,
     inputs: bands.map((band) => band.input),
+    musicIn,
     play,
     setMix,
     voiceCount: () => voices,
