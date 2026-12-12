@@ -4,6 +4,7 @@ import { THEME } from './palette.js';
 
 const STEP = 4; // 大きさの刻み [px]
 const LIMIT = 300; // 保存数の上限
+const MAX_BUCKET = 256; // 実画素の上限。大きい絵はこの大きさで作り、拡大して置く（作り置きと描画の負担を抑える）
 
 /**
  * 色の版の文字列を作る。形は「色相:彩度」（例 `0:0`）。既定は palette.js の THEME から作る。
@@ -149,8 +150,9 @@ const sharedCache = () => (shared ??= createSpriteCache());
 function frameOf(ctx, sprite) {
   const dpr = currentDpr ?? ctx.getTransform().a;
   const real = sprite.size * dpr;
-  const bucket = bucketOf(real);
-  const px = Math.max(0, Math.round(sprite.blur));
+  const bucket = bucketOf(Math.min(real, MAX_BUCKET)); // 上限を超える絵は上限の大きさで作って拡大する
+  const k = real > MAX_BUCKET ? real / bucket : 1; // 拡大率（上限以下では 1 のまま＝従来どおり）
+  const px = Math.max(0, Math.round(sprite.blur / k));
   return { bucket, px, f: real / bucket / dpr, ...layoutOf(sprite.kind, bucket, px) };
 }
 
