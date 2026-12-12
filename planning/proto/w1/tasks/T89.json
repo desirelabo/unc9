@@ -1,0 +1,25 @@
+{
+  "id": "T89",
+  "title": "偽物（跡）の出方をランダムにする：落とす時刻の乱れ・ときどき落とさない・まとめて 2〜3 個落とす（調整値 trailJitter・trailBurst）",
+  "depends": ["T5", "T11", "T13", "T23", "T26", "T33", "T49", "T58", "T62", "T63", "T67", "T75", "T84"],
+  "owns": ["src/core/sim.js", "test/sim.test.js"],
+  "reads": [
+    "src/core/constants.js",
+    "src/core/types.js",
+    "src/core/tunables.js",
+    "src/core/state.js",
+    "tools/tune-bot.mjs",
+    "CONTRACT.md"
+  ],
+  "goal": "ユーザーの指摘『アイテムの数をもっとランダムにしないと難易度が上がらない。調整可能な機構にする』。偽物が規則正しく 1 つずつではなく、間が空いたり、続けて落ちたり、まとまって落ちたりする。強さは調整値で変えられる",
+  "steps": [
+    "約束（指揮役が用意済み）：Tunables.trailJitter（0〜1、既定 0.6）と trailBurst（0〜1、既定 0.25）。types.js・constants.js・tunables.js・state.js は変えない。",
+    "sim.js の culpritTrail を次のように変える。状態（WorldState）に新しい値は足さない（乱数の列も使わない）。区切り k（今の Math.floor(time / interval) の境目を越えた k）ごとに、seed と k から決まる 0〜1 の値（ハッシュ。例：sin(k·12.9898 + seed·78.233 + salt·37.719)·43758.5453 の小数部。salt を変えて 3 つ作る）を使う。(1) 落とさない：h1 < 0.3 × trailJitter なら、その区切りでは落とさない。(2) 時刻のずれ：落とす時刻（bornAt）を k·interval + (h2 − 0.5) × trailJitter × interval にずらす（その時刻の犯人の位置は、今のフレームの犯人の位置でよい）。(3) まとめ落ち：h3 < trailBurst なら、2 個（h3 がさらに trailBurst/3 未満なら 3 個）を、犯人の位置から後ろへ 0.45m ずつずらして（z − 0.45·i、x は ±0.15m を交互に）落とす。trailJitter 0 かつ trailBurst 0 なら、今とまったく同じ結果になる（テストで確かめる）。sim.js は 220 行を超えないこと（超えそうなら、跡を作る小さな関数を短くまとめる）。",
+    "テスト（test/sim.test.js。400 行を超えるなら、新しいファイル test/trail-random.test.js を作ってよい。その場合は owns に無いので、作る前に報告して止まる）：(a) trailJitter 0・trailBurst 0 で、今までどおり interval ごとに 1 個。(b) trailJitter 1 で、60 秒の落とした数が interval ごとの数より少なく（約 85%）、間隔のばらつき（標準偏差）が 0 より大きい。(c) trailBurst 1 で、すべての区切りで 2 個以上。(d) 同じ seed なら同じ結果、違う seed なら違う並び。(e) まとめ落ちの 2 個目・3 個目が 0.45m ずつ後ろ。",
+    "画面で確かめる：Playwright（chromium.launch() は引数なし。入れ直さない）で、Node の http で作業フォルダの planning/proto/w1 を配り、page.clock.install({ time: 0 }) の後に index.html?seed=1&sound=0&dev=0&t=stepLimit:99,trailBurst:0.6 を開いて 8・14 秒を撮り（deviceScaleFactor 2）、偽物がまとまって落ちている所が写っていることを自分で Read して確かめる。画像は /home/user/unc9-worktrees/_reports/T89/ に置く。動画は作らない。",
+    "難しさ：npm run tune は実行しなくてよい（指揮役がする）。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具（セッションの中断やメッセージ送信を含む）は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(e) がある", "画像のパスを報告する"]
+}
