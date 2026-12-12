@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音の試作 2 版目</title>
+<style>
+:root {
+  --bg: #f5f4f0;
+  --fg: #1c1c1a;
+  --muted: #5d5c57;
+  --card: #ffffff;
+  --line: #dcd9d1;
+  --accent: #2f6b58;
+  --accent-fg: #ffffff;
+  --focus: #1f4f40;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15161a;
+    --fg: #e9e7e2;
+    --muted: #a7a59d;
+    --card: #1f2027;
+    --line: #373840;
+    --accent: #7fb59f;
+    --accent-fg: #101512;
+    --focus: #b6dcc8;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15161a;
+  --fg: #e9e7e2;
+  --muted: #a7a59d;
+  --card: #1f2027;
+  --line: #373840;
+  --accent: #7fb59f;
+  --accent-fg: #101512;
+  --focus: #b6dcc8;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.6 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  overflow-x: hidden;
+}
+main {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px;
+}
+h1 { font-size: 22px; margin: 8px 0 12px; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+p { margin: 0 0 8px; }
+.muted { color: var(--muted); font-size: 14px; }
+.policy { margin: 0 0 16px; padding-left: 1.2em; }
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.volume { display: grid; gap: 6px; }
+.volume label { display: flex; justify-content: space-between; align-items: center; }
+input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); margin: 0; }
+.clip { display: grid; gap: 8px; }
+button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button[aria-pressed="true"] { outline: 2px solid var(--focus); outline-offset: 2px; }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+#status { min-height: 1.6em; margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+.compare ul { margin: 4px 0 0; padding-left: 1.2em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>音の試作 2 版目</h1>
+  <ol class="policy">
+    <li>基本は静か。何も起きていないときは、静かな環境音と小さな持続音だけ。</li>
+    <li>環境音が主役。効果音は「拾う」1 種だけ。</li>
+    <li>拾う音と BGM は同じ鍵盤の音色。点数に応じて層が育つ（層は小節の頭で 2 秒かけて入る）。</li>
+  </ol>
+
+  <section class="panel volume" aria-label="音量">
+    <label for="vol"><span>全体の音量</span><span id="volText">80%</span></label>
+    <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8">
+    <p class="muted">最初のボタンで音の準備をします（スマホは自動再生を制限しているため）。同じ見本は毎回同じ音になります。</p>
+  </section>
+
+  <div id="clips"></div>
+
+  <section class="panel compare" aria-label="比べる相手">
+    <h2>比べる相手：今のゲームの音</h2>
+    <p class="muted">今のゲームで鳴っている音の録音です。上の試作と聞き比べてください。</p>
+    <p>拾う音（現行）</p>
+    <audio controls preload="none" src="now/pickup-now.wav" style="width: 100%"></audio>
+    <p>駅の環境音（現行）</p>
+    <audio controls preload="none" src="now/station-now.wav" style="width: 100%"></audio>
+  </section>
+
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+
+<script type="module">
+import { CLIPS, createLab } from './lab.js';
+
+const clipsEl = document.getElementById('clips');
+const statusEl = document.getElementById('status');
+const volEl = document.getElementById('vol');
+const volText = document.getElementById('volText');
+
+let ctx = null;      // 最初のタップで作る
+let lab = null;      // いま鳴っている見本
+let playingName = null;
+let endTimer = null;
+let volume = 0.8;
+
+/** 見本ボタンを作る（ページに出すもの） */
+const buttons = {};
+for (const clip of CLIPS.filter((c) => c.page)) {
+  const card = document.createElement('section');
+  card.className = 'panel clip';
+  const title = document.createElement('h2');
+  title.textContent = clip.label;
+  const desc = document.createElement('p');
+  desc.className = 'muted';
+  desc.textContent = clip.desc;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.setAttribute('aria-pressed', 'false');
+  btn.textContent = '再生';
+  btn.addEventListener('click', () => toggle(clip));
+  card.append(title, desc, btn);
+  clipsEl.append(card);
+  buttons[clip.name] = btn;
+}
+
+function setButtons() {
+  for (const [name, btn] of Object.entries(buttons)) {
+    const on = name === playingName;
+    btn.textContent = on ? '停止' : '再生';
+    btn.setAttribute('aria-pressed', String(on));
+  }
+}
+
+/** 音の経路を、最初のタップで作る（既にあれば再開だけ） */
+async function ensureContext() {
+  try {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+    }
+    if (ctx.state === 'suspended') await ctx.resume();
+    return ctx;
+  } catch (e) {
+    statusEl.textContent = '音を出せませんでした: ' + e.message;
+    return null;
+  }
+}
+
+/** いま鳴っている見本を止める */
+function stop() {
+  if (lab && ctx) lab.stopAll(ctx.currentTime);
+  lab = null;
+  playingName = null;
+  clearTimeout(endTimer);
+  setButtons();
+}
+
+async function play(clip) {
+  stop();
+  const c = await ensureContext();
+  if (!c) return;
+  const l = createLab(c, { volume });
+  lab = l;
+  playingName = clip.name;
+  clip.schedule(l, c.currentTime + 0.05);
+  setButtons();
+  statusEl.textContent = `${clip.label} を鳴らしています`;
+  endTimer = setTimeout(() => {
+    if (lab === l) {
+      lab = null;
+      playingName = null;
+      setButtons();
+      statusEl.textContent = '';
+    }
+  }, (clip.length + 0.5) * 1000);
+}
+
+function toggle(clip) {
+  if (playingName === clip.name) stop();
+  else play(clip);
+}
+
+volEl.addEventListener('input', () => {
+  volume = Number(volEl.value);
+  volText.textContent = Math.round(volume * 100) + '%';
+  if (lab) lab.setVolume(volume);
+});
+</script>
+</body>
+</html>
