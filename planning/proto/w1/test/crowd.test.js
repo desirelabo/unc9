@@ -1,7 +1,7 @@
 // 群衆の間隔（core/crowd.js）の振る舞いを確かめる
 import { describe, expect, it } from 'vitest';
 import { CROWD_GAP, DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
-import { separate } from '../src/core/crowd.js';
+import { EDGE_PUSH, EDGE_SOFT, separate } from '../src/core/crowd.js';
 import { advance } from '../src/core/sim.js';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
 
@@ -77,5 +77,43 @@ describe('advance に組み込まれた間隔', () => {
       }
     }
     expect(close).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('separate（端の近くでは内側へ押し戻す）', () => {
+  const dt = 1 / 60;
+  const { minX: left, maxX: right } = bounds;
+
+  it('(a) 端にいる群衆の 1 人は数フレームで内側へ動き、1 フレームで EDGE_PUSH×dt より多くは動かない', () => {
+    let cur = [person(0, left, 5)];
+    for (let i = 0; i < 5; i++) {
+      const before = cur[0].x;
+      cur = separate(cur, dt, bounds);
+      expect(cur[0].x - before).toBeGreaterThan(0);
+      expect(cur[0].x - before).toBeLessThanOrEqual(EDGE_PUSH * dt + 1e-9);
+    }
+    expect(cur[0].x).toBeGreaterThan(left);
+    const mirror = separate([person(0, right, 5)], dt, bounds);
+    expect(mirror[0].x).toBeLessThan(right);
+  });
+
+  it('(b) 端から EDGE_SOFT より内側の群衆は押されない', () => {
+    const inner = [left + EDGE_SOFT + 0.05, right - EDGE_SOFT - 0.05];
+    inner.forEach((x) => {
+      expect(separate([person(0, x, 5)], dt, bounds)[0].x).toBe(x);
+    });
+  });
+
+  it('(c) 犯人は端にいても動かない', () => {
+    expect(separate([person(0, left, 5, 'culprit')], dt, bounds)[0].x).toBe(left);
+    expect(separate([person(0, right, 5, 'culprit')], dt, bounds)[0].x).toBe(right);
+  });
+
+  it('(d) 引数の配列と人を書き換えない（新しい配列を返す）', () => {
+    const people = deepFreeze([person(0, left, 5), person(1, right, 6)]);
+    const next = separate(people, dt, bounds);
+    expect(next).not.toBe(people);
+    expect(people[0].x).toBe(left);
+    expect(people[1].x).toBe(right);
   });
 });
