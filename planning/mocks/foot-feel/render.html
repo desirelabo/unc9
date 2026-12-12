@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>足元の判定と靴の見本（検討用）</title>
+<style>
+  body { margin: 0; background: #fff; font-family: 'IPAGothic', 'IPAPGothic', sans-serif; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// 検討用の見本描画。ゲームの式（perspective.js）と同じ：sy = 185 + 448/dz、sx = 195 + x·95/dz。
+// 画面の座標は 390×844 の論理ピクセル。描画は 2 倍（deviceScaleFactor 2 相当）。
+const H = 185, F = 448, LAT = 95, CX = 195;
+const sy = (dz, h = H, f = F) => h + f / dz;
+const sx = (x, dz) => CX + (x * LAT) / dz;
+const GRAY = '#2a2a2a';
+
+const params = new URLSearchParams(location.search);
+const fig = params.get('fig') || 'fig1';
+const c = document.getElementById('c');
+const ctx = c.getContext('2d');
+
+// 画像（撮った現状の画面）を読み込んでから描く
+function loadImage(src) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = rej;
+    im.src = src;
+  });
+}
+
+function setCanvas(w, h) {
+  c.width = w * 2;
+  c.height = h * 2;
+  c.style.width = w + 'px';
+  c.style.height = h + 'px';
+  ctx.setTransform(2, 0, 0, 2, 0, 0); // 以後は論理 px（CSS px）で描く
+}
+
+function label(text, x, y, { size = 11, color = GRAY, align = 'left', weight = '', bg = null } = {}) {
+  ctx.font = `${weight} ${size}px 'IPAGothic', sans-serif`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  if (bg) {
+    const w = ctx.measureText(text).width;
+    const x0 = align === 'right' ? x - w - 4 : align === 'center' ? x - w / 2 - 4 : x - 4;
+    ctx.fillStyle = bg;
+    ctx.fillRect(x0, y - size * 0.75, w + 8, size * 1.5);
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+function polyPath(pts) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+}
+
+// 床の上の円（半径 r [m]、中心 dz0）を投影した輪郭
+function floorCircle(dz0, r, { h = H, f = F } = {}) {
+  const pts = [];
+  for (let i = 0; i < 96; i++) {
+    const t = (i / 96) * Math.PI * 2;
+    const x = r * Math.cos(t), dz = dz0 + r * Math.sin(t);
+    pts.push([sx(x, dz), sy(dz, h, f)]);
+  }
+  return pts;
+}
+
+// 床の上の矩形（横 ±w、奥行き [dzNear, dzFar]）を投影した輪郭
+function floorRect(xc, w, dzNear, dzFar, { h = H, f = F } = {}) {
+  const n = 24, pts = [];
+  for (let i = 0; i <= n; i++) pts.push([sx(xc - w, dzFar + ((dzNear - dzFar) * i) / n), sy(dzFar + ((dzNear - dzFar) * i) / n, h, f)]);
+  for (let i = 0; i <= n; i++) pts.push([sx(xc + w, dzNear + ((dzFar - dzNear) * i) / n), sy(dzNear + ((dzFar - dzNear) * i) / n, h, f)]);
+  return pts;
+}
+
+function dashedGuides(list) {
+  ctx.save();
+  ctx.setLineDash([3, 4]);
+  ctx.strokeStyle = '#8a8a8a';
+  ctx.lineWidth = 0.6;
+  for (const [dz, name] of list) {
+    const y = sy(dz);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(390, y); ctx.stroke();
+    label(name, 4, y - 7, { size: 9, color: '#555' });
+  }
+  ctx.restore();
+}
+
+// 靴 1 足（ゲームの絵の形。toe は上（奥）、heel は下（手前））。widthPx：靴の横幅 [px]、長さは toeSy→heelSy
+function shoePath() {
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-22, -2, -25, 18, -22, 36);
+  ctx.bezierCurveTo(-20, 58, -10, 70, 0, 70);
+  ctx.bezierCurveTo(10, 70, 16, 58, 16, 36);
+  ctx.lineTo(16, 12);
+  ctx.quadraticCurveTo(15, 0, 0, 0);
+  ctx.closePath();
+}
+function drawShoe({ cx, toeSy, heelSy, widthPx, mirror = false, shadow = 0.25, shadowDy = 0.3, shadowRx = null }) {
+  const L = heelSy - toeSy;
+  const k = L / 70;                       // 長さの比
+  const xs = (widthPx / 38) * (mirror ? -1 : 1); // 絵の横幅 38 単位をいまの幅へ
+  // 接地の影
+  ctx.save();
+  ctx.translate(cx, toeSy + shadowDy * L);
+  const rx = shadowRx ?? 0.42 * L;
+  ctx.scale(rx, 0.14 * L);
+  const gs = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  gs.addColorStop(0, `rgba(0,0,0,${shadow})`);
+  gs.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gs;
+  ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // 靴
+  ctx.save();
+  ctx.translate(cx + 3 * xs, toeSy); // 絵の中心（x=-3）を cx に
+  ctx.scale(xs, k);
+  shoePath();
+  const g = ctx.createRadialGradient(-2, 30, 3, -2, 30, 44);
+  g.addColorStop(0, '#f2f2f2');
+  g.addColorStop(0.55, '#8c8c8c');
+  g.addColorStop(1, '#2e2e2e');
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 0.6;
+  ctx.translate(cx + 3 * xs, toeSy); ctx.scale(xs, k);
+  shoePath(); ctx.stroke();
+  ctx.restore();
+}
+
+// 物（床の茶色い物の簡略。判定の瞬間の位置を示す）
+function drawItem(x, dz, { h = H, f = F, color = '#3b3b3b' } = {}) {
+  const px = sx(x, dz), py = sy(dz, h, f);
+  const w = 14 * (f / F) * (1 / dz) * 1.0 + 8, hh = w * 0.5;
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(px - w / 2, py - hh / 2, w, hh, 3);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.fillRect(px - w / 4, py - hh / 4, w / 3, 1);
+  ctx.restore();
+  return { px, py };
+}
+
+function arrowTo(x1, y1, x2, y2, color) {
+  ctx.save();
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 5 * Math.cos(a - 0.4), y2 - 5 * Math.sin(a - 0.4));
+  ctx.lineTo(x2 - 5 * Math.cos(a + 0.4), y2 - 5 * Math.sin(a + 0.4));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- 図 1：現状の画面に、判定・輪・靴の位置を重ねる ----------
+async function fig1() {
+  setCanvas(390, 844);
+  const im = await loadImage('current-frame.png');
+  ctx.drawImage(im, 0, 0, 390, 844);
+  // 地平線と床の段
+  ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#c33'; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(390, H); ctx.stroke(); ctx.restore();
+  label('地平線 y=185', 386, H - 8, { size: 9, color: '#c33', align: 'right', bg: 'rgba(255,255,255,0.7)' });
+  dashedGuides([[1.0, '1.0m y=633'], [1.25, '1.25m（足の点）y=543'], [1.5, '1.5m y=484'], [2, '2m y=409'], [3, '3m y=334']]);
+  // 判定（本当の床の円。半径 0.25m、中心 1.25m）
+  const circ = floorCircle(1.25, 0.25);
+  polyPath(circ);
+  ctx.fillStyle = 'rgba(0,170,210,0.22)'; ctx.fill();
+  ctx.strokeStyle = '#0096b8'; ctx.lineWidth = 1.4; ctx.stroke();
+  // 今の輪（step-zone.js が描く楕円）
+  ctx.save(); ctx.strokeStyle = '#e07000'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.ellipse(195, 543.4, 19, 11.4, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  // 今の靴の絵の範囲（sprites の bounds：左右の靴、上 534〜下 610）
+  ctx.save(); ctx.setLineDash([3, 2]); ctx.strokeStyle = '#d00'; ctx.lineWidth = 1;
+  ctx.strokeRect(145, 534, 56, 76); ctx.strokeRect(189, 534, 56, 76); ctx.restore();
+  // 実寸の靴（0.27m × 0.10m、中心 ±0.10m、足の点 1.25m）
+  ctx.save(); ctx.strokeStyle = '#1a8c3a'; ctx.lineWidth = 1.2;
+  for (const xc of [-0.1, 0.1]) { polyPath(floorRect(xc, 0.05, 1.115, 1.385)); ctx.stroke(); }
+  ctx.restore();
+  // 注記
+  label('判定が始まる（床の円の奥の縁）', 386, 470, { size: 10, color: '#00708a', align: 'right', bg: 'rgba(255,255,255,0.75)' });
+  label('橙：今の輪（高さ 23px）', 386, 560, { size: 10, color: '#b35300', align: 'right', bg: 'rgba(255,255,255,0.75)' });
+  label('判定の円（床の上で高さ約 150px）', 386, 600, { size: 10, color: '#00708a', align: 'right', bg: 'rgba(255,255,255,0.75)' });
+  label('赤点線：今の靴の絵（左右で 100px 幅）', 386, 740, { size: 10, color: '#c00', align: 'right', bg: 'rgba(255,255,255,0.75)' });
+  label('緑：実寸の靴（0.27m×0.10m）', 386, 712, { size: 10, color: '#1a8c3a', align: 'right', bg: 'rgba(255,255,255,0.75)' });
+  // 凡例
+  ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fillRect(6, 6, 246, 46);
+  label('図1：現状の画面に重ねた判定と絵（検討用の重ね描き）', 12, 18, { size: 10, weight: 'bold' });
+  label('数字は画面の y（論理 px）。撮影時の seed=1、約 6.5 秒後。', 12, 34, { size: 9, color: '#555' });
+  label('判定は床の円を投影したもの。絵・輪・判定は同じ式で描く。', 12, 46, { size: 9, color: '#555' });
+}
+
+// ---------- 図 2：真上から見た図（判定・靴・物の判定の瞬間） ----------
+function fig2() {
+  setCanvas(390, 380);
+  const ppm = 150, eyeY = 352; // 1m あたり 150px。目は下端
+  const X = (x) => CX + x * ppm, Y = (dz) => eyeY - dz * ppm;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 390, 380);
+  // 距離の目盛り
+  ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = '#999'; ctx.lineWidth = 0.6;
+  for (const dz of [0.5, 1.0, 1.25, 1.5, 2.0]) {
+    ctx.beginPath(); ctx.moveTo(0, Y(dz)); ctx.lineTo(390, Y(dz)); ctx.stroke();
+    label(`${dz.toFixed(2)}m`, 4, Y(dz) - 7, { size: 9, color: '#555' });
+  }
+  ctx.restore();
+  // 今の判定（半径 0.25m の円、中心 1.25m）
+  {
+    const pts = [];
+    for (let i = 0; i < 96; i++) {
+      const t = (i / 96) * Math.PI * 2;
+      pts.push([X(0.25 * Math.cos(t)), Y(1.25 + 0.25 * Math.sin(t))]);
+    }
+    polyPath(pts);
+  }
+  ctx.fillStyle = 'rgba(0,170,210,0.22)'; ctx.fill(); ctx.strokeStyle = '#0096b8'; ctx.lineWidth = 1.4; ctx.stroke();
+  // 今の靴の絵（奥行き 1.06〜1.27m、横は中心 ±0.29m、幅 0.5m）
+  ctx.save(); ctx.setLineDash([3, 2]); ctx.strokeStyle = '#d00'; ctx.lineWidth = 1.1;
+  for (const xc of [-0.29, 0.29]) ctx.strokeRect(X(xc - 0.25), Y(1.273), 0.5 * ppm, (1.273 - 1.062) * ppm);
+  ctx.restore();
+  // 実寸の足（中心 ±0.10m、幅 0.10m、奥行き 1.115〜1.385m）
+  ctx.save(); ctx.strokeStyle = '#1a8c3a'; ctx.lineWidth = 1.2;
+  for (const xc of [-0.1, 0.1]) ctx.strokeRect(X(xc - 0.05), Y(1.385), 0.1 * ppm, 0.27 * ppm);
+  ctx.restore();
+  // 案 2 の判定（靴の足裏の形：横 ±0.25m、奥行き 1.115〜1.385m）
+  ctx.save(); ctx.setLineDash([5, 3]); ctx.strokeStyle = '#3050d0'; ctx.lineWidth = 1.2;
+  ctx.strokeRect(X(-0.25), Y(1.385), 0.5 * ppm, 0.27 * ppm); ctx.restore();
+  // 目と物の位置
+  ctx.fillStyle = GRAY; ctx.beginPath(); ctx.arc(CX, eyeY + 0, 4, 0, Math.PI * 2); ctx.fill();
+  label('目（高さ約 1.6m）', CX, eyeY + 14, { size: 10, align: 'center' });
+  arrowTo(CX + 92, Y(1.5), CX + 26, Y(1.5), '#c00');
+  label('判定が始まる：1.50m', CX + 96, Y(1.5), { size: 10, color: '#c00' });
+  arrowTo(CX + 92, Y(1.273), CX + 22, Y(1.273), '#888');
+  label('今の靴のつま先：1.27m', CX + 96, Y(1.273) + 14, { size: 10, color: '#555' });
+  arrowTo(CX + 92, Y(1.385), CX + 26, Y(1.385), '#3050d0');
+  label('案2 の靴の先：1.385m', CX + 96, Y(1.385) - 10, { size: 10, color: '#3050d0' });
+  // 物（判定の瞬間の位置）
+  drawItem(0.02, 1.5, { color: '#333' });
+  label('物', X(0.02) + 10, Y(1.5) - 2, { size: 9, color: '#333' });
+  // 縮尺
+  ctx.save(); ctx.strokeStyle = '#333'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(8, 366); ctx.lineTo(8 + ppm * 0.5, 366); ctx.stroke(); ctx.restore();
+  label('0.5m', 8, 358, { size: 9 });
+  label('図2：真上から見た判定と靴（横は中心から。手前が目）', 12, 14, { size: 10, weight: 'bold', bg: 'rgba(255,255,255,0.85)' });
+  label('青点線：案2 の判定（足裏の形）／水色：今の判定（円）／橙は使わない', 12, 28, { size: 9, color: '#555' });
+  label('赤点線：今の靴の絵の位置 ／ 緑：実寸の足', 12, 40, { size: 9, color: '#555' });
+}
+
+// ---------- 図 3：案の比較（5 枚。同じ床の見え方で並べる） ----------
+// 各案：靴の位置（奥行き・横幅）、判定（円 or 矩形）、輪の描き方、接地の強さ、地平線と床の係数
+function shoesOf(cfg) {
+  const { h = H, f = F } = cfg;
+  if (cfg.shoePx) return cfg.shoePx; // 今の靴は画面の px で与える
+  const out = [];
+  const dzMid = (cfg.toeDz + cfg.heelDz) / 2;
+  for (const xc of [-cfg.centerM, cfg.centerM]) {
+    out.push({
+      cx: sx(xc, dzMid), toeSy: sy(cfg.toeDz, h, f), heelSy: sy(cfg.heelDz, h, f),
+      widthPx: (cfg.widthM * LAT) / dzMid,
+    });
+  }
+  return out;
+}
+const PROPOSALS = [
+  {
+    title: '現状（参考）',
+    note: '靴の絵は奥行き 1.06〜1.27m、判定は 1.0〜1.5m の円。つま先で判定が起きる前に見える',
+    shoePx: [
+      { cx: 173, toeSy: 537.4, heelSy: 607.4, widthPx: 38 },
+      { cx: 217, toeSy: 537.4, heelSy: 607.4, widthPx: 38 },
+    ],
+    judge: { kind: 'circle', dz: 1.25, r: 0.25 },
+    ring: { kind: 'ellipse' },
+    shadow: 0.25, shadowDy: 0.3,
+    entryDz: 1.5, toeDz: 1.273,
+    h: H, f: F,
+  },
+  {
+    title: '案1 靴を判定の位置へ（絵の大きさを実寸に近づける）',
+    note: '靴を足の点の真上に置き、絵の幅を 0.16m（左右の中心 ±0.13m）に。判定と輪は床の円の本当の形',
+    toeDz: 1.385, heelDz: 1.115, widthM: 0.16, centerM: 0.13,
+    judge: { kind: 'circle', dz: 1.25, r: 0.25 },
+    ring: { kind: 'floorCircle' },
+    shadow: 0.35, shadowDy: 0.3,
+    entryDz: 1.5, toeDz: 1.385,
+    h: H, f: F,
+  },
+  {
+    title: '案2 判定を靴の足裏の形に（推奨）',
+    note: '判定を 2 つの靴の足裏（横 ±0.25m、奥行き 1.115〜1.385m の矩形）に。絵と判定が同じ形。判定の始まりと靴のつま先が一致',
+    toeDz: 1.385, heelDz: 1.115, widthM: 0.20, centerM: 0.15,
+    judge: { kind: 'rect', dzNear: 1.115, dzFar: 1.385, xHalf: 0.25 },
+    ring: { kind: 'rect' },
+    shadow: 0.45, shadowDy: 0.12,
+    entryDz: 1.385, toeDz: 1.385,
+    h: H, f: F,
+  },
+  {
+    title: '案3 接地を強める（今の形のまま、影と床の光を足す）',
+    note: '靴の下の影を濃く・近くに。踏んだ瞬間に判定の床を 0.15 秒だけ明るく。位置と判定は変えない（時間のずれは残る）',
+    shoePx: [
+      { cx: 173, toeSy: 537.4, heelSy: 607.4, widthPx: 38 },
+      { cx: 217, toeSy: 537.4, heelSy: 607.4, widthPx: 38 },
+    ],
+    judge: { kind: 'circle', dz: 1.25, r: 0.25 },
+    ring: { kind: 'ellipse' },
+    shadow: 0.55, shadowDy: 0.12, flash: true,
+    entryDz: 1.5, toeDz: 1.273,
+    h: H, f: F,
+  },
+  {
+    title: '案4 目の高さを 1.6m に（地平線を下げ、床の縮尺を物理的に）',
+    note: '床の縦を物理的な縮尺に寄せる。地平線は y=422 付近。靴は 1.6m の目で見ると短く（約 26px）なるため、絵を大きくする必要あり。全体の作り直し',
+    toeDz: 1.385, heelDz: 1.115, widthM: 0.16, centerM: 0.13,
+    h: 422, f: 152,
+    judge: { kind: 'circle', dz: 1.25, r: 0.25 },
+    ring: { kind: 'floorCircle' },
+    shadow: 0.35, shadowDy: 0.3,
+    entryDz: 1.5, toeDz: 1.385,
+  },
+];
+
+function wrapJa(text, n) {
+  const out = [];
+  for (let i = 0; i < text.length; i += n) out.push(text.slice(i, i + n));
+  return out;
+}
+
+function drawPanel(cfg, top) {
+  const h = cfg.h ?? H, f = cfg.f ?? F;
+  const Y0 = top + 60, VIEW = 232; // 床の見える範囲（sy 430〜666 を 1:1 で）
+  const Ysc = (y) => Y0 + (y - 430);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, top, 390, 60 + VIEW); ctx.clip();
+  ctx.fillStyle = '#d6d6d6'; ctx.fillRect(0, top, 390, 60 + VIEW);
+  // 床の列（薄い縦の線）
+  ctx.strokeStyle = 'rgba(0,0,0,0.05)'; ctx.lineWidth = 0.6;
+  for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(CX + i * 40, Ysc(430)); ctx.lineTo(CX + i * 40 * 2.2, Ysc(670)); ctx.stroke(); }
+  // 判定（シアン）
+  const shiftPts = (pts) => pts.map(([x, y]) => [x, Ysc(y)]);
+  let judgePts;
+  if (cfg.judge.kind === 'circle') {
+    const dz0 = cfg.judge.dz, r = cfg.judge.r;
+    judgePts = [];
+    for (let i = 0; i < 96; i++) {
+      const t = (i / 96) * Math.PI * 2;
+      const dz = dz0 + r * Math.sin(t), x = r * Math.cos(t);
+      judgePts.push([sx(x, dz), sy(dz, h, f)]);
+    }
+  } else {
+    judgePts = floorRect(0, cfg.judge.xHalf, cfg.judge.dzNear, cfg.judge.dzFar, { h, f });
+  }
+  polyPath(shiftPts(judgePts));
+  ctx.fillStyle = 'rgba(0,170,210,0.25)'; ctx.fill();
+  ctx.strokeStyle = '#0096b8'; ctx.lineWidth = 1.3; ctx.stroke();
+  if (cfg.flash) {
+    polyPath(shiftPts(judgePts));
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill();
+  }
+  // 輪（橙）
+  if (cfg.ring.kind === 'ellipse') {
+    ctx.save(); ctx.strokeStyle = '#e07000'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(195, Ysc(543.4), 19, 11.4, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  } else if (cfg.ring.kind === 'floorCircle') {
+    ctx.save(); ctx.strokeStyle = '#e07000'; ctx.lineWidth = 1.0; ctx.setLineDash([2, 2]);
+    polyPath(shiftPts(floorCircle(1.25, 0.25, { h, f }))); ctx.stroke(); ctx.restore();
+  } else if (cfg.ring.kind === 'rect') {
+    ctx.save(); ctx.strokeStyle = '#3050d0'; ctx.lineWidth = 1.0; ctx.setLineDash([2, 2]);
+    polyPath(shiftPts(floorRect(0, 0.25, 1.115, 1.385, { h, f }))); ctx.stroke(); ctx.restore();
+  }
+  // 靴
+  const shoes = shoesOf(cfg);
+  for (const s of shoes) {
+    drawShoe({
+      cx: s.cx, toeSy: Ysc(s.toeSy), heelSy: Ysc(s.heelSy), widthPx: s.widthPx,
+      mirror: false, shadow: cfg.shadow, shadowDy: cfg.shadowDy ?? 0.3,
+    });
+  }
+  // 判定の瞬間の物（案の判定の始まり）
+  const dzItem = cfg.entryDz;
+  const pit = drawItem(0, dzItem, { h, f, color: '#2e2e2e' });
+  const itemY = Ysc(pit.py);
+  ctx.fillStyle = '#2e2e2e';
+  ctx.restore();
+  // 説明（上の帯）
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, top, 390, 60);
+  label(cfg.title, 10, top + 12, { size: 11, weight: 'bold' });
+  const lines = wrapJa(cfg.note, 46);
+  lines.slice(0, 2).forEach((ln, k) => label(ln, 10, top + 26 + k * 12, { size: 8.5, color: '#444' }));
+  const toeGap = (cfg.toeDz ?? 1.273) - cfg.entryDz;
+  label(`判定の始まり ${cfg.entryDz.toFixed(3)}m / 靴の先 ${cfg.toeDz.toFixed(3)}m / 先行 ${Math.abs(cfg.entryDz - cfg.toeDz).toFixed(3)}m`, 10, top + 50, { size: 8.5, color: '#222' });
+  // 物の位置の印
+  ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.setLineDash([2, 2]); ctx.lineWidth = 0.6;
+  ctx.beginPath(); ctx.moveTo(0, itemY); ctx.lineTo(390, itemY); ctx.stroke(); ctx.restore();
+}
+
+function fig3() {
+  setCanvas(390, PROPOSALS.length * 296 + 8);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 390, PROPOSALS.length * 296 + 8);
+  PROPOSALS.forEach((cfg, i) => {
+    drawPanel(cfg, i * 296 + 4);
+  });
+}
+
+// ---------- 図 4：推奨（案2）を今の画面に重ねた見本 ----------
+async function fig4() {
+  setCanvas(390, 844);
+  const im = await loadImage('current-frame.png');
+  ctx.drawImage(im, 0, 0, 390, 844);
+  // 今の靴の絵を、床の色で消す（靴の範囲 x 146〜248、y 528〜616 だけ。左右の床の色を行ごとに混ぜる）
+  const off = document.createElement('canvas');
+  off.width = 780; off.height = 1688;
+  const octx = off.getContext('2d');
+  octx.drawImage(im, 0, 0, 780, 1688);
+  const data = octx.getImageData(0, 0, 780, 1688);
+  const px = data.data;
+  const at = (x, y) => { const i = (y * 780 + x) * 4; return [px[i], px[i + 1], px[i + 2]]; };
+  const x0 = 146 * 2, x1 = 248 * 2, yA = 528 * 2, yB = 616 * 2;
+  const fill = [];
+  for (let y = yA; y < yB; y++) {
+    const L = at(118 * 2, y), R = at(272 * 2, y);
+    for (let x = x0; x < x1; x++) {
+      const t = (x - x0) / (x1 - x0);
+      const col = [0, 1, 2].map((k) => Math.round(L[k] * (1 - t) + R[k] * t));
+      fill.push([x, y, col]);
+    }
+  }
+  // 物（簡略）の色：今の画面の物の中心付近
+  const itemCol = at(500, 1078);
+  for (const [x, y, col] of fill) {
+    const i = (y * 780 + x) * 4;
+    px[i] = col[0]; px[i + 1] = col[1]; px[i + 2] = col[2];
+  }
+  octx.putImageData(data, 0, 0);
+  ctx.drawImage(off, x0, yA, x1 - x0, yB - yA, x0 / 2, yA / 2, (x1 - x0) / 2, (yB - yA) / 2);
+  // 物（簡略にもどす：今のものと同じ位置・大きさ）
+  ctx.save(); ctx.fillStyle = `rgb(${itemCol[0]},${itemCol[1]},${itemCol[2]})`;
+  ctx.beginPath(); ctx.roundRect(224, 531, 40, 15, 3); ctx.fill(); ctx.restore();
+  // 案2 の判定の輪郭と靴（同じ式：奥行き 1.115〜1.385m）
+  const shoesP2 = [
+    { cx: sx(-0.15, 1.25), toeSy: sy(1.385), heelSy: sy(1.115), widthPx: (0.20 * LAT) / 1.25 },
+    { cx: sx(0.15, 1.25), toeSy: sy(1.385), heelSy: sy(1.115), widthPx: (0.20 * LAT) / 1.25 },
+  ];
+  // 判定（案2）の矩形（横 ±0.25m）
+  polyPath(floorRect(0, 0.25, 1.115, 1.385));
+  ctx.fillStyle = 'rgba(0,170,210,0.18)'; ctx.fill();
+  ctx.strokeStyle = '#0096b8'; ctx.lineWidth = 1.2; ctx.stroke();
+  for (const s of shoesP2) {
+    drawShoe({ cx: s.cx, toeSy: s.toeSy, heelSy: s.heelSy, widthPx: s.widthPx, shadow: 0.45, shadowDy: 0.12, shadowRx: 22 });
+  }
+  // 注記
+  ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(6, 6, 300, 46);
+  label('図4：推奨（案2）を今の画面に重ねた見本', 12, 18, { size: 10, weight: 'bold' });
+  label('靴の範囲は床の色で消して描き直した（物は簡略）。', 12, 32, { size: 9, color: '#555' });
+  label('水色：判定（靴の足裏の形）。靴の先と判定の始まりが同じ 1.385m。', 12, 44, { size: 9, color: '#555' });
+}
+
+(async () => {
+  try {
+    if (fig === 'fig1') await fig1();
+    else if (fig === 'fig2') fig2();
+    else if (fig === 'fig3') fig3();
+    else if (fig === 'fig4') await fig4();
+    document.title = 'done';
+  } catch (e) {
+    document.title = 'error: ' + e;
+    console.error(e);
+  }
+})();
+</script>
+</body>
+</html>
