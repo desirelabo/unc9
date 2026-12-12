@@ -6,7 +6,7 @@ export const GRAY = Object.freeze({
   floor: '#d6d6d6',
   line: '#bdbdbd',
   edge: '#a6a6a6',
-  track: '#7a7a7a',
+  track: '#3a3a3a', // 線路の溝（暗く。T83）
   crowd: '#8c8c8c',
   crowdLine: '#6a6a6a',
   trail: '#353535',
