@@ -36,11 +36,11 @@ describe('群衆の移動（advance）', () => {
 
 describe('犯人の接近（制限時間の終わりに CATCH_GAP へ届く）', () => {
   const dt = 1 / 30;
-  const steps = Math.round(DEFAULT_TUNABLES.roundSeconds / dt);
+  const steps = Math.round(DEFAULT_TUNABLES.roundSeconds / dt); // 止まり（bodyChaos）は 0 にして犯人の速さだけを見る
 
   it('制限時間まで進めると、犯人との距離が CATCH_GAP ±0.2m になる', () => {
     let s = createInitialState(7);
-    for (let i = 0; i < steps; i++) s = advance(s, dt, DEFAULT_TUNABLES);
+    for (let i = 0; i < steps; i++) s = advance(s, dt, { ...DEFAULT_TUNABLES, bodyChaos: 0 });
     const gap = culpritOf(s).z - s.player.z;
     expect(s.time).toBeCloseTo(DEFAULT_TUNABLES.roundSeconds, 6);
     expect(Math.abs(gap - CATCH_GAP)).toBeLessThanOrEqual(0.2);
@@ -51,7 +51,7 @@ describe('犯人の接近（制限時間の終わりに CATCH_GAP へ届く）',
     const id = culpritOf(s).id;
     let prevGap = culpritOf(s).z - s.player.z;
     for (let i = 0; i < steps; i++) {
-      s = advance(s, dt, DEFAULT_TUNABLES);
+      s = advance(s, dt, { ...DEFAULT_TUNABLES, bodyChaos: 0 });
       const gap = culpritOf(s).z - s.player.z;
       expect(culpritOf(s).id).toBe(id);
       expect(gap).toBeGreaterThan(CATCH_GAP - 1e-6);
@@ -60,11 +60,11 @@ describe('犯人の接近（制限時間の終わりに CATCH_GAP へ届く）',
     }
   });
 
-  it('犯人の速さは 0 以上 PLAYER_SPEED×1.5 以下に収まる（残り時間がほぼ 0 でも暴れない）', () => {
+  it('残り時間がほぼ 0 でも暴れない：目より後ろの犯人は CATCH_GAP の手前へ押し出され、遠い犯人は止まる', () => {
     const base = createInitialState(8, { ...DEFAULT_TUNABLES, roundSeconds: 0.1 });
     const behind = { ...base, people: base.people.map((p) => (p.kind === 'culprit' ? { ...p, z: -1 } : p)) };
     const fast = advance(behind, 0.01, { ...DEFAULT_TUNABLES, roundSeconds: 0.1 });
-    expect(culpritOf(fast).z - -1).toBeCloseTo(1.5 * 0.01, 9);
+    expect(culpritOf(fast).z - fast.player.z).toBeCloseTo(CATCH_GAP, 9);
 
     const far = { ...base, people: base.people.map((p) => (p.kind === 'culprit' ? { ...p, z: 50 } : p)) };
     const stopped = advance(far, 0.01, { ...DEFAULT_TUNABLES, roundSeconds: 0.01 });
