@@ -2,6 +2,7 @@
 // 引数の状態は書き換えず、新しい状態を返す。
 import { toCamera, toWorld } from './course.js';
 import { CATCH_GAP, CLUE, ITEM_KINDS, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
+import { bodyPose } from './body.js';
 import { separate } from './crowd.js';
 import { footDepth, footStep } from './foot.js';
 import { driftX, lateral, wanderX } from './wander.js';
@@ -55,7 +56,7 @@ export function advance(state, dt, tunables) {
     ...state,
     time,
     player: { ...player, clue: player.clue + clueGain(state.course, people, player, dt) },
-    people: recycleBehind(people, player.z, rnd, tunables.crowdWidth),
+    people: keepCulpritAhead(recycleBehind(people, player.z, rnd, tunables.crowdWidth), player.z),
     trail: [...trail, ...items].filter((t) => t.z > player.z - BEHIND_LIMIT),
     score: { ...state.score, points: state.score.points + gained },
   };
@@ -100,15 +101,17 @@ function culpritSpeed(state, dt, tunables, culprit) {
 function moveCrowd(people, dt, state, tunables) {
   const sway = tunables.culpritSway * Math.sin(SWAY_OMEGA * (state.time + dt) + state.seed);
   const aimX = state.player.x + sway;
-  return people.map((p) =>
-    p.kind === 'culprit'
-      ? { ...p, z: p.z + culpritSpeed(state, dt, tunables, p) * dt, x: driftX(p.x, aimX, dt) }
+  return people.map((p) => {
+    // 立ち止まる割合（bodyPose の stop：0 歩く〜1 止まる）の間は前へ進まない。群衆と犯人は同じ規則
+    const walk = dt * (1 - bodyPose(p, { seed: state.seed, t: state.time }, tunables.bodyChaos).stop);
+    return p.kind === 'culprit'
+      ? { ...p, z: p.z + culpritSpeed(state, dt, tunables, p) * walk, x: driftX(p.x, aimX, dt) }
       : {
           ...p,
-          z: p.z + p.speed * dt,
+          z: p.z + p.speed * walk,
           x: wanderX(p, { seed: state.seed, t: state.time, dt }, tunables.crowdWander),
-        },
-  );
+        };
+  });
 }
 
 /**
@@ -168,6 +171,16 @@ function stepOnTrail(course, trail, player) {
     else if (t.fake === false) real.push(t);
   }
   return { trail: kept, fake: trail.length - kept.length - real.length, real };
+}
+
+/**
+ * 犯人の z を、目（playerZ）＋CATCH_GAP より手前に来させない。止まっていても、近づかれたら前へ押される。
+ * @param {import('./types.js').Person[]} people
+ * @param {number} playerZ 移動後のプレイヤーの足元
+ * @returns {import('./types.js').Person[]}
+ */
+function keepCulpritAhead(people, playerZ) {
+  return people.map((p) => (p.kind === 'culprit' ? { ...p, z: Math.max(p.z, playerZ + CATCH_GAP) } : p));
 }
 
 /**

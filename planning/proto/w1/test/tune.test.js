@@ -303,7 +303,8 @@ describe('visEvery（隠れ判定を間引く）', () => {
 });
 
 describe('新しいルール（stepLimit で失敗・制限時間までよけ続けると成功）', () => {
-  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60 };
+  // 立ち止まり（bodyChaos）を切り、踏む回数の前提を元に戻す
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, bodyChaos: 0 };
   const seeds = [1, 2, 3];
 
   it('tune-targets.json は難しさのつまみ 2 つ（人数・跡の間隔）だけを調整し、目標は clearRate と spottedRate だけ', () => {

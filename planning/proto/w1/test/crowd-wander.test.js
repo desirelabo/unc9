@@ -7,7 +7,8 @@ import { createInitialState } from '../src/core/state.js';
 describe('群衆のふらつき（crowdWander）', () => {
   // 人同士が近づかないよう、奥行きを 4m ずつ離し、速さをプレイヤーと同じにした群衆（置き直しも起きない）
   const spread = (wander, seed = 5) => {
-    const t = { ...DEFAULT_TUNABLES, crowdCount: 3, crowdWander: wander };
+    // 立ち止まり（bodyChaos）を切り、横の動きだけを見る（止まりは body-sim.test.js）
+    const t = { ...DEFAULT_TUNABLES, crowdCount: 3, crowdWander: wander, bodyChaos: 0 };
     const base = createInitialState(seed, t);
     // 犯人は押し合いが起きないよう遠くに置く
     const people = base.people.map((p, i) =>
