@@ -103,9 +103,27 @@ button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
   <div id="clips"></div>
 
+  <section class="panel compare" aria-label="作り直した効果音">
+    <h2>作り直した効果音（ゲームのコードから描き出し）</h2>
+    <p class="muted">鍵盤の音色で、高さはそのときの和音から選ぶ。よける音は鳴らさない。</p>
+    <p>見抜いた</p>
+    <audio controls preload="none" src="sfx/spotted.wav" style="width: 100%"></audio>
+    <p>ウンコの擬態を踏んだ</p>
+    <audio controls preload="none" src="sfx/stepFake.wav" style="width: 100%"></audio>
+    <p>ラウンド成功</p>
+    <audio controls preload="none" src="sfx/caught.wav" style="width: 100%"></audio>
+    <p>ラウンド失敗</p>
+    <audio controls preload="none" src="sfx/failed.wav" style="width: 100%"></audio>
+    <p>残り 5 秒・残り 3 秒</p>
+    <audio controls preload="none" src="sfx/countdown5.wav" style="width: 100%"></audio>
+    <audio controls preload="none" src="sfx/countdown3.wav" style="width: 100%"></audio>
+    <p>ピントリングを回す（ごく小さい）</p>
+    <audio controls preload="none" src="sfx/focusTick.wav" style="width: 100%"></audio>
+  </section>
+
   <section class="panel compare" aria-label="比べる相手">
     <h2>比べる相手：今のゲームの音</h2>
-    <p class="muted">今のゲームで鳴っている音の録音です。上の試作と聞き比べてください。</p>
+    <p class="muted">作り直す前のゲームの音の録音です。上の試作と聞き比べてください。</p>
     <p>拾う音（現行）</p>
     <audio controls preload="none" src="now/pickup-now.wav" style="width: 100%"></audio>
     <p>駅の環境音（現行）</p>
