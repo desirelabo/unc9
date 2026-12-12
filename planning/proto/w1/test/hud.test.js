@@ -1,6 +1,6 @@
 // 見抜きゲージ（clueRatio）と、点数・減速中の線（slowRatio・drawHud）の性質を確認する
 import { describe, expect, it } from 'vitest';
-import { clueRatio, drawHud, slowRatio } from '../src/render/hud.js';
+import { clueRatio, countUp, drawHud, slowRatio } from '../src/render/hud.js';
 import { DEFAULT_TUNABLES, FOCUS, SCREEN, SLOW, THUMB_ZONE_TOP } from '../src/core/constants.js';
 import { startRound } from '../src/core/rules.js';
 import { GRAY } from '../src/render/floor.js';
@@ -27,7 +27,7 @@ function recordingCtx() {
     roundRect: noop,
     createLinearGradient: () => ({ addColorStop: noop }),
     fillRect: (x, y, w, h) => rec.rects.push({ x, y, w, h, color: ctx.fillStyle }),
-    fillText: (text, x, y) => rec.texts.push({ text, y, color: ctx.fillStyle }),
+    fillText: (text, x, y) => rec.texts.push({ text, y, color: ctx.fillStyle, font: ctx.font }),
   };
   return { ctx, rec };
 }
@@ -166,5 +166,42 @@ describe('drawHud（点数と減速中の線）', () => {
     const { ctx, rec } = recordingCtx();
     drawHud(ctx, playing({ time: 0, slowUntil: SLOW.seconds, phase: 'result' }), DEFAULT_TUNABLES);
     expect(slowLines(rec)).toHaveLength(0);
+  });
+});
+
+describe('(e) 点数の数え上がり：拾ってから 0.4 秒で「前の値」→「今の値」', () => {
+  /** 点数 points、拾った時刻 pickedAt・点数 pickedPoints、経過 time の状態 */
+  function counting({ points, pickedPoints, pickedAt, time }) {
+    const base = startRound(1, DEFAULT_TUNABLES);
+    return {
+      ...base,
+      time,
+      score: { ...base.score, points },
+      player: { ...base.player, pickedAt, pickedPoints },
+    };
+  }
+
+  it('0 秒は前の値（点数 − 拾った点数）、0.2 秒は中間、0.4 秒は今の値', () => {
+    const at = (time) => countUp(counting({ points: 30, pickedPoints: 30, pickedAt: 5, time }));
+    expect(at(5)).toEqual({ value: 0, counting: true });
+    expect(at(5.2)).toEqual({ value: 15, counting: true });
+    expect(at(5.4)).toEqual({ value: 30, counting: false });
+  });
+
+  it('拾っていないときは、今の点数をそのまま出す（数え上がらない）', () => {
+    expect(countUp(counting({ points: 12, pickedPoints: 0, pickedAt: -1, time: 1 }))).toEqual({
+      value: 12,
+      counting: false,
+    });
+  });
+
+  it('数え上がっている間は太字、終わると普通の字で「点数 N」を描く', () => {
+    const fontAt = (time) => {
+      const { ctx, rec } = recordingCtx();
+      drawHud(ctx, counting({ points: 30, pickedPoints: 30, pickedAt: 5, time }), DEFAULT_TUNABLES);
+      return rec.texts.find((t) => t.text.startsWith('点数'));
+    };
+    expect(fontAt(5.2)).toMatchObject({ text: '点数 15', font: expect.stringMatching(/bold/) });
+    expect(fontAt(5.5)).toMatchObject({ text: '点数 30', font: expect.not.stringMatching(/bold/) });
   });
 });

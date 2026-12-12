@@ -15,6 +15,8 @@ const CLUE = Object.freeze({
 });
 /** 減速中の細い線：ゲーム画面の下端（操作域の直上）に、高さ 3px で残り時間に比例した長さ */
 const SLOW_LINE_HEIGHT = 3;
+/** 点数の数え上がり：拾ってから、表示の数字が前の値から今の値へ数え上がる時間 [s]（その間は太字） */
+const COUNT_SECONDS = 0.4;
 
 /**
  * 操作域の地（白）と上端の黒線
@@ -49,8 +51,25 @@ function drawFocusMarker(ctx, focus) {
 }
 
 /**
+ * 表示する点数。拾ってから COUNT_SECONDS の間は、前の値（点数 − 拾った点数）から今の値へ数え上げる。
+ * 状態は書き換えない（描画だけで決める）。
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ * @returns {{ value: number, counting: boolean }}
+ */
+export function countUp(state) {
+  const { time, player, score } = state;
+  const age = time - player.pickedAt;
+  const counting = player.pickedAt >= 0 && age >= 0 && age < COUNT_SECONDS;
+  if (!counting) return { value: score.points, counting: false };
+  const before = score.points - player.pickedPoints;
+  const value = Math.round(before + (player.pickedPoints * age) / COUNT_SECONDS);
+  return { value, counting: true };
+}
+
+/**
  * 左上の「犯人まで あと N秒」「失敗まで あと N回」「点数 N」（0 未満は 0）。
- * 結果画面の間は時計が止まっていて古い数字になるので、残り秒と回数は出さない（点数だけ残す）
+ * 結果画面の間は時計が止まっていて古い数字になるので、残り秒と回数は出さない（点数だけ残す）。
+ * 点数は拾った直後の間だけ数え上がり、その間は太字にする。
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {import('../core/types.js').Tunables} tunables
@@ -66,7 +85,9 @@ function drawStatus(ctx, state, tunables) {
     ctx.fillText(`犯人まで あと ${secondsLeft}秒`, TEXT_LEFT, STATUS_TOP);
     ctx.fillText(`失敗まで あと ${stepsLeft}回`, TEXT_LEFT, STATUS_TOP + STATUS_LINE);
   }
-  ctx.fillText(`点数 ${state.score.points}`, TEXT_LEFT, STATUS_TOP + STATUS_LINE * 2);
+  const { value, counting } = countUp(state);
+  ctx.font = counting ? 'bold 13px sans-serif' : '13px sans-serif';
+  ctx.fillText(`点数 ${value}`, TEXT_LEFT, STATUS_TOP + STATUS_LINE * 2);
 }
 
 /**
