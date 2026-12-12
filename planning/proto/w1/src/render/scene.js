@@ -15,7 +15,7 @@ import { wallItems } from './walls.js';
  */
 export function drawScene(ctx, state, tunables) {
   drawCourseFloor(ctx, state, tunables.blurStrength);
-  drawStepZone(ctx);
+  drawStepZone(ctx, state.player);
   drawTrail(ctx, state, tunables);
   drawFarToNear(ctx, [...wallItems(state), ...peopleItems(state, tunables)]);
   drawToes(ctx, state, tunables);
