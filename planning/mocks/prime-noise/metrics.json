@@ -1,0 +1,1381 @@
+{
+  "W": 780,
+  "H": 1688,
+  "baseMeanFloor": 195.9,
+  "results": {
+    "A": {
+      "byAmplitude": {
+        "6": {
+          "kind": "A",
+          "A": 6,
+          "patternedPixels": 125285,
+          "stdLevels": 5.81,
+          "meanShiftLevels": 0.85,
+          "minLevels": -6,
+          "maxLevels": 6,
+          "lodShare": {
+            "faded_lt1px": 0.004,
+            "partial_1to2_5px": 0.022,
+            "full_ge2_5px": 0.974
+          },
+          "overlayComputeMs": 15.2,
+          "object": {
+            "擬態物（奥）": {
+              "base": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "objMean": 109.8,
+                "ringMean": 207.4
+              },
+              "after": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.471,
+                  "sepWorstAfter": 0.459,
+                  "sepWorstBase": 0.459
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.434,
+                  "sepWorstAfter": 0.398,
+                  "sepWorstBase": 0.398
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.358,
+                  "sepWorstAfter": 0.275,
+                  "sepWorstBase": 0.275
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.224,
+                  "sepWorstAfter": 0.124,
+                  "sepWorstBase": 0.124
+                }
+              ]
+            },
+            "擬態物（手前）": {
+              "base": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "objMean": 102.3,
+                "ringMean": 207.6
+              },
+              "after": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.507,
+                  "sepWorstAfter": 0.496,
+                  "sepWorstBase": 0.496
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.481,
+                  "sepWorstAfter": 0.452,
+                  "sepWorstBase": 0.452
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.421,
+                  "sepWorstAfter": 0.336,
+                  "sepWorstBase": 0.336
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.31,
+                  "sepWorstAfter": 0.199,
+                  "sepWorstBase": 0.199
+                }
+              ]
+            }
+          },
+          "patternResidual": [
+            {
+              "sigmaPx2x": 0,
+              "residualStdLevels": 5.83
+            },
+            {
+              "sigmaPx2x": 2,
+              "residualStdLevels": 4.66
+            },
+            {
+              "sigmaPx2x": 4,
+              "residualStdLevels": 3.86
+            },
+            {
+              "sigmaPx2x": 8,
+              "residualStdLevels": 2.67
+            }
+          ]
+        },
+        "10": {
+          "kind": "A",
+          "A": 10,
+          "patternedPixels": 125285,
+          "stdLevels": 9.68,
+          "meanShiftLevels": 1.41,
+          "minLevels": -10,
+          "maxLevels": 10,
+          "lodShare": {
+            "faded_lt1px": 0.004,
+            "partial_1to2_5px": 0.022,
+            "full_ge2_5px": 0.974
+          },
+          "overlayComputeMs": 34.5,
+          "object": {
+            "擬態物（奥）": {
+              "base": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "objMean": 109.8,
+                "ringMean": 207.4
+              },
+              "after": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.471,
+                  "sepWorstAfter": 0.459,
+                  "sepWorstBase": 0.459
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.434,
+                  "sepWorstAfter": 0.398,
+                  "sepWorstBase": 0.398
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.358,
+                  "sepWorstAfter": 0.275,
+                  "sepWorstBase": 0.275
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.224,
+                  "sepWorstAfter": 0.124,
+                  "sepWorstBase": 0.124
+                }
+              ]
+            },
+            "擬態物（手前）": {
+              "base": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "objMean": 102.3,
+                "ringMean": 207.6
+              },
+              "after": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.507,
+                  "sepWorstAfter": 0.496,
+                  "sepWorstBase": 0.496
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.481,
+                  "sepWorstAfter": 0.452,
+                  "sepWorstBase": 0.452
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.421,
+                  "sepWorstAfter": 0.336,
+                  "sepWorstBase": 0.336
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.31,
+                  "sepWorstAfter": 0.199,
+                  "sepWorstBase": 0.199
+                }
+              ]
+            }
+          },
+          "patternResidual": [
+            {
+              "sigmaPx2x": 0,
+              "residualStdLevels": 9.7
+            },
+            {
+              "sigmaPx2x": 2,
+              "residualStdLevels": 7.83
+            },
+            {
+              "sigmaPx2x": 4,
+              "residualStdLevels": 6.33
+            },
+            {
+              "sigmaPx2x": 8,
+              "residualStdLevels": 4.38
+            }
+          ]
+        },
+        "16": {
+          "kind": "A",
+          "A": 16,
+          "patternedPixels": 125285,
+          "stdLevels": 15.48,
+          "meanShiftLevels": 2.26,
+          "minLevels": -16,
+          "maxLevels": 16,
+          "lodShare": {
+            "faded_lt1px": 0.004,
+            "partial_1to2_5px": 0.022,
+            "full_ge2_5px": 0.974
+          },
+          "overlayComputeMs": 18.9,
+          "object": {
+            "擬態物（奥）": {
+              "base": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "objMean": 109.8,
+                "ringMean": 207.4
+              },
+              "after": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.471,
+                  "sepWorstAfter": 0.459,
+                  "sepWorstBase": 0.459
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.434,
+                  "sepWorstAfter": 0.398,
+                  "sepWorstBase": 0.398
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.358,
+                  "sepWorstAfter": 0.275,
+                  "sepWorstBase": 0.275
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.224,
+                  "sepWorstAfter": 0.124,
+                  "sepWorstBase": 0.124
+                }
+              ]
+            },
+            "擬態物（手前）": {
+              "base": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "objMean": 102.3,
+                "ringMean": 207.6
+              },
+              "after": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.507,
+                  "sepWorstAfter": 0.496,
+                  "sepWorstBase": 0.496
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.481,
+                  "sepWorstAfter": 0.452,
+                  "sepWorstBase": 0.452
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.421,
+                  "sepWorstAfter": 0.336,
+                  "sepWorstBase": 0.336
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.31,
+                  "sepWorstAfter": 0.199,
+                  "sepWorstBase": 0.199
+                }
+              ]
+            }
+          },
+          "patternResidual": [
+            {
+              "sigmaPx2x": 0,
+              "residualStdLevels": 15.49
+            },
+            {
+              "sigmaPx2x": 2,
+              "residualStdLevels": 12.43
+            },
+            {
+              "sigmaPx2x": 4,
+              "residualStdLevels": 10.03
+            },
+            {
+              "sigmaPx2x": 8,
+              "residualStdLevels": 7.04
+            }
+          ]
+        }
+      }
+    },
+    "B": {
+      "byAmplitude": {
+        "6": {
+          "kind": "B",
+          "A": 6,
+          "patternedPixels": 285066,
+          "stdLevels": 4.18,
+          "meanShiftLevels": -0.01,
+          "minLevels": -6,
+          "maxLevels": 6,
+          "lodShare": {
+            "faded_lt1px": 0,
+            "partial_1to2_5px": 0,
+            "full_ge2_5px": 1
+          },
+          "overlayComputeMs": 34,
+          "object": {
+            "擬態物（奥）": {
+              "base": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "objMean": 109.8,
+                "ringMean": 207.4
+              },
+              "after": {
+                "sepMean": 0.472,
+                "sepWorst": 0.459,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.472,
+                  "sepWorstAfter": 0.459,
+                  "sepWorstBase": 0.459
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.436,
+                  "sepWorstAfter": 0.398,
+                  "sepWorstBase": 0.398
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.36,
+                  "sepWorstAfter": 0.275,
+                  "sepWorstBase": 0.275
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.225,
+                  "sepWorstAfter": 0.123,
+                  "sepWorstBase": 0.124
+                }
+              ]
+            },
+            "擬態物（手前）": {
+              "base": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "objMean": 102.3,
+                "ringMean": 207.6
+              },
+              "after": {
+                "sepMean": 0.505,
+                "sepWorst": 0.493,
+                "ringP05": 201
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.505,
+                  "sepWorstAfter": 0.493,
+                  "sepWorstBase": 0.496
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.48,
+                  "sepWorstAfter": 0.449,
+                  "sepWorstBase": 0.452
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.42,
+                  "sepWorstAfter": 0.336,
+                  "sepWorstBase": 0.336
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.31,
+                  "sepWorstAfter": 0.199,
+                  "sepWorstBase": 0.199
+                }
+              ]
+            }
+          },
+          "patternResidual": [
+            {
+              "sigmaPx2x": 0,
+              "residualStdLevels": 4.18
+            },
+            {
+              "sigmaPx2x": 2,
+              "residualStdLevels": 4.08
+            },
+            {
+              "sigmaPx2x": 4,
+              "residualStdLevels": 3.98
+            },
+            {
+              "sigmaPx2x": 8,
+              "residualStdLevels": 3.83
+            }
+          ]
+        },
+        "10": {
+          "kind": "B",
+          "A": 10,
+          "patternedPixels": 285066,
+          "stdLevels": 6.97,
+          "meanShiftLevels": -0.01,
+          "minLevels": -10,
+          "maxLevels": 10,
+          "lodShare": {
+            "faded_lt1px": 0,
+            "partial_1to2_5px": 0,
+            "full_ge2_5px": 1
+          },
+          "overlayComputeMs": 22.7,
+          "object": {
+            "擬態物（奥）": {
+              "base": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "objMean": 109.8,
+                "ringMean": 207.4
+              },
+              "after": {
+                "sepMean": 0.473,
+                "sepWorst": 0.459,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.473,
+                  "sepWorstAfter": 0.459,
+                  "sepWorstBase": 0.459
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.437,
+                  "sepWorstAfter": 0.398,
+                  "sepWorstBase": 0.398
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.361,
+                  "sepWorstAfter": 0.275,
+                  "sepWorstBase": 0.275
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.226,
+                  "sepWorstAfter": 0.128,
+                  "sepWorstBase": 0.124
+                }
+              ]
+            },
+            "擬態物（手前）": {
+              "base": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "objMean": 102.3,
+                "ringMean": 207.6
+              },
+              "after": {
+                "sepMean": 0.505,
+                "sepWorst": 0.492,
+                "ringP05": 200
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.505,
+                  "sepWorstAfter": 0.492,
+                  "sepWorstBase": 0.496
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.479,
+                  "sepWorstAfter": 0.447,
+                  "sepWorstBase": 0.452
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.419,
+                  "sepWorstAfter": 0.334,
+                  "sepWorstBase": 0.336
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.31,
+                  "sepWorstAfter": 0.197,
+                  "sepWorstBase": 0.199
+                }
+              ]
+            }
+          },
+          "patternResidual": [
+            {
+              "sigmaPx2x": 0,
+              "residualStdLevels": 7.01
+            },
+            {
+              "sigmaPx2x": 2,
+              "residualStdLevels": 6.83
+            },
+            {
+              "sigmaPx2x": 4,
+              "residualStdLevels": 6.66
+            },
+            {
+              "sigmaPx2x": 8,
+              "residualStdLevels": 6.41
+            }
+          ]
+        },
+        "16": {
+          "kind": "B",
+          "A": 16,
+          "patternedPixels": 285066,
+          "stdLevels": 11.15,
+          "meanShiftLevels": -0.02,
+          "minLevels": -16,
+          "maxLevels": 16,
+          "lodShare": {
+            "faded_lt1px": 0,
+            "partial_1to2_5px": 0,
+            "full_ge2_5px": 1
+          },
+          "overlayComputeMs": 26.2,
+          "object": {
+            "擬態物（奥）": {
+              "base": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "objMean": 109.8,
+                "ringMean": 207.4
+              },
+              "after": {
+                "sepMean": 0.475,
+                "sepWorst": 0.459,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.475,
+                  "sepWorstAfter": 0.459,
+                  "sepWorstBase": 0.459
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.438,
+                  "sepWorstAfter": 0.398,
+                  "sepWorstBase": 0.398
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.363,
+                  "sepWorstAfter": 0.274,
+                  "sepWorstBase": 0.275
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.227,
+                  "sepWorstAfter": 0.127,
+                  "sepWorstBase": 0.124
+                }
+              ]
+            },
+            "擬態物（手前）": {
+              "base": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "objMean": 102.3,
+                "ringMean": 207.6
+              },
+              "after": {
+                "sepMean": 0.503,
+                "sepWorst": 0.489,
+                "ringP05": 198
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.503,
+                  "sepWorstAfter": 0.489,
+                  "sepWorstBase": 0.496
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.477,
+                  "sepWorstAfter": 0.444,
+                  "sepWorstBase": 0.452
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.418,
+                  "sepWorstAfter": 0.33,
+                  "sepWorstBase": 0.336
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.31,
+                  "sepWorstAfter": 0.197,
+                  "sepWorstBase": 0.199
+                }
+              ]
+            }
+          },
+          "patternResidual": [
+            {
+              "sigmaPx2x": 0,
+              "residualStdLevels": 11.19
+            },
+            {
+              "sigmaPx2x": 2,
+              "residualStdLevels": 10.88
+            },
+            {
+              "sigmaPx2x": 4,
+              "residualStdLevels": 10.61
+            },
+            {
+              "sigmaPx2x": 8,
+              "residualStdLevels": 10.19
+            }
+          ]
+        }
+      }
+    },
+    "C": {
+      "byAmplitude": {
+        "6": {
+          "kind": "C",
+          "A": 6,
+          "patternedPixels": 410381,
+          "stdLevels": 3.66,
+          "meanShiftLevels": 1.51,
+          "minLevels": -1.5,
+          "maxLevels": 6,
+          "lodShare": {
+            "faded_lt1px": 0.001,
+            "partial_1to2_5px": 0,
+            "full_ge2_5px": 0.999
+          },
+          "overlayComputeMs": 12.7,
+          "object": {
+            "擬態物（奥）": {
+              "base": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "objMean": 109.8,
+                "ringMean": 207.4
+              },
+              "after": {
+                "sepMean": 0.475,
+                "sepWorst": 0.456,
+                "ringP05": 202
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.475,
+                  "sepWorstAfter": 0.456,
+                  "sepWorstBase": 0.459
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.438,
+                  "sepWorstAfter": 0.398,
+                  "sepWorstBase": 0.398
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.363,
+                  "sepWorstAfter": 0.274,
+                  "sepWorstBase": 0.275
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.228,
+                  "sepWorstAfter": 0.127,
+                  "sepWorstBase": 0.124
+                }
+              ]
+            },
+            "擬態物（手前）": {
+              "base": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "objMean": 102.3,
+                "ringMean": 207.6
+              },
+              "after": {
+                "sepMean": 0.505,
+                "sepWorst": 0.495,
+                "ringP05": 202
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.505,
+                  "sepWorstAfter": 0.495,
+                  "sepWorstBase": 0.496
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.479,
+                  "sepWorstAfter": 0.448,
+                  "sepWorstBase": 0.452
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.419,
+                  "sepWorstAfter": 0.335,
+                  "sepWorstBase": 0.336
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.308,
+                  "sepWorstAfter": 0.198,
+                  "sepWorstBase": 0.199
+                }
+              ]
+            }
+          },
+          "patternResidual": [
+            {
+              "sigmaPx2x": 0,
+              "residualStdLevels": 3.86
+            },
+            {
+              "sigmaPx2x": 2,
+              "residualStdLevels": 3.71
+            },
+            {
+              "sigmaPx2x": 4,
+              "residualStdLevels": 3.57
+            },
+            {
+              "sigmaPx2x": 8,
+              "residualStdLevels": 3.33
+            }
+          ]
+        },
+        "10": {
+          "kind": "C",
+          "A": 10,
+          "patternedPixels": 410381,
+          "stdLevels": 6.1,
+          "meanShiftLevels": 2.52,
+          "minLevels": -2.5,
+          "maxLevels": 10,
+          "lodShare": {
+            "faded_lt1px": 0.001,
+            "partial_1to2_5px": 0,
+            "full_ge2_5px": 0.999
+          },
+          "overlayComputeMs": 13.7,
+          "object": {
+            "擬態物（奥）": {
+              "base": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "objMean": 109.8,
+                "ringMean": 207.4
+              },
+              "after": {
+                "sepMean": 0.477,
+                "sepWorst": 0.456,
+                "ringP05": 202
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.477,
+                  "sepWorstAfter": 0.456,
+                  "sepWorstBase": 0.459
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.441,
+                  "sepWorstAfter": 0.398,
+                  "sepWorstBase": 0.398
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.366,
+                  "sepWorstAfter": 0.278,
+                  "sepWorstBase": 0.275
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.231,
+                  "sepWorstAfter": 0.125,
+                  "sepWorstBase": 0.124
+                }
+              ]
+            },
+            "擬態物（手前）": {
+              "base": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "objMean": 102.3,
+                "ringMean": 207.6
+              },
+              "after": {
+                "sepMean": 0.504,
+                "sepWorst": 0.491,
+                "ringP05": 200
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.504,
+                  "sepWorstAfter": 0.491,
+                  "sepWorstBase": 0.496
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.478,
+                  "sepWorstAfter": 0.447,
+                  "sepWorstBase": 0.452
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.418,
+                  "sepWorstAfter": 0.333,
+                  "sepWorstBase": 0.336
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.307,
+                  "sepWorstAfter": 0.196,
+                  "sepWorstBase": 0.199
+                }
+              ]
+            }
+          },
+          "patternResidual": [
+            {
+              "sigmaPx2x": 0,
+              "residualStdLevels": 5.86
+            },
+            {
+              "sigmaPx2x": 2,
+              "residualStdLevels": 5.61
+            },
+            {
+              "sigmaPx2x": 4,
+              "residualStdLevels": 5.4
+            },
+            {
+              "sigmaPx2x": 8,
+              "residualStdLevels": 5.04
+            }
+          ]
+        },
+        "16": {
+          "kind": "C",
+          "A": 16,
+          "patternedPixels": 410381,
+          "stdLevels": 9.75,
+          "meanShiftLevels": 4.03,
+          "minLevels": -4,
+          "maxLevels": 16,
+          "lodShare": {
+            "faded_lt1px": 0.001,
+            "partial_1to2_5px": 0,
+            "full_ge2_5px": 0.999
+          },
+          "overlayComputeMs": 12.4,
+          "object": {
+            "擬態物（奥）": {
+              "base": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "objMean": 109.8,
+                "ringMean": 207.4
+              },
+              "after": {
+                "sepMean": 0.481,
+                "sepWorst": 0.456,
+                "ringP05": 202
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.481,
+                  "sepWorstAfter": 0.456,
+                  "sepWorstBase": 0.459
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.445,
+                  "sepWorstAfter": 0.398,
+                  "sepWorstBase": 0.398
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.371,
+                  "sepWorstAfter": 0.278,
+                  "sepWorstBase": 0.275
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.236,
+                  "sepWorstAfter": 0.128,
+                  "sepWorstBase": 0.124
+                }
+              ]
+            },
+            "擬態物（手前）": {
+              "base": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "objMean": 102.3,
+                "ringMean": 207.6
+              },
+              "after": {
+                "sepMean": 0.502,
+                "sepWorst": 0.49,
+                "ringP05": 199
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.502,
+                  "sepWorstAfter": 0.49,
+                  "sepWorstBase": 0.496
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.476,
+                  "sepWorstAfter": 0.446,
+                  "sepWorstBase": 0.452
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.416,
+                  "sepWorstAfter": 0.332,
+                  "sepWorstBase": 0.336
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.306,
+                  "sepWorstAfter": 0.195,
+                  "sepWorstBase": 0.199
+                }
+              ]
+            }
+          },
+          "patternResidual": [
+            {
+              "sigmaPx2x": 0,
+              "residualStdLevels": 9.75
+            },
+            {
+              "sigmaPx2x": 2,
+              "residualStdLevels": 9.34
+            },
+            {
+              "sigmaPx2x": 4,
+              "residualStdLevels": 8.95
+            },
+            {
+              "sigmaPx2x": 8,
+              "residualStdLevels": 8.36
+            }
+          ]
+        }
+      }
+    },
+    "D": {
+      "byAmplitude": {
+        "6": {
+          "kind": "D",
+          "A": 6,
+          "patternedPixels": 125315,
+          "stdLevels": 2.54,
+          "meanShiftLevels": -0.01,
+          "minLevels": -6,
+          "maxLevels": 1.6,
+          "lodShare": {
+            "faded_lt1px": 0.138,
+            "partial_1to2_5px": 0.291,
+            "full_ge2_5px": 0.571
+          },
+          "overlayComputeMs": 11.6,
+          "object": {
+            "擬態物（奥）": {
+              "base": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "objMean": 109.8,
+                "ringMean": 207.4
+              },
+              "after": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.471,
+                  "sepWorstAfter": 0.459,
+                  "sepWorstBase": 0.459
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.434,
+                  "sepWorstAfter": 0.398,
+                  "sepWorstBase": 0.398
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.358,
+                  "sepWorstAfter": 0.275,
+                  "sepWorstBase": 0.275
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.224,
+                  "sepWorstAfter": 0.124,
+                  "sepWorstBase": 0.124
+                }
+              ]
+            },
+            "擬態物（手前）": {
+              "base": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "objMean": 102.3,
+                "ringMean": 207.6
+              },
+              "after": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.507,
+                  "sepWorstAfter": 0.496,
+                  "sepWorstBase": 0.496
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.481,
+                  "sepWorstAfter": 0.452,
+                  "sepWorstBase": 0.452
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.421,
+                  "sepWorstAfter": 0.336,
+                  "sepWorstBase": 0.336
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.31,
+                  "sepWorstAfter": 0.199,
+                  "sepWorstBase": 0.199
+                }
+              ]
+            }
+          },
+          "patternResidual": [
+            {
+              "sigmaPx2x": 0,
+              "residualStdLevels": 2.66
+            },
+            {
+              "sigmaPx2x": 2,
+              "residualStdLevels": 1.25
+            },
+            {
+              "sigmaPx2x": 4,
+              "residualStdLevels": 0.72
+            },
+            {
+              "sigmaPx2x": 8,
+              "residualStdLevels": 0.47
+            }
+          ]
+        },
+        "10": {
+          "kind": "D",
+          "A": 10,
+          "patternedPixels": 125315,
+          "stdLevels": 4.24,
+          "meanShiftLevels": -0.01,
+          "minLevels": -10,
+          "maxLevels": 2.7,
+          "lodShare": {
+            "faded_lt1px": 0.138,
+            "partial_1to2_5px": 0.291,
+            "full_ge2_5px": 0.571
+          },
+          "overlayComputeMs": 12.9,
+          "object": {
+            "擬態物（奥）": {
+              "base": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "objMean": 109.8,
+                "ringMean": 207.4
+              },
+              "after": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.471,
+                  "sepWorstAfter": 0.459,
+                  "sepWorstBase": 0.459
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.434,
+                  "sepWorstAfter": 0.398,
+                  "sepWorstBase": 0.398
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.358,
+                  "sepWorstAfter": 0.275,
+                  "sepWorstBase": 0.275
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.224,
+                  "sepWorstAfter": 0.124,
+                  "sepWorstBase": 0.124
+                }
+              ]
+            },
+            "擬態物（手前）": {
+              "base": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "objMean": 102.3,
+                "ringMean": 207.6
+              },
+              "after": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.507,
+                  "sepWorstAfter": 0.496,
+                  "sepWorstBase": 0.496
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.481,
+                  "sepWorstAfter": 0.452,
+                  "sepWorstBase": 0.452
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.421,
+                  "sepWorstAfter": 0.336,
+                  "sepWorstBase": 0.336
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.31,
+                  "sepWorstAfter": 0.199,
+                  "sepWorstBase": 0.199
+                }
+              ]
+            }
+          },
+          "patternResidual": [
+            {
+              "sigmaPx2x": 0,
+              "residualStdLevels": 4.33
+            },
+            {
+              "sigmaPx2x": 2,
+              "residualStdLevels": 1.95
+            },
+            {
+              "sigmaPx2x": 4,
+              "residualStdLevels": 1.1
+            },
+            {
+              "sigmaPx2x": 8,
+              "residualStdLevels": 0.64
+            }
+          ]
+        },
+        "16": {
+          "kind": "D",
+          "A": 16,
+          "patternedPixels": 125315,
+          "stdLevels": 6.78,
+          "meanShiftLevels": -0.01,
+          "minLevels": -16,
+          "maxLevels": 4.3,
+          "lodShare": {
+            "faded_lt1px": 0.138,
+            "partial_1to2_5px": 0.291,
+            "full_ge2_5px": 0.571
+          },
+          "overlayComputeMs": 11.3,
+          "object": {
+            "擬態物（奥）": {
+              "base": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "objMean": 109.8,
+                "ringMean": 207.4
+              },
+              "after": {
+                "sepMean": 0.471,
+                "sepWorst": 0.459,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.471,
+                  "sepWorstAfter": 0.459,
+                  "sepWorstBase": 0.459
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.434,
+                  "sepWorstAfter": 0.398,
+                  "sepWorstBase": 0.398
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.358,
+                  "sepWorstAfter": 0.275,
+                  "sepWorstBase": 0.275
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.224,
+                  "sepWorstAfter": 0.124,
+                  "sepWorstBase": 0.124
+                }
+              ]
+            },
+            "擬態物（手前）": {
+              "base": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "objMean": 102.3,
+                "ringMean": 207.6
+              },
+              "after": {
+                "sepMean": 0.507,
+                "sepWorst": 0.496,
+                "ringP05": 203
+              },
+              "blur": [
+                {
+                  "sigmaPx2x": 0,
+                  "sepMeanAfter": 0.507,
+                  "sepWorstAfter": 0.496,
+                  "sepWorstBase": 0.496
+                },
+                {
+                  "sigmaPx2x": 2,
+                  "sepMeanAfter": 0.481,
+                  "sepWorstAfter": 0.452,
+                  "sepWorstBase": 0.452
+                },
+                {
+                  "sigmaPx2x": 4,
+                  "sepMeanAfter": 0.421,
+                  "sepWorstAfter": 0.336,
+                  "sepWorstBase": 0.336
+                },
+                {
+                  "sigmaPx2x": 8,
+                  "sepMeanAfter": 0.31,
+                  "sepWorstAfter": 0.199,
+                  "sepWorstBase": 0.199
+                }
+              ]
+            }
+          },
+          "patternResidual": [
+            {
+              "sigmaPx2x": 0,
+              "residualStdLevels": 6.69
+            },
+            {
+              "sigmaPx2x": 2,
+              "residualStdLevels": 3.01
+            },
+            {
+              "sigmaPx2x": 4,
+              "residualStdLevels": 1.65
+            },
+            {
+              "sigmaPx2x": 8,
+              "residualStdLevels": 0.96
+            }
+          ]
+        }
+      }
+    }
+  },
+  "baseMeanWall": 168.9,
+  "objectBaseNote": "objMean は暗い物の平均、ringMean は周囲の床（物の外 14px）の平均"
+}
