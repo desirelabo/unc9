@@ -7,7 +7,8 @@
     "test/sim.test.js",
     "test/body-sim.test.js",
     "test/tune-course.test.js",
-    "test/crowd-wander.test.js"
+    "test/crowd-wander.test.js",
+    "test/tune.test.js"
   ],
   "reads": [
     "src/core/body.js",
@@ -24,6 +25,7 @@
     "src/core/sim.js の moveCrowd：群衆は z の進み（p.speed × dt）に (1 − stop) を掛ける。犯人も culpritSpeed(...) × dt に (1 − stop) を掛ける（群衆と同じ規則。犯人だけ止めない・止めすぎないようにはしない）。stop は bodyPose(p, { seed: state.seed, t: state.time }, tunables.bodyChaos).stop。横のふらつき（wanderX・driftX）は今のまま。sim.js は 220 行を超えないこと。",
     "テスト（test/body-sim.test.js を新しく作る）：(a) bodyChaos 0 なら、人の z の進みは今までと同じ（同じシードで、変更前の式と一致）。(b) bodyChaos 1 で、bodyPose の stop が 1 に近い（0.99 以上の）時刻では、その人の z はそのフレームでほとんど進まない（p.speed × dt × 0.02 以下）。(c) 犯人にも同じく効く（犯人の stop が 0.99 以上のフレームで、犯人の z の進みが小さい）。(d) 60 秒進めても、人が通路の外に出たり、NaN になったりしない。",
     "既存のテストで、人の動きが変わって壊れるものは、bodyChaos: 0 を渡して元の前提に戻すのを基本にする（特に test/tune-course.test.js の記録値の文字列には bodyChaos:0 を足して、記録値を変えない）。直したテストと理由を報告に書く。",
+    "指揮役の追加判断：(1) test/tune.test.js も担当に加えた。前提が変わって落ちるテストは bodyChaos: 0 を足して元の前提に戻す。(2) 犯人が止まったあとに目の前へ近づきすぎる問題は、犯人の z に下限を付けて直す：犯人の z は、目（player.z）＋ CATCH_GAP より手前に来ない（止まっていても、近づかれたら押されるように前へ出る）。テスト：bodyChaos 1.5 で seed 1〜10 を最後まで進め、どの時刻でも犯人の z − player.z ≥ CATCH_GAP − 0.01。",
     "最後に npm run tune（--apply は付けない）を 1 回走らせ、上位 5 件の確かめの表（clearRate・spottedRate）を報告に貼る。既定値の変更は指揮役がする。",
     "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。",
     "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで・テストは 400 行まで）を守る。"
