@@ -7,12 +7,13 @@ export const SCREEN = Object.freeze({ width: 390, height: 844 });
 export const THUMB_ZONE_TOP = Math.round(SCREEN.height * 0.75);
 
 /** 透視投影のパラメータ（モック build3.mjs と同じ見え方） */
-const HORIZON_Y = 185; // 地平線（天井と床の境）の高さ [px]。上げるほど床が広く見える
+const HORIZON_Y = 300; // 地平線（天井と床の境）の高さ [px]。目の高さ 1.6m の床が、足の点（1.25m）で y≈543 に来る位置
 
 export const CAMERA = Object.freeze({
   horizonY: HORIZON_Y,
-  floorScale: THUMB_ZONE_TOP - HORIZON_Y, // z=1m の床が操作域の上端に来る
-  lateralScale: 95,
+  // 正しい透視：横の縮尺 f = 190 px（人や壁の高さの縮尺と同じ）、床の縦は f × 目の高さ 1.6m = 304（以前は横 95・床 448 で、横が半分に潰れ床の縦が伸びていた）
+  floorScale: 304,
+  lateralScale: 190,
   near: 0.5, // これより手前は描かない [m]
 });
 

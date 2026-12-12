@@ -8,8 +8,9 @@ import { createInitialState, createRng, deepFreeze } from '../src/core/state.js'
 import { update } from '../src/core/update.js';
 
 describe('透視投影', () => {
-  it('1m 先の床は操作域の上端に来る', () => {
-    expect(project(0, 1)?.sy).toBe(THUMB_ZONE_TOP);
+  it('足の点（1.25m 先）の床は y≈543 に来て、1m 先の床は操作域の上端より上（目の高さ 1.6m の正しい透視）', () => {
+    expect(project(0, 1.25)?.sy).toBeCloseTo(543.2, 1);
+    expect(project(0, 1)?.sy).toBeLessThan(THUMB_ZONE_TOP);
   });
   it('奥ほど地平線に近づき、小さくなる', () => {
     const a = project(1, 2),

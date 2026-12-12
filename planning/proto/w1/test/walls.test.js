@@ -1,3 +1,4 @@
+import { CAMERA } from '../src/core/constants.js';
 // 立った壁の帯（wallItems）の性質を確認する。描画（draw）は呼ばず、数と dz だけを見る。
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
@@ -109,8 +110,8 @@ describe('壁の継ぎ目と幅木（描き方）', () => {
     items[0].draw(ctx); // 最も奥の帯（39.5〜40m）
     const fill = log.find((e) => e.op === 'fill');
     expect(fill).toBeDefined();
-    // 奥端の点は s = 40 + 0.02 の位置（直線なので dz = s − 目の位置）。画面の x は 195 + 横位置 × 95 ÷ dz
-    const far = 195 + ((5 - state.player.x) * 95) / (40.02 - state.player.z);
+    // 奥端の点は s = 40 + 0.02 の位置（直線なので dz = s − 目の位置）。画面の x は 195 + 横位置 × lateralScale ÷ dz
+    const far = 195 + ((5 - state.player.x) * CAMERA.lateralScale) / (40.02 - state.player.z);
     const seen = ctx.points.some((p) => Math.abs(p.sx - far) < 1e-6);
     expect(seen).toBe(true);
     expect(log.some((e) => e.op === 'stroke' && e.strokeStyle === fill?.fillStyle)).toBe(false);
