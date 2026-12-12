@@ -1,8 +1,9 @@
-// 【T4 担当】スワイプ・ホイール・タップを Action に変換する。
+// 【T4 担当・T65 で領域の分け方を追加】スワイプ・ホイール・タップを Action に変換する。
 // 状態は getState() で読むだけ。変えるのは dispatch で Action を渡すことだけ（core が反映する）。
 import { FOCUS, SCREEN } from '../core/constants.js';
+import { attachFootKeys, axisOf, footDragAction, releaseFoot, focusScaled, startPress } from './press.js';
 
-/** 縦に 140px 動かすと焦点距離が e 倍（約 2.7 倍）になる。全範囲 0.8〜12m が約 380px に収まる */
+/** 縦に 140px 動かすと焦点距離が e 倍（約 2.7 倍）になる。全範囲 0.8〜12m が約 380px に収まる。ホイール・↑↓キーで使う */
 const PX_PER_EFOLD = 140;
 /** これより動いて離したらタップではなくスワイプ */
 const TAP_PX = 10;
@@ -18,23 +19,24 @@ const KEY_DRAG_PX = 40;
 
 /**
  * 縦に dyPx 動かしたあとの焦点距離 [m]。距離の対数に比例して動く（近くは細かく、遠くは大きく動く。上へ動かすと遠くなる）。
+ * ホイール・↑↓キーの感度（140px で e 倍）。
  * @param {number} focus 今の焦点距離 [m]
  * @param {number} dyPx 縦の動き [px]（下が正）
  * @returns {number} 新しい焦点距離 [m]（FOCUS の範囲内）
  */
 export function focusAfterDrag(focus, dyPx) {
-  const next = focus * Math.exp(-dyPx / PX_PER_EFOLD);
-  return Math.min(FOCUS.max, Math.max(FOCUS.min, next));
+  return focusScaled(focus, dyPx, PX_PER_EFOLD);
 }
 
 /**
  * 縦に dyPx 動かしたときの setFocus の Action。
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {number} dyPx
+ * @param {number} [pxPerEfold] 焦点距離が e 倍になる移動量 [px]（省略時は 140px）
  * @returns {import('../core/types.js').Action}
  */
-function focusAction(state, dyPx) {
-  return { type: 'setFocus', focus: focusAfterDrag(state.player.focus, dyPx) };
+function focusAction(state, dyPx, pxPerEfold = PX_PER_EFOLD) {
+  return { type: 'setFocus', focus: focusScaled(state.player.focus, dyPx, pxPerEfold) };
 }
 
 /**
@@ -47,16 +49,6 @@ export function classifyDrag(dx, dy) {
   if (Math.hypot(dx, dy) < TAP_PX) return 'tap';
   if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= SIDESTEP_PX) return dx > 0 ? 'right' : 'left';
   return 'focus';
-}
-
-/**
- * 最初に動いた向きで、指を離すまでの軸を決める。横が大きければよけ（side）、縦が大きければ焦点（focus）。
- * @param {number} dx
- * @param {number} dy
- * @returns {'side' | 'focus'}
- */
-function axisOf(dx, dy) {
-  return Math.abs(dx) > Math.abs(dy) ? 'side' : 'focus';
 }
 
 /**
@@ -121,13 +113,14 @@ export function attachKeys(target, dispatch, getState) {
 
 /**
  * スワイプ・タップを Action に変える。横に動かしている間は、指の動いた量だけ立ち位置が追従する（moveTo）。
+ * 縦は押し始めの領域で決まる：ゲーム画面（上 3/4）なら足の前後（footTo）、操作域（下 1/4）ならピント（setFocus）。
  * @param {HTMLCanvasElement} canvas
  * @param {(a: import('../core/types.js').Action) => void} dispatch
  * @param {() => Readonly<import('../core/types.js').WorldState>} getState
  * @returns {() => void} 解除関数
  */
 export function attachGestures(canvas, dispatch, getState) {
-  /** 押している間の指（主ポインタ 1 本だけ扱う） @type {Press | null} */
+  /** 押している間の指（主ポインタ 1 本だけ扱う） @type {import('./press.js').Press | null} */
   let press = null;
   /** @param {WheelEvent} e */
   const onWheel = (e) => {
@@ -138,18 +131,8 @@ export function attachGestures(canvas, dispatch, getState) {
   /** @param {PointerEvent} e */
   const onDown = (e) => {
     if (press || e.button !== 0) return;
-    const { sx, sy } = toScreenPoint(e.clientX, e.clientY, canvas.getBoundingClientRect());
-    press = {
-      id: e.pointerId,
-      startX: getState().player.targetX,
-      downX: e.clientX,
-      downY: e.clientY,
-      lastY: e.clientY,
-      moved: false,
-      axis: null,
-      sx,
-      sy,
-    };
+    const at = toScreenPoint(e.clientX, e.clientY, canvas.getBoundingClientRect());
+    press = startPress(e, at, getState());
     canvas.setPointerCapture(e.pointerId);
   };
 
@@ -163,9 +146,13 @@ export function attachGestures(canvas, dispatch, getState) {
     // 軸は最初に動いた向きで固定する（途中で横と縦を行き来しても切り替えない）
     if (press.axis === null) press.axis = axisOf(dx, dy);
     if (press.axis === 'side') return sideMove(press, e, canvas, dispatch);
+    if (press.region === 'game') {
+      const { sy } = toScreenPoint(e.clientX, e.clientY, canvas.getBoundingClientRect());
+      return dispatch(footDragAction(press, sy));
+    }
     const stepY = e.clientY - press.lastY;
     press.lastY = e.clientY;
-    if (stepY !== 0) dispatch(focusAction(getState(), stepY));
+    if (stepY !== 0) dispatch(focusAction(getState(), stepY, FOCUS.ringPxPerEfold));
   };
 
   /** @param {PointerEvent} e */
@@ -173,6 +160,7 @@ export function attachGestures(canvas, dispatch, getState) {
     if (!press || e.pointerId !== press.id) return;
     const p = press;
     press = null;
+    releaseFoot(p, dispatch);
     // スワイプは動いている間に反映済み。タップだけ、結果画面ならもう一度（指名の操作はない）
     if (p.moved) return;
     if (getState().phase === 'result') dispatch({ type: 'restart' });
@@ -180,10 +168,13 @@ export function attachGestures(canvas, dispatch, getState) {
 
   /** @param {PointerEvent} e */
   const onCancel = (e) => {
-    if (press && e.pointerId === press.id) press = null;
+    if (!press || e.pointerId !== press.id) return;
+    releaseFoot(press, dispatch);
+    press = null;
   };
 
   const detachKeys = attachKeys(window, dispatch, getState);
+  const detachFoot = attachFootKeys(window, dispatch);
   canvas.addEventListener('wheel', onWheel, { passive: true });
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
@@ -191,6 +182,7 @@ export function attachGestures(canvas, dispatch, getState) {
   canvas.addEventListener('pointercancel', onCancel);
   return () => {
     detachKeys();
+    detachFoot();
     canvas.removeEventListener('wheel', onWheel);
     canvas.removeEventListener('pointerdown', onDown);
     canvas.removeEventListener('pointermove', onMove);
@@ -200,15 +192,8 @@ export function attachGestures(canvas, dispatch, getState) {
 }
 
 /**
- * @typedef {object} Press  押している間の記録（downX・downY は CSS px、sx・sy は 390×844 の座標）
- * @property {number} id @property {number} downX @property {number} downY @property {number} lastY 直前に焦点へ反映した y
- * @property {boolean} moved タップの距離を超えて動いたか @property {'side' | 'focus' | null} axis 最初に動いた向きの軸
- * @property {number} startX 押したときの目標の横位置 [m] @property {number} sx @property {number} sy
- */
-
-/**
  * よけの軸のあいだの動き。指が動いた量だけ、押したときの目標位置から横へずらす（範囲の外は core が収める）。
- * @param {Press} p
+ * @param {import('./press.js').Press} p
  * @param {PointerEvent} e
  * @param {HTMLCanvasElement} canvas
  * @param {(a: import('../core/types.js').Action) => void} dispatch
