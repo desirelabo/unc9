@@ -102,7 +102,7 @@ describe('跡の生成', () => {
 });
 
 describe('踏んだ判定', () => {
-  it('足元から 0.25m 以内の跡を踏んだ数だけ stepped が増え、同じ跡は二度数えない', () => {
+  it('足の矩形の中の跡を踏んだ数だけ stepped が増え、同じ跡は二度数えない', () => {
     const base = createInitialState(2);
     const s = {
       ...base,

@@ -89,15 +89,15 @@ describe('踏む判定は足の矩形（FOOTPRINT：奥行き ±depthHalf・横 
     expect(stepsAt(FOOT.ahead - 0.13, 0)).toBe(1);
     expect(stepsAt(FOOT.ahead - 0.14, 0)).toBe(0);
   });
-  it('横 0.24m（内）は踏み、0.26m（外）は踏まない（左右とも）', () => {
-    expect(stepsAt(FOOT.ahead, 0.24)).toBe(1);
-    expect(stepsAt(FOOT.ahead, 0.26)).toBe(0);
-    expect(stepsAt(FOOT.ahead, -0.24)).toBe(1);
-    expect(stepsAt(FOOT.ahead, -0.26)).toBe(0);
+  it('横は halfWidth の境目（内 0.29m は踏み、外 0.31m は踏まない。左右とも）', () => {
+    expect(stepsAt(FOOT.ahead, 0.29)).toBe(1);
+    expect(stepsAt(FOOT.ahead, 0.31)).toBe(0);
+    expect(stepsAt(FOOT.ahead, -0.29)).toBe(1);
+    expect(stepsAt(FOOT.ahead, -0.31)).toBe(0);
   });
-  it('判定の大きさは FOOTPRINT の値どおり（奥行き 0.135m・横 0.25m）', () => {
+  it('判定の大きさは FOOTPRINT の値どおり（奥行き ±0.135m・横 ±0.3m）', () => {
     expect(FOOTPRINT.depthHalf).toBeCloseTo(0.135, 9);
-    expect(FOOTPRINT.halfWidth).toBeCloseTo(0.25, 9);
+    expect(FOOTPRINT.halfWidth).toBeCloseTo(0.3, 9);
   });
 
   it('曲がりの中でも、目から見た前後と横（toCamera）で判定する（円弧の上の跡を格子で試す）', () => {
