@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#fff}canvas{display:block}</style>
+</head><body>
+<canvas id="c"></canvas>
+<script>
+// 見本の描画。基準の絵は base-current.png（今の画面を Playwright で撮ったもの・curviness:0）。
+// 投影は src/core/perspective.js と constants.js の値（195 / 300 / 304 / 190）をそのまま使う（ゲームのコードは読むだけ）。
+const CX = 195, HZ = 300, FS = 304, LS = 190; // 論理 px（390 幅）
+const EYE_X = 0; // 目の横位置（初期の player.x）
+function proj(x, dz) { return { sx: CX + LS * (x - EYE_X) / dz, sy: HZ + FS / dz }; }
+function blurPx(depth, focus, strength) {
+  if (depth <= 0 || focus <= 0) return 0;
+  return Math.min(12, Math.max(0, strength * Math.abs(1 / depth - 1 / focus)));
+}
+
+// 足跡 1 個（靴底の矩形を床の上に投影。幅 0.10m・長さ 0.27m、つま先は奥）
+function footprint(ctx, K, x, dz, dir) {
+  const hw = 0.05, hl = 0.135;
+  const pts = [[x - hw, dz - hl], [x + hw, dz - hl], [x + hw, dz + hl], [x - hw, dz + hl]].map(([a, b]) => proj(a, b));
+  ctx.beginPath();
+  pts.forEach((p, i) => (i ? ctx.lineTo(p.sx * K, p.sy * K) : ctx.moveTo(p.sx * K, p.sy * K)));
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(70,70,70,0.85)';
+  ctx.fill();
+  ctx.strokeStyle = '#1a1a1a';
+  ctx.lineWidth = 1.2 * K / 2;
+  ctx.stroke();
+  // 靴底の溝（3 本）
+  ctx.strokeStyle = 'rgba(230,230,230,0.8)';
+  ctx.lineWidth = 1 * K / 2;
+  for (const d of [-0.09, 0, 0.09]) {
+    const a = proj(x - hw * 0.8 * dir, dz + d), b = proj(x + hw * 0.8 * dir, dz + d);
+    ctx.beginPath(); ctx.moveTo(a.sx * K, a.sy * K); ctx.lineTo(b.sx * K, b.sy * K); ctx.stroke();
+  }
+}
+
+// 擬態（ウンコ版の結晶。今の絵と同じ白黒の多面体の簡略形：床に置いた六角柱）
+function mimic(ctx, K, x, dz, r, h, blur) {
+  const off = document.createElement('canvas');
+  off.width = ctx.canvas.width; off.height = ctx.canvas.height;
+  const o = off.getContext('2d');
+  const g = proj(x, dz);
+  const base = [];
+  for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3; base.push(proj(x + r * Math.cos(t), dz + r * Math.sin(t))); }
+  const lift = LS * h / dz; // 高さの画面上の量（人の背丈と同じ縮尺）
+  // 側面（手前の面を暗く）
+  for (let i = 0; i < 6; i++) {
+    const a = base[i], b = base[(i + 1) % 6];
+    const shade = ['#5a5a5a', '#7e7e7e', '#a6a6a6', '#c8c8c8'][i % 4];
+    o.beginPath();
+    o.moveTo(a.sx * K, a.sy * K); o.lineTo(b.sx * K, b.sy * K);
+    o.lineTo(b.sx * K, (b.sy - lift) * K); o.lineTo(a.sx * K, (a.sy - lift) * K); o.closePath();
+    o.fillStyle = shade; o.fill(); o.strokeStyle = '#222'; o.lineWidth = K * 0.6; o.stroke();
+  }
+  // 上面
+  o.beginPath();
+  base.forEach((p, i) => (i ? o.lineTo(p.sx * K, (p.sy - lift) * K) : o.moveTo(p.sx * K, (p.sy - lift) * K)));
+  o.closePath(); o.fillStyle = '#e8e8e8'; o.fill(); o.strokeStyle = '#222'; o.lineWidth = K * 0.6; o.stroke();
+  // 床の光のにじみ
+  ctx.save();
+  ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.ellipse(g.sx * K, (g.sy + 2) * K, r * LS / dz * K * 1.2, r * FS / dz * K * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  if (blur > 0) ctx.filter = `blur(${(blur * K / 2).toFixed(2)}px)`;
+  ctx.drawImage(off, 0, 0);
+  ctx.restore();
+}
+
+function label(ctx, K, x, y, lines, color = '#111') {
+  ctx.save();
+  ctx.font = `${Math.round(11 * K)}px "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif`;
+  const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 14 * K;
+  const h = lines.length * 15 * K + 8 * K;
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.strokeStyle = color; ctx.lineWidth = 1 * K / 2;
+  ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = color; ctx.textBaseline = 'top';
+  lines.forEach((l, i) => ctx.fillText(l, x + 7 * K, y + 4 * K + i * 15 * K));
+  ctx.restore();
+  return { w, h };
+}
+function arrow(ctx, K, x1, y1, x2, y2) {
+  ctx.save();
+  ctx.strokeStyle = '#111'; ctx.fillStyle = '#111'; ctx.lineWidth = 1.2 * K / 2;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 6 * K / 2;
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - s * Math.cos(a - 0.45), y2 - s * Math.sin(a - 0.45));
+  ctx.lineTo(x2 - s * Math.cos(a + 0.45), y2 - s * Math.sin(a + 0.45));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+// 案1「足跡を追う」の見本
+function badge(ctx, K, x, y, n) {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, 9 * K / 2 * 1.4, 0, Math.PI * 2);
+  ctx.fillStyle = '#111'; ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(11 * K)}px sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(n), x, y + 0.5 * K);
+  ctx.restore();
+}
+function figA(ctx, K, img) {
+  ctx.drawImage(img, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  // 足跡：左右交互、歩幅 0.65m、床の上を手前（目の足元の前）から奥の犯人まで
+  const stride = 0.65;
+  const path = (dz) => 0.25 + 0.12 * Math.sin(dz * 0.9); // 犯人の横の揺れ（見本の値）
+  let k = 0;
+  for (let dz = 1.45; dz <= 6.2; dz += stride, k++) {
+    const x = path(dz) + (k % 2 ? 0.09 : -0.09);
+    footprint(ctx, K, x, dz, k % 2 ? 1 : -1);
+  }
+  // 擬態（ウンコ）：足跡の脇（右側）に 1 個。今の絵と同じ 6 角の結晶の簡略形。踏むと減速＋失敗
+  mimic(ctx, K, 0.55, 4.6, 0.11, 0.1, 0);
+  // 犯人の足元（足跡の先。人の列の陰に続く）
+  const cul = proj(path(6.2), 6.2);
+  ctx.save(); ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5 * K / 2; ctx.setLineDash([4 * K / 2, 3 * K / 2]);
+  ctx.beginPath(); ctx.arc(cul.sx * K, cul.sy * K, 9 * K, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  const p3 = proj(path(3.0), 3.0);
+  badge(ctx, K, p3.sx * K + 14 * K, p3.sy * K - 6 * K, 1);
+  const pm = proj(0.55, 4.6);
+  badge(ctx, K, pm.sx * K + 18 * K, pm.sy * K - 14 * K, 2);
+  badge(ctx, K, cul.sx * K + 14 * K, cul.sy * K - 12 * K, 3);
+
+  label(ctx, K, 10 * K, 10 * K, [
+    '案1「足跡を追う」見本（今の画面の上に描き足し）',
+    '足跡は床に出し、ぼかさない。踏んでも判定しない（見るだけ）',
+    'ピントは「足跡の先の人」だけに使う（目的は 1 つ）',
+  ]);
+  label(ctx, K, 10 * K, 150 * K, [
+    '① 足跡：左右交互・歩幅 0.65m。床の上を奥へ続く。',
+    '   自分の足は、このあとを歩いて追う（足跡は見るだけ）。',
+    '② ウンコの擬態：足跡の脇に 1 個。踏むと減速＋失敗。',
+    '   本物（宝石・チョコなど）は足跡と無関係に床へ散る。',
+    '③ 足跡の先＝犯人。人の列の陰に続く。',
+    '   ピント：この人の足元に合わせ続けると「見抜き」が溜まる。',
+  ]);
+  label(ctx, K, 10 * K, 1655 * K, [
+    '注（推測を含む）：足跡の位置は perspective.js の式どおり。人との前後関係・踏む判定（sim.js）は描いていない。',
+    '歩幅 0.65m と左右交互は案の値（今のコードは 1.45 秒ごとに点を落とし、歩幅は持たない）。③の円は人の陰。',
+  ], '#444');
+}
+
+// 案2「ピントで床が読める」の比べ見本：今の画面の床の物（dz 約 2.7m）を 4 倍に拡大し、ぼけ量だけ変えて並べる
+function figB(ctx, K, img) {
+  const cx = 465 * 1, cy = 882 * 1; // 基準の画像（832 幅）での床の物の中心
+  const sw = 150, sh = 110, z = 4, pw = sw * z, ph = sh * z;
+  ctx.canvas.width = pw * 2 + 30; ctx.canvas.height = ph + 150;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  const dzItem = 2.7; // 床の物の奥行き（この画面の位置から逆算した見本の値）
+  for (const [i, focus, strength, title] of [
+    [0, 8, 16, 'ピント 8m（遠くに合う）'],
+    [1, 2.7, 16, 'ピント 2.7m（物に合う）'],
+  ]) {
+    const x0 = i * (pw + 30);
+    const blur = blurPx(dzItem, focus, strength);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, 110, pw, ph); ctx.clip();
+    ctx.filter = `blur(${(blur * z / 2).toFixed(2)}px)`;
+    ctx.drawImage(img, cx - sw / 2, cy - sh / 2, sw, sh, x0, 110, pw, ph);
+    ctx.restore();
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.strokeRect(x0, 110, pw, ph);
+    ctx.fillStyle = '#111'; ctx.textBaseline = 'top';
+    ctx.font = '30px "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
+    ctx.fillText(title, x0, 20);
+    ctx.font = '24px "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
+    ctx.fillText(`床の物のぼけ：${blur.toFixed(1)}px（強さ 16 の場合）`, x0, 62);
+  }
+  ctx.fillStyle = '#444'; ctx.font = '22px "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
+  ctx.fillText('案2の注（推測を含む）：今の blurStrength 5 では、床の物のぼけは 8m と 2.7m で差が 1px 前後。', 0, ph + 130);
+  ctx.fillText('床の窓（曇り・湯気）を焦点で読ませるには、床にも強いぼけが要る。計算は geom.mjs。', 0, ph + 160);
+  // 画面の高さに収めるため、注は下の余白に描く
+}
+
+window.renderFig = async (which) => {
+  const img = new Image();
+  img.src = 'base-current.png';
+  await img.decode();
+  const c = document.getElementById('c');
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const ctx = c.getContext('2d');
+  const K = img.naturalWidth / 390;
+  if (which === 'A') figA(ctx, K, img);
+  else figB(ctx, K, img);
+  return [c.width, c.height];
+};
+</script>
+</body></html>
