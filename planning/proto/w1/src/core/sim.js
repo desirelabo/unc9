@@ -1,6 +1,6 @@
 // 【T5 担当】群衆の移動・跡の生成・踏んだ判定（純粋関数）。
 // 引数の状態は書き換えず、新しい状態を返す。
-import { toCamera, toWorld } from './course.js';
+import { advanceAlong, toCamera, toWorld } from './course.js';
 import { CATCH_GAP, CLUE, ITEM_KINDS, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
 import { bodyPose } from './body.js';
 import { separate } from './crowd.js';
@@ -41,7 +41,7 @@ export function advance(state, dt, tunables) {
   const walked = {
     ...state.player,
     ...lateral(state.player, dt),
-    z: state.player.z + speed * dt,
+    z: advanceAlong(state.course, state.player.z, state.player.x, speed * dt),
     footOffset: footStep(state.player, dt),
   };
   const { trail, fake, real } = stepOnTrail(state.course, [...state.trail, ...born], walked);

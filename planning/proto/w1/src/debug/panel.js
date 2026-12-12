@@ -5,6 +5,22 @@ import { clampTunable, formatTunables, TUNABLE_KEYS, TUNABLE_RANGES } from '../c
 /** @typedef {import('../core/types.js').Tunables} Tunables */
 /** @typedef {keyof Tunables} TunableKey */
 
+/** 調整値の日本語の名前（パネルの表示用。書き出す文字列の名前は英字のまま） */
+const LABELS = Object.freeze({
+  crowdCount: '人の数',
+  trailInterval: '跡を落とす間隔（秒）',
+  blurStrength: 'ぼかしの強さ',
+  roundSeconds: '1 回の時間（秒）',
+  stepLimit: '踏んでよい回数',
+  culpritSway: '犯人の左右の揺れ',
+  crowdWidth: '群衆の横の広がり',
+  clueSeconds: '見抜くのに要る秒数',
+  curviness: '道の曲がり具合',
+  crowdWander: '群衆のふらつき',
+  bodyChaos: '人の体の乱れ',
+  peopleFps: '人の動きのコマ数',
+});
+
 /**
  * @template {keyof HTMLElementTagNameMap} K
  * @param {K} tag
@@ -31,7 +47,7 @@ function makeSliderRow(key, value) {
   });
   const label = el('span', { textContent: String(value) });
   const row = el('label', {});
-  row.append(el('span', { textContent: key }), input, label);
+  row.append(el('span', { textContent: LABELS[key] ?? key, title: key }), input, label);
   return { row, input, label };
 }
 

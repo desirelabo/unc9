@@ -1,0 +1,35 @@
+{
+  "id": "T81",
+  "title": "画面の小さな改善：HUD の文字を大きく、最初の 5 秒の操作案内、結果画面の振り返り",
+  "depends": ["T6", "T19", "T24", "T27", "T28", "T50", "T60", "T66", "T80"],
+  "owns": [
+    "src/render/hud.js",
+    "src/render/result.js",
+    "src/render/tutorial.js",
+    "test/hud.test.js",
+    "test/result.test.js",
+    "test/tutorial.test.js"
+  ],
+  "reads": [
+    "../../screen-review-w1.md",
+    "src/render/item.js",
+    "src/render/sprites.js",
+    "src/core/state.js",
+    "src/core/constants.js",
+    "src/app/main.js",
+    "src/input/gestures.js",
+    "CONTRACT.md"
+  ],
+  "goal": "プレイ中の数字が一目で読め、初めての人が最初の 5 秒で操作（なぞる＝足、リング＝ピント）を分かり、結果画面で『何を見落としたか』を学べる",
+  "steps": [
+    "背景：../../screen-review-w1.md（2.5・2.6 と 210 行目）の残り。ユーザーが了承した。",
+    "HUD（hud.js）：残り秒・失敗まで・点数の数字を 18px の太字に（ラベルは 14px）。焦点の目盛りと操作説明は 13px。行の位置は、文字が重ならず、見抜きゲージ・ピントリング（x ≥ 330）と重ならないように詰め直す。結果の画面（state.phase が 'result'）では、HUD の数字を描かない（ピントリングと帯だけ）。",
+    "操作案内（src/render/tutorial.js を新しく作る）：export drawTutorial(ctx, state)：ゲームの時刻 state.time が 0〜5 秒のあいだ、ゲーム域の下寄りに、半透明の白い角丸の札（幅 260px）を出し、中に 2 行『画面をなぞる → 足を動かす』『下のリングを上下に → ピントを合わせる』（16px）と、指の絵（白い丸と、左右・上下に 1 秒周期で動く小さな丸）を描く。4〜5 秒でゆっくり消える。描画だけで、状態は書き換えない。main.js への組み込みは指揮役がする（drawFx の直後に drawTutorial を呼ぶ）。",
+    "結果画面の振り返り（result.js）：このラウンドの擬態の種類は core/state.js の mimicKindOf(state.seed) で分かる。結果画面に『このラウンドの偽物』として、その種類の擬態物の絵を大きく（幅 120px 程度）描き、見分けの窓（render/item.js の近距離の絵で、本物と違う所）を白い丸で囲み、1 行の説明（例：『偽物は ○○ が無い』の形で、種類ごとの見分けの要点）を添える。絵は render/item.js・sprites.js の既存の描き方を使い、新しい絵は作らない。見分けの要点の文は ../../mimic-items-w1.md から種類ごとに 1 行ずつ取る（無ければ item.js のコメントから）。結果の他の表示（点数・成否・やり直しの案内）は保つ。",
+    "テスト：(a) HUD の数字の font が 18px の太字。(b) 結果の画面では HUD の数字を描かない（fillText の記録に数字の行が無い）。(c) drawTutorial は time 0〜5 で描き、5 以上では何も描かない。4〜5 秒で不透明度が下がる。(d) 結果画面に擬態の種類の絵と、見分けの丸と、説明の行が描かれる（種類 4 つとも）。(e) 状態を凍結しても例外が出ない。",
+    "画面：?seed=1&sound=0&dev=0 で 1 秒後（案内）・10 秒後（HUD）、結果画面（t=roundSeconds:20 で 21 秒後）を撮る。案内は main.js に組み込まれていないので、撮るときは小さな HTML で drawTutorial を直接呼んで canvas に描いて撮ってよい。Playwright（chromium.launch() は引数なし。入れ直さない）で、Node の http で作業フォルダの planning/proto/w1 を配って index.html を開く。時間を進めるときは page.clock.install({ time: 0 }) と page.clock.runFor を使う（指揮役のスクリプト /tmp/claude-0/s/465150359984/scratchpad/curve-shots.mjs をコピーして W1 のパスを変えて使ってよい）。#frame を deviceScaleFactor 2 で撮り、自分で Read して確かめる。画像とスクリプトは /home/user/unc9-worktrees/_reports/T81/ に置き、リポジトリには入れない。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。動画は作らない。計測・撮影は各 60 秒以内で終える。fps を測るときは必ず 3 秒以内の計測にする（/tmp/claude-0/s/465150359984/scratchpad/fps3.mjs のパスを作業フォルダに変えて使ってよい）。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。白黒のみ。画面全体を揺らさない（人や物の形・動きは揺らしてよい）。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(e) がある", "3 枚の画像のパスを報告する"]
+}
