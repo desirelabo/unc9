@@ -118,6 +118,23 @@ export function headingAt(course, s) {
   return poseAt(course, s).phi;
 }
 
+/** 弧長 s の中心線の曲率 [1/m]（右折が正、直線と区間の外は 0）。 @param {import('./types.js').Course} course @param {number} s @returns {number} */
+export function curvatureAt(course, s) {
+  return locate(course, s).k;
+}
+
+/**
+ * 横ずれ x の線の上を dist [m] 歩いたときの新しい弧長。内側では (1 − k·x) 倍に縮むので、割る数は 0.5 で下限を置く。
+ * @param {import('./types.js').Course} course
+ * @param {number} s     いまの中心線の弧長 [m]
+ * @param {number} x     中心線からの横ずれ [m]（右が正）
+ * @param {number} dist  歩く距離 [m]
+ * @returns {number}  新しい弧長 [m]
+ */
+export function advanceAlong(course, s, x, dist) {
+  return s + dist / Math.max(0.5, 1 - curvatureAt(course, s) * x);
+}
+
 /**
  * 中心線上の弧長 s の点から、右へ x [m] ずれた世界座標。
  * @param {import('./types.js').Course} course

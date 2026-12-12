@@ -1,8 +1,18 @@
 // コースの座標変換（直線と円弧）の性質を確認する。
 // 世界座標 (X, Y)：X が横（右が正）、Y が前。進行方向の角度 φ は 0 が前、右（時計回り）が正。
 import { describe, expect, it } from 'vitest';
-import { headingAt, toCamera, toWorld, wallsAt, zoneAt } from '../src/core/course.js';
-import { CORRIDOR, PLATFORM } from '../src/core/constants.js';
+import {
+  advanceAlong,
+  curvatureAt,
+  headingAt,
+  toCamera,
+  toWorld,
+  wallsAt,
+  zoneAt,
+} from '../src/core/course.js';
+import { CORRIDOR, DEFAULT_TUNABLES, PLATFORM } from '../src/core/constants.js';
+import { advance } from '../src/core/sim.js';
+import { createInitialState } from '../src/core/state.js';
 
 const EPS = 1e-9;
 const R = 10;
@@ -202,5 +212,90 @@ describe('区間の種類（zoneAt）と壁の位置（wallsAt）', () => {
 
   it('直線（区間なし）のホームは、左が無く右が PLATFORM.rightX', () => {
     expect(wallsAt(EMPTY, 0)).toEqual({ left: null, right: PLATFORM.rightX });
+  });
+});
+
+describe('曲率（curvatureAt）と、横ずれの線の上の前進（advanceAlong）', () => {
+  // 半径 8m の円弧（ゆるやかな曲がり）。曲率は 1/8
+  const R8 = 8;
+  const L8 = (Math.PI * R8) / 2;
+  const RIGHT_R8 = {
+    segments: [
+      { kind: 'straight', length: 5, zone: 'platform' },
+      { kind: 'arc', length: L8, turn: Math.PI / 2, zone: 'corridor' },
+      { kind: 'straight', length: 5, zone: 'corridor' },
+    ],
+  };
+  const LEFT_R8 = {
+    segments: [{ kind: 'arc', length: L8, turn: -Math.PI / 2, zone: 'corridor' }],
+  };
+  /** 1 フレームの移動（0.1m）の許容誤差：1% */
+  const STEP = 0.1;
+
+  it('直線では曲率は 0（直線だけのコース・区間の中とも）', () => {
+    expect(curvatureAt(EMPTY, 3)).toBe(0);
+    expect(curvatureAt(RIGHT_R8, 2)).toBe(0);
+    expect(curvatureAt(RIGHT_R8, 5 + L8 + 2)).toBe(0);
+  });
+
+  it('右折の弧の中では 1/8（右が正）、左折では −1/8', () => {
+    expect(near(curvatureAt(RIGHT_R8, 5 + L8 / 2), 1 / 8, 1e-9)).toBe(true);
+    expect(near(curvatureAt(LEFT_R8, L8 / 2), -1 / 8, 1e-9)).toBe(true);
+  });
+
+  it('直線だけのコースでは advanceAlong は s + dist（x によらない）', () => {
+    expect(near(advanceAlong(EMPTY, 3, 2, STEP), 3 + STEP, 1e-12)).toBe(true);
+    expect(near(advanceAlong(EMPTY, 3, -2, STEP), 3 + STEP, 1e-12)).toBe(true);
+  });
+
+  it.each([
+    ['内側（右折で x=+2）', 2],
+    ['外側（右折で x=−2）', -2],
+  ])('右折の弧の%s を 0.1m 歩くと、実際の移動距離は 0.1m ±1%%', (_label, x) => {
+    const s = 5 + L8 / 2;
+    const s1 = advanceAlong(RIGHT_R8, s, x, STEP);
+    const a = toWorld(RIGHT_R8, s, x);
+    const b = toWorld(RIGHT_R8, s1, x);
+    const moved = Math.hypot(b.X - a.X, b.Y - a.Y);
+    expect(Math.abs(moved - STEP) / STEP).toBeLessThanOrEqual(0.01);
+  });
+
+  it('左折の弧でも、内側（x=−2）を 0.1m 歩くと実際の移動距離は 0.1m ±1%', () => {
+    const s = L8 / 2;
+    const s1 = advanceAlong(LEFT_R8, s, -2, STEP);
+    const a = toWorld(LEFT_R8, s, -2);
+    const b = toWorld(LEFT_R8, s1, -2);
+    const moved = Math.hypot(b.X - a.X, b.Y - a.Y);
+    expect(Math.abs(moved - STEP) / STEP).toBeLessThanOrEqual(0.01);
+  });
+});
+
+describe('カーブの中での前進（sim の 1 フレーム：プレイヤーは実際に speed×dt 歩く）', () => {
+  /** 半径 8m の右折（中心線の弧長 4π）。1 フレームの移動はこの弧の中で確かめる */
+  const ARC8 = {
+    segments: [{ kind: 'arc', length: 4 * Math.PI, turn: Math.PI / 2, zone: 'corridor' }],
+  };
+  const dt = 1 / 30;
+
+  it.each([
+    ['中央（x=0）', 0],
+    ['内側（右折で x=+2）', 2],
+    ['外側（右折で x=−2）', -2],
+  ])('%s でも、1 フレームで実際に歩く距離は speed×dt ±1%%', (_label, x) => {
+    const T = { ...DEFAULT_TUNABLES, crowdCount: 0 };
+    const base = createInitialState(3, T, ARC8);
+    // 横は動かさない（目標も今の位置・速さ 0）ので、移動は前進だけになる
+    const s = {
+      ...base,
+      people: [],
+      trail: [],
+      player: { ...base.player, z: 2, x, targetX: x, vx: 0, steer: 0, slowUntil: 0 },
+    };
+    const next = advance(s, dt, T);
+    expect(next.player.x).toBeCloseTo(x, 9);
+    const a = toWorld(ARC8, s.player.z, x);
+    const b = toWorld(ARC8, next.player.z, x);
+    const moved = Math.hypot(b.X - a.X, b.Y - a.Y);
+    expect(Math.abs(moved - 1.0 * dt) / (1.0 * dt)).toBeLessThanOrEqual(0.01);
   });
 });

@@ -1,7 +1,6 @@
 // ホームと連絡通路のコース生成（generateCourse）の性質を確かめる。
 import { describe, expect, it } from 'vitest';
 import { generateCourse } from '../src/core/course-gen.js';
-import { CORRIDOR } from '../src/core/constants.js';
 
 const EPS = 1e-9;
 const DEG = Math.PI / 180;
@@ -10,9 +9,11 @@ const SEED_COUNT = 1000;
 const MIN_TOTAL = 250;
 /** 累積の向きの上限 [rad]（±90°） */
 const MAX_HEADING = 90 * DEG;
-/** 右折・左折の円弧の半径 [m] */
-const RIGHT_RADIUS = CORRIDOR.rightX + 0.3;
-const LEFT_RADIUS = Math.abs(CORRIDOR.leftX) + 0.3;
+/**
+ * 曲がりの中心線の半径 [m]。右でも左でも 8m（ゆるやかに曲がる。1 秒に変わる向きは約 7°）。
+ * 旧値は右 3.6m・左 3.0m（壁ぎわの小さな半径）。歩く距離が内側で縮む問題を直すために広げた（T75）。
+ */
+const CORNER_RADIUS = 8;
 /** ホームの直線の長さの範囲 [m] */
 const PLATFORM_LEN = { min: 20, max: 35 };
 /** 通路で角の手前の直線の長さの範囲 [m] */
@@ -43,7 +44,7 @@ function isCornerAngle(angle, scale) {
  */
 function arcProblems(seg, scale) {
   const angle = Math.abs(seg.turn ?? 0);
-  const expected = (seg.turn ?? 0) > 0 ? RIGHT_RADIUS : LEFT_RADIUS;
+  const expected = CORNER_RADIUS;
   const problems = [];
   if (Math.abs(seg.length / angle - expected) > EPS) {
     problems.push(`半径 ${seg.length / angle} が ${expected} でない`);
