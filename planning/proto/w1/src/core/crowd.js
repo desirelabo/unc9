@@ -165,6 +165,7 @@ function isEdge(p, bounds) {
  * @returns {import('./types.js').Person[]}
  */
 export function separate(people, dt, bounds) {
+  // 端の判定は押し戻す前の位置で行う（押し戻しで端を離れた組も、よけきれなかった組は詰める）
   const sideways = shiftSideways(people, dt, bounds);
   return squeezeDepth(pushFromEdges(sideways, dt, bounds), sideways, bounds);
 }
