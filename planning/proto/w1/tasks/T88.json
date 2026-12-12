@@ -1,0 +1,41 @@
+{
+  "id": "T88",
+  "title": "正しい透視のカメラに合わせて見た目を整える：画面下端の床、結晶の明暗、靴の縁取り、照明の映り込み",
+  "depends": ["T2", "T10", "T32", "T40", "T43", "T59", "T64", "T76", "T77", "T83", "T84", "T87"],
+  "owns": [
+    "src/render/course-floor.js",
+    "src/render/ceiling-lights.js",
+    "src/render/crystal.js",
+    "src/render/toes.js",
+    "src/render/track.js",
+    "test/course-floor.test.js",
+    "test/ceiling-lights.test.js",
+    "test/crystal.test.js",
+    "test/toes.test.js",
+    "test/track.test.js"
+  ],
+  "reads": [
+    "src/core/constants.js",
+    "src/core/perspective.js",
+    "src/core/foot.js",
+    "src/render/item.js",
+    "src/render/walls.js",
+    "../../mocks/camera-b/camAB.png",
+    "../../crystal-items-w1.md",
+    "CONTRACT.md"
+  ],
+  "goal": "カメラを正しい透視（横の縮尺 190・目の高さ 1.6m・地平線 y=300。指揮役が切り替え済み）にしたあとの見た目の粗を直し、自然で美しい画面にする",
+  "steps": [
+    "背景：ユーザーは『横が広がって自然』として正しい透視を選んだ。指揮役が constants.js の CAMERA を変え、テストは通っている。今の画面（指揮役の撮影）で次の 4 つの粗が見えた。constants.js は変えない。",
+    "(1) 画面の下端の帯：ゲーム域の下端（y 604〜633）に床が描かれず、暗い帯が出ている。course-floor.js の床の描き始め（NEAR_S = 1m）を、画面の下端 y=633 に当たる奥行き（floorScale ÷ (633 − horizonY) ≈ 0.91m）より少し手前（0.85m）にする。CAMERA.near（0.5m）より手前は描かない。track.js（線路の溝と枕木）も同じ描き始めにそろえる。",
+    "(2) 結晶の明暗：結晶（crystal.js）が全体に白く、床（約 #d6d6d6）に埋もれて見えにくい。結晶の体の面を中間の灰色（明るい面 #c8c8c8、暗い面 #5a5a5a 程度、4 段の明暗は保つ）にし、縁の光・内側の光の筋・きらめき（光る一面）だけを白く残す。床とのコントラストで、結晶らしい輝きが際立つようにする。遠くで本物と擬態が同じ明るさに見える約束（テスト）は保つ。",
+    "(3) 靴の縁取り：靴（toes.js）の黒い縁取りが太く、樽のように見える。縁の線を細く（今の半分程度）し、甲の面に靴らしい細部（つま先の丸いゴムの段差、靴ひもの短い線 3 本）を足す。形と寸法（判定と一致）は変えない。接地の影は保つ。",
+    "(4) 照明の映り込み：天井の照明の真下の床の明るい楕円（ceiling-lights.js）が、カメラの変更で大きくなりすぎた（画面幅の半分近く）。楕円の半径を半分にし、不透明度を少し下げる（0.15 → 0.1）。",
+    "テスト：(a) 床の描き始めが 0.85m で、画面の下端まで床が塗られる（偽の ctx で、最も手前の床の面の y が 633 以上）。(b) 結晶の体の面に #d6d6d6 より暗い色が使われ、白は縁・筋・きらめきだけ。(c) 靴の縁の線の太さが前より細い。(d) 映り込みの楕円の半径と不透明度。既存のテストで値が変わるものは理由を書いて直す。",
+    "画面で確かめる：Playwright（chromium.launch() は引数なし。入れ直さない）で、Node の http で作業フォルダの planning/proto/w1 を配り、page.clock.install({ time: 0 }) の後に index.html?seed=1&sound=0&dev=0&t=stepLimit:99,roundSeconds:120 を開き、2 秒・6.5 秒・30 秒を #frame で撮る（deviceScaleFactor 2。/tmp/claude-0/s/465150359984/scratchpad/realB.mjs をコピーして W1 のパスを作業フォルダに変えてよい）。変更前（統合ブランチ）と並べて、4 つの粗が直ったことを自分で Read して確かめる。画像は /home/user/unc9-worktrees/_reports/T88/ に置く。",
+    "速さ：CPU 4 倍・DPR 2 の fps を変更前と変更後で各 2 回（1 回 3 秒以内）。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具（セッションの中断やメッセージ送信を含む）は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。動画は作らない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。白黒のみ。画面全体を揺らさない。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(d) がある", "変更前後の画像のパスと fps を報告する"]
+}
