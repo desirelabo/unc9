@@ -24,6 +24,8 @@ module.exports = {
           '^src/core/sight\\.js$',
           // 色と質感の準備（T46・T52）。最後に色を入れる段階で main.js / sprites.js へ組み込んだら外す
           '^src/render/palette\\.js$',
+          // 古い効果音の数値表（T74 でゲームでは使わなくなった）。tools/sound-meter.mjs が比較に使うので残す
+          '^src/audio/patches\\.js$',
           '^src/render/grade\\.js$',
         ],
       },
