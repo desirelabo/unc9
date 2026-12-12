@@ -1,0 +1,33 @@
+{
+  "id": "T86",
+  "title": "通路の壁紙に、素数（ウラムの螺旋）の細かいノイズ模様を入れる",
+  "depends": ["T43", "T76"],
+  "owns": [
+    "src/render/walls.js",
+    "src/render/wall-noise.js",
+    "test/walls.test.js",
+    "test/wall-noise.test.js"
+  ],
+  "reads": [
+    "../../prime-noise-w1.md",
+    "../../mocks/prime-noise/prime-noise-D.png",
+    "../../mocks/prime-noise/noise-mocks.mjs",
+    "src/core/course.js",
+    "src/core/perspective.js",
+    "src/core/constants.js",
+    "src/render/post.js",
+    "CONTRACT.md"
+  ],
+  "goal": "ユーザーの依頼『壁紙とか地面を素数の模様でノイズを入れるイメージ』。左右の壁に、素数の点が斜めの筋を作る細かいノイズ（ウラムの螺旋）が入り、壁がざらついた不穏な面に見える。床には入れない（床の物の見分けを壊すため）",
+  "steps": [
+    "背景：検討メモ ../../prime-noise-w1.md の推奨は案 D（壁のウラムの螺旋）。床に入れると明るい本物と床の明暗差が 12.5 から 2.5 階調に縮むので、床には入れない。",
+    "src/render/wall-noise.js（新しく作る）：(1) ulamTile()：15×15 の点のウラムの螺旋（中心から渦に 1, 2, 3… を並べ、素数の点だけ印）の配列。純粋関数。(2) noiseTile(scale)：壁の 0.45m 四方の繰り返し 1 枚分の模様の canvas（offscreen、一度だけ作る）。点の大きさは 0.04m（検討メモの『チカチカ対策』で 0.03→0.04m）。素数の点は暗く（明るさ −12 階調）、他は平均が 0 になるようわずかに明るく。透明の上に描き、壁の色に重ねて使う。(3) noiseAlpha(dz)：遠さで弱める係数。4m で 1、20m で 0.35（その間は直線）、30m より遠くは 0（描かない）。さらに、点 1 つが画面で 4px 未満になる遠さでは 0（チカチカ対策）。",
+    "walls.js：壁の帯の四角形を塗った後、その帯の四角形に noiseTile をパターンとして重ねる（ctx.save → 帯の四角形で clip → 壁の (s, 高さ) を画面へ写す変換を帯の 2 隅から近似したアフィンで setTransform → fillRect → restore。globalAlpha は noiseAlpha）。遠い帯（noiseAlpha が 0）は何もしない。walls.js は 220 行を超えない（模様の処理は wall-noise.js に置く）。",
+    "テスト：(a) ulamTile の素数の点の数が、1〜225 の素数の数（48）と一致。(b) noiseAlpha が 4m で 1、20m で 0.35、30m より遠くで 0。(c) 模様の作り置きは 1 回だけ作られる。(d) 遠い帯には模様を描かない（偽の ctx に clip の記録が無い）。(e) 状態を凍結しても例外が出ない。",
+    "速さ：clip と pattern は帯ごとなので重くなりうる。CPU 4 倍・DPR 2 の fps を、変更前（統合ブランチ）と変更後で各 3 回（1 回 3 秒以内）測って並べる。10% より遅くなるなら、模様を目の前 12m までの帯に限るか、隣り合う帯をまとめて 1 回で clip する。",
+    "画面で確かめる：Playwright（chromium.launch() は引数なし。入れ直さない）で、Node の http で作業フォルダの planning/proto/w1 を配り、page.clock.install({ time: 0 }) の後に index.html?seed=1&sound=0&dev=0 を開き、page.clock.runFor で時間を進めて #frame を deviceScaleFactor 2 で撮る（/tmp/claude-0/s/465150359984/scratchpad/curve-shots.mjs をコピーして W1 のパスを変えてよい）。撮った画像は自分で Read して確かめる。画像とスクリプトは /home/user/unc9-worktrees/_reports/T86/ に置き、リポジトリには入れない。 通路（seed 1 で弧長 23.7m から）の中で 2 枚撮り、壁の模様が見え、床と床の物には模様が無いことを確かめる。拡大した切り出しも 1 枚作る。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具（セッションの中断やメッセージ送信を含む）は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。動画は作らない。fps を測るときは必ず 1 回 3 秒以内（/tmp/claude-0/s/465150359984/scratchpad/fps3.mjs のパスを作業フォルダに変えて使ってよい）。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。白黒のみ。画面全体を揺らさない。"
+  ],
+  "done": ["npm run verify が合格", "テスト (a)〜(e) がある", "画像のパスと fps の比較を報告する"]
+}

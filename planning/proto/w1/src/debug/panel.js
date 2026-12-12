@@ -19,6 +19,7 @@ const LABELS = Object.freeze({
   crowdWander: '群衆のふらつき',
   bodyChaos: '人の体の乱れ',
   peopleFps: '人の動きのコマ数',
+  itemSpin: '物の回転（1 周の秒）',
 });
 
 /**

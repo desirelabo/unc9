@@ -33,6 +33,7 @@ export const DEFAULT_TUNABLES = Object.freeze({
   crowdWander: 0.5,
   bodyChaos: 0.7,
   peopleFps: 12,
+  itemSpin: 5,
 });
 
 /** 群衆が歩く帯の中心 [m]（線路側の点字ブロックと右端の間） */
@@ -56,7 +57,7 @@ export const FOOT = Object.freeze({ ahead: 1.25, range: 0.25, speed: 0.6 });
  * 判定の奥の縁が靴のつま先と一致するように、靴の絵も同じ寸法で描く（planning/foot-feel-w1.md 案2）。
  * shoeWidth は靴 1 つの幅、shoeGap は左右の靴の中心の間隔の半分 [m]。
  */
-export const FOOTPRINT = Object.freeze({ halfWidth: 0.25, depthHalf: 0.135, shoeWidth: 0.2, shoeGap: 0.15 });
+export const FOOTPRINT = Object.freeze({ halfWidth: 0.3, depthHalf: 0.135, shoeWidth: 0.28, shoeGap: 0.16 });
 
 export const SIDESTEP = Object.freeze({
   step: 0.5,

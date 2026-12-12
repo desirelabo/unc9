@@ -19,6 +19,7 @@ export const TUNABLE_RANGES = Object.freeze({
   crowdWander: { min: 0, max: 1.5, step: 0.05 },
   bodyChaos: { min: 0, max: 1.5, step: 0.05 },
   peopleFps: { min: 0, max: 30, step: 1 },
+  itemSpin: { min: 0, max: 12, step: 0.5 },
 });
 
 /** @type {(keyof import('./types.js').Tunables)[]} */

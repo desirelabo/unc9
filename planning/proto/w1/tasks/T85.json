@@ -1,0 +1,32 @@
+{
+  "id": "T85",
+  "title": "通路の右の壁に、わけのわからないポスター（読めそうで読めない文字・意味ありげな無意味標語）を貼る",
+  "depends": ["T2", "T34", "T44", "T59", "T64", "T78"],
+  "owns": ["src/render/wall-posters.js", "src/render/scene.js", "test/wall-posters.test.js"],
+  "reads": [
+    "../../posters-w1.md",
+    "../../mocks/posters/poster-A.png",
+    "../../mocks/posters/poster-C.png",
+    "../../mocks/posters/posters.js",
+    "src/render/wall-signs.js",
+    "src/core/course.js",
+    "src/core/perspective.js",
+    "src/core/constants.js",
+    "CONTRACT.md"
+  ],
+  "goal": "ユーザーの依頼『ポスターに分けのわからない内容を入れてさらに混乱させる』。通路の右の壁に、読めそうで読めない文字や、意味ありげで意味のない標語のポスターが貼ってあり、プレイヤーを混乱させる。犯人の見抜きや床の物の見分けの手がかりにはならない",
+  "steps": [
+    "背景：検討メモ ../../posters-w1.md の推奨は案 C（読めそうで読めない文字）。指揮役の判断で案 A（意味ありげな無意味標語）も混ぜる。見本の描き方は ../../mocks/posters/posters.js にある（参考にしてよい。リポジトリの mocks は変えない）。実在の企業・商品・駅名・作品は出さない。",
+    "src/render/wall-posters.js（新しく作る）：(1) posterKindAt(seed, index)：ポスターの種類 'C' か 'A'（seed と通し番号で決まる。おおむね 2:1 で C が多い）。(2) 案 C の字形：仮名（ぬ・ゐ・ふ・ゑ・ひ・ゆ・む・ほ・ヌ など）を反転・傾け（±15°）・濁点や半濁点や中黒を足して作る、実在しない字の並び。1 枚 3〜4 行、1 行 3〜5 字。案 A の標語：『ふたつめの角を、ななめに』『しずかな手のひらに、数字はひとつ』『とおくの階段は、あとで』『正しく見ることは、ゆっくり』『かさなる影は、よけてください』の 5 つから選び、1 枚に大きな 1 行（2 行に折ってよい）。(3) 紙の絵は、種類と字形ごとに一度だけ offscreen canvas（300×450 程度）に描いて作り置く（白っぽい紙 #e8e8e8、黒い文字、細い枠）。(4) posterItems(state)：右の壁の、s ≡ 3 と s ≡ 11（mod 15。星の板 s ≡ 7 と重ならない）の位置の、目の前 2〜30m のポスターの項目 { dz, draw }。紙は横 0.9m × 縦 1.3m、床から 1.2〜2.5m。壁の面への貼り方と、描く順の dz の決め方は src/render/wall-signs.js と同じ考え方（紙の左端からさらに帯の最大幅 0.5m 手前の壁の点の dz + 0.01）。紙の絵は、縦の細い列に分けて透視に合わせて貼る（wall-signs の板の描き方、または列ごとの drawImage）。corridor（通路）の区間だけに貼る。",
+    "scene.js：drawFarToNear の列に posterItems(state) を足す（signItems と同じように）。",
+    "テスト：(a) posterKindAt が seed と番号で決まり、40 枚で C が A より多い。(b) 位置が s ≡ 3・11（mod 15）で、目の前 2〜30m に入るものだけ、platform の区間には出ない。(c) 紙の絵の作り置きは同じ種類・字形で 1 回だけ作られる。(d) 板（wall-signs）と位置が重ならない。(e) dz が、紙を含む壁の帯より小さい（帯の後に描かれる）。(f) 状態を凍結しても例外が出ない。",
+    "画面で確かめる：Playwright（chromium.launch() は引数なし。入れ直さない）で、Node の http で作業フォルダの planning/proto/w1 を配り、page.clock.install({ time: 0 }) の後に index.html?seed=1&sound=0&dev=0 を開き、page.clock.runFor で時間を進めて #frame を deviceScaleFactor 2 で撮る（/tmp/claude-0/s/465150359984/scratchpad/curve-shots.mjs をコピーして W1 のパスを変えてよい）。撮った画像は自分で Read して確かめる。画像とスクリプトは /home/user/unc9-worktrees/_reports/T85/ に置き、リポジトリには入れない。 通路でポスターが見える時刻（seed 1 で通路は弧長 23.7m から）を選び、2 枚以上撮る。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具（セッションの中断やメッセージ送信を含む）は使わない。テストのタイムアウトの値は伸ばさない。新しいテストは 1 件 1 秒以内。動画は作らない。fps を測るときは必ず 1 回 3 秒以内（/tmp/claude-0/s/465150359984/scratchpad/fps3.mjs のパスを作業フォルダに変えて使ってよい）。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。白黒のみ。画面全体を揺らさない。"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "テスト (a)〜(f) がある",
+    "画像のパスと fps（変更前後、各 2 回）を報告する"
+  ]
+}
