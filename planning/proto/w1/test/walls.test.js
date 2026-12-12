@@ -55,9 +55,14 @@ function paintRecorder() {
     lineWidth: 1,
     lineCap: 'butt',
     lineJoin: 'miter',
+    points: [],
     beginPath() {},
-    moveTo() {},
-    lineTo() {},
+    moveTo(sx) {
+      this.points.push({ sx });
+    },
+    lineTo(sx) {
+      this.points.push({ sx });
+    },
     closePath() {},
     ellipse() {},
     save() {},
@@ -88,14 +93,18 @@ const CURVED = {
 };
 
 describe('壁の継ぎ目と幅木（描き方）', () => {
-  it('帯を塗るとき、同じ色の細い stroke を重ねて継ぎ目を消す（偽の ctx で記録）', () => {
+  it('帯の四角形は奥へ 0.02m 延びて隣と重なり、同じ色の縁なぞりは使わない（継ぎ目を消す）', () => {
     const { ctx, log } = paintRecorder();
-    const items = wallItems(createInitialState(1, undefined, STRAIGHT));
-    items[0].draw(ctx);
+    const state = createInitialState(1, undefined, STRAIGHT);
+    const items = wallItems(state);
+    items[0].draw(ctx); // 最も奥の帯（39.5〜40m）
     const fill = log.find((e) => e.op === 'fill');
     expect(fill).toBeDefined();
-    const seam = log.find((e) => e.op === 'stroke' && e.strokeStyle === fill?.fillStyle);
-    expect(seam?.lineWidth).toBe(1);
+    // 奥端の点は s = 40 + 0.02 の位置（直線なので dz = s − 目の位置）。画面の x は 195 + 横位置 × 95 ÷ dz
+    const far = 195 + ((5 - state.player.x) * 95) / (40.02 - state.player.z);
+    const seen = ctx.points.some((p) => Math.abs(p.sx - far) < 1e-6);
+    expect(seen).toBe(true);
+    expect(log.some((e) => e.op === 'stroke' && e.strokeStyle === fill?.fillStyle)).toBe(false);
   });
 
   it('幅木の線は lineCap・lineJoin とも round', () => {

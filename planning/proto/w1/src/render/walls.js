@@ -18,8 +18,12 @@ const RANGE_FAR = 40;
 const WALL_COLOR = Object.freeze({ left: '#9c9c9c', right: '#a8a8a8' });
 /** 幅木（壁と床の境の暗い線）の色と太さ [m]（画面では横の縮尺で太さを決める） */
 const BASEBOARD = Object.freeze({ color: '#5a5a5a', width: 0.05 });
-/** 継ぎ目を消す線の太さ [px]。壁と同じ色で四角形の縁を 1px なぞり、隣の帯と 0.5px ずつ重ねる */
-const SEAM_PX = 1;
+/**
+ * 各帯の奥端を、さらに奥へ OVERLAP [m] 延ばして隣の帯と重ねる。
+ * 継ぎ目は 2 つの四角形の縁が画面上で接するところに出るので、重ねれば縁が隣の帯の内側に入って消える。
+ * 同じ色で塗るので、重なっても見た目は変わらない。縁なぞりの stroke より描画の負担が軽い。
+ */
+const OVERLAP = 0.02;
 
 /**
  * 弧長 s から始まる帯の幅 [m]。曲がる区間にかかり、目の前 FINE_RANGE m までなら細かく、それ以外は STEP。
@@ -59,7 +63,7 @@ export function cutsFrom(course, eyeS, from, to) {
  */
 function wallQuad(course, eye, span, x) {
   const c0 = toCamera(course, eye, span.s0, x);
-  const c1 = toCamera(course, eye, span.s1, x);
+  const c1 = toCamera(course, eye, span.s1 + OVERLAP, x);
   const p0 = project(c0.x, c0.dz);
   const p1 = project(c1.x, c1.dz);
   if (!p0 || !p1) return null;
@@ -68,7 +72,7 @@ function wallQuad(course, eye, span, x) {
 
 /**
  * 壁の 1 区画を塗る。下端の 2 点から WALL_HEIGHT_PX × scale 上の 2 点までの四角形と、下端の幅木の線。
- * 四角形は同じ色の細い線で縁をなぞり、隣の区画との継ぎ目（薄い縦線）を消す。幅木は端が丸く、隣とつながって見える。
+ * 四角形は奥へ OVERLAP だけ延ばして隣の区画と重ねる（継ぎ目を消す）。幅木は端が丸く、隣とつながって見える。
  * @param {CanvasRenderingContext2D} ctx
  * @param {NonNullable<ReturnType<typeof wallQuad>>} q
  * @param {string} color
@@ -78,8 +82,6 @@ function paintWall(ctx, q, color) {
   const top0 = p0.sy - WALL_HEIGHT_PX * p0.scale;
   const top1 = p1.sy - WALL_HEIGHT_PX * p1.scale;
   ctx.fillStyle = color;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = SEAM_PX;
   ctx.beginPath();
   ctx.moveTo(p0.sx, p0.sy);
   ctx.lineTo(p1.sx, p1.sy);
@@ -87,7 +89,6 @@ function paintWall(ctx, q, color) {
   ctx.lineTo(p0.sx, top0);
   ctx.closePath();
   ctx.fill();
-  ctx.stroke();
   ctx.strokeStyle = BASEBOARD.color;
   ctx.lineWidth = Math.max(1, BASEBOARD.width * CAMERA.lateralScale * p0.scale);
   ctx.lineCap = 'round';
