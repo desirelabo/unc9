@@ -87,7 +87,8 @@ describe('跡の生成', () => {
     let next = s;
     /** @type {{ x: number, z: number }[]} */
     const feet = [];
-    const t = { ...DEFAULT_TUNABLES, trailInterval: 0.25 };
+    // 偽物の出方の乱れ（trailJitter・trailBurst）は 0 にして、区切りごとに 1 個・時刻 k·interval を確かめる
+    const t = { ...DEFAULT_TUNABLES, trailInterval: 0.25, trailJitter: 0, trailBurst: 0 };
     for (let i = 0; i < 4; i++) {
       next = advance(next, 0.25, t);
       feet.push({ x: culpritOf(next).x, z: culpritOf(next).z });

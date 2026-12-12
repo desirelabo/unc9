@@ -33,7 +33,7 @@ export function advance(state, dt, tunables) {
   const time = state.time + dt;
   const moved = moveCrowd(state.people, dt, state, tunables);
   const people = separate(moved, dt, { minX: SIDESTEP.minX, maxX: SIDESTEP.maxX });
-  const born = culpritTrail(state, people, dt, tunables.trailInterval);
+  const born = culpritTrail(state, people, dt, tunables);
   const rnd = createRng(state.seed ^ Math.floor(time * 1000));
   const speed = playerSpeed(state.player.slowUntil, time);
   // 足の前後（footOffset）は footTarget へ滑らかに近づく。踏む判定の点はこの足の位置にある
@@ -113,24 +113,35 @@ function moveCrowd(people, dt, state, tunables) {
   });
 }
 
+/** 偽物（跡）の出方の乱数（0〜1）。seed と区切り k から決まる（乱数の列は使わない）。 @param {number} seed @param {number} k @param {number} salt */
+const hash01 = (seed, k, salt) => {
+  const v = Math.sin(k * 12.9898 + seed * 78.233 + salt * 37.719) * 43758.5453;
+  return v - Math.floor(v);
+};
+
 /**
- * 犯人の足元に、この step で trailInterval の境目を越えた分だけ跡を作る。
+ * 犯人の足元に、この step で境目を越えた区切り k ごとに跡を作る（trailJitter：落とさない・時刻をずらす。trailBurst：2〜3 個をまとめ後ろへ）。
  * @param {import('./types.js').WorldState} state
  * @param {import('./types.js').Person[]} people 移動後の人
  * @param {number} dt
- * @param {number} interval [s]
+ * @param {import('./types.js').Tunables} t
  * @returns {import('./types.js').TrailStamp[]}
  */
-function culpritTrail(state, people, dt, interval) {
+function culpritTrail(state, people, dt, t) {
   const culprit = people.find((p) => p.kind === 'culprit');
   if (!culprit) return [];
-  const from = Math.floor(state.time / interval);
-  const to = Math.floor((state.time + dt) / interval);
-  const kind = mimicKindOf(state.seed);
-  /** @type {import('./types.js').TrailStamp[]} */
+  const from = Math.floor(state.time / t.trailInterval);
+  const to = Math.floor((state.time + dt) / t.trailInterval);
   const stamps = [];
   for (let k = from + 1; k <= to; k++) {
-    stamps.push({ x: culprit.x, z: culprit.z, bornAt: k * interval, kind, fake: true });
+    if (hash01(state.seed, k, 1) < 0.3 * t.trailJitter) continue; // 落とさない
+    const bornAt = k * t.trailInterval + (hash01(state.seed, k, 2) - 0.5) * t.trailJitter * t.trailInterval;
+    const h3 = hash01(state.seed, k, 3);
+    const count = h3 < t.trailBurst / 3 ? 3 : h3 < t.trailBurst ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+      const x = culprit.x + (i === 0 ? 0 : i % 2 ? 0.15 : -0.15);
+      stamps.push({ x, z: culprit.z - 0.45 * i, bornAt, kind: mimicKindOf(state.seed), fake: true });
+    }
   }
   return stamps;
 }
@@ -152,8 +163,7 @@ function clueGain(course, people, player, dt) {
 }
 
 /**
- * 足の矩形（FOOTPRINT：足の点中心、奥行き ±depthHalf・横 ±halfWidth）の中の物は踏んだとして取り除く。
- * 目から見た前後と横（toCamera）で測る。ウンコは数（fake）、本物は配列（real）で返す。
+ * 足の矩形（FOOTPRINT）の中の物は踏んだとして取り除く（目から見た前後と横で測る）。ウンコは数（fake）、本物は配列（real）で返す。
  * @param {import('./types.js').Course} course @param {import('./types.js').TrailStamp[]} trail @param {{ x: number, z: number, footOffset?: number }} player
  * @returns {{ trail: import('./types.js').TrailStamp[], fake: number, real: import('./types.js').TrailStamp[] }}
  */
@@ -183,8 +193,7 @@ function keepCulpritAhead(people, playerZ) {
 
 /**
  * 追い越した人（2m 以上後ろ）は遠くへ、遠ざかりすぎた人（14m 超）は真後ろへ置き直す（人数は変えない）。
- * 犯人は置き直さない（制限時間の終わりに追いつくまで、そのまま近づく）。
- * 真後ろに置かれた速い人は、やがてプレイヤーを追い越して画面に入ってくる。
+ * 犯人は置き直さない（制限時間の終わりに追いつくまで近づく）。真後ろの速い人は、やがて追い越して画面に入る。
  * @param {import('./types.js').Person[]} people
  * @param {number} playerZ
  * @param {() => number} rnd
@@ -200,13 +209,7 @@ function recycleBehind(people, playerZ, rnd, width) {
   });
 }
 
-/**
- * @param {import('./types.js').Person} p
- * @param {number} playerZ
- * @param {() => number} rnd
- * @param {number} width
- * @returns {import('./types.js').Person}
- */
+/** @param {import('./types.js').Person} p @param {number} playerZ @param {() => number} rnd @param {number} width @returns {import('./types.js').Person} */
 function placeAhead(p, playerZ, rnd, width) {
   return {
     ...p,
