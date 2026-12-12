@@ -1,8 +1,8 @@
-// 踏む範囲の楕円（step-zone.js）の性質を確認する：半径は 0.25m（踏む判定と同じ）を画面に写した大きさで、扁平で、つま先の間に置かれ、輪郭を 1 つ描くこと
+// 踏む範囲の楕円（step-zone.js）の性質を確認する：中心は足の点（画面中央・足の奥行きの床）、半径は踏む判定の 0.25m を足の奥行きで画面に写した大きさ、扁平、輪郭を 1 つ描くこと
 import { describe, expect, it } from 'vitest';
-import { CAMERA } from '../src/core/constants.js';
+import { CAMERA, SCREEN } from '../src/core/constants.js';
+import { project } from '../src/core/perspective.js';
 import { drawStepZone, stepZoneGeometry } from '../src/render/step-zone.js';
-import { TOE_LAYOUT } from '../src/render/toes.js';
 
 /** 呼ばれた描画命令（名前と引数）を記録する偽の 2D 文脈 */
 function recorder() {
@@ -21,21 +21,29 @@ function recorder() {
 }
 
 describe('step-zone.js（踏む範囲の楕円）', () => {
-  it('横の半径は踏む判定の 0.25m を、つま先の基準の奥行き（1m）で画面に写した大きさ', () => {
-    const g = stepZoneGeometry();
-    expect(g.rx).toBeCloseTo(0.25 * CAMERA.lateralScale, 6);
+  it('中心は足の点（画面中央・足の奥行きの床）に置く', () => {
+    const g = stepZoneGeometry({ footOffset: 0 });
+    expect(g.cx).toBe(SCREEN.width / 2);
+    expect(g.cy).toBeCloseTo(project(0, 1.25).sy, 6);
   });
 
-  it('楕円は扁平（縦の半径は横より小さい）で、つま先の間の中心に置く', () => {
-    const g = stepZoneGeometry();
+  it('半径は踏む判定の 0.25m を足の奥行きで画面に写した大きさ（奥行きに反比例して変わる）', () => {
+    const near = stepZoneGeometry({ footOffset: 0 });
+    const far = stepZoneGeometry({ footOffset: 0.25 });
+    expect(near.rx).toBeCloseTo((0.25 * CAMERA.lateralScale) / 1.25, 6);
+    expect(far.rx).toBeCloseTo((0.25 * CAMERA.lateralScale) / 1.5, 6);
+    expect(far.cy).toBeCloseTo(project(0, 1.5).sy, 6);
+  });
+
+  it('楕円は扁平（縦の半径は横より小さい）', () => {
+    const g = stepZoneGeometry({ footOffset: 0 });
     expect(g.ry).toBeLessThan(g.rx);
     expect(g.ry).toBeGreaterThan(0);
-    expect(g.cx).toBe(TOE_LAYOUT.x);
   });
 
   it('描くと楕円の輪郭を 1 つだけ描く（塗りはしない）', () => {
     const rec = recorder();
-    drawStepZone(rec.ctx);
+    drawStepZone(rec.ctx, { footOffset: 0 });
     const ellipses = rec.calls.filter(([name]) => name === 'ellipse');
     expect(ellipses).toHaveLength(1);
     expect(rec.calls.some(([name]) => name === 'fill')).toBe(false);
