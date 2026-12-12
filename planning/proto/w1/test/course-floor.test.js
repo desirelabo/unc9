@@ -1,6 +1,6 @@
 // 床の端（壁と床の境）の描き方を確認する。曲がりの近くは 0.25m 刻みで点を取るので、線が折れ線に見えない。
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createInitialState } from '../src/core/state.js';
+import { createInitialState, deepFreeze } from '../src/core/state.js';
 import { drawCourseFloor } from '../src/render/course-floor.js';
 
 /** 描画命令の数を数える偽の文脈（何でも受け取り、呼ばれた命令を記録する） */
@@ -51,5 +51,14 @@ describe('床の端（曲がりの近くの点の間隔）', () => {
       },
     );
     expect(pointCount(CURVED)).toBeGreaterThan(pointCount(STRAIGHT));
+  });
+});
+
+describe('線路側の溝（T83）', () => {
+  it('凍結した状態（描画は読むだけ）でも例外が出ず、線路の面も描く', () => {
+    const { ctx, counts } = countingCtx();
+    const state = deepFreeze(createInitialState(1, undefined, STRAIGHT));
+    expect(() => drawCourseFloor(ctx, state, 0)).not.toThrow();
+    expect(counts.fill ?? 0).toBeGreaterThan(0);
   });
 });
