@@ -10,16 +10,16 @@
 
 ## 投げる順序
 
-4 つとも独立（互いのファイルを使わない）なので、順不同で並行して投げてよい。貼るファイルは各指示文の冒頭に書いた。返ってきた「全文」を私に渡してください。取り込みと `verify:quiet`、画面確認、`sim.js` などへの接続は私が行う。
+4 つとも独立（互いのファイルを使わない）なので、順不同で並行して投げてよい。AI Studio は GitHub に接続済みなので、ファイルを貼る必要はない。各指示文の【読むファイル】をリポジトリから読ませる。返ってきた「全文」（または AI Studio が作ったブランチ）を私に渡してください。取り込みと `verify:quiet`、画面確認、`sim.js` などへの接続は私が行う。
 
 ---
 
 ## AIS-1　手がかり（湯気・ハエ・曇り）を、足の位置より手前から描く
 
-貼るファイル：`src/render/crystal.js`、`src/render/item.js`、`test/crystal.test.js`
+読むファイル（リポジトリ内、`planning/proto/w1/` から）：`src/render/crystal.js`、`src/render/item.js`、`test/crystal.test.js`
 
 ```
-あなたは Canvas 2D の JavaScript（ES モジュール、JSDoc 型つき）のコードを直します。ブラウザゲームの床にある「結晶」の絵の仕組みの不具合を 1 つだけ直してください。他は変えないでください。
+あなたは Canvas 2D の JavaScript（ES モジュール、JSDoc 型つき）のコードを直します。接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、src/render/crystal.js・src/render/item.js・test/crystal.test.js を読んでから始めてください。ブラウザゲームの床にある「結晶」の絵の仕組みの不具合を 1 つだけ直してください。他は変えないでください。
 
 【不具合】
 結晶には本物と擬態（ウンコ）があり、擬態にだけ見分けの手がかり（湯気・ハエ・曇り）があります。手がかりは「近距離の段（stage 'near'）」でしか描かれません。段は画面上の大きさ size [px]（= 56 / 奥行き[m]）から levelOf(size) で決まります。今は size が 48px 以上（奥行き約 1.17m 以内）でないと near になりません。しかしプレイヤーが踏む位置は奥行き 1.25m なので、手がかりを読める前に物を踏んでしまい、手がかりが実質ありません。
@@ -35,6 +35,7 @@
 5. test/crystal.test.js の levelOf のテスト（今は [4, 15, 16, 47, 48, 95, 96, 400] → [12, 12, 32, 32, 64, 64, 128, 128]）を新しい閾値に合わせて書き直し、境界値（9, 10, 21, 22, 95, 96）を足す。「奥行き 1.25m（足の位置、size 44.8）で stage が near になる」テストを追加する。
 6. item.js は変更が必要な場合だけ変える（変えない方が望ましい）。
 
+【返し方】リポジトリへ直接コミットできるなら、ブランチ aistudio/（作業名。例 aistudio/AIS-1）を新しく作ってそこへ。main には直接コミットしない。できなければ、下のものを回答に書く。
 【返してほしいもの】
 - 変更した各ファイルの「全文」（差分ではなく全文）。変更していないファイルは出さない。
 - 変更の理由を日本語で 5 行以内。
@@ -47,10 +48,10 @@
 
 ## AIS-2　犯人の跡（ウンコ／ウンコを踏んだ足跡）を、距離ベースで作る
 
-貼るファイル：なし。参考に `src/core/sim.js` の `hash01`（117〜120 行）と `culpritTrail`（130〜147 行）を貼ると、乱数の作り方が伝わる。
+読むファイル：`src/core/sim.js`（`hash01` 117〜120 行と `culpritTrail` 130〜147 行が乱数の作り方の参考）。
 
 ```
-あなたは JavaScript（ES モジュール、JSDoc 型つき）で、ゲームの純粋関数を 1 ファイル書きます。
+あなたは JavaScript（ES モジュール、JSDoc 型つき）で、ゲームの純粋関数を 1 ファイル書きます。接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、src/core/sim.js（hash01 と culpritTrail）を読んで乱数の作り方を参考にしてください。
 
 【背景】
 ゲームは駅の通路を前へ歩く。「犯人」が歩いた跡として、床に跡が残る。今は犯人が一定の時間ごとにウンコを落とす作りだが、これを「犯人の歩いた距離ごとに、1 歩ぶんの跡を残す」作りに変える。跡には 2 つの形がある。
@@ -65,7 +66,7 @@ export function printsBetween(prevZ, nextZ, culpritX, seed, options)
   - z は k × stride。side は k が偶数なら -1（左足）、奇数なら +1（右足）。
   - form は、seed と k から決まる決定的な乱数が options.poopRate（既定 0.4）未満なら 'poop'、そうでなければ 'print'。ただし同じ形が 4 回連続しないようにする（k-1・k-2・k-3 がすべて同じ形なら k は逆の形にする）。この判定は k の前の値を再計算して行い（再帰は最大 3 段まで）、状態を持たない。
   - x：'print' は culpritX + side × options.halfGap（既定 0.12）+ 小さな乱れ。'poop' は culpritX + 小さな乱れ（side は付けるが x には効かない）。乱れは seed と k から決まる決定的な値で、'print' は ±options.jitterX（既定 0.03）、'poop' は ±options.poopJitterX（既定 0.1）。
-- 乱数は Math.random を使わない。seed と k から決まる hash を使う（添付の hash01 を参考に、同じ形の関数を footprints.js の中に自分で書く。import しない）。塩（salt）を変えて、形・x の乱れ・連続制限に別々の乱数を使う。
+- 乱数は Math.random を使わない。seed と k から決まる hash を使う（sim.js の hash01 を参考に、同じ形の関数を footprints.js の中に自分で書く。import しない）。塩（salt）を変えて、形・x の乱れ・連続制限に別々の乱数を使う。
 - options の既定値は定数 DEFAULTS として export（stride 0.65, halfGap 0.12, jitterX 0.03, poopJitterX 0.1, poopRate 0.4）。options は部分指定でき、足りない値は DEFAULTS で埋める。
 - 入力は書き換えない。副作用なし。
 
@@ -78,6 +79,7 @@ export function printsBetween(prevZ, nextZ, culpritX, seed, options)
 (f) seed が違えば結果が違う。
 (g) 'print' の x が culpritX ± (halfGap + jitterX) の範囲内、'poop' の x が culpritX ± poopJitterX の範囲内。
 
+【返し方】リポジトリへ直接コミットできるなら、ブランチ aistudio/（作業名。例 aistudio/AIS-1）を新しく作ってそこへ。main には直接コミットしない。できなければ、下のものを回答に書く。
 【返してほしいもの】
 - src/core/footprints.js と test/footprints.test.js の全文。
 - 設計メモを日本語で 5 行以内。(d) で実測した 'poop' の割合も書く。
@@ -91,10 +93,13 @@ export function printsBetween(prevZ, nextZ, culpritX, seed, options)
 
 ## AIS-3　速さとピントの届く距離の関数
 
-貼るファイル：なし。参考に `src/core/constants.js` の `FOOT`・`FOCUS`・`CLUE`・`SLOW` の定義を貼る。
+読むファイル：`src/core/constants.js`（`FOOT`・`FOCUS`・`CLUE`・`SLOW` の定義）。
 
 ```
 あなたは JavaScript（ES モジュール、JSDoc 型つき）で、ゲームの純粋関数を 1 ファイル書きます。
+
+【背景】
+接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、src/core/constants.js の FOOT・FOCUS・CLUE・SLOW を読んでから始めてください。
 
 【背景】
 プレイヤーは足を前へ出す（footOffset：-range〜+range [m]、range = 0.25）と速く進み、引くと遅くなる。速いほど遠くにピント（焦点距離 focus [m]）を合わせられ、遅いほど近くにしか合わせられない。速く進むと床の物が速く迫ってくるので、よける余裕は減る（リスクと見返りの引き換え）。ゲームの基準の速さは 1.0 m/s。
@@ -109,6 +114,7 @@ export function printsBetween(prevZ, nextZ, culpritX, seed, options)
 
 【テスト（vitest）】境界値（-range、0、+range、範囲外、NaN、range 0）、focusReach の単調増加（細かく 50 点）、clampFocus が minFocus 以上で focusReach 以下になること（minFocus が大きい場合も含む）。
 
+【返し方】リポジトリへ直接コミットできるなら、ブランチ aistudio/（作業名。例 aistudio/AIS-1）を新しく作ってそこへ。main には直接コミットしない。できなければ、下のものを回答に書く。
 【返してほしいもの】2 ファイルの全文と、設計メモ（日本語 5 行以内）。
 
 【約束】日本語コメント。ESLint：complexity 10・max-depth 3・max-params 4・関数 60 行・ファイル 200 行。外部ライブラリなし。名前・戻り値の形は上のとおりにする（私が sim.js・update.js へつなぐため）。
@@ -120,10 +126,13 @@ export function printsBetween(prevZ, nextZ, culpritX, seed, options)
 
 ## AIS-4　ラウンド終了後の分岐の判定
 
-貼るファイル：なし。参考に `src/core/rules.js` の `evaluateRound` と `finish` を貼る。
+読むファイル：`src/core/rules.js`（`evaluateRound` と `finish`）。
 
 ```
 あなたは JavaScript（ES モジュール、JSDoc 型つき）で、ゲームの純粋関数を 1 ファイル書きます。
+
+【背景】
+接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、src/core/rules.js の evaluateRound と finish を読んでから始めてください。
 
 【背景】
 1 ラウンドが終わったとき、次に何をするかを決める。入力は次の値。
@@ -147,6 +156,7 @@ export function printsBetween(prevZ, nextZ, culpritX, seed, options)
 
 【テスト（vitest）】上の全分岐。具体的に：踏みすぎが見抜きより優先されること、見抜いても踏みすぎなら gameover、itemGoal ちょうど（3 個）で next、itemGoal - 1（2 個）で gameover、timeUp でなく見抜いていないときは playing、items が多くても stepped >= stepLimit なら gameover、itemGoal の省略時は 3、carryOver の 3 通り。
 
+【返し方】リポジトリへ直接コミットできるなら、ブランチ aistudio/（作業名。例 aistudio/AIS-1）を新しく作ってそこへ。main には直接コミットしない。できなければ、下のものを回答に書く。
 【返してほしいもの】2 ファイルの全文と、設計メモ（日本語 5 行以内）。
 
 【約束】日本語コメント。ESLint：complexity 10・max-depth 3・max-params 4（引数はオブジェクト）・関数 60 行・ファイル 200 行。外部ライブラリなし。名前・戻り値の形は上のとおりにする（私が rules.js へつなぐため）。
