@@ -1,159 +1,111 @@
-// 床の物（犯人の跡の擬態物・本物）の絵。宝石・チョコ・カレー・どんぐりを白黒で描く。
-// 床の物はぼかさない（ぼけは人だけ）。画面上の大きさで 3 段階に描き分ける：遠景＝シルエットと明暗だけ（本物と偽物が同じ）、中距離＝輪郭と艶の位置、近距離＝見分けの窓（偽物）か欠け（本物）。
+// 床の物（犯人の跡の擬態物・本物）を描く。絵は crystal.js の結晶（作り置き）。ここでは回転のコマ・画面上の大きさ・床の光のにじみを決める。
+// 物ごとの位相（位置から決まる 0〜1）で、同じ時刻でもコマがばらける。itemSpin 秒で一周する。
 import { ITEM_KINDS } from '../core/constants.js';
-import { GRAY } from './floor.js';
-import { paintWindow } from './item-windows.js';
-import { drawSprite, registerPainter } from './sprites.js';
+import {
+  crystalBounds,
+  crystalSpriteKind,
+  FRAMES,
+  LEVELS,
+  levelOf,
+  paintCrystal,
+  stageOfLevel,
+} from './crystal.js';
+import { drawSprite, registerPainter, setSpriteDpr } from './sprites.js';
 
 /** @typedef {import('../core/types.js').ItemKind} ItemKind */
-/** @typedef {'far' | 'mid' | 'near'} Stage */
-/** @typedef {{ dz: number, s: { sx: number, sy: number, scale: number }, kind: ItemKind, fake: boolean, alpha: number, blur: number }} ItemView */
+/** @typedef {{ dz: number, s: { sx: number, sy: number, scale: number }, kind: ItemKind, fake: boolean, alpha: number, frame: number }} ItemView */
 
-/**
- * 段階の境目の画面上の大きさ [px]（物の基準の大きさ。dz 約 1.2m 以内が近距離、約 3.5m 以内が中距離）。
- * 近距離は 48px 以上：このとき絵の 1 単位は縦でも 2px 以上になり、窓が読める
- */
-const STAGE_SIZE = Object.freeze({ near: 48, mid: 16 });
-
-/** 段階の並び（遠い順） */
-export const STAGES = /** @type {readonly Stage[]} */ (Object.freeze(['far', 'mid', 'near']));
-
-/** 物 1 つの絵の長さ（絵の座標）と、床に置くときの拡大率（scale に掛ける。靴底と同じくらいの大きさ）と、床の見え方の縦の潰し率 */
-const ITEM_UNIT = 14;
-const ITEM_K = 4; // 読み取れる大きさにするため実物より大きく描く（約 0.6m）
-const FLOOR_SQUASH = 0.6;
-
+/** 物の基準の大きさ [px]（scale 1 のとき。靴底と同じくらい） */
+const ITEM_PX = 56;
 const TAU = Math.PI * 2;
 
-/** 物の明暗（白黒）。本物と偽物は同じ明暗にして、遠景で区別できないようにする */
-const TONE = Object.freeze({ gem: '#a6a6a6', choco: '#4a4a4a', curry: '#5e5e5e', acorn: '#747474' });
-
 /**
- * 画面上の大きさから段階を決める（純粋関数）。
- * @param {number} size 物の画面上の大きさ [px]（drawItem の size）
- * @returns {Stage}
- */
-export function stageOf(size) {
-  if (size >= STAGE_SIZE.near) return 'near';
-  return size >= STAGE_SIZE.mid ? 'mid' : 'far';
-}
-
-/**
- * 絵の登録名（種類×本物／偽物×段階で分ける）。
- * @param {ItemKind} kind @param {boolean} fake @param {Stage} stage
+ * 段階ごとの静止の絵の登録名（結果画面の偽物の見本など。コマは 0 番で固定）
+ * @param {ItemKind} kind @param {boolean} fake @param {'far' | 'mid' | 'near'} stage
  */
 export function itemSpriteKind(kind, fake, stage) {
   return `item:${kind}:${fake ? 'fake' : 'real'}:${stage}`;
 }
 
-/** 物の形（輪郭）。中心が原点。パスだけを作り、塗りや線は呼び出し側が決める */
-/** @type {Readonly<Record<ItemKind, (ctx: CanvasRenderingContext2D) => void>>} */
-const SHAPES = Object.freeze({
-  gem(ctx) {
-    ctx.beginPath();
-    ctx.moveTo(0, -6);
-    ctx.lineTo(5, -2);
-    ctx.lineTo(4, 4);
-    ctx.lineTo(0, 6);
-    ctx.lineTo(-4, 4);
-    ctx.lineTo(-5, -2);
-    ctx.closePath();
-  },
-  choco(ctx) {
-    ctx.beginPath();
-    ctx.roundRect(-6, -4, 12, 8, 2);
-  },
-  curry(ctx) {
-    ctx.beginPath();
-    ctx.ellipse(0, 1, 6, 4, 0, 0, TAU);
-  },
-  acorn(ctx) {
-    ctx.beginPath();
-    ctx.ellipse(0, 2, 4, 5, 0, 0, TAU);
-    ctx.roundRect(-5, -5, 10, 3.5, 1.5); // 帽子（殻斗）
-  },
+/**
+ * 結晶の絵 1 つ分の登録内容（bounds は絵の余白、paint は crystal.js の paintCrystal）
+ * @param {{ kind: ItemKind, fake: boolean, frame: number, stage: 'far' | 'mid' | 'near' }} spec
+ */
+const painterOf = (spec) => ({
+  bounds: crystalBounds,
+  paint: (/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ size) =>
+    paintCrystal(ctx, size, spec),
 });
-
-/**
- * 中距離：輪郭と艶の位置。本物は角を立てて艶を左上に、偽物は丸い輪郭で艶を右下にずらす（艶の位置がずれる）
- * @param {CanvasRenderingContext2D} ctx
- * @param {boolean} fake
- */
-function paintEdgeAndGloss(ctx, fake) {
-  ctx.lineWidth = fake ? 0.7 : 0.5;
-  ctx.lineJoin = fake ? 'round' : 'miter';
-  ctx.strokeStyle = GRAY.black;
-  ctx.stroke();
-  ctx.beginPath();
-  if (fake) {
-    ctx.fillStyle = '#8c8c8c';
-    ctx.ellipse(2, 2.5, 1.6, 0.9, 0, 0, TAU);
-  } else {
-    ctx.fillStyle = GRAY.light;
-    ctx.ellipse(-2, -2.5, 1.8, 1, 0, 0, TAU);
-  }
-  ctx.fill();
-}
-
-/**
- * 近距離（本物）：小さな欠け（床の色で角を欠く）
- * @param {CanvasRenderingContext2D} ctx
- */
-function paintChip(ctx) {
-  ctx.beginPath();
-  ctx.moveTo(4, -4.5);
-  ctx.lineTo(6.5, -3);
-  ctx.lineTo(4.5, -2);
-  ctx.closePath();
-  ctx.fillStyle = GRAY.floor;
-  ctx.fill();
-}
-
-/**
- * 物 1 つの絵。基準点（中心）が原点、size は横の長さ [px]。段階が遠いほど描く要素が少ない。
- * @param {CanvasRenderingContext2D} ctx
- * @param {number} size
- * @param {{ kind: ItemKind, fake: boolean, stage: Stage }} spec
- */
-function paintItem(ctx, size, spec) {
-  const u = size / ITEM_UNIT;
-  ctx.scale(u, u * FLOOR_SQUASH);
-  SHAPES[spec.kind](ctx);
-  ctx.fillStyle = TONE[spec.kind];
-  ctx.fill();
-  if (spec.stage === 'far') return;
-  paintEdgeAndGloss(ctx, spec.fake);
-  if (spec.stage !== 'near') return;
-  if (spec.fake) paintWindow(ctx, spec.kind);
-  else paintChip(ctx);
-}
-
-/** 絵が基準点からはみ出す量 [px]（左右は物の幅、上は湯気の分を多めに取る）
- * @param {number} size */
-function boundsOf(size) {
-  const unit = size / ITEM_UNIT;
-  return { l: 7 * unit + 2, r: 7 * unit + 2, u: 11 * unit + 2, d: 7 * unit + 2 };
-}
-
-for (const kind of ITEM_KINDS) {
-  for (const fake of [false, true]) {
-    for (const stage of STAGES) {
-      const spec = { kind, fake, stage };
-      registerPainter(itemSpriteKind(kind, fake, stage), {
-        bounds: boundsOf,
-        paint: (ctx, size) => paintItem(ctx, size, spec),
-      });
-    }
+const VARIANTS = ITEM_KINDS.flatMap((kind) =>
+  [false, true].flatMap((fake) => [...Array(FRAMES).keys()].map((frame) => ({ kind, fake, frame }))),
+);
+for (const v of VARIANTS) {
+  for (const level of LEVELS) {
+    registerPainter(
+      crystalSpriteKind(v.kind, v.fake, v.frame, level),
+      painterOf({ ...v, stage: stageOfLevel(level) }),
+    );
   }
 }
+/** @type {('far' | 'mid' | 'near')[]} */
+const STAGE_NAMES = ['far', 'mid', 'near'];
+const STILLS = ITEM_KINDS.flatMap((kind) =>
+  [false, true].flatMap((fake) => STAGE_NAMES.map((stage) => ({ kind, fake, frame: 0, stage }))),
+);
+for (const v of STILLS) registerPainter(itemSpriteKind(v.kind, v.fake, v.stage), painterOf(v));
 
 /**
- * 床の物 1 つを画面に置く。古いほど薄い（alpha は呼び出し側で決める）。画面上の大きさで段階を決める。
+ * 物ごとの位相（0〜1）。位置（z と x）から決まるので、同じ物は同じ位相、別の物は別の位相になる
+ * @param {{ x: number, z: number }} t
+ */
+export function phaseOf(t) {
+  const v = t.z * 0.618034 + t.x * 0.414;
+  return v - Math.floor(v);
+}
+
+/**
+ * 表示するコマ（0〜7）。frame = floor((t / itemSpin + 位相) × 8) mod 8。itemSpin 0 なら回らず 0 番で止まる
+ * @param {number} time [s]
+ * @param {number} itemSpin [s]（1 周の秒数）
+ * @param {number} phase 0〜1
+ */
+export function spinFrame(time, itemSpin, phase) {
+  if (!(itemSpin > 0)) return 0;
+  const n = Math.floor((time / itemSpin + phase) * FRAMES);
+  return ((n % FRAMES) + FRAMES) % FRAMES;
+}
+
+/**
+ * 床への淡い光のにじみ（結晶の下の明るい楕円）
+ * @param {CanvasRenderingContext2D} ctx @param {ItemView} item @param {number} size [px]
+ */
+function drawGlow(ctx, item, size) {
+  const { sx, sy } = item.s;
+  ctx.save();
+  ctx.globalAlpha = item.alpha * 0.5;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(sx, sy + size * 0.42, size * 0.55, size * 0.16, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * 床の物 1 つを画面に置く。古いほど薄い（alpha は呼び出し側で決める）。絵は画面上の大きさを段に丸めて作り置きから出し、残りは拡大縮小で合わせる。
  * @param {CanvasRenderingContext2D} ctx
  * @param {ItemView} item
  */
 export function drawItem(ctx, item) {
-  const size = ITEM_UNIT * ITEM_K * item.s.scale;
-  const kind = itemSpriteKind(item.kind, item.fake, stageOf(size));
-  drawSprite(ctx, { kind, size, blur: item.blur }, { x: item.s.sx, y: item.s.sy, alpha: item.alpha });
+  const { sx, sy, scale } = item.s;
+  const size = ITEM_PX * scale;
+  const level = levelOf(size);
+  drawGlow(ctx, item, size);
+  setSpriteDpr(ctx.getTransform().a); // 絵の DPR は拡大縮小の前の値で決める
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.scale(size / level, size / level);
+  const kind = crystalSpriteKind(item.kind, item.fake, item.frame, level);
+  drawSprite(ctx, { kind, size: level, blur: 0 }, { x: 0, y: 0, alpha: item.alpha });
+  ctx.restore();
+  setSpriteDpr(null);
 }

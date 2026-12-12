@@ -64,18 +64,44 @@ export const depthOf = (s, z, x) => toCamera(s.course, { s: s.player.z, x: s.pla
 /**
  * 模擬プレイヤーの脳（乱数・前回の反応・よけた時刻・見た物の記録）を作る。
  * @param {number} seed
+ * @param {number} [itemSpin] 床の物が 1 周する秒数（0 は回らない）。擬態を見分ける確率に効く
  */
-export function createBrain(seed) {
+export function createBrain(seed, itemSpin = 0) {
   return {
     rnd: createRng(seed ^ BOT_SEED_SALT),
+    itemSpin,
     last: undefined,
     sidestepTimes: [],
     /** 物の id → 最後に見えた時刻 [s] */
     seen: new Map(),
+    /** 物の id → 最初に見たときの見分けの結果（同じ物は 2 回目以降も同じ結果にする） */
+    verdict: new Map(),
     nextLook: 0,
     /** 犯人を見つけて目で追っているか（人に隠れたら見失う） */
     tracking: false,
   };
+}
+
+/**
+ * 擬態（ウンコ）を、見たときに擬態と見分けられる確率。結晶が回るほど、曇りが隠れている時間が長く、見分けにくい。
+ * 式：p = min(1, 0.4 + 1.5 / max(itemSpin, 1.5))。理由：ゆっくり回る（秒数が大きい）ほど、曇りの見える向きが続く時間が
+ * 長く空き、見分けにくくなる。1.5 秒より速くは頭打ちにして、速く回しても見分けが 1 のままにならないようにする
+ * （0.4 は回っていても最低限見分けられる分）。5 秒で 0.7、12 秒で約 0.53。itemSpin 0 では 1（回らない）。
+ * @param {number} itemSpin [s]
+ */
+export function recognizeRate(itemSpin) {
+  return Math.min(1, 0.4 + 1.5 / Math.max(itemSpin, 1.5));
+}
+
+/**
+ * 見たとき（perceive の 1 回）に、この物を覚えるか。本物は必ず覚える。擬態は itemSpin > 0 のときだけ、
+ * recognizeRate の確率で見分けて覚える（見分けられなければ覚えない＝避けられず踏みうる）。itemSpin 0 では乱数を引かない。
+ * @param {import('../src/core/types.js').TrailStamp} t
+ * @param {ReturnType<typeof createBrain>} brain
+ */
+export function recognizes(t, brain) {
+  if (!isFake(t) || !(brain.itemSpin > 0)) return true;
+  return brain.rnd() < recognizeRate(brain.itemSpin);
 }
 
 /** 物を覚えるときの識別子（生成時刻と位置で決まる。床の物は動かない） */
@@ -125,7 +151,11 @@ function perceive(state, bot, brain) {
   brain.nextLook = state.time + LOOK_SEC;
   for (const [id, at] of brain.seen) if (state.time - at > ITEM_MEMORY_SEC) brain.seen.delete(id);
   const view = viewOf(state);
-  for (const t of view.items.visible) brain.seen.set(idOf(t), state.time);
+  for (const t of view.items.visible) {
+    const id = idOf(t);
+    if (!brain.verdict.has(id)) brain.verdict.set(id, recognizes(t, brain));
+    if (brain.verdict.get(id)) brain.seen.set(id, state.time);
+  }
   findCulprit(state, view.seen, bot, brain);
 }
 
