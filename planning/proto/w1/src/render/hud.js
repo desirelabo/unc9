@@ -1,10 +1,8 @@
 // 操作域（画面の下 1/4）の表示：焦点の目盛り・今の焦点・犯人までの残り秒・踏める残り回数・案内。白黒のみ。
-import { FOCUS, SCREEN, SLOW, THUMB_ZONE_TOP } from '../core/constants.js';
+import { SCREEN, SLOW, THUMB_ZONE_TOP } from '../core/constants.js';
 import { GRAY } from './floor.js';
+import { RING, drawFocusRing, focusY } from './focus-ring.js';
 
-/** 焦点の目盛り線の位置（x は右端から 36px、y は上下 24px の余白） */
-const SCALE = Object.freeze({ x: SCREEN.width - 36, top: THUMB_ZONE_TOP + 24, bottom: SCREEN.height - 24 });
-const TICKS = Object.freeze([1, 2, 4, 8]);
 const TEXT_LEFT = 20;
 const STATUS_TOP = THUMB_ZONE_TOP + 30;
 const STATUS_LINE = 22;
@@ -19,17 +17,6 @@ const CLUE = Object.freeze({
 const SLOW_LINE_HEIGHT = 3;
 
 /**
- * 焦点距離を目盛り線の縦位置へ変換する。距離の対数に比例し（スワイプの操作と同じ）、FOCUS.min が下端、FOCUS.max が上端。
- * @param {number} focus [m]
- * @returns {number} y [px]
- */
-function focusY(focus) {
-  const f = Math.min(FOCUS.max, Math.max(FOCUS.min, focus));
-  const t = Math.log(f / FOCUS.min) / Math.log(FOCUS.max / FOCUS.min);
-  return SCALE.bottom - t * (SCALE.bottom - SCALE.top);
-}
-
-/**
  * 操作域の地（白）と上端の黒線
  * @param {CanvasRenderingContext2D} ctx
  */
@@ -41,38 +28,13 @@ function drawBand(ctx) {
 }
 
 /**
- * 焦点の目盛り（縦線と 1・2・4・8m の横線・文字）
- * @param {CanvasRenderingContext2D} ctx
- */
-function drawFocusScale(ctx) {
-  ctx.strokeStyle = GRAY.sole;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(SCALE.x, SCALE.top);
-  ctx.lineTo(SCALE.x, SCALE.bottom);
-  ctx.stroke();
-  ctx.font = '11px sans-serif';
-  ctx.fillStyle = GRAY.sole;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  for (const d of TICKS) {
-    const y = focusY(d);
-    ctx.beginPath();
-    ctx.moveTo(SCALE.x - 5, y);
-    ctx.lineTo(SCALE.x + 5, y);
-    ctx.stroke();
-    ctx.fillText(`${d}m`, SCALE.x + 8, y);
-  }
-}
-
-/**
  * 今の焦点の位置を示す黒い三角（線の左）と、その左の焦点距離
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} focus [m]
  */
 function drawFocusMarker(ctx, focus) {
   const y = focusY(focus);
-  const tipX = SCALE.x - 2;
+  const tipX = RING.left - 3;
   ctx.fillStyle = GRAY.black;
   ctx.beginPath();
   ctx.moveTo(tipX - 10, y - 5);
@@ -186,7 +148,7 @@ function drawGuide(ctx) {
  */
 export function drawHud(ctx, state, tunables) {
   drawBand(ctx);
-  drawFocusScale(ctx);
+  drawFocusRing(ctx, state.player.focus);
   drawFocusMarker(ctx, state.player.focus);
   drawStatus(ctx, state, tunables);
   drawClueGauge(ctx, state, tunables);

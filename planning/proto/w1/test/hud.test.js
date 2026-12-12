@@ -1,7 +1,7 @@
 // 見抜きゲージ（clueRatio）と、点数・減速中の線（slowRatio・drawHud）の性質を確認する
 import { describe, expect, it } from 'vitest';
 import { clueRatio, drawHud, slowRatio } from '../src/render/hud.js';
-import { DEFAULT_TUNABLES, SCREEN, SLOW, THUMB_ZONE_TOP } from '../src/core/constants.js';
+import { DEFAULT_TUNABLES, FOCUS, SCREEN, SLOW, THUMB_ZONE_TOP } from '../src/core/constants.js';
 import { startRound } from '../src/core/rules.js';
 import { GRAY } from '../src/render/floor.js';
 
@@ -21,10 +21,13 @@ function recordingCtx() {
     lineTo: noop,
     closePath: noop,
     stroke: noop,
-    fill: noop,
     strokeRect: noop,
+    fill: noop,
+    globalAlpha: 1,
+    roundRect: noop,
+    createLinearGradient: () => ({ addColorStop: noop }),
     fillRect: (x, y, w, h) => rec.rects.push({ x, y, w, h, color: ctx.fillStyle }),
-    fillText: (text) => rec.texts.push({ text, color: ctx.fillStyle }),
+    fillText: (text, x, y) => rec.texts.push({ text, y, color: ctx.fillStyle }),
   };
   return { ctx, rec };
 }
@@ -39,6 +42,12 @@ function playing({ points = 0, time = 0, slowUntil = 0, phase = 'playing' } = {}
     score: { ...base.score, points },
     player: { ...base.player, slowUntil },
   };
+}
+
+/** 焦点距離だけを指定したプレイ中の状態 */
+function withFocus(focus) {
+  const base = startRound(1, DEFAULT_TUNABLES);
+  return { ...base, player: { ...base.player, focus } };
 }
 
 /** 減速を示す細い線（高さ 3px の矩形） */
@@ -101,6 +110,17 @@ describe('drawHud（失敗までの回数・結果画面の間の古い数字）
     expect(rec.texts.some((t) => t.text.startsWith('犯人まで'))).toBe(false);
     expect(rec.texts.some((t) => t.text.startsWith('失敗まで'))).toBe(false);
     expect(rec.texts.some((t) => t.text === '点数 7')).toBe(true);
+  });
+});
+
+describe('drawHud（今の焦点の ▶ と数字の高さ）', () => {
+  it('焦点 FOCUS.min の数字は操作域の下端、FOCUS.max は上端に描く（今と同じ位置）', () => {
+    const low = recordingCtx();
+    drawHud(low.ctx, withFocus(FOCUS.min), DEFAULT_TUNABLES);
+    expect(low.rec.texts.find((t) => t.text === '0.8m').y).toBeCloseTo(SCREEN.height - 24);
+    const high = recordingCtx();
+    drawHud(high.ctx, withFocus(FOCUS.max), DEFAULT_TUNABLES);
+    expect(high.rec.texts.find((t) => t.text === '12.0m').y).toBeCloseTo(THUMB_ZONE_TOP + 24);
   });
 });
 
