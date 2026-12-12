@@ -1,6 +1,6 @@
 {
   "id": "T90",
-  "title": "作業者が自作していた道具を共通化する：撮影（tools/shot.mjs）・速さの計測（tools/fps.mjs）・失敗だけを出す検査（npm run verify:quiet）",
+  "title": "共通の道具：撮影 shot・速さ fps・失敗だけを出す verify:quiet",
   "depends": [],
   "owns": ["tools/shot.mjs", "tools/fps.mjs", "tools/verify-quiet.mjs", "test/tools-shot.test.js"],
   "reads": [
