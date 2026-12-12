@@ -40,6 +40,8 @@
  * @property {number} targetX  横に向かっている位置 [m]。指のドラッグ（moveTo）が決め、キーを押している間（steer）は動き続ける
  * @property {number} vx       横の速さ [m/s]（右が正）。x は targetX へ、加速と減速をつけて滑らかに近づく
  * @property {-1 | 0 | 1} steer  横のキーを押している向き（0＝押していない）
+ * @property {number} footOffset 足の前後のずれ [m]（前が正、±FOOT.range）。踏む判定の点は目の前 FOOT.ahead + footOffset（foot.js の footDepth）
+ * @property {number} footTarget 足が向かっている前後のずれ [m]。footOffset はここへ FOOT.speed で近づく
  * @property {number} clue     犯人の足元にピントを合わせ続けた累計時間 [s]（clueSeconds に達すると「見抜いた」）
  * @property {number} slowUntil  ウンコを踏んだ減速が終わる時刻 [s]（time がこれ未満の間は減速。0＝減速なし）
  * @property {number} pickedAt    最後に本物を拾った時刻 [s]（-1＝まだ）。手応えの表示に使う
@@ -90,6 +92,7 @@
  *   | { type: 'sidestep', dir: -1 | 1 }
  *   | { type: 'moveTo', x: number }
  *   | { type: 'steer', dir: -1 | 0 | 1 }
+ *   | { type: 'footTo', offset: number }
  *   | { type: 'restart' }} Action
  * 入力層は Action を作るだけ。状態は書き換えない。
  */

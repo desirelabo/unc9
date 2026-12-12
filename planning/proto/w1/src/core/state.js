@@ -51,6 +51,8 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES, course = S
       targetX: 0,
       vx: 0,
       steer: 0,
+      footOffset: 0,
+      footTarget: 0,
       clue: 0,
       slowUntil: 0,
       pickedAt: -1,

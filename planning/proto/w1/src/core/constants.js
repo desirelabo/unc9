@@ -43,6 +43,12 @@ export const LANE_CENTER_X = 0.3;
  * - keySpeed：キーを押している間に targetX が動く速さ [m/s]
  * - step：模擬プレイヤーの sidestep 1 回の量と、横移動の音の間隔 [m]
  */
+/**
+ * 足（踏む判定の点）の位置。目（カメラ）は動かさず、足だけが目の前 ahead m（＋前後のずれ）に立つ。
+ * range：前後に動ける幅 [m]（基準から ±range）。speed：前後に動く速さの上限 [m/s]（指を離すと基準へこの速さで戻る）
+ */
+export const FOOT = Object.freeze({ ahead: 1.25, range: 0.25, speed: 0.6 });
+
 export const SIDESTEP = Object.freeze({
   step: 0.5,
   speed: 8,

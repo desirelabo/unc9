@@ -1,6 +1,7 @@
 // 共通の約束事（型・座標系・状態の扱い）が守られていることを確認する
 import { describe, expect, it } from 'vitest';
-import { CAMERA, DEFAULT_TUNABLES, FOCUS, SIDESTEP, THUMB_ZONE_TOP } from '../src/core/constants.js';
+import { CAMERA, DEFAULT_TUNABLES, FOCUS, FOOT, SIDESTEP, THUMB_ZONE_TOP } from '../src/core/constants.js';
+import { footDepth, footStep } from '../src/core/foot.js';
 import { depthAtScreenY, project } from '../src/core/perspective.js';
 import { createInitialState, createRng, deepFreeze } from '../src/core/state.js';
 import { update } from '../src/core/update.js';
@@ -98,5 +99,26 @@ describe('よける操作（sidestep）', () => {
     expect(s.player.steer).toBe(1);
     s = update(s, [{ type: 'steer', dir: 0 }], 0, DEFAULT_TUNABLES);
     expect(s.player.steer).toBe(0);
+  });
+});
+
+describe('足の前後（footTo）', () => {
+  it('初期状態の足は基準の位置', () => {
+    const p = createInitialState(1).player;
+    expect(p.footOffset).toBe(0);
+    expect(p.footTarget).toBe(0);
+  });
+  it('footTo は ±FOOT.range に収めて行き先だけを決める', () => {
+    const s = createInitialState(1);
+    const a = update(s, [{ type: 'footTo', offset: 9 }], 0, DEFAULT_TUNABLES);
+    expect(a.player.footTarget).toBe(FOOT.range);
+    const b = update(s, [{ type: 'footTo', offset: -9 }], 0, DEFAULT_TUNABLES);
+    expect(b.player.footTarget).toBe(-FOOT.range);
+  });
+  it('footDepth は目の前 FOOT.ahead ＋ずれ、footStep は FOOT.speed を超えず行き過ぎない', () => {
+    expect(footDepth({ footOffset: 0.1 })).toBeCloseTo(FOOT.ahead + 0.1, 9);
+    expect(footDepth({})).toBe(FOOT.ahead);
+    expect(footStep({ footOffset: 0, footTarget: 1 }, 0.1)).toBeCloseTo(FOOT.speed * 0.1, 9);
+    expect(footStep({ footOffset: 0.2, footTarget: 0.21 }, 0.1)).toBeCloseTo(0.21, 9);
   });
 });

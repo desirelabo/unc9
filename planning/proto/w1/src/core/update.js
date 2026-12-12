@@ -1,6 +1,6 @@
 // 1フレーム分の状態更新を組み立てる（core 層の入口）。指揮役だけが変更する。
 // 流れ：入力の Action を反映 → 世界を進める（sim）→ 勝敗を判定（rules）
-import { FOCUS, SIDESTEP } from './constants.js';
+import { FOCUS, FOOT, SIDESTEP } from './constants.js';
 import { advance } from './sim.js';
 import { applyRuleAction, evaluateRound } from './rules.js';
 
@@ -30,6 +30,7 @@ function reduceAction(s, a, t) {
   if (a.type === 'sidestep') return withTarget(s, s.player.targetX + a.dir * SIDESTEP.step);
   if (a.type === 'moveTo') return withTarget(s, a.x);
   if (a.type === 'steer') return { ...s, player: { ...s.player, steer: a.dir } };
+  if (a.type === 'footTo') return withFootTarget(s, a.offset);
   return applyRuleAction(s, a, t);
 }
 
@@ -44,4 +45,11 @@ function withTarget(s, x) {
 function withFocus(s, f) {
   const focus = Math.min(FOCUS.max, Math.max(FOCUS.min, f));
   return { ...s, player: { ...s.player, focus } };
+}
+
+/** 足の前後の行き先を決めるだけ（±FOOT.range に収める）。実際の動きは sim.advance が foot.js の footStep で行う
+ * @param {import('./types.js').WorldState} s @param {number} offset */
+function withFootTarget(s, offset) {
+  const footTarget = Math.min(FOOT.range, Math.max(-FOOT.range, offset));
+  return { ...s, player: { ...s.player, footTarget } };
 }

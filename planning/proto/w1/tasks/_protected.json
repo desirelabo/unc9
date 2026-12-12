@@ -6,6 +6,7 @@
     "src/core/perspective.js",
     "src/core/state.js",
     "src/core/update.js",
+    "src/core/foot.js",
     "src/core/tunables.js",
     "src/app/main.js",
     "src/render/floor.js",
