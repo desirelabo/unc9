@@ -1,0 +1,29 @@
+{
+  "id": "T71",
+  "title": "音を測る道具：効果音の数値表と WAV を測り、音の設計規範（sound-ergonomics-w1.md 6.1）で採点する",
+  "depends": [],
+  "owns": ["tools/sound-meter.mjs", "tools/sound-meter-lib.mjs", "test/sound-meter.test.js"],
+  "reads": [
+    "src/audio/synth.js",
+    "src/audio/patches.js",
+    "../../sound-ergonomics-w1.md",
+    "../../sound-review-w1.md",
+    "../../sound-samples/SOURCES.md"
+  ],
+  "goal": "`node tools/sound-meter.mjs` で、今のゲームの効果音すべて（PATCHES、pickReal は 4 種）を Node だけで描いて測り、規範の項目ごとに合格・不合格の表（Markdown）を出す。`--wav a.wav b.wav` で WAV も同じ項目で測れる。これで、音を直すたびに『うるさい・刺さる・聞こえない』を数値で比べられる",
+  "steps": [
+    "背景：ユーザーは今の音を『うるさい、心地よくない』と評価した。直す前に、音を測って規範（../../sound-ergonomics-w1.md の 6.1 の表）で採点できる道具を作る。音はブラウザでなく Node で測る（src/audio/synth.js の renderPatch(patch, sampleRate, seed) は純粋関数で、Float32Array を返す）。圧縮器（engine.js の DynamicsCompressor）の影響は対象外。",
+    "tools/sound-meter-lib.mjs（純粋関数だけ。テストで確かめる）：(1) peakDbfs(samples)：標本の最大の絶対値の dBFS。(2) truePeakDbtp(samples, sampleRate)：4 倍のオーバーサンプリング（簡単な窓付き sinc 補間でよい）で求めたピークの dBFS。(3) loudness(samples, sampleRate)：ITU-R BS.1770 の K 特性（2 段の双 2 次フィルタ。48kHz の係数は BS.1770-4 の表の値。他の周波数は双一次変換で計算）で重みをつけ、400ms の窓（75% 重ね）の momentaryMax（LUFS）と、絶対ゲート −70 と相対ゲート −10 を通した integrated（LUFS）を返す。400ms より短い音は、無音を足して 400ms にして測る。(4) bandShares(samples, sampleRate)：FFT（2 のべき乗へ無音で延ばす）の電力の割合（%）を 0-200・200-500・500-4k・4k-8k・8k+ Hz の 5 帯で返す。(5) attackMs(samples, sampleRate)：包絡（絶対値の 5ms 窓の最大）がピークの 10% から 90% に達するまでの時間 [ms]。(6) tailFadeMs(samples, sampleRate)：末尾から見て、包絡がピークの −40dB を超える最後の点から終わりまでの長さ [ms]（終わりが急に切れていないか）。(7) readWav(buffer)：16 bit PCM と 32 bit float のモノラル・ステレオの WAV を読み、モノラルの Float32Array と sampleRate を返す（ステレオは平均）。",
+    "規範（数値は sound-ergonomics-w1.md 6.1 から。lib に定数 NORMS として日本語の説明つきで置く）：効果音のピーク −18〜−12 dBFS／真のピーク −1 dBTP 以下／8kHz 以上の割合 10% 以下／500-4k Hz の割合 50% 以上（主成分を聞こえやすい帯に置く）／200Hz 未満の割合 30% 以下（スマホのスピーカーで出ない帯に頼らない）／立ち上がり 5〜20ms／末尾のフェード 10ms 以上。WAV（BGM・環境音）は integrated −18 ±1 LUFS（参考として表示。合否は『目安』と書く）と真のピーク −1 dBTP 以下。",
+    "tools/sound-meter.mjs（CLI）：引数なしなら PATCHES の全部（pickReal は pickReal.gem のように 4 行に展開）を 48000Hz・シード 1 で描いて測る。`--wav ファイル...` なら WAV を測る。出力は Markdown の表 1 つ（行＝音、列＝各項目の数値、合格は ✓・不合格は ✗ を数値の後ろに付ける）と、最後に『不合格の数／項目の数』の 1 行。`--json` で同じ内容を JSON で出す。knip.json の entry には指揮役が tools/sound-meter.mjs を足し済み（knip.json は変えない）。",
+    "テスト（test/sound-meter.test.js）：(a) 振幅 0.5 の 1kHz 正弦波 1 秒の peakDbfs が約 −6.02。(b) 同じ信号の integrated が BS.1770 の目安どおり（1kHz・0 dBFS の正弦波は約 −3.01 LUFS なので、振幅 0.5 なら約 −9.0 ±0.3 LUFS）。(c) 12kHz の正弦波は 8k+ の割合が 95% 以上、100Hz は 0-200 が 95% 以上。(d) 立ち上がり 10ms の直線のランプの attackMs が 8 ±2 ms 程度（10%→90% なので）。(e) 最後が急に切れる音の tailFadeMs が小さく、50ms の指数の減衰で終わる音は 10ms 以上。(f) readWav：テストの中で 16 bit のモノラルとステレオの WAV をバイト列で作って読み戻すと値が一致する。(g) 真のピーク：標本の間にピークが来る正弦波（fs/4 付近で位相を 45° ずらす）で truePeakDbtp > peakDbfs。テストは 1 件 1 秒以内（信号は短くする）。",
+    "実行して確かめる：`node tools/sound-meter.mjs` と `node tools/sound-meter.mjs --wav ../../sound-samples/*.wav` を実行し、両方の出力の全文を報告ファイルに貼る。数値が sound-review-w1.md 2.1 の表（帯域の割合）と大きく食い違わないかを見て、違えば理由を書く（帯の区切りが違う点に注意）。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具は使わない。テストのタイムアウトの値は伸ばさない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4）を守る。"
+  ],
+  "done": [
+    "npm run verify が合格",
+    "テスト (a)〜(g) がある",
+    "今の効果音と sound-samples の WAV を測った表を報告する"
+  ]
+}
