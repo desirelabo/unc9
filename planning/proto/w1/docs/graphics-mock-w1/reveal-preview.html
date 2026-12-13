@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>種明かし演出 6案比較（390×844・白黒）</title>
+    <meta
+      name="claude:search"
+      content="ゲームの最後の種明かし画面の演出 6 案を、同じ 390×844 の画面で並べて再生する見本。群衆が避けて顔がズームする案、ピントが犯人に合う案、スポットライト、通路のドリーイン、面通し、フィルム現像。ハズレと当たり、seed、動きを減らす設定を切り替えられる。"
+    />
+    <style>
+      :root {
+        --ink: #111;
+        --ink2: #353535;
+        --mute: #6e6e6e;
+        --plate: #e8e8e8;
+        --paper: #fff;
+        --bg: #f0f0f0;
+      }
+      * {
+        box-sizing: border-box;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 500 13px/1.45 sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--paper);
+        border-bottom: 2px solid var(--ink);
+        padding: 10px 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        align-items: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: 15px;
+      }
+      .ctrl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      button {
+        border: 1px solid var(--ink);
+        background: var(--paper);
+        color: var(--ink);
+        padding: 5px 10px;
+        font: 700 12px/1.2 sans-serif;
+        cursor: pointer;
+      }
+      button.on {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .note {
+        font-size: 12px;
+        color: var(--mute);
+        margin-left: auto;
+      }
+      main {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 14px;
+        justify-content: center;
+      }
+      .card {
+        background: var(--paper);
+        border: 1px solid var(--ink);
+        width: 262px;
+        display: flex;
+        flex-direction: column;
+      }
+      .card.actual {
+        width: 392px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 8px;
+        background: var(--plate);
+        border-bottom: 1px solid var(--ink);
+      }
+      .head strong {
+        font-size: 12px;
+      }
+      .head .r {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .t {
+        font: 700 11px/1 monospace;
+        color: var(--ink2);
+      }
+      canvas {
+        display: block;
+        width: 260px;
+        height: 562.66px;
+        background: #d6d6d6;
+        cursor: pointer;
+      }
+      .card.actual canvas {
+        width: 390px;
+        height: 844px;
+      }
+      .meta {
+        padding: 8px;
+        border-top: 1px solid var(--ink);
+        font-size: 12px;
+        color: var(--ink2);
+        display: grid;
+        gap: 3px;
+      }
+      .meta b {
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>最後の種明かし演出 6案比較（390×844 / 白黒）</h1>
+      <div class="ctrl">
+        <button id="seedBtn">seed変更 (#1)</button>
+        <button id="modeBtn" class="on">結果: ハズレ</button>
+        <button id="rmBtn">reduced-motion: OFF</button>
+        <button id="allBtn">全案を再生</button>
+        <button id="sizeBtn">表示: 一覧(260px)</button>
+      </div>
+      <span class="note">各画面タップでスキップ可 / 下1/4(y≥633)は次操作の余白 / 外部通信なし</span>
+    </header>
+    <main id="grid"></main>
+    <script>
+      (() => {
+        // === 1. 定数・イージング・決定論乱数 ===
+        const W = 390,
+          H = 844,
+          THUMB_Y = 633,
+          DUR = 4.0;
+        const C = {
+          ink: '#111111',
+          ink2: '#353535',
+          mute: '#6e6e6e',
+          plate: '#e8e8e8',
+          paper: '#ffffff',
+          floor: '#d6d6d6',
+          wall: '#b0b0b0',
+          ceil: '#c4c4c4',
+        };
+        const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+        const seg = (t, a, b) => clamp((t - a) / (b - a));
+        const easeOut = (x) => 1 - (1 - clamp(x)) ** 3;
+        const easeIO = (x) => {
+          const c = clamp(x);
+          return c < 0.5 ? 2 * c * c : 1 - (-2 * c + 2) ** 2 / 2;
+        };
+        function rngOf(seed) {
+          let s = (seed * 2654435761) >>> 0;
+          return () => {
+            s = (s + 0x6d2b79f5) >>> 0;
+            let t = Math.imul(s ^ (s >>> 15), 1 | s);
+            t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+        function makeTraits(seed, offset) {
+          const r = rngOf(seed * 17 + offset * 31 + 3),
+            pick = (n) => Math.floor(r() * n);
+          return {
+            contour: pick(4),
+            hair: pick(5),
+            brows: pick(3),
+            eyes: pick(4),
+            nose: pick(3),
+            mark: pick(4),
+          };
+        }
+
+        // === 2. 事前ベイク軟円盤（ぼかしフィルタ不使用のボケ用） ===
+        const BLUR_DISC = (() => {
+          const c = document.createElement('canvas');
+          c.width = 48;
+          c.height = 48;
+          const g = c.getContext('2d'),
+            gr = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+          gr.addColorStop(0, 'rgba(25,25,25,0.62)');
+          gr.addColorStop(0.55, 'rgba(25,25,25,0.34)');
+          gr.addColorStop(1, 'rgba(25,25,25,0)');
+          g.fillStyle = gr;
+          g.fillRect(0, 0, 48, 48);
+          return c;
+        })();
+
+        // === 3. 共通パーツ描画（駅通路・シルエット人・簡易福笑い顔・親指域） ===
+        function drawCorridor(ctx, dolly = 0, dark = 0) {
+          ctx.fillStyle = C.ceil;
+          ctx.fillRect(0, 0, W, 270);
+          ctx.fillStyle = C.floor;
+          ctx.fillRect(0, 270, W, THUMB_Y - 270);
+          const vx = 195,
+            vy = 268,
+            sp = 1 + dolly * 0.55;
+          ctx.fillStyle = C.wall;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(vx - 62 * sp, vy - 54 * sp);
+          ctx.lineTo(vx - 62 * sp, vy + 24 * sp);
+          ctx.lineTo(0, THUMB_Y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(W, 0);
+          ctx.lineTo(vx + 62 * sp, vy - 54 * sp);
+          ctx.lineTo(vx + 62 * sp, vy + 24 * sp);
+          ctx.lineTo(W, THUMB_Y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = C.plate;
+          for (let i = 0; i < 6; i++) {
+            const z = 1.6 + ((((i * 1.4 - dolly * 2.2) % 8.4) + 8.4) % 8.4);
+            const y0 = vy - 180 / z,
+              y1 = vy - 180 / (z + 0.55),
+              w0 = 46 / z,
+              w1 = 46 / (z + 0.55);
+            if (y0 > 0 && y1 < vy) {
+              ctx.beginPath();
+              ctx.moveTo(vx - w0, y0);
+              ctx.lineTo(vx + w0, y0);
+              ctx.lineTo(vx + w1, y1);
+              ctx.lineTo(vx - w1, y1);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+          ctx.strokeStyle = '#bdbdbd';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 6; i++) {
+            const z = 1.2 + ((((i * 1.5 - dolly * 2.2) % 9) + 9) % 9),
+              y = vy + 250 / z;
+            if (y > vy && y < THUMB_Y) {
+              ctx.beginPath();
+              ctx.moveTo(0, y);
+              ctx.lineTo(W, y);
+              ctx.stroke();
+            }
+          }
+          if (dark > 0) {
+            ctx.fillStyle = 'rgba(17,17,17,' + dark.toFixed(3) + ')';
+            ctx.fillRect(0, 0, W, THUMB_Y);
+          }
+        }
+
+        function drawSilhouette(ctx, x, y, h, blur = 0, shade = '#1e1e1e', alpha = 1) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          const hw = h * 0.21,
+            hr = h * 0.105,
+            headY = y - h * 0.89;
+          if (blur > 0.5) {
+            const b = blur * 1.2;
+            ctx.drawImage(BLUR_DISC, x - hr - b, headY - hr - b, (hr + b) * 2, (hr + b) * 2);
+            ctx.drawImage(BLUR_DISC, x - hw - b, y - h * 0.78 - b, (hw + b) * 2, h * 0.52 + b * 2);
+            ctx.drawImage(BLUR_DISC, x - hw * 0.85 - b * 0.6, y - h * 0.34, hw * 1.7 + b * 1.2, h * 0.38 + b);
+            ctx.restore();
+            return;
+          }
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.beginPath();
+          ctx.ellipse(x, y, hw * 1.1, hw * 0.24, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = shade;
+          ctx.fillRect(x - hw * 0.62, y - h * 0.33, hw * 0.45, h * 0.33);
+          ctx.fillRect(x + hw * 0.17, y - h * 0.33, hw * 0.45, h * 0.33);
+          ctx.beginPath();
+          ctx.roundRect(x - hw, y - h * 0.76, hw * 2, h * 0.48, hw * 0.35);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(x, headY, hr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 簡易福笑い顔（7パーツが progress=0..1 で順に配置。expr: neutral/troubled/sad/surprised/smirk）
+        function drawMontageFace(ctx, cx, cy, r, tr, expr, progress, invert = false) {
+          const p = clamp(progress),
+            fg = invert ? C.paper : C.ink,
+            bg = invert ? C.ink : C.paper,
+            sub = invert ? C.plate : C.ink2;
+          const part = (i, fn) => {
+            const lp = clamp((p - i * 0.12) / 0.18);
+            if (lp <= 0) return;
+            const sc = 1 + (1 - easeOut(lp)) * 0.14;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(sc, sc);
+            ctx.globalAlpha *= lp;
+            fn();
+            ctx.restore();
+          };
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          part(0, () => {
+            ctx.fillStyle = bg;
+            ctx.strokeStyle = fg;
+            ctx.lineWidth = Math.max(1.5, r * 0.055);
+            ctx.beginPath();
+            if (tr.contour === 0) ctx.arc(0, 0, r * 0.86, 0, Math.PI * 2);
+            else if (tr.contour === 1) ctx.ellipse(0, 0, r * 0.74, r * 0.9, 0, 0, Math.PI * 2);
+            else if (tr.contour === 2) ctx.roundRect(-r * 0.78, -r * 0.84, r * 1.56, r * 1.68, r * 0.32);
+            else ctx.ellipse(0, -r * 0.04, r * 0.82, r * 0.88, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+          part(1, () => {
+            ctx.fillStyle = fg;
+            ctx.beginPath();
+            if (tr.hair === 0) {
+              ctx.arc(0, -r * 0.22, r * 0.84, Math.PI, Math.PI * 2);
+              ctx.closePath();
+            } else if (tr.hair === 1) {
+              ctx.moveTo(-r * 0.82, -r * 0.25);
+              ctx.quadraticCurveTo(-r * 0.2, -r * 0.95, 0, -r * 0.42);
+              ctx.quadraticCurveTo(r * 0.2, -r * 0.95, r * 0.82, -r * 0.25);
+              ctx.lineTo(r * 0.76, -r * 0.82);
+              ctx.lineTo(-r * 0.76, -r * 0.82);
+              ctx.closePath();
+            } else if (tr.hair === 2) {
+              ctx.moveTo(-r * 0.78, -r * 0.36);
+              ctx.lineTo(-r * 0.45, -r * 0.96);
+              ctx.lineTo(-r * 0.1, -r * 0.58);
+              ctx.lineTo(r * 0.18, -r * 0.98);
+              ctx.lineTo(r * 0.52, -r * 0.58);
+              ctx.lineTo(r * 0.78, -r * 0.36);
+              ctx.closePath();
+            } else if (tr.hair === 3) {
+              ctx.arc(-r * 0.56, -r * 0.58, r * 0.34, 0, Math.PI * 2);
+              ctx.arc(r * 0.56, -r * 0.58, r * 0.34, 0, Math.PI * 2);
+            } else ctx.rect(-r * 0.68, -r * 0.88, r * 1.36, r * 0.28);
+            ctx.fill();
+          });
+          part(2, () => {
+            ctx.strokeStyle = fg;
+            ctx.lineWidth = Math.max(1.5, r * (tr.brows === 0 ? 0.08 : 0.05));
+            const by = expr === 'surprised' ? -r * 0.36 : -r * 0.26;
+            for (const s of [-1, 1]) {
+              const dy =
+                expr === 'troubled' || expr === 'sad'
+                  ? s * r * 0.08
+                  : expr === 'smirk' && s === 1
+                    ? -r * 0.1
+                    : 0;
+              ctx.beginPath();
+              ctx.moveTo(s * r * 0.16, by - dy);
+              ctx.lineTo(s * r * 0.48, by + dy);
+              ctx.stroke();
+            }
+          });
+          part(3, () => {
+            ctx.fillStyle = fg;
+            ctx.strokeStyle = fg;
+            ctx.lineWidth = Math.max(1.4, r * 0.05);
+            for (const s of [-1, 1]) {
+              const ex = s * r * 0.3,
+                ey = -r * 0.06;
+              if (expr === 'surprised') {
+                ctx.beginPath();
+                ctx.arc(ex, ey, r * 0.13, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(ex, ey, r * 0.045, 0, Math.PI * 2);
+                ctx.fill();
+              } else if (expr === 'smirk') {
+                ctx.beginPath();
+                ctx.arc(ex, ey + r * 0.03, r * 0.11, Math.PI * 1.1, Math.PI * 1.9);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(ex + r * 0.02, ey, r * 0.045, 0, Math.PI * 2);
+                ctx.fill();
+              } else if (expr === 'sad') {
+                ctx.beginPath();
+                ctx.moveTo(ex - r * 0.1, ey - s * r * 0.04);
+                ctx.lineTo(ex + r * 0.1, ey + s * r * 0.04);
+                ctx.stroke();
+              } else if (tr.eyes === 1) {
+                ctx.beginPath();
+                ctx.arc(ex, ey, r * 0.1, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(ex, ey, r * 0.04, 0, Math.PI * 2);
+                ctx.fill();
+              } else {
+                ctx.beginPath();
+                ctx.arc(ex, ey, r * 0.075, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          });
+          part(4, () => {
+            ctx.strokeStyle = sub;
+            ctx.lineWidth = Math.max(1.2, r * 0.045);
+            ctx.beginPath();
+            if (tr.nose === 0) {
+              ctx.moveTo(0, -r * 0.02);
+              ctx.lineTo(-r * 0.06, r * 0.18);
+              ctx.lineTo(r * 0.06, r * 0.18);
+            } else if (tr.nose === 1) {
+              ctx.moveTo(0, 0);
+              ctx.lineTo(0, r * 0.18);
+            } else ctx.arc(0, r * 0.14, r * 0.06, 0, Math.PI);
+            ctx.stroke();
+          });
+          part(5, () => {
+            ctx.strokeStyle = fg;
+            ctx.lineWidth = Math.max(1.6, r * 0.06);
+            ctx.beginPath();
+            if (expr === 'smirk') {
+              ctx.moveTo(-r * 0.22, r * 0.44);
+              ctx.quadraticCurveTo(r * 0.08, r * 0.54, r * 0.34, r * 0.3);
+              ctx.stroke();
+            } else if (expr === 'surprised') {
+              ctx.ellipse(0, r * 0.44, r * 0.14, r * 0.18, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            } else if (expr === 'sad') {
+              ctx.arc(0, r * 0.56, r * 0.22, Math.PI * 1.15, Math.PI * 1.85);
+              ctx.stroke();
+            } else if (expr === 'troubled') {
+              ctx.moveTo(-r * 0.24, r * 0.46);
+              ctx.quadraticCurveTo(-r * 0.1, r * 0.36, 0, r * 0.46);
+              ctx.quadraticCurveTo(r * 0.1, r * 0.56, r * 0.24, r * 0.44);
+              ctx.stroke();
+            } else {
+              ctx.moveTo(-r * 0.2, r * 0.44);
+              ctx.lineTo(r * 0.2, r * 0.44);
+              ctx.stroke();
+            }
+          });
+          part(6, () => {
+            ctx.strokeStyle = sub;
+            ctx.fillStyle = fg;
+            ctx.lineWidth = Math.max(1.2, r * 0.04);
+            if (tr.mark === 0) {
+              ctx.beginPath();
+              ctx.arc(-r * 0.3, -r * 0.06, r * 0.19, 0, Math.PI * 2);
+              ctx.arc(r * 0.3, -r * 0.06, r * 0.19, 0, Math.PI * 2);
+              ctx.moveTo(-r * 0.11, -r * 0.06);
+              ctx.lineTo(r * 0.11, -r * 0.06);
+              ctx.stroke();
+            } else if (tr.mark === 1) {
+              ctx.beginPath();
+              ctx.arc(r * 0.32, r * 0.24, r * 0.05, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (tr.mark === 2) ctx.strokeRect(-r * 0.54, r * 0.14, r * 0.22, r * 0.11);
+          });
+          ctx.restore();
+        }
+
+        function drawTag(ctx, x, y, text, inv = false) {
+          ctx.save();
+          ctx.font = '700 13px sans-serif';
+          const w = ctx.measureText(text).width + 16;
+          ctx.fillStyle = inv ? C.ink : C.paper;
+          ctx.fillRect(x - w / 2, y - 12, w, 24);
+          ctx.strokeStyle = C.ink;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x - w / 2, y - 12, w, 24);
+          ctx.fillStyle = inv ? C.paper : C.ink;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, x, y);
+          ctx.restore();
+        }
+
+        function drawThumbZone(ctx, t, hit) {
+          const dark = !hit;
+          ctx.fillStyle = dark ? C.ink : C.paper;
+          ctx.fillRect(0, THUMB_Y, W, H - THUMB_Y);
+          ctx.fillStyle = dark ? C.paper : C.ink;
+          ctx.fillRect(0, THUMB_Y, W, 2);
+          const a = easeOut(seg(t, 3.25, 3.85));
+          ctx.save();
+          ctx.globalAlpha = 0.25 + 0.75 * a;
+          ctx.fillStyle = dark ? C.plate : C.ink2;
+          ctx.font = '700 13px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(hit ? '結果：犯人を見抜いた' : '結果：指名ちがい（犯人は別人）', 16, THUMB_Y + 34);
+          ctx.fillStyle = dark ? C.paper : C.ink;
+          ctx.fillRect(16, THUMB_Y + 114, W - 32, 56);
+          ctx.fillStyle = dark ? C.ink : C.paper;
+          ctx.font = '700 16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(hit ? 'タップで次へ' : 'タップでもう一度', W / 2, THUMB_Y + 142);
+          ctx.restore();
+          if (t < DUR - 0.1) {
+            ctx.fillStyle = dark ? C.plate : C.mute;
+            ctx.font = '500 12px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('タップでスキップ', W - 16, THUMB_Y + 34);
+          }
+        }
+
+        // === 4. 全く違う方向性の 6 案 ===
+        function drawPlan1(ctx, t, hit, pk, cu) {
+          drawCorridor(ctx, 0, 0);
+          const part = easeOut(seg(t, 0.0, 0.95));
+          if (t < 1.15) drawSilhouette(ctx, 195, 425, 118 + part * 20, 0, C.ink);
+          for (const [bx, dir, h] of [
+            [85, -1, 145],
+            [140, -1, 130],
+            [185, -1, 120],
+            [210, 1, 120],
+            [255, 1, 130],
+            [310, 1, 145],
+          ]) {
+            drawSilhouette(ctx, bx + dir * part * 145, 425, h, part * 2.5, C.ink2, 1 - part * 0.35);
+          }
+          if (!hit) {
+            const z1 = easeOut(seg(t, 0.8, 1.8)),
+              shift = easeIO(seg(t, 2.0, 2.65)),
+              z2 = easeOut(seg(t, 2.15, 3.25));
+            const px = 195 - shift * 102,
+              py = 360 - z1 * 30 - shift * 140,
+              pr = 22 + z1 * 48 - shift * 22;
+            if (t >= 0.85) {
+              drawMontageFace(ctx, px, py, pr, pk, 'troubled', seg(t, 1.0, 1.9));
+              drawTag(ctx, px, py + pr + 18, '指名（ちがう）');
+            }
+            if (t >= 2.0) {
+              const cr = 26 + z2 * 78;
+              drawMontageFace(ctx, 215, 410 - z2 * 25, cr, cu, 'smirk', seg(t, 2.35, 3.35));
+              drawTag(ctx, 215, 410 - z2 * 25 + cr + 20, '本物の犯人', true);
+            }
+          } else if (t >= 0.95) {
+            const z = easeOut(seg(t, 0.95, 2.5)),
+              r = 24 + z * 88;
+            drawMontageFace(ctx, 195, 325, r, cu, 'surprised', seg(t, 1.35, 2.85));
+            if (t > 2.2) drawTag(ctx, 195, 325 + r + 24, '見抜いた！犯人', true);
+          }
+          drawThumbZone(ctx, t, hit);
+        }
+
+        function drawPlan2(ctx, t, hit, pk, cu) {
+          drawCorridor(ctx, 0, 0);
+          const rack1 = easeOut(seg(t, 0.0, 0.9)),
+            rack2 = hit ? 0 : easeIO(seg(t, 2.0, 2.75));
+          for (const [bx, y, h] of [
+            [68, 435, 140],
+            [132, 410, 118],
+            [260, 412, 120],
+            [326, 436, 142],
+          ])
+            drawSilhouette(ctx, bx, y, h, 3 + rack1 * 5, C.ink2, 0.85);
+          const fVal = 2.0 + rack1 * 3.1 + rack2 * 2.7;
+          ctx.fillStyle = C.paper;
+          ctx.fillRect(16, 16, W - 32, 30);
+          ctx.strokeStyle = C.ink;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(16, 16, W - 32, 30);
+          ctx.fillStyle = C.ink;
+          ctx.font = '700 13px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText('FOCUS ' + fVal.toFixed(1) + 'm', 26, 36);
+          ctx.fillRect(150, 29, 200, 3);
+          ctx.fillRect(150 + ((fVal - 2) / 6) * 190, 23, 8, 15);
+          const drawLoupe = (cx, cy, r, tr, expr, fp, lbl, inv) => {
+            ctx.save();
+            ctx.fillStyle = C.paper;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = C.ink;
+            ctx.lineWidth = inv ? 3 : 1.5;
+            ctx.stroke();
+            drawMontageFace(ctx, cx, cy, r * 0.9, tr, expr, fp);
+            drawTag(ctx, cx, cy + r + 20, lbl, inv);
+            ctx.restore();
+          };
+          if (!hit) {
+            drawSilhouette(ctx, 130, 445, 148, rack2 * 7, C.ink);
+            drawSilhouette(ctx, 252, 408, 122, (1 - rack2) * 7, C.ink);
+            const r1 = easeOut(seg(t, 0.75, 1.55)) * (72 - rack2 * 24);
+            if (r1 > 4)
+              drawLoupe(
+                120 - rack2 * 22,
+                235 + rack2 * 245,
+                r1,
+                pk,
+                'sad',
+                seg(t, 0.95, 1.85),
+                '指名',
+                false,
+              );
+            const r2 = easeOut(seg(t, 2.2, 3.15)) * 102;
+            if (r2 > 4) drawLoupe(225, 255, r2, cu, 'smirk', seg(t, 2.4, 3.35), 'ピント合致：犯人', true);
+          } else {
+            drawSilhouette(ctx, 195, 435, 145, 0, C.ink);
+            const r = easeOut(seg(t, 0.85, 2.2)) * 108;
+            if (r > 4) drawLoupe(195, 285, r, cu, 'surprised', seg(t, 1.25, 2.75), '合焦：犯人', true);
+          }
+          drawThumbZone(ctx, t, hit);
+        }
+
+        function drawPlan3(ctx, t, hit, pk, cu) {
+          const dim = easeOut(seg(t, 0.0, 0.65));
+          drawCorridor(ctx, 0, dim * 0.92);
+          const sweep = hit ? 0 : easeIO(seg(t, 1.9, 2.65)),
+            bx = hit ? 195 : 120 + sweep * 145;
+          if (t > 0.35) {
+            ctx.save();
+            ctx.globalAlpha = easeOut(seg(t, 0.35, 0.8)) * 0.24;
+            ctx.fillStyle = C.paper;
+            ctx.beginPath();
+            ctx.moveTo(bx - 16, 0);
+            ctx.lineTo(bx + 16, 0);
+            ctx.lineTo(bx + 125, THUMB_Y);
+            ctx.lineTo(bx - 125, THUMB_Y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+          if (!hit) {
+            const a1 = easeOut(seg(t, 0.65, 1.35)) * (1 - sweep * 0.6);
+            if (a1 > 0.05) {
+              ctx.save();
+              ctx.globalAlpha = a1;
+              drawMontageFace(ctx, 112, 230, 56 - sweep * 10, pk, 'sad', seg(t, 0.85, 1.75), true);
+              drawTag(ctx, 112, 304, '指名');
+              ctx.restore();
+            }
+            const z2 = easeOut(seg(t, 2.15, 3.2));
+            if (z2 > 0.05) {
+              const cr = 26 + z2 * 82;
+              drawMontageFace(ctx, 222, 365, cr, cu, 'smirk', seg(t, 2.35, 3.35), true);
+              drawTag(ctx, 222, 365 + cr + 22, '本物の犯人', false);
+            }
+          } else {
+            const z = easeOut(seg(t, 0.7, 2.3));
+            drawMontageFace(ctx, 195, 315, 28 + z * 86, cu, 'surprised', seg(t, 1.15, 2.75), true);
+            if (t > 2.2) drawTag(ctx, 195, 456, '見抜いた！犯人', false);
+          }
+          drawThumbZone(ctx, t, hit);
+        }
+
+        function drawPlan4(ctx, t, hit, pk, cu) {
+          const dol = easeIO(seg(t, 0.0, 1.2));
+          drawCorridor(ctx, dol * 1.4, 0);
+          drawSilhouette(ctx, 55 - dol * 45, 445 + dol * 60, 145 + dol * 70, 2, C.ink2, 1 - dol * 0.65);
+          drawSilhouette(ctx, 335 + dol * 45, 445 + dol * 60, 145 + dol * 70, 2, C.ink2, 1 - dol * 0.65);
+          if (!hit) {
+            const aside = easeIO(seg(t, 2.05, 2.75)),
+              z2 = easeOut(seg(t, 2.25, 3.3));
+            if (t > 1.9) {
+              const cr = 34 + z2 * 76;
+              drawMontageFace(ctx, 212, 345, cr, cu, 'smirk', seg(t, 2.4, 3.35));
+              drawTag(ctx, 212, 345 + cr + 20, '後ろにいた犯人', true);
+            }
+            const px = 195 - aside * 116,
+              py = 340 + aside * 155,
+              pr = 30 + dol * 56 - aside * 38;
+            if (t < 1.1) drawSilhouette(ctx, 195, 460 + dol * 90, 130 + dol * 130, 0, C.ink);
+            else {
+              drawMontageFace(ctx, px, py, pr, pk, 'troubled', seg(t, 1.1, 1.95));
+              drawTag(ctx, px, py + pr + 18, '指名');
+            }
+          } else if (t < 1.05) {
+            drawSilhouette(ctx, 195, 460 + dol * 90, 130 + dol * 130, 0, C.ink);
+          } else {
+            const z = easeOut(seg(t, 1.05, 2.5)),
+              r = 74 + z * 38;
+            drawMontageFace(ctx, 195, 315, r, cu, 'surprised', seg(t, 1.2, 2.75));
+            if (t > 2.2) drawTag(ctx, 195, 315 + r + 24, '振り返った犯人！', true);
+          }
+          drawThumbZone(ctx, t, hit);
+        }
+
+        function drawPlan5(ctx, t, hit, pk, cu) {
+          ctx.fillStyle = C.paper;
+          ctx.fillRect(0, 0, W, THUMB_Y);
+          ctx.strokeStyle = '#cccccc';
+          ctx.lineWidth = 1;
+          ctx.fillStyle = C.mute;
+          ctx.font = '700 11px monospace';
+          ctx.textAlign = 'left';
+          for (let i = 0; i < 6; i++) {
+            const y = 120 + i * 76;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(W, y);
+            ctx.stroke();
+            ctx.fillText(String(190 - i * 10), 8, y - 4);
+          }
+          const xs = [66, 130, 195, 260, 324],
+            step1 = easeOut(seg(t, 0.55, 1.35)),
+            step2 = hit ? 0 : easeOut(seg(t, 1.95, 2.85));
+          xs.forEach((x, idx) => {
+            if (idx !== 1 && idx !== (hit ? 1 : 3)) drawSilhouette(ctx, x, 480, 148, 0, '#999', 0.55);
+          });
+          if (!hit) {
+            const back = easeIO(seg(t, 1.9, 2.4));
+            drawSilhouette(
+              ctx,
+              xs[1],
+              480 + (step1 - back * 0.5) * 45,
+              148 + (step1 - back * 0.5) * 28,
+              0,
+              C.ink2,
+              0.9,
+            );
+            if (t > 0.85) {
+              drawMontageFace(ctx, 112, 230 + back * 20, 48, pk, 'sad', seg(t, 0.9, 1.75));
+              drawTag(ctx, 112, 294 + back * 20, '指名（No.2）');
+            }
+            drawSilhouette(ctx, xs[3], 480 + step2 * 70, 148 + step2 * 52, 0, C.ink);
+            if (t > 1.9) {
+              const r = 26 + step2 * 66;
+              drawMontageFace(ctx, 250, 310, r, cu, 'smirk', seg(t, 2.25, 3.3));
+              drawTag(ctx, 250, 310 + r + 20, '犯人（No.4）', true);
+            }
+          } else {
+            const adv = easeOut(seg(t, 0.65, 2.1));
+            drawSilhouette(ctx, 195, 480 + adv * 75, 150 + adv * 65, 0, C.ink);
+            if (t > 1.05) drawMontageFace(ctx, 195, 255, 30 + adv * 76, cu, 'surprised', seg(t, 1.15, 2.75));
+            if (t > 2.1) drawTag(ctx, 195, 392, '犯人確定（No.2）', true);
+          }
+          drawThumbZone(ctx, t, hit);
+        }
+
+        function drawPlan6(ctx, t, hit, pk, cu) {
+          ctx.fillStyle = '#181818';
+          ctx.fillRect(0, 0, W, THUMB_Y);
+          ctx.fillStyle = C.plate;
+          for (let y = 16; y < THUMB_Y - 12; y += 30) {
+            ctx.fillRect(10, y, 14, 18);
+            ctx.fillRect(W - 24, y, 14, 18);
+          }
+          const drawPrint = (x, y, w, h, dev, tr, expr, lbl, inv) => {
+            ctx.save();
+            ctx.fillStyle = C.paper;
+            ctx.fillRect(x, y, w, h);
+            ctx.fillStyle = '#e2e2e2';
+            ctx.fillRect(x + 10, y + 10, w - 20, h - 44);
+            ctx.globalAlpha = easeOut(dev);
+            drawMontageFace(ctx, x + w / 2, y + (h - 34) / 2 + 6, Math.min(w, h - 44) * 0.42, tr, expr, dev);
+            ctx.fillStyle = inv ? C.ink : C.ink2;
+            ctx.font = '700 13px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(lbl, x + w / 2, y + h - 14);
+            ctx.restore();
+          };
+          if (!hit) {
+            drawPrint(42, 22, 306, 232, seg(t, 0.35, 1.75), pk, 'troubled', 'FRAME 01 / 指名（別人）', false);
+            const grow = easeOut(seg(t, 1.9, 2.75)),
+              dev2 = seg(t, 2.0, 3.45);
+            if (t > 1.8) {
+              const w = 220 + grow * 96,
+                h = 230 + grow * 102;
+              drawPrint((W - w) / 2, 272, w, h, dev2, cu, 'smirk', 'FRAME 02 / 本物の犯人', true);
+            }
+          } else {
+            drawPrint(42, 68, 306, 460, seg(t, 0.5, 2.75), cu, 'surprised', 'FRAME 01 / 犯人一致', true);
+            if (t > 2.65) drawTag(ctx, 292, 480, '一致', true);
+          }
+          drawThumbZone(ctx, t, hit);
+        }
+
+        // === 5. 6案の定義と再生制御 ===
+        const PLANS = [
+          {
+            id: 1,
+            name: '案1：人波モーセ割り＋奥ズーム',
+            seq: '群衆割れ→指名(困)→奥から犯人(ニヤリ)',
+            draw: drawPlan1,
+          },
+          {
+            id: 2,
+            name: '案2：ピント総ボケ＋犯人合焦',
+            seq: '総ボケ→指名ルーペ→ラックフォーカス犯人',
+            draw: drawPlan2,
+          },
+          {
+            id: 3,
+            name: '案3：暗転スポットライト切替',
+            seq: '減光暗転→指名照射→犯人へスイープ',
+            draw: drawPlan3,
+          },
+          {
+            id: 4,
+            name: '案4：通路ドリーイン＋肩越し',
+            seq: '通路前進→指名横退き→背後から犯人',
+            draw: drawPlan4,
+          },
+          { id: 5, name: '案5：容疑者面通し・一歩前へ', seq: '5人整列→指名1歩→犯人2歩前進', draw: drawPlan5 },
+          {
+            id: 6,
+            name: '案6：フィルム暗室現像プリント',
+            seq: '35mm枠→上コマ指名現像→下コマ犯人拡大',
+            draw: drawPlan6,
+          },
+        ];
+        let seed = 1,
+          hit = false,
+          actual = false;
+        let reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        let pkTraits = makeTraits(seed, 0),
+          cuTraits = makeTraits(seed, 1);
+        const grid = document.getElementById('grid');
+        const views = PLANS.map((pl) => {
+          const card = document.createElement('section');
+          card.className = 'card';
+          card.innerHTML =
+            '<div class=head><strong>' +
+            pl.name +
+            '</strong><div class=r><span class=t>0.0s</span><button class=play>再生</button></div></div><canvas width=390 height=844></canvas><div class=meta><div><b>展開：</b>' +
+            pl.seq +
+            '</div><div><b>操作：</b>画面タップで即完了（スキップ）</div></div>';
+          grid.appendChild(card);
+          const cv = card.querySelector('canvas'),
+            v = {
+              pl,
+              card,
+              ctx: cv.getContext('2d'),
+              tEl: card.querySelector('.t'),
+              t: reduced ? DUR : 0,
+              playing: !reduced,
+            };
+          card.querySelector('.play').addEventListener('click', () => {
+            v.t = reduced ? DUR : 0;
+            v.playing = !reduced;
+          });
+          cv.addEventListener('click', () => {
+            v.t = DUR;
+            v.playing = false;
+          });
+          return v;
+        });
+        const seedBtn = document.getElementById('seedBtn'),
+          modeBtn = document.getElementById('modeBtn');
+        const rmBtn = document.getElementById('rmBtn'),
+          allBtn = document.getElementById('allBtn'),
+          sizeBtn = document.getElementById('sizeBtn');
+        const syncRm = () => {
+          rmBtn.textContent = 'reduced-motion: ' + (reduced ? 'ON' : 'OFF');
+          rmBtn.classList.toggle('on', reduced);
+        };
+        const replayAll = () =>
+          views.forEach((v) => {
+            v.t = reduced ? DUR : 0;
+            v.playing = !reduced;
+          });
+        syncRm();
+        seedBtn.addEventListener('click', () => {
+          seed++;
+          pkTraits = makeTraits(seed, 0);
+          cuTraits = makeTraits(seed, 1);
+          seedBtn.textContent = 'seed変更 (#' + seed + ')';
+          replayAll();
+        });
+        modeBtn.addEventListener('click', () => {
+          hit = !hit;
+          modeBtn.textContent = '結果: ' + (hit ? '当たり' : 'ハズレ');
+          modeBtn.classList.toggle('on', !hit);
+          replayAll();
+        });
+        rmBtn.addEventListener('click', () => {
+          reduced = !reduced;
+          syncRm();
+          replayAll();
+        });
+        allBtn.addEventListener('click', replayAll);
+        sizeBtn.addEventListener('click', () => {
+          actual = !actual;
+          sizeBtn.textContent = actual ? '表示: 実寸(390px)' : '表示: 一覧(260px)';
+          sizeBtn.classList.toggle('on', actual);
+          views.forEach((v) => v.card.classList.toggle('actual', actual));
+        });
+        let last = performance.now();
+        function loop(now) {
+          const dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          for (const v of views) {
+            if (v.playing) {
+              v.t = Math.min(DUR, v.t + dt);
+              if (v.t >= DUR) v.playing = false;
+            }
+            v.pl.draw(v.ctx, reduced ? DUR : v.t, hit, pkTraits, cuTraits);
+            v.tEl.textContent = (reduced ? DUR : v.t).toFixed(1) + 's';
+          }
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      })();
+    </script>
+  </body>
+</html>
