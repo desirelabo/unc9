@@ -30,7 +30,7 @@ export const FAKE_HINT = Object.freeze({
  */
 export function drawFakeIn(ctx, kind, slot) {
   const cx = slot.x + slot.w / 2;
-  const cy = slot.y + slot.h / 2;
+  const cy = slot.y + slot.h * 0.62; // 湯気が囲みの上の線にかからないよう、結晶を少し下げる
   drawSprite(ctx, { kind: itemSpriteKind(kind, true, 'near'), size: slot.w, blur: 0 }, { x: cx, y: cy });
   drawWindowRing(ctx, kind, { cx, cy, unit: slot.w / ITEM_UNIT });
 }

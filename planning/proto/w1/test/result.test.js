@@ -72,7 +72,7 @@ const KINDS = [
 /** 結果の 4 通り（見出しの文言）。救済は拾った数が 3 */
 const RESULTS = [
   ['見抜いた', { reason: 'spotted' }, '見抜いた'],
-  ['救済', { reason: 'items', items: 3 }, '顔は見えなかった'],
+  ['救済', { reason: 'items', items: 3 }, '見抜けなかった'],
   ['取り逃がし', { reason: 'escaped' }, '取り逃がした'],
   ['踏みすぎ', { reason: 'stepped' }, '踏みすぎた'],
 ];
@@ -126,7 +126,7 @@ describe('(c) 偽物の結晶は slot の場所に 1 回描かれる', () => {
     expect(fakeCalls).toHaveLength(1);
     const [, sprite, at] = fakeCalls[0];
     expect(sprite).toEqual({ kind: itemSpriteKind(kind, true, 'near'), size: slot.w, blur: 0 });
-    expect(at).toEqual({ x: slot.x + slot.w / 2, y: slot.y + slot.h / 2 });
+    expect(at).toEqual({ x: slot.x + slot.w / 2, y: slot.y + slot.h * 0.62 });
   });
 });
 

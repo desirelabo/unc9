@@ -24,7 +24,7 @@ import { GAP, GRID, MARGIN } from './ui-tokens.js';
 /** @type {Readonly<Record<ResultReason, string>>} */
 const HEADINGS = Object.freeze({
   spotted: '見抜いた',
-  items: '顔は見えなかった',
+  items: '見抜けなかった', // 「顔」の字が Dela Gothic One に無いため使わない
   escaped: '取り逃がした',
   stepped: '踏みすぎた',
 });
@@ -186,8 +186,8 @@ export function introLayout(time) {
   /** @type {{ alpha?: AlphaName }} */
   const aOpt = time < INTRO.fade ? {} : time < INTRO.mid ? { alpha: 'most' } : { alpha: 'half' };
   const rows = [
-    { y: GRID * 125, text: '画面をなぞる → 足を動かす' },
-    { y: GRID * 139, text: 'リングを上下に → ピントを合わせる' },
+    { y: GRID * 115, text: '画面をなぞる → 足を動かす' },
+    { y: GRID * 129, text: 'リングを上下に → ピントを合わせる' },
   ];
   const [lineL, lineR] = [GRID * 9, SCREEN.width - GRID * 9];
   /** @type {DrawItem[]} */

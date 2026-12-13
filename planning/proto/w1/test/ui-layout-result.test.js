@@ -52,7 +52,7 @@ function assertScreenValid(list) {
 describe('resultLayout', () => {
   it.each([
     ['spotted', '見抜いた', 'paper', 'タップで次へ'],
-    ['items', '顔は見えなかった', 'paper', 'タップで次へ'],
+    ['items', '見抜けなかった', 'paper', 'タップで次へ'],
     ['escaped', '取り逃がした', 'ink', 'タップでもう一度'],
     ['stepped', '踏みすぎた', 'ink', 'タップでもう一度'],
   ])('(g) reason=%s で見出し=%s、背景=%s、slot fake 96×96', (reason, heading, bg, cta) => {
