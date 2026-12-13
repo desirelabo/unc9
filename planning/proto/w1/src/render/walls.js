@@ -3,8 +3,10 @@
 // 曲がりの近く（目の前 8m まで、曲がる区間にかかる帯）は 0.25m 刻みに細かくする。
 // 描く順番（人と混ぜて奥から）は scene.js が行う（別タスク T44）。ここでは帯ごとの項目（dz と描き方）を返すだけ。
 import { CAMERA, WALL_HEIGHT_PX } from '../core/constants.js';
-import { isStraightSpan, toCamera, wallsAt } from '../core/course.js';
+import { isStraightSpan, toCamera, wallsAt, zoneAt } from '../core/course.js';
+import { OPENING, openingCenters } from '../core/crossing.js';
 import { project } from '../core/perspective.js';
+import { paintOpeningShapes, sideOpeningShapes } from './side-opening.js';
 import { noiseTile, noiseVisibleAlpha, POINT_M } from './wall-noise.js';
 
 /** 帯の幅 [m]、曲がりの近くの細かい帯の幅 [m]、細かくする範囲（目の前から）[m] */
@@ -57,6 +59,23 @@ export function cutsFrom(course, eyeS, from, to) {
   for (let d = from; d < to - 1e-9; d += stepAt(course, eyeS, eyeS + d)) cuts.push(eyeS + d);
   cuts.push(eyeS + to);
   return cuts;
+}
+
+/**
+ * 壁の口（横道）を描く。奥行きは弧長で、壁の x 位置に合わせてカメラ座標へ直し、透視投影で画面へ出す。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {import('../core/types.js').Course} course
+ * @param {{ s: number, x: number }} eye
+ * @param {{ wallX: number, z0: number }} at  壁の x と、口の手前端の弧長
+ */
+function paintOpening(ctx, course, eye, at) {
+  const project3D = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
+    const c = toCamera(course, eye, z, x);
+    const q = project(c.x, Math.max(c.dz, CAMERA.near)) ?? { sx: 195, sy: CAMERA.horizonY, scale: 0 };
+    return { x: q.sx, y: q.sy - y * CAMERA.lateralScale * q.scale };
+  };
+  const opening = { ...at, z1: at.z0 + OPENING.width, height: OPENING.height };
+  paintOpeningShapes(ctx, sideOpeningShapes(opening, project3D));
 }
 
 /**
@@ -149,20 +168,29 @@ function paintNoise(ctx, q) {
  * 1 つの帯にある壁（左は通路のときだけ、右は常に）の項目。帯の中心の位置で区間の種類を決める。
  * @param {import('../core/types.js').Course} course
  * @param {{ s: number, x: number }} eye
- * @param {number} s0  帯の手前端の弧長 [m]
- * @param {number} s1  帯の奥端の弧長 [m]
+ * @param {{ s0: number, s1: number }} span  帯の手前端・奥端の弧長 [m]
+ * @param {{ left: number[], right: number[] }} openings  口の手前端の弧長（左右の壁ごと）
  * @returns {{ dz: number, draw: (ctx: CanvasRenderingContext2D) => void }[]}
  */
-function bandWalls(course, eye, s0, s1) {
+function bandWalls(course, eye, span, openings) {
+  const { s0, s1 } = span;
   const walls = wallsAt(course, (s0 + s1) / 2);
-  /** @type {{ x: number, color: string }[]} */
-  const sides = [{ x: walls.right, color: WALL_COLOR.right }];
-  if (walls.left !== null) sides.unshift({ x: walls.left, color: WALL_COLOR.left });
+  /** @type {{ x: number, color: string, z0s: number[] }[]} */
+  const sides = [{ x: walls.right, color: WALL_COLOR.right, z0s: openings.right }];
+  if (walls.left !== null) sides.unshift({ x: walls.left, color: WALL_COLOR.left, z0s: openings.left });
+  const inCorridor = zoneAt(course, (s0 + s1) / 2) === 'corridor';
   /** @type {{ dz: number, draw: (ctx: CanvasRenderingContext2D) => void }[]} */
   const items = [];
   for (const side of sides) {
     const q = wallQuad(course, eye, { s0, s1 }, side.x);
-    if (q) items.push({ dz: q.dz, draw: (ctx) => paintWall(ctx, q, side.color) });
+    if (!q) continue;
+    // 口は手前端がこの帯にあるときに重ねる（手前の帯は口の外なので塗りつぶさない）
+    const here = inCorridor ? side.z0s.filter((z0) => z0 >= s0 && z0 < s1) : [];
+    const draw = (/** @type {CanvasRenderingContext2D} */ ctx) => {
+      paintWall(ctx, q, side.color);
+      for (const z0 of here) paintOpening(ctx, course, eye, { wallX: side.x, z0 });
+    };
+    items.push({ dz: q.dz, draw });
   }
   return items;
 }
@@ -178,9 +206,13 @@ function bandWalls(course, eye, s0, s1) {
 export function wallItems(state) {
   const eye = { s: state.player.z, x: state.player.x };
   const cuts = cutsFrom(state.course, eye.s, RANGE_NEAR, RANGE_FAR);
+  const far = cuts[cuts.length - 1];
+  const z0sOf = (/** @type {-1 | 1} */ side) =>
+    openingCenters(state.seed, side, far + OPENING.width).map((z) => z - OPENING.width / 2);
+  const openings = { left: z0sOf(-1), right: z0sOf(1) };
   const items = [];
   for (let i = cuts.length - 2; i >= 0; i--) {
-    items.push(...bandWalls(state.course, eye, cuts[i], cuts[i + 1]));
+    items.push(...bandWalls(state.course, eye, { s0: cuts[i], s1: cuts[i + 1] }, openings));
   }
   return items;
 }

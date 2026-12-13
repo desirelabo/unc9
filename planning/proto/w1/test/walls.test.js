@@ -187,3 +187,22 @@ describe('壁の模様（遠い帯には描かない）', () => {
     }).not.toThrow();
   });
 });
+
+describe('横道の口（壁へ描く）', () => {
+  it('通路の壁の口は、帯の数を変えずに壁へ重ねて描かれる（口の分だけ塗りが増える）', () => {
+    const { ctx, log } = paintRecorder();
+    const state = createInitialState(1, undefined, ALL_CORRIDOR);
+    const items = wallItems(state);
+    expect(items.length).toBe(BANDS * 2);
+    for (const it of items) it.draw(ctx);
+    const fills = log.filter((e) => e.op === 'fill');
+    const dark = fills.filter((e) => e.fillStyle === '#262626');
+    expect(dark.length).toBeGreaterThan(0);
+  });
+
+  it('ホーム（右壁だけ）には口を描かない', () => {
+    const { ctx, log } = paintRecorder();
+    for (const it of wallItems(createInitialState(1, undefined, STRAIGHT))) it.draw(ctx);
+    expect(log.some((e) => e.op === 'fill' && e.fillStyle === '#262626')).toBe(false);
+  });
+});

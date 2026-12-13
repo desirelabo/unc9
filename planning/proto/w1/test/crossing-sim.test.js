@@ -1,5 +1,7 @@
 // 横断歩行者の世界への接続（src/core/crossing.js と sim.js）：出現・横断・消去、crossRate 0 の不変、犯人にならない、指標に混ざらない
 import { describe, expect, it } from 'vitest';
+import { crossersBetween } from '../src/core/crossers.js';
+import { OPENING, nearestOpening, openingCenters } from '../src/core/crossing.js';
 import { CORRIDOR, DEFAULT_TUNABLES, STRAIGHT_COURSE } from '../src/core/constants.js';
 import { advance } from '../src/core/sim.js';
 import { createInitialState } from '../src/core/state.js';
@@ -90,5 +92,49 @@ describe('crossRate の調整値', () => {
     expect(clampTunable('crossRate', 0.054)).toBe(0.05);
     const t = { ...DEFAULT_TUNABLES, crossRate: 0.07 };
     expect(parseTunables(formatTunables(t)).crossRate).toBe(0.07);
+  });
+});
+
+describe('横道の口と横断者の位置合わせ', () => {
+  it('出現した横断者の奥行きは、必ずその側の口の中心に一致する', () => {
+    const log = run(5, 60, T);
+    const born = new Map();
+    for (const s of log) for (const c of s.crossers ?? []) if (!born.has(c.id)) born.set(c.id, c);
+    expect(born.size).toBeGreaterThan(5);
+    for (const c of born.values()) {
+      const centers = openingCenters(5, c.side, c.z + 1);
+      expect(centers.some((z) => Math.abs(z - c.z) < 1e-9)).toBe(true);
+    }
+  });
+
+  it('口の間隔は 12〜20m に収まり、同じ seed なら同じ配置、seed や左右が違えば別の配置', () => {
+    for (const side of /** @type {const} */ ([-1, 1])) {
+      const zs = openingCenters(9, side, 600);
+      expect(zs.length).toBeGreaterThan(25);
+      const gaps = zs.map((z, i) => z - (i === 0 ? 0 : zs[i - 1]));
+      for (const g of gaps) {
+        expect(g).toBeGreaterThanOrEqual(OPENING.gapMin);
+        expect(g).toBeLessThanOrEqual(OPENING.gapMax);
+      }
+      expect(openingCenters(9, side, 600)).toEqual(zs);
+    }
+    expect(openingCenters(9, -1, 600)).not.toEqual(openingCenters(10, -1, 600));
+    expect(openingCenters(9, -1, 600)).not.toEqual(openingCenters(9, 1, 600));
+  });
+
+  it('nearestOpening は minZ 以上で目標に最も近い口を返す', () => {
+    const zs = openingCenters(3, -1, 200);
+    const target = (zs[4] + zs[5]) / 2 + 0.1;
+    expect(nearestOpening(3, -1, target, 0)).toBe(zs[5]);
+    expect(nearestOpening(3, -1, zs[1], zs[2])).toBe(zs[2]);
+  });
+
+  it('丸めで出現数は変わらない（通路の一本道では、出現イベントの数と同じだけ横断者が出る）', () => {
+    const seconds = 60;
+    const events = crossersBetween(0, seconds, 5, { rate: T.crossRate }).length;
+    const log = run(5, seconds, T);
+    const ids = new Set();
+    for (const s of log) for (const c of s.crossers ?? []) ids.add(c.id);
+    expect(ids.size).toBe(events);
   });
 });
