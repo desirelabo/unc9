@@ -57,3 +57,54 @@ function drawWindowRing(ctx, kind, { cx, cy, unit }) {
   ctx.lineWidth = LINE.thin;
   ctx.stroke();
 }
+
+/** 靴底の絵の座標の高さ（欠けた靴底の外形 −35〜31 の幅）。slot の高さに合わせて拡大する */
+const SOLE_UNITS = 66;
+
+/**
+ * 犯人の靴底の欠け（右の縁が丸く欠けた靴底）を slot の中に描く。欠けの位置は丸い二重の輪で示す。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {{ x: number, y: number, w: number, h: number }} slot 配置の靴底の場所
+ * @param {{ fg: string, bg: string }} colors 靴底の色（fg）と地の色（bg）。UI_COLOR の値
+ */
+export function drawSoleIn(ctx, slot, colors) {
+  ctx.save();
+  ctx.translate(slot.x + slot.w / 2, slot.y + slot.h / 2);
+  const k = (slot.h * 0.9) / SOLE_UNITS;
+  ctx.scale(k, k);
+  ctx.translate(0, -(-35 + 31) / 2); // 外形の縦の中央を slot の中央に
+  // 外形（右に半円状の欠けがある）
+  ctx.beginPath();
+  ctx.moveTo(-14, -26);
+  ctx.quadraticCurveTo(0, -35, 11, -26);
+  ctx.quadraticCurveTo(16, -21, 16, -15);
+  ctx.arc(17, -7, 8.5, -Math.PI * 0.52, Math.PI * 0.52, true);
+  ctx.quadraticCurveTo(15, 6, 12, 16);
+  ctx.quadraticCurveTo(13, 28, 1, 31);
+  ctx.quadraticCurveTo(-13, 30, -13, 17);
+  ctx.quadraticCurveTo(-11, 6, -15, -6);
+  ctx.quadraticCurveTo(-19, -18, -14, -26);
+  ctx.closePath();
+  ctx.fillStyle = colors.fg;
+  ctx.fill();
+  // 溝の線
+  ctx.strokeStyle = colors.bg;
+  ctx.lineWidth = 1 / k;
+  ctx.beginPath();
+  for (const gy of [-18, -10, 12, 20]) {
+    ctx.moveTo(-8, gy);
+    ctx.lineTo(gy < 0 ? 4 : 7, gy - 1);
+  }
+  ctx.stroke();
+  // 欠けの二重の輪（内側は地の色、外側は靴底の色。どちらの地でも見える）
+  ctx.beginPath();
+  ctx.arc(13, -7, 11, 0, TAU);
+  ctx.lineWidth = LINE.bold / k;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(13, -7, 13, 0, TAU);
+  ctx.strokeStyle = colors.fg;
+  ctx.lineWidth = LINE.thin / k;
+  ctx.stroke();
+  ctx.restore();
+}

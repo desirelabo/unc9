@@ -2,6 +2,7 @@
 // 座標は画面座標（左上原点）。色・字・線・透明度は ui-tokens.js のトークン名で指定する。
 import { SCREEN } from '../core/constants.js';
 import { GAP, GRID, MARGIN } from './ui-tokens.js';
+import { buildVerdictCard, reasonLines } from './ui-layout-verdict.js';
 
 /** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
 /** @typedef {import('./ui-draw.js').ColorName} ColorName */
@@ -9,6 +10,7 @@ import { GAP, GRID, MARGIN } from './ui-tokens.js';
 /** @typedef {import('./ui-draw.js').LineName} LineName */
 /** @typedef {import('./ui-draw.js').AlphaName} AlphaName */
 /** @typedef {'spotted' | 'escaped' | 'stepped'} ResultReason */
+/** 指名の正誤（correct＝指名した人が犯人、wrong＝別の人を指名、none＝指名しなかった）。指名なし・踏みすぎでは使わない @typedef {'correct' | 'wrong' | 'none'} Verdict */
 
 /**
  * 結果画面の入力状態
@@ -19,6 +21,7 @@ import { GAP, GRID, MARGIN } from './ui-tokens.js';
  * @property {number} items        このラウンドで拾った本物の数
  * @property {number} itemGoal     歩く速さが上がる目安の数（既定 3）
  * @property {string} fakeHint     このラウンドの偽物の見分けの要点（1 行）
+ * @property {Verdict} [verdict]    指名の正誤。あれば偽物の振り返りの代わりに、犯人と靴底の欠けを見せる。省略＝従来の表示
  */
 
 /** @type {Readonly<Record<ResultReason, string>>} */
@@ -68,13 +71,6 @@ function themeOf(isNext) {
       });
 }
 
-/** 理由の文（最大 2 行）を返す @param {ResultReason} reason @returns {string[]} */
-function reasonLines(reason) {
-  if (reason === 'spotted') return ['その靴底の欠けは', '自分の靴と同じだった。'];
-  if (reason === 'escaped') return ['犯人にピントが届かず、', '人波の中で見失った。'];
-  return ['踏みすぎた。', 'ウンコを踏んだ回数が上限に達した。'];
-}
-
 /** 文字列を HINT_MAX 字ごとに最大 HINT_LINES 行に分ける @param {string} text @returns {string[]} */
 function splitHint(text) {
   const s = String(text ?? '');
@@ -90,7 +86,7 @@ function buildTop(m, isNext, th) {
   const points = Math.max(0, Math.round(Number.isFinite(m.points) ? m.points : 0));
   const [cellY, cellH, colR] = [GRID * 42, GRID * 28, MARGIN + HALF_W];
   const unitX = MARGIN + GAP.l + String(round).length * GRID * 6 + GRID;
-  const lines = reasonLines(m.reason);
+  const lines = reasonLines(m.reason, m.verdict);
 
   /** @type {DrawItem[]} */
   const out = [
@@ -119,14 +115,29 @@ function buildTop(m, isNext, th) {
   return out;
 }
 
+/** 偽物の振り返り（従来の表示） @param {ResultModel} m @param {ReturnType<typeof themeOf>} th @returns {DrawItem[]} */
+function buildFakeCard(m, th) {
+  const [revY, revH] = [GRID * 115, GRID * 32];
+  const hintX = MARGIN + GAP.l + SLOT_SIZE + GAP.l;
+  /** @type {DrawItem[]} */
+  const out = [
+    box([MARGIN, revY], [INNER_W, revH], { fill: th.revBg, stroke: th.fg, line: 'bold' }),
+    { kind: 'slot', name: 'fake', x: MARGIN + GAP.l, y: revY + GAP.l, w: SLOT_SIZE, h: SLOT_SIZE },
+    label(hintX, revY + GRID * 6, 'このラウンドの偽物', { font: 'labelBold', color: th.sub }),
+  ];
+  const hintLines = splitHint(m.fakeHint);
+  for (let i = 0; i < hintLines.length; i++) {
+    out.push(label(hintX, revY + GRID * 13 + i * GRID * 5, hintLines[i], { font: 'body', color: th.fg }));
+  }
+  return out;
+}
+
 /** 結果画面の下段（拾った本物・振り返り・次の操作ボタン） @param {ResultModel} m @param {boolean} isNext @param {ReturnType<typeof themeOf>} th @returns {DrawItem[]} */
 function buildBottom(m, isNext, th) {
   const goal = Math.max(0, Math.round(Number.isFinite(m.itemGoal) ? m.itemGoal : 0));
   const items = Math.max(0, Math.round(Number.isFinite(m.items) ? m.items : 0));
   const [rowTop, rowMid, rowBot] = [GRID * 95, GRID * 102, GRID * 109];
-  const [revY, revH, btnY, btnH] = [GRID * 115, GRID * 32, GRID * 185, GRID * 14];
-  const hintX = MARGIN + GAP.l + SLOT_SIZE + GAP.l;
-  const hintLines = splitHint(m.fakeHint);
+  const [btnY, btnH] = [GRID * 185, GRID * 14];
 
   /** @type {DrawItem[]} */
   const out = [
@@ -147,14 +158,9 @@ function buildBottom(m, isNext, th) {
         : { kind: 'diamond', x: cx, y: rowMid, r: PIP_R, stroke: 'mute', line: 'thin' },
     );
   }
-  out.push(
-    box([MARGIN, revY], [INNER_W, revH], { fill: th.revBg, stroke: th.fg, line: 'bold' }),
-    { kind: 'slot', name: 'fake', x: MARGIN + GAP.l, y: revY + GAP.l, w: SLOT_SIZE, h: SLOT_SIZE },
-    label(hintX, revY + GRID * 6, 'このラウンドの偽物', { font: 'labelBold', color: th.sub }),
-  );
-  for (let i = 0; i < hintLines.length; i++) {
-    out.push(label(hintX, revY + GRID * 13 + i * GRID * 5, hintLines[i], { font: 'body', color: th.fg }));
-  }
+  // 指名の正誤があれば、偽物の振り返りの代わりに犯人と靴底の欠けを見せる（踏みすぎでは出さない）
+  if (m.verdict && m.reason !== 'stepped') out.push(...buildVerdictCard(m.verdict, th));
+  else out.push(...buildFakeCard(m, th));
   out.push(
     box([MARGIN, btnY], [INNER_W, btnH], { fill: th.invBg }),
     label(SCREEN.width / 2, btnY + btnH / 2, isNext ? 'タップで次へ' : 'タップでもう一度', {

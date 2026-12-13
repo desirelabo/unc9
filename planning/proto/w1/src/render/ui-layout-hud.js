@@ -3,6 +3,7 @@
 import { FOCUS, FOOT, SCREEN } from '../core/constants.js';
 import { focusReach } from '../core/pace.js';
 import { GAP, GRID, HUD_COLUMNS, HUD_ZONE, MARGIN, MOTION } from './ui-tokens.js';
+import { buildHintTag } from './ui-layout-hint.js';
 
 /** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
 /** @typedef {import('./ui-draw.js').ColorName} ColorName */
@@ -33,6 +34,7 @@ const FOOT_RAIL = Object.freeze({ top: Y0 + GRID * 7, h: GRID * 32, ticks: 8, ba
 const RING = Object.freeze({ top: Y0 + GRID * 4, bot: Y0 + GRID * 42, tri: GRID * 3 });
 const RING_TICKS = Object.freeze([1, 2, 4, 8]);
 const HINT_Y = Y0 + GRID * 46;
+const HINT_TEXT = /** @type {const} */ ({ font: 'label', color: 'ink2', align: 'center', alpha: 'half' });
 const PIP_R = 6;
 const PIP_STEP = GRID * 4;
 const LN_MIN = Math.log(FOCUS.min);
@@ -196,48 +198,6 @@ function buildRingColumn(focus, footOffset) {
   return out;
 }
 
-/**
- * 右の列：ピントの合い具合の札（読み出しと「上限」の下。縦軸の目盛りの字に重ならない左側）。
- * none は薄い枠、far は細枠と二重の矢印、near は太枠と矢印 1 つ、on は黒地白字の反転。点滅・揺れはなし。
- * @param {HudModel['hint']} hint
- * @returns {DrawItem[]}
- */
-function buildHintTag(hint) {
-  if (hint === undefined) return [];
-  const [x, y, w, h] = [HUD_COLUMNS.ring.x + GAP.s, Y0 + GRID * 31, GRID * 19, GRID * 8];
-  const [cy, tx0] = [y + h / 2, x + GRID * 3];
-  const up = hint.direction >= 0;
-  /** @type {'up' | 'down'} */
-  const dir = up ? 'up' : 'down';
-  const word = up ? '遠く' : '近く';
-  if (hint.band === 'on') {
-    return [
-      rc([x, y], [w, h], { fill: 'ink' }),
-      rc([x + 2, y + 2], [w - 4, h - 4], { stroke: 'paper', line: 'thin' }),
-      tx(x + w / 2, cy, 'ピント合致', { font: 'labelBold', color: 'paper', align: 'center' }),
-    ];
-  }
-  if (hint.band === 'near') {
-    return [
-      rc([x, y], [w, h], { fill: 'paper', stroke: 'ink', line: 'bold' }),
-      { kind: 'tri', x: tx0, y: cy, size: GRID * 4, dir, fill: 'ink' },
-      tx(x + GRID * 6, cy, `少し${word}`, { font: 'labelBold', color: 'ink', align: 'left' }),
-    ];
-  }
-  if (hint.band === 'far') {
-    return [
-      rc([x, y], [w, h], { fill: 'paper', stroke: 'ink2', line: 'thin' }),
-      { kind: 'tri', x: tx0 - GRID, y: cy - (up ? GRID : -GRID) * 0.5, size: GRID * 3, dir, fill: 'ink2' },
-      { kind: 'tri', x: tx0 + GRID, y: cy + (up ? GRID : -GRID) * 0.5, size: GRID * 3, dir, fill: 'mute' },
-      tx(x + GRID * 8, cy, word, { font: 'label', color: 'ink2', align: 'left' }),
-    ];
-  }
-  return [
-    { kind: 'rect', x, y, w, h, stroke: 'mute', line: 'thin', alpha: 'half' },
-    tx(x + w / 2, cy, '対象なし', { font: 'label', color: 'mute', align: 'center' }),
-  ];
-}
-
 /** プレイ中の操作域（390×211px）の描画リストを返す @param {HudModel} m @returns {DrawItem[]} */
 export function hudLayout(m) {
   const infoL = HUD_COLUMNS.info.x;
@@ -252,11 +212,6 @@ export function hudLayout(m) {
     ...buildRingColumn(m.focus, m.footOffset),
     ...buildHintTag(m.hint),
     ln([MARGIN, HINT_Y], [SCREEN.width - MARGIN, HINT_Y], 'mute', { line: 'thin' }),
-    tx(SCREEN.width / 2, HINT_Y + GAP.m, 'なぞる＝足 ／ リング＝ピント', {
-      font: 'label',
-      color: 'ink2',
-      align: 'center',
-      alpha: 'half',
-    }),
+    tx(SCREEN.width / 2, HINT_Y + GAP.m, 'なぞる＝足 ／ リング＝ピント', HINT_TEXT),
   ];
 }

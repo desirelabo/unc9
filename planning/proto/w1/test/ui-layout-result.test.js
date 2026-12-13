@@ -84,6 +84,59 @@ describe('resultLayout', () => {
   });
 });
 
+describe('resultLayout：指名の正誤（verdict）', () => {
+  const texts = (list) => list.filter((it) => it.kind === 'text').map((it) => it.text);
+  const slotNames = (list) => list.filter((it) => it.kind === 'slot').map((it) => it.name);
+  const CASES = [
+    ['correct', 'spotted', 'paper', ['指名した人が犯人だった。', '犯人（一致）', '犯人の靴底の欠け']],
+    ['wrong', 'escaped', 'ink', ['選んだ人とは別の人が犯人だった。', '指名した人', '犯人', '靴底の欠け']],
+    ['none', 'escaped', 'ink', ['時間内に指名できなかった。', '犯人', '犯人の靴底の欠け']],
+  ];
+
+  it.each(CASES)('%s：犯人の絵と靴底の slot を出し、偽物の slot は出さない', (verdict, reason, bg, words) => {
+    const list = resultLayout({ ...BASE, reason, verdict });
+    expect(list[0].fill).toBe(bg);
+    expect(slotNames(list)).toEqual(['sole']);
+    for (const w of words) expect(texts(list)).toContain(w);
+    expect(texts(list)).not.toContain('このラウンドの偽物');
+    expect(texts(list)).toContain(reason === 'spotted' ? 'タップで次へ' : 'タップでもう一度');
+    assertScreenValid(list);
+  });
+
+  it('wrong：指名した人と犯人の 2 人の絵（頭の円）が並び、犯人にだけ反転の札がある', () => {
+    const list = resultLayout({ ...BASE, reason: 'escaped', verdict: 'wrong' });
+    const heads = list.filter((it) => it.kind === 'circle' && it.r === 10);
+    expect(heads).toHaveLength(2);
+    expect(heads[0].x).toBeLessThan(heads[1].x);
+    expect(list.filter((it) => it.kind === 'text' && it.text === '犯人')).toHaveLength(1);
+  });
+
+  it('踏みすぎは verdict があっても従来どおり（指名の話は出さず、偽物の slot）', () => {
+    const list = resultLayout({ ...BASE, reason: 'stepped', verdict: 'wrong' });
+    expect(resultLayout({ ...BASE, reason: 'stepped' })).toEqual(list);
+    expect(slotNames(list)).toEqual(['fake']);
+    expect(texts(list)).toContain('踏みすぎた。');
+  });
+
+  it('verdict なし（指名なし）は従来どおり：偽物の slot と偽物の要点', () => {
+    const list = resultLayout({ ...BASE, reason: 'escaped' });
+    expect(slotNames(list)).toEqual(['fake']);
+    expect(texts(list)).toContain('このラウンドの偽物');
+    expect(texts(list)).not.toContain('犯人の靴底の欠け');
+  });
+
+  it('入力を書き換えない・責める言い方をしない', () => {
+    const input = Object.freeze({ ...BASE, reason: 'escaped', verdict: 'none' });
+    expect(() => resultLayout(input)).not.toThrow();
+    for (const [, reason, ,] of CASES) {
+      for (const v of ['wrong', 'none']) {
+        const all = texts(resultLayout({ ...BASE, reason, verdict: v })).join('');
+        expect(all).not.toMatch(/ダメ|失敗|間違|残念/);
+      }
+    }
+  });
+});
+
 describe('introLayout', () => {
   it('(i) 0・3.9 秒で不透明、4.2 秒で most、4.7 秒で half、5 秒で空配列', () => {
     for (const t of [0, 3.9]) {

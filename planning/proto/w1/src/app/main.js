@@ -87,7 +87,7 @@ startLoop({
     if (state.phase === 'playing') drawTutorial(ctx, state); // 最初の 5 秒だけの操作案内（T81）
     if (state.phase === 'playing') drawDesignate(ctx, state, roundTunables());
     drawHud(ctx, state, roundTunables());
-    if (state.phase === 'result') drawResult(ctx, state);
+    if (state.phase === 'result') drawResult(ctx, state, roundTunables());
     audio?.update(state, roundTunables());
   },
 });
