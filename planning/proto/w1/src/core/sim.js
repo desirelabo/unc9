@@ -57,7 +57,7 @@ export function advance(state, dt, tunables) {
     player: { ...player, clue: player.clue + clueGain(state.course, people, player, dt) },
     people: keepCulpritAhead(recycleBehind(people, player.z, rnd, tunables.crowdWidth), player.z),
     trail: [...trail, ...items].filter((t) => t.z > player.z - BEHIND_LIMIT),
-    score: { ...state.score, points: state.score.points + gained },
+    score: { ...state.score, points: state.score.points + gained, items: state.score.items + real.length },
   };
 }
 
