@@ -2,17 +2,25 @@
 
 次のスレッドはこのメモから始める。**返答は必ず日本語で書くこと**。
 作業は `claude/adoring-planck-gji24a` の最新から（`main`・`aistudio/w1` も同じ内容に揃えてある）。最初に `git rev-parse --is-shallow-repository` を確かめ、true なら `git fetch --unshallow origin claude/adoring-planck-gji24a`。作業フォルダに `node_modules` が無ければ `cd planning/proto/w1 && npm ci`。
-遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（変えたファイルだけ files で差し替える。**ライブウンコ４では更新していない**。足跡・規則・UI の変更が未反映）。
+遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（バージョン 15。更新は `src` の全 `.js`（`find src -name '*.js'`）を `files` で渡し、`index.html` を `file_path` に。新しいファイルを足したら `overwrite_unread` にも書く）。
 
 ## ライブウンコ５の最初にやること
 
-1. **AI Studio の結果の取り込み**（運用は下の「AI Studio の運用」。ファイルの全文を添付で受け取る）：
-   - **AIS-6（U4）**：`src/render/ui-layout.js`（または `ui-layout-hud.js`・`ui-layout-result.js` に分割）と `test/ui-layout.test.js`。取り込んで検査 → `node tools/task.mjs start T98` → Haiku に出す（T98 の定義は `tasks/T98.json`。`ui-layout.js` が無いと始められない）。T98 が終わったら T99。**T98 の前に `git status` が清潔なこと、取り込みをコミットしてから `start`**。
-   - **AIS-5**：`src/core/ramp.js`（ラウンドごとの難しさ）。取り込み後、`update.js` の先頭で `rampTunables(tunables, state.score.round)` を使い、結果画面・HUD に `rampSummary` を出す。`npm run tune` で 1〜6 面の clear 率を確かめる。
-2. **UI の再構築の進み具合**（`docs/ui-system-w1.md`。決定は 8 節）：U1・U2（見本 `docs/ui-mock-w1/recommended.html` で決定）・U3（`ui-tokens.js`・`ui-font.js`・`test/ui-rules.test.js`）・T97（`ui-draw.js` の `drawItems`）は完了。残り：U4＝AIS-6（AI Studio）→ T98（HUD）→ T99（結果画面・案内）→ U7（総点検：撮影して見直し、`ui-rules.test.js` の `LEGACY` が空になっていること）。
-3. **遊べる版の更新**：UI の作り直しが一区切りついてから（変えたファイルだけでなく、`src` の全 `.js` を files で渡す。前回の公開は 2026-12-13、バージョン 14）。更新前に `tools/shot.mjs` で結果画面・プレイ中を確認する。
-4. **模擬プレイヤー**：`paceRate`（足を使う）は既定 0（`tune-targets.json` の bot には入れていない）。足を使うと踏む数が増えてクリア率が下がった（別シード 40 個：0.625 → 0.35）。方針が単純なためで、結論は出していない。
-5. 保留の判断（ユーザー）：下の「保留」。
+**状態（2026-12-13 終了時）**：実装は一区切り。`claude/adoring-planck-gji24a`・`main`・`aistudio/w1` は同じ内容（`8a6f616` 以降）。`npm run verify` 合格。遊べる版は **バージョン 15**（新しい UI・足跡・規則・ラウンドの難しさを反映）。
+
+1. **ユーザーに遊んでもらい、感想を聞く**（最優先。模擬プレイヤーでは測れない）：(1) 足の前後の操作（画面をなぞって足を前へ出すと速く、ピントの上限が 2.5〜9m に変わる）が分かるか、(2) ピントの上限が分かるか、(3) 潰れたウンコ（'smear'）がウンコに見えるか、(4) ラウンドが進む感じ（3 面で急に難しくないか。模擬プレイヤーでは 3 面で clear 0.35 に落ちる）、(5) 新しい UI の見た目と読みやすさ。感想で、難しさ（`ramp.js` の `RAMP`・`constants.js` の既定値）と UI を調整する。
+2. **未実装・要判断の小さな点**：
+   - ラウンドの説明文（`rampSummary`：例「3 面：跡が密になり、見抜きに 27 秒」）を画面に出す場所（結果画面の「次は N 面」の下など）。
+   - 足の目盛りに、今の倍率（1.1 倍など）の数字を出すか（今は位置だけ）。
+   - 結果画面の「ラウンド」の「面」・見出しの字は、Dela Gothic One に無い漢字（例：顔）を使わない（無い字は細い代替字に化ける）。見出し・数字に新しい漢字を使うときは確認する。
+   - 模擬プレイヤーの足の方針（`paceRate`）は既定 0。足を使うと踏む数が増えてクリア率が下がった（方針が単純なため）。
+   - `npm run tune` は、新しい規則（見抜き優先・本物で救済・ラウンド）では未実行。必要なら `tune-targets.json` の目標（clearRate 0.6・spottedRate 0.4）と `tunables` を見直して回す。
+3. **次の機能の候補**（ユーザーと相談）：拾う演出の第 2 段（所持欄へ飛ぶ）、素数の紋章・ポスターなど世界の作り込み、音（BGM の層）と新しい規則の同期、WebGL（インポスター方式。`webgl-plan-w1.md`）、自分の靴の図柄（`docs/footprint-candidates/` の B・D 案を取り入れるか。任意）。
+4. **AI Studio へ出す作業が無い状態**（AIS-1〜6 は取り込み済み）。新しく出すときは下の「AI Studio の運用」と `docs/aistudio-prompts-w1.md` の形式に従う。
+
+## UI の構造（実装済み）
+
+`docs/ui-system-w1.md` が正（診断・原則・トークン・実装ルール・描画リストの形）。3 層：トークン（`src/render/ui-tokens.js`・`ui-font.js`）→ 配置（`ui-layout.js`・`ui-layout-hud.js`・`ui-layout-result.js`：状態から描画リスト＝DrawItem[] を作る純粋関数）→ 描画（`ui-draw.js` の `drawItems`）。`hud.js`・`hud-model.js`・`result.js`・`result-fake.js`・`tutorial.js` が、状態 → モデル → 配置 → 描画をつなぐ薄い層。`test/ui-rules.test.js` が、UI の描画ファイルに字（px sans-serif）・色（#rrggbb）の直書きが無いことを検査する（`LEGACY` は空）。配置だけを描いて確認するページ：`docs/ui-mock-w1/layout-preview.html`（作業フォルダを http で配って開く）。見本：`docs/ui-mock-w1/recommended.html`。字体は Google Fonts（Zen Kaku Gothic New・Dela Gothic One）。読めないときは sans-serif。
 
 ## ライブウンコ４で進んだこと（2026-12-12〜13）
 
