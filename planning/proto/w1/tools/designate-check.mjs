@@ -1,6 +1,7 @@
 // 指名モードの検証（模擬プレイヤー）。同じシード・同じ調整値で、従来ルール（見抜きの累計が満ちたら即クリア）と
 // 指名ルール（残り designateSeconds 秒から指名して、時間 0 で判定）のクリア率を比べる。
 //   node tools/designate-check.mjs [seed 数=40] [focusRate=0.5]
+// 環境変数 STEP_LIMIT・ITEM_GOAL・CROWD_COUNT で、既定の調整値を上書きできる（未指定なら既定のまま）。
 // 指名の方針：手がかり（clue）が noticeRatio × clueSeconds に達していたら犯人を指名（気づいた）。
 // 達していなければ、見えている人から当てずっぽうに指名する。
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
@@ -56,6 +57,14 @@ function run(name, t, ratio) {
 }
 
 const base = { ...DEFAULT_TUNABLES };
+for (const [env, key] of [
+  ['STEP_LIMIT', 'stepLimit'],
+  ['ITEM_GOAL', 'itemGoal'],
+  ['CROWD_COUNT', 'crowdCount'],
+]) {
+  if (process.env[env] !== undefined) base[key] = Number(process.env[env]);
+}
+console.log(`stepLimit ${base.stepLimit}・itemGoal ${base.itemGoal}・crowdCount ${base.crowdCount}`);
 console.log(`シード ${N} 件・focusRate ${focusRate}・roundSeconds ${base.roundSeconds}`);
 run('従来（見抜き満了で即クリア）', { ...base, designateSeconds: 0 }, 1);
 run('指名・気づき 25% で当てる', base, 0.25);
