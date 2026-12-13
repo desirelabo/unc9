@@ -9,10 +9,10 @@ const TAU = Math.PI * 2;
 const SMALL = '16px sans-serif';
 const CAPTION = 'bold 16px sans-serif';
 /** 振り返りの偽物：見出し・絵（中心）・説明の高さと、絵の長さ [px]。絵の長さは 1 単位 = size / 14（item.js の ITEM_UNIT）*/
-const FAKE_CAPTION_Y = 440;
-const FAKE_Y = 500;
+const FAKE_CAPTION_Y = 424;
+const FAKE_Y = 522;
 const FAKE_SIZE = 110;
-const FAKE_HINT_Y = 565;
+const FAKE_HINT_Y = 582;
 /** item.js の絵の座標（ITEM_UNIT と床の潰し率。item.js は読み取りだけで、ここでも同じ値を使う） */
 const ITEM_UNIT = 14;
 const FLOOR_SQUASH = 0.6;
