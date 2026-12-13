@@ -146,3 +146,63 @@ describe('(h) 速くなったか（boosted）', () => {
     expect(() => buildHudModel(state, DEFAULT_TUNABLES)).not.toThrow();
   });
 });
+
+describe('(i) ピントの合い具合ヒント（見えている犯人だけ距離を渡す）', () => {
+  /** 犯人 1 人（目の前 dz m・横 0）と、必要なら手前に壁になる人を置いた状態 */
+  function scene({ dz, focus, blockers = [] }) {
+    const base = createInitialState(1, DEFAULT_TUNABLES);
+    const culprit = {
+      ...base.people.find((p) => p.kind === 'culprit'),
+      z: base.player.z + dz,
+      x: base.player.x,
+    };
+    const crowd = blockers.map((b, i) => ({
+      ...base.people.find((p) => p.kind === 'crowd'),
+      id: 900 + i,
+      z: base.player.z + b.dz,
+      x: base.player.x + (b.x ?? 0),
+    }));
+    return { ...base, people: [culprit, ...crowd], player: { ...base.player, focus } };
+  }
+  const hint = (st) => buildHudModel(st, DEFAULT_TUNABLES).hint;
+
+  it('見えている犯人：ピントが合えば on、少しずれれば near、大きくずれれば far（向きつき）', () => {
+    expect(hint(scene({ dz: 3, focus: 3.1 }))).toEqual({ band: 'on', direction: 0 });
+    expect(hint(scene({ dz: 2.4, focus: 3.4 }))).toEqual({ band: 'near', direction: -1 });
+    expect(hint(scene({ dz: 4, focus: 1.4 }))).toEqual({ band: 'far', direction: 1 });
+  });
+
+  it('CLUE.range より遠い犯人は none', () => {
+    expect(hint(scene({ dz: 6, focus: 6 }))).toEqual({ band: 'none', direction: 0 });
+  });
+
+  it('他の人に隠れた犯人は、焦点が合っていても none（距離を漏らさない）', () => {
+    const open = scene({ dz: 4, focus: 4 });
+    expect(hint(open).band).toBe('on');
+    const hidden = scene({ dz: 4, focus: 4, blockers: [{ dz: 2 }, { dz: 2.2 }] });
+    expect(hint(hidden)).toEqual({ band: 'none', direction: 0 });
+  });
+
+  it('状態を書き換えず、ほかの HUD の項目は hint を除いて変わらない', () => {
+    const st = scene({ dz: 3, focus: 3 });
+    const before = JSON.stringify(st);
+    const rest = { ...buildHudModel(st, DEFAULT_TUNABLES) };
+    delete rest.hint;
+    expect(JSON.stringify(st)).toBe(before);
+    expect(Object.keys(rest).sort()).toEqual(
+      [
+        'round',
+        'secondsLeft',
+        'stepsLeft',
+        'stepLimit',
+        'points',
+        'items',
+        'itemGoal',
+        'boosted',
+        'clue',
+        'footOffset',
+        'focus',
+      ].sort(),
+    );
+  });
+});

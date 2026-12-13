@@ -170,3 +170,48 @@ describe('hudLayout：ピント・緊急反転・見抜きゲージ', () => {
     expect(gaugeOf(1).fillW).toBe(gaugeOf(1).frameW);
   });
 });
+
+describe('hudLayout：ピントの合い具合の札（hint）', () => {
+  const withHint = (band, direction) => hudLayout({ ...BASE, hint: { band, direction } });
+  const texts = (list) => list.filter((it) => it.kind === 'text').map((it) => it.text);
+
+  it('hint なしなら項目は従来のまま（札の項目が増えない）', () => {
+    expect(hudLayout(BASE).length).toBeLessThan(withHint('none', 0).length);
+    expect(texts(hudLayout(BASE))).not.toContain('対象なし');
+  });
+
+  it('none は薄い枠と「対象なし」、矢印なし', () => {
+    const list = withHint('none', 0);
+    expect(texts(list)).toContain('対象なし');
+    expect(list.filter((it) => it.kind === 'tri' && it.dir !== 'right')).toHaveLength(0);
+    assertHudValid(list);
+  });
+
+  it('far は矢印 2 つ（向きは direction）と「遠く／近く」', () => {
+    const up = withHint('far', 1);
+    expect(up.filter((it) => it.kind === 'tri' && it.dir === 'up')).toHaveLength(2);
+    expect(texts(up)).toContain('遠く');
+    const down = withHint('far', -1);
+    expect(down.filter((it) => it.kind === 'tri' && it.dir === 'down')).toHaveLength(2);
+    expect(texts(down)).toContain('近く');
+    assertHudValid(up);
+    assertHudValid(down);
+  });
+
+  it('near は太枠と矢印 1 つと「少し遠く／少し近く」', () => {
+    const up = withHint('near', 1);
+    expect(up.filter((it) => it.kind === 'tri' && it.dir === 'up')).toHaveLength(1);
+    expect(up.some((it) => it.kind === 'rect' && it.line === 'bold' && it.stroke === 'ink')).toBe(true);
+    expect(texts(up)).toContain('少し遠く');
+    expect(texts(withHint('near', -1))).toContain('少し近く');
+    assertHudValid(up);
+  });
+
+  it('on は黒地白字の反転「ピント合致」で、矢印はない', () => {
+    const list = withHint('on', 0);
+    expect(list.some((it) => it.kind === 'rect' && it.fill === 'ink' && it.h === 32)).toBe(true);
+    expect(list.find((it) => it.kind === 'text' && it.text === 'ピント合致')?.color).toBe('paper');
+    expect(list.filter((it) => it.kind === 'tri' && it.dir !== 'right')).toHaveLength(0);
+    assertHudValid(list);
+  });
+});
