@@ -37,6 +37,8 @@ const BLUR_MAX_PX = 12;
 const TENSION_SECONDS = 10;
 /** 音量：近くに人がいない帯の基準値と、1 人ごとの増分 */
 const GAIN = Object.freeze({ base: 0.5, perPerson: 0.1 });
+/** 横断者の足音：この距離 [m] で重みが半分になる（近いほど 1 に近く、遠いほど 0 に近い） */
+const CROSSER_HALF_DISTANCE = 4;
 
 /**
  * 0〜1 に収める。
@@ -73,8 +75,19 @@ function nearestBandIndex(dz) {
 }
 
 /**
+ * 横断者 1 人の数えの重み（0〜1）。目の前なら群衆の 1 人分（1）、遠いほど小さい。
+ * 1 を超えないので、横断者が人の群れの音を支配しない。
+ * @param {number} dz  目から見た奥行き [m]
+ * @returns {number}
+ */
+function crosserWeight(dz) {
+  const r = dz / CROSSER_HALF_DISTANCE;
+  return 1 / (1 + r * r);
+}
+
+/**
  * 各帯の近くにいる人数。曲がるコースでも、目から見た奥行き（toCamera の dz）で数える。
- * 犯人と群衆は区別せず、同じ数に入れる。
+ * 犯人と群衆は区別せず、同じ数に入れる。横断者（state.crossers、省略時は空）は、近いほど 1 人分に近い重みで数える。
  * @param {import('../core/types.js').WorldState} state
  * @returns {number[]}
  */
@@ -84,6 +97,10 @@ function countPerBand(state) {
   for (const p of state.people) {
     const { dz } = toCamera(state.course, eye, p.z, p.x);
     counts[nearestBandIndex(Math.abs(dz))] += 1;
+  }
+  for (const c of state.crossers ?? []) {
+    const { dz } = toCamera(state.course, eye, c.z, c.x);
+    counts[nearestBandIndex(Math.abs(dz))] += crosserWeight(Math.abs(dz));
   }
   return counts;
 }

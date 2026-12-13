@@ -97,6 +97,31 @@ describe('mixFor（音のピント）', () => {
     expect(asCulprit).toEqual(asCrowd);
   });
 
+  describe('横断者の足音', () => {
+    const base = { ...createInitialState(3), people: [] };
+    const crosser = (z) => ({ id: 100, kind: 'crowd', x: 0.2, z, speed: 1 });
+    const total = (mix) => mix.bands.reduce((a, b) => a + b.gain, 0);
+
+    it('crossers を省略しても空でも、結果は同じ', () => {
+      expect(mixFor({ ...base, crossers: [] }, DEFAULT_TUNABLES)).toEqual(mixFor(base, DEFAULT_TUNABLES));
+    });
+
+    it('近くに横断者を足すと、足音の量がわずかに増える（1 人分を超えない）', () => {
+      const none = band(mixFor(base, DEFAULT_TUNABLES), 'near').gain;
+      const withC = band(mixFor({ ...base, crossers: [crosser(1.5)] }, DEFAULT_TUNABLES), 'near').gain;
+      expect(withC).toBeGreaterThan(none);
+      expect(withC - none).toBeLessThanOrEqual(0.1 + 1e-9);
+    });
+
+    it('遠い横断者は、近い横断者より寄与が小さい', () => {
+      const t0 = total(mixFor(base, DEFAULT_TUNABLES));
+      const near = total(mixFor({ ...base, crossers: [crosser(1.5)] }, DEFAULT_TUNABLES)) - t0;
+      const far = total(mixFor({ ...base, crossers: [crosser(10)] }, DEFAULT_TUNABLES)) - t0;
+      expect(far).toBeGreaterThan(0);
+      expect(far).toBeLessThan(near);
+    });
+  });
+
   it('同じ状態なら同じ結果になり、引数の状態を書き換えない', () => {
     const state = deepFreeze(withFocus(createInitialState(9), 2.5));
     const first = mixFor(state, DEFAULT_TUNABLES);
