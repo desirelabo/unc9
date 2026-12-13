@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CAMERA, DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { createInitialState } from '../src/core/state.js';
+import { GRAY } from '../src/render/floor.js';
 import * as item from '../src/render/item.js';
 import * as smear from '../src/render/smear.js';
 import * as sprites from '../src/render/sprites.js';
@@ -154,12 +155,36 @@ describe('潰れたウンコの絵（smear.js）', () => {
     }
   });
 
-  it('(g) 靴の形の描き方（roundRect・靴底の溝 fillRect・ベジェの輪郭）を使わない', () => {
+  // 注：T94 の (g) は bezierCurveTo も禁じていたが、塊の輪郭に使うため（(i)）ここでは外した
+  it('(g) 靴の形の描き方（roundRect・靴底の溝 fillRect）を使わない', () => {
     for (const kind of ['smear:near:L', 'smear:near:R', 'smear:far:L', 'smear:far:R']) {
       const names = paintRecord(kind).map((c) => c[0]);
       expect(names).not.toContain('roundRect');
       expect(names).not.toContain('fillRect');
-      expect(names).not.toContain('bezierCurveTo');
+    }
+  });
+
+  it('(h) とげ（細い三角形の筋）を描かない。moveTo のすぐ後に lineTo が続く組は 3 未満', () => {
+    for (const kind of ['smear:near:L', 'smear:near:R', 'smear:far:L', 'smear:far:R']) {
+      const names = paintRecord(kind).map((c) => c[0]);
+      const spikes = names.filter((n, i) => n === 'moveTo' && names[i + 1] === 'lineTo');
+      expect(spikes.length).toBeLessThan(3);
+    }
+  });
+
+  it('(i) near では塊の輪郭に bezierCurveTo を使う（ぽってりした丸い輪郭）', () => {
+    for (const kind of ['smear:near:L', 'smear:near:R']) {
+      expect(paintRecord(kind).map((c) => c[0])).toContain('bezierCurveTo');
+    }
+  });
+
+  it('(j) 描く色はどれも GRAY.black（#111111）より明るい（真っ黒に塗らない）', () => {
+    const darkest = Number.parseInt(GRAY.black.slice(1, 3), 16);
+    for (const kind of ['smear:near:L', 'smear:near:R', 'smear:far:L', 'smear:far:R']) {
+      const colors = paintRecord(kind).filter((c) => c[0] === 'fillStyle' || c[0] === 'strokeStyle');
+      for (const [, value] of colors) {
+        expect(Number.parseInt(value.slice(1, 3), 16)).toBeGreaterThan(darkest);
+      }
     }
   });
 });
