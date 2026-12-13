@@ -7,6 +7,7 @@ import {
   registerPainter,
   setSpriteDpr,
   setSpriteTint,
+  sliceRows,
   tintOf,
 } from '../src/render/sprites.js';
 import { THEME } from '../src/render/palette.js';
@@ -220,5 +221,109 @@ describe('drawSpriteSlice', () => {
     expect(draws[0][5]).toBe(10); // sh = srcH
     expect(draws[0][9]).toBe(10); // dh = srcH
     expect(ops.some((o) => o[0] === 'clip')).toBe(false);
+  });
+});
+
+describe('実画素の上限（MAX_BUCKET = 256）', () => {
+  /** drawSprite などに渡す偽の ctx（命令を記録し、getTransform の倍率は 1） */
+  function frameCtx() {
+    const ops = [];
+    const ctx = new Proxy(
+      { filter: 'none', getTransform: () => ({ a: 1 }), globalAlpha: 1 },
+      {
+        get: (t, k) => (k in t ? t[k] : (...args) => void ops.push([k, ...args])),
+        set: (t, k, v) => (ops.push([k, v]), (t[k] = v), true),
+      },
+    );
+    return { ctx, ops };
+  }
+
+  /** 作られる canvas の大きさと、その canvas に書かれた命令を集める */
+  function canvasLog() {
+    const sizes = [];
+    const filters = [];
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        constructor(w, h) {
+          sizes.push([w, h]);
+          const ctx = new Proxy(
+            { filter: 'none' },
+            {
+              get: (t, k) => (k in t ? t[k] : () => {}),
+              set: (t, k, v) => (k === 'filter' && filters.push(v), (t[k] = v), true),
+            },
+          );
+          this.getContext = () => ctx;
+        }
+      },
+    );
+    return { sizes, filters };
+  }
+
+  // 外形が大きさどおりの painter を、この describe 用の種類ごとに登録する（キャッシュが互いに混ざらないように）
+  for (const kind of ['frame-box', 'frame-big', 'frame-shared', 'frame-grow']) {
+    registerPainter(
+      kind,
+      boxOf(() => {}),
+    );
+  }
+
+  afterEach(() => {
+    setSpriteDpr(null);
+  });
+
+  it('(a) real が 100・256 のときは、bucket・px・f が上限を入れる前と同じ', () => {
+    const { sizes, filters } = canvasLog();
+    const { ctx, ops } = frameCtx();
+    setSpriteDpr(1);
+    drawSprite(ctx, { kind: 'frame-box', size: 100, blur: 4 }, { x: 0, y: 0 });
+    drawSprite(ctx, { kind: 'frame-box', size: 256, blur: 4 }, { x: 0, y: 0 });
+    // 100 のとき bucket 100 → 外形 200 + 余白 2×(ceil(4×3)+2)=28 → 228
+    expect(sizes[0]).toEqual([228, 228]);
+    // 256 のとき bucket 256 → 外形 512 + 余白 28 → 540
+    expect(sizes[1]).toEqual([540, 540]);
+    expect(filters).toEqual(['blur(4px)', 'blur(4px)']);
+    expect(ops.filter(([k]) => k === 'scale')).toEqual([
+      ['scale', 1, 1],
+      ['scale', 1, 1],
+    ]);
+  });
+
+  it('(b) real が 1024・blur 12 のとき、bucket 256・f 4・px 3 になる', () => {
+    const { sizes, filters } = canvasLog();
+    const { ctx, ops } = frameCtx();
+    setSpriteDpr(1);
+    drawSprite(ctx, { kind: 'frame-big', size: 1024, blur: 12 }, { x: 0, y: 0 });
+    // bucket 256 の外形 512 + 余白 2×(ceil(3×3)+2)=22 → 534（bucket 256 で blur 3 の絵と同じ大きさ）
+    expect(sizes[0]).toEqual([534, 534]);
+    expect(filters).toEqual(['blur(3px)']);
+    expect(ops.filter(([k]) => k === 'scale')).toEqual([['scale', 4, 4]]);
+  });
+
+  it('(c) drawSprite・drawSpriteSlice・sliceRows は real 1024 で同じキャッシュの絵を使い、作るのは 1 回だけ', () => {
+    const { sizes } = canvasLog();
+    const { ctx, ops } = frameCtx();
+    setSpriteDpr(1);
+    const sprite = { kind: 'frame-shared', size: 1024, blur: 12 };
+    drawSprite(ctx, sprite, { x: 0, y: 0 });
+    drawSpriteSlice(ctx, sprite, { x: 0, y: 0 }, sliceRows(ctx, sprite, -100, 100));
+    expect(sizes).toHaveLength(1);
+    const draws = ops.filter(([k]) => k === 'drawImage');
+    expect(draws).toHaveLength(2);
+    expect(draws[1][1]).toBe(draws[0][1]); // 同じ canvas を使う
+    expect(sliceRows(ctx, sprite, -100, 100)).toEqual(sliceRows(ctx, sprite, -100, 100));
+  });
+
+  it('(d) real が 256 を超えて増えても、作られる canvas は 1 枚で、幅・高さは上限から決まる一定の値', () => {
+    const { sizes } = canvasLog();
+    const { ctx } = frameCtx();
+    setSpriteDpr(1);
+    for (const size of [300, 600, 1200, 2400]) {
+      drawSprite(ctx, { kind: 'frame-grow', size, blur: 0 }, { x: 0, y: 0 });
+    }
+    // 上限を超えた絵は bucket 256 に丸まり、同じキーを使う（作るのは 1 回）
+    // 外形 512 + 余白 2×2 = 516（ぼかし 0）
+    expect(sizes).toEqual([[516, 516]]);
   });
 });
