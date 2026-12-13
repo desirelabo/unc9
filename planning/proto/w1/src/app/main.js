@@ -25,6 +25,11 @@ const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 1);
 if (params.get('blur') === 'shadow') setCanvasFilterSupport(false); // 確認用：ぼかしを shadowBlur に切り替える
 
+/** 動きを減らす設定（OS の「視差効果を減らす」）か、?motion=reduced のとき、粒状感のちらつき（12fps の切り替え）を止めて 1 枚に固定する */
+const reduceMotion =
+  params.get('motion') === 'reduced' ||
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('game'));
 const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
 /** 描画の解像度の上限。ぼけと粒状感が主の画面なので 1.5 倍で十分。高密度のスマホで描く画素数を抑える */
@@ -84,7 +89,7 @@ startLoop({
   },
   render() {
     drawScene(ctx, state, roundTunables());
-    drawPost(ctx, state.time);
+    drawPost(ctx, reduceMotion ? 0 : state.time);
     if (state.phase === 'playing') drawFx(ctx, state); // 拾った・踏んだ・減速の手応え（ゲーム域）
     if (state.phase === 'playing') drawTutorial(ctx, state); // 最初の 5 秒だけの操作案内（T81）
     if (state.phase === 'playing') drawDesignate(ctx, state, roundTunables());
