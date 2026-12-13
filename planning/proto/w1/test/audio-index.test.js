@@ -4,7 +4,7 @@ import { createAudio } from '../src/audio/index.js';
 import { DEFAULT_TUNABLES, ITEM_POINTS } from '../src/core/constants.js';
 import { createInitialState } from '../src/core/state.js';
 
-const T = DEFAULT_TUNABLES; // clueSeconds 15
+const T = { ...DEFAULT_TUNABLES, roundSeconds: 60 }; // 既定の制限時間（180 秒）ではなく 60 秒に固定する
 const RATE = 8000; // 試験は小さいサンプリング周波数で行い、1 件を速く保つ
 
 // 楽曲の呼び出し（setLayers・setPadLevel）を数えるため、createMusic の結果を包む。動きはそのまま。

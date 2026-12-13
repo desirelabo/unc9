@@ -22,6 +22,7 @@ const LABELS = Object.freeze({
   peopleFps: '人の動きのコマ数',
   itemSpin: '物の回転（1 周の秒）',
   crowdNear: '手前を歩く遅い人の割合',
+  crossRate: '横断する人の出現（人/秒）',
 });
 
 /**

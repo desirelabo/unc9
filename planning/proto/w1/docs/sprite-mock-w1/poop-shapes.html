@@ -1,0 +1,1231 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AIS-9 ウンコの形の見本（白黒・ブリストル 1〜6＋踏まれ 3 種）</title>
+    <style>
+      :root {
+        --bg: #eaeaea;
+        --paper: #f6f6f6;
+        --floor: #dfdfdf;
+        --ink: #161616;
+        --ink2: #3c3c3c;
+        --mute: #626262;
+        --line: #bdbdbd;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+        font-size: 13px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        max-width: 1020px;
+        margin: 0 auto;
+        padding: 16px 12px 36px;
+      }
+      header {
+        border-bottom: 2px solid var(--ink);
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+      }
+      h1 {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        margin-bottom: 4px;
+      }
+      .lead {
+        font-size: 12px;
+        color: var(--ink2);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      button {
+        appearance: none;
+        background: var(--paper);
+        color: var(--ink);
+        border: 1px solid var(--ink);
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      section {
+        margin-top: 20px;
+      }
+      .sec-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 6px;
+        border-bottom: 1px solid var(--ink2);
+        padding-bottom: 4px;
+        margin-bottom: 10px;
+      }
+      .sec-head h2 {
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .sec-note {
+        font-size: 11px;
+        color: var(--mute);
+      }
+      .grid-bristol {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (min-width: 720px) {
+        .grid-bristol {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 12px;
+        }
+      }
+      .grid-smear {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+      }
+      @media (min-width: 720px) {
+        .grid-smear {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 12px;
+        }
+      }
+      .card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+      }
+      .stage {
+        background: var(--floor);
+        position: relative;
+        width: 100%;
+        aspect-ratio: 240 / 164;
+        border-bottom: 1px solid var(--line);
+      }
+      .stage-wide {
+        aspect-ratio: 280 / 156;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .meta {
+        padding: 8px 9px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .meta-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .meta-desc {
+        font-size: 11px;
+        color: var(--ink2);
+      }
+      .meta-seed {
+        font-size: 11px;
+        color: var(--mute);
+        font-variant-numeric: tabular-nums;
+        margin-top: 2px;
+        padding-top: 3px;
+        border-top: 1px solid var(--line);
+      }
+      footer {
+        margin-top: 24px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+        font-size: 11px;
+        color: var(--mute);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>ウンコの形の見本（白黒・ブリストル 1〜6＋踏まれ 3 種）</h1>
+        <p class="lead">
+          斜め上から床を見下ろす視点。光沢（ツヤ）は使わず、マットな凹凸の影と薄い床影のみで描写。各見本は決定的乱数（seed）で生成。
+        </p>
+        <div class="controls">
+          <button id="btn-seed" type="button">seed 切替：標準セット（100番台）</button>
+          <button id="btn-floor" type="button" aria-pressed="true">床目地ガイド：ON</button>
+        </div>
+      </header>
+
+      <section aria-labelledby="h-bristol">
+        <div class="sec-head">
+          <h2 id="h-bristol">上段：ブリストル便形状スケール 段階 1〜6（段階 7 水様は対象外）</h2>
+          <span class="sec-note">3 と 4 のひび差・5 と 6 の縁のほつれ差を比較</span>
+        </div>
+        <div id="grid-bristol" class="grid-bristol"></div>
+      </section>
+
+      <section aria-labelledby="h-smear">
+        <div class="sec-head">
+          <h2 id="h-smear">下段：踏まれてつぶれたウンコ 3 種（段階 3〜6 由来・横引きずり）</h2>
+          <span class="sec-note">中央が薄く床が透け、縁に押し出された厚みと引きずり筋・靴底の跡</span>
+        </div>
+        <div id="grid-smear" class="grid-smear"></div>
+      </section>
+
+      <footer>
+        Canvas 2D のみ・白黒階調のみ・外部ライブラリ不使用。同じ seed
+        では再描画しても完全に同一の形状になります。
+      </footer>
+    </div>
+
+    <script>
+      (() => {
+        /** 決定的乱数生成器（Mulberry32：同じ seed なら常に同じ数列） */
+        function createRng(seed) {
+          let a = seed >>> 0;
+          return () => {
+            a = (a + 0x6d2b79f5) >>> 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        function range(rng, min, max) {
+          return min + (max - min) * rng();
+        }
+
+        /** 閉じた点列を滑らかな二次ベジェ曲線でパス化する */
+        function traceClosedSmooth(ctx, pts) {
+          const n = pts.length;
+          if (n < 3) return;
+          ctx.beginPath();
+          const mid0x = (pts[n - 1].x + pts[0].x) * 0.5;
+          const mid0y = (pts[n - 1].y + pts[0].y) * 0.5;
+          ctx.moveTo(mid0x, mid0y);
+          for (let i = 0; i < n; i++) {
+            const cur = pts[i];
+            const nxt = pts[(i + 1) % n];
+            ctx.quadraticCurveTo(cur.x, cur.y, (cur.x + nxt.x) * 0.5, (cur.y + nxt.y) * 0.5);
+          }
+          ctx.closePath();
+        }
+
+        /** 中心線（spine）と各点の半径から、自然なソーセージ／塊の外周点列を作る */
+        function tubeOutline(spine, rng, jitterAmp) {
+          const left = [];
+          const right = [];
+          const n = spine.length;
+          for (let i = 0; i < n; i++) {
+            const prev = spine[Math.max(0, i - 1)];
+            const next = spine[Math.min(n - 1, i + 1)];
+            const tx = next.x - prev.x;
+            const ty = next.y - prev.y;
+            const len = Math.hypot(tx, ty) || 1;
+            const nx = -ty / len;
+            const ny = tx / len;
+            const r = spine[i].r;
+            const jL = 1 + (rng() - 0.5) * jitterAmp;
+            const jR = 1 + (rng() - 0.5) * jitterAmp;
+            left.push({ x: spine[i].x + nx * r * jL, y: spine[i].y + ny * r * jL * 0.86 });
+            right.push({ x: spine[i].x - nx * r * jR, y: spine[i].y - ny * r * jR * 0.86 });
+          }
+          const s0 = spine[0];
+          const s1 = spine[1];
+          const d0 = Math.hypot(s0.x - s1.x, s0.y - s1.y) || 1;
+          const capStart = {
+            x: s0.x + ((s0.x - s1.x) / d0) * s0.r * 0.75,
+            y: s0.y + ((s0.y - s1.y) / d0) * s0.r * 0.65,
+          };
+          const sn = spine[n - 1];
+          const sn1 = spine[n - 2];
+          const dn = Math.hypot(sn.x - sn1.x, sn.y - sn1.y) || 1;
+          const capEnd = {
+            x: sn.x + ((sn.x - sn1.x) / dn) * sn.r * 0.75,
+            y: sn.y + ((sn.y - sn1.y) / dn) * sn.r * 0.65,
+          };
+          return [capStart, ...left, capEnd, ...right.reverse()];
+        }
+
+        /** 不規則な多角ベジェ塊の頂点列を生成（斜め上視点のため Y をやや扁平に） */
+        function blobPoints(cx, cy, rx, ry, count, rng, roughness, angle = 0) {
+          const pts = [];
+          const cosA = Math.cos(angle);
+          const sinA = Math.sin(angle);
+          for (let i = 0; i < count; i++) {
+            const th = (i / count) * Math.PI * 2 + (rng() - 0.5) * (0.28 / count) * Math.PI;
+            const mod = 1 + (rng() - 0.5) * roughness;
+            const lx = Math.cos(th) * rx * mod;
+            const ly = Math.sin(th) * ry * mod;
+            pts.push({
+              x: cx + lx * cosA - ly * sinA,
+              y: cy + lx * sinA + ly * cosA,
+            });
+          }
+          return pts;
+        }
+
+        /** マットな微細粒状テクスチャ（光沢ではなく乾いた／柔らかい凹凸感だけを出す） */
+        function drawMatteGrain(ctx, cx, cy, rx, ry, count, rng, alphaScale = 1) {
+          for (let i = 0; i < count; i++) {
+            const a = rng() * Math.PI * 2;
+            const d = Math.sqrt(rng());
+            const x = cx + Math.cos(a) * rx * d;
+            const y = cy + Math.sin(a) * ry * d;
+            const r = range(rng, 0.7, 2.0);
+            const isDark = rng() < 0.68;
+            ctx.fillStyle = isDark
+              ? `rgba(22,22,22,${(range(rng, 0.08, 0.2) * alphaScale).toFixed(3)})`
+              : `rgba(116,116,116,${(range(rng, 0.06, 0.14) * alphaScale).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(x - r, y);
+            ctx.quadraticCurveTo(x, y - r * 0.8, x + r, y);
+            ctx.quadraticCurveTo(x, y + r * 0.8, x - r, y);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        /** 斜め上から見た駅の床と薄い目地線 */
+        function drawFloor(ctx, w, h, showGrid) {
+          ctx.fillStyle = '#dfdfdf';
+          ctx.fillRect(0, 0, w, h);
+          if (!showGrid) return;
+          ctx.save();
+          ctx.strokeStyle = '#cfcfcf';
+          ctx.lineWidth = 1;
+          const ys = [h * 0.18, h * 0.44, h * 0.74];
+          for (const y of ys) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+          }
+          const cx = w * 0.5;
+          for (const offset of [-1.2, -0.4, 0.4, 1.2]) {
+            ctx.beginPath();
+            ctx.moveTo(cx + offset * 68, 0);
+            ctx.lineTo(cx + offset * 84, h);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        /** 塊の共通マット描画（床影 → 下部暗影 → 本体 → わずかな上面マット明度 → 微細粒） */
+        function paintMatteMass(ctx, pts, rng, opt) {
+          const shadowDx = opt.shadowDx ?? 3.5;
+          const shadowDy = opt.shadowDy ?? 5.5;
+          const shadowAlpha = opt.shadowAlpha ?? 0.2;
+
+          // 1. 床に落ちる薄い影（斜め上からの拡散光）
+          ctx.save();
+          ctx.translate(shadowDx, shadowDy);
+          ctx.scale(1.03, 1.02);
+          traceClosedSmooth(ctx, pts);
+          ctx.fillStyle = `rgba(28,28,28,${shadowAlpha})`;
+          ctx.fill();
+          ctx.restore();
+
+          // 2. 接地部の細い密着影
+          ctx.save();
+          ctx.translate(0.6, 2.0);
+          traceClosedSmooth(ctx, pts);
+          ctx.fillStyle = `rgba(20,20,20,${Math.min(0.32, shadowAlpha * 1.45)})`;
+          ctx.fill();
+          ctx.restore();
+
+          // 3. 本体（クリップして内部にマットな立体陰影を重ねる）
+          ctx.save();
+          traceClosedSmooth(ctx, pts);
+          ctx.fillStyle = opt.base;
+          ctx.fill();
+          ctx.clip();
+
+          // 下側（地面側）の暗影
+          ctx.save();
+          ctx.translate(0, opt.depthY ?? 5.5);
+          traceClosedSmooth(ctx, pts);
+          ctx.fillStyle = opt.shade;
+          ctx.globalAlpha = 0.55;
+          ctx.fill();
+          ctx.restore();
+
+          // 上面のマットな微明部（光沢ではなく拡散光による面の色差）
+          ctx.save();
+          ctx.translate(-1.5, -(opt.liftY ?? 4.2));
+          traceClosedSmooth(ctx, pts);
+          ctx.fillStyle = opt.top;
+          ctx.globalAlpha = opt.topAlpha ?? 0.48;
+          ctx.fill();
+          ctx.restore();
+
+          // マット粒状感
+          let minX = Infinity;
+          let maxX = -Infinity;
+          let minY = Infinity;
+          let maxY = -Infinity;
+          for (const p of pts) {
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.y > maxY) maxY = p.y;
+          }
+          drawMatteGrain(
+            ctx,
+            (minX + maxX) * 0.5,
+            (minY + maxY) * 0.5,
+            (maxX - minX) * 0.5,
+            (maxY - minY) * 0.5,
+            opt.grain ?? 32,
+            rng,
+            opt.grainAlpha ?? 1,
+          );
+          ctx.restore();
+
+          if (opt.edgeStroke !== false) {
+            ctx.save();
+            traceClosedSmooth(ctx, pts);
+            ctx.strokeStyle = opt.edgeColor ?? 'rgba(26,26,26,0.68)';
+            ctx.lineWidth = opt.edgeWidth ?? 1.0;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        /** 段階 1：硬く分かれた小さな塊（ナッツ状） */
+        function drawStage1(ctx, w, h, seed) {
+          const rng = createRng(seed);
+          const cx = w * 0.5;
+          const cy = h * 0.52;
+          const layout = [
+            { dx: -44, dy: -12, rx: 14, ry: 10 },
+            { dx: -14, dy: -22, rx: 15, ry: 11 },
+            { dx: 20, dy: -14, rx: 13, ry: 9.5 },
+            { dx: 48, dy: 4, rx: 12, ry: 8.5 },
+            { dx: -26, dy: 16, rx: 16, ry: 11 },
+            { dx: 10, dy: 18, rx: 14.5, ry: 10 },
+            { dx: 34, dy: 24, rx: 10.5, ry: 7.5 },
+          ];
+          const nuggets = layout
+            .map((item) => ({
+              x: cx + item.dx + range(rng, -5, 5),
+              y: cy + item.dy + range(rng, -4, 4),
+              rx: item.rx * range(rng, 0.88, 1.12),
+              ry: item.ry * range(rng, 0.85, 1.12),
+              ang: range(rng, -0.6, 0.6),
+            }))
+            .sort((a, b) => a.y - b.y);
+
+          for (const n of nuggets) {
+            const pts = blobPoints(n.x, n.y, n.rx, n.ry, 9, rng, 0.34, n.ang);
+            paintMatteMass(ctx, pts, rng, {
+              base: '#3b3b3b',
+              shade: '#212121',
+              top: '#525252',
+              topAlpha: 0.42,
+              shadowDx: 3.5,
+              shadowDy: 5,
+              shadowAlpha: 0.22,
+              depthY: 4,
+              liftY: 3.2,
+              grain: 14,
+              edgeColor: 'rgba(24,24,24,0.8)',
+            });
+            // 硬い乾いた小面の折り目（ナッツ状の角張り）
+            ctx.save();
+            ctx.strokeStyle = 'rgba(24,24,24,0.42)';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(n.x - n.rx * 0.4, n.y - n.ry * 0.15);
+            ctx.quadraticCurveTo(n.x, n.y + n.ry * 0.22, n.x + n.rx * 0.35, n.y - n.ry * 0.1);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        /** 段階 2：ソーセージ状だが、塊が連なる（ごつごつ） */
+        function drawStage2(ctx, w, h, seed) {
+          const rng = createRng(seed);
+          const cx = w * 0.5;
+          const cy = h * 0.53;
+          const nodes = 7;
+          const spine = [];
+          for (let i = 0; i < nodes; i++) {
+            const t = i / (nodes - 1);
+            const x = cx - 64 + t * 128 + range(rng, -3, 3);
+            const y = cy + Math.sin(t * Math.PI * 1.15 - 0.3) * 14 + range(rng, -3, 3);
+            const baseR = i === 0 || i === nodes - 1 ? 12.5 : 17.5;
+            const r = baseR * range(rng, 0.85, 1.18);
+            spine.push({ x, y, r });
+          }
+
+          const fineSpine = [];
+          for (let i = 0; i < spine.length - 1; i++) {
+            const a = spine[i];
+            const b = spine[i + 1];
+            fineSpine.push(a);
+            fineSpine.push({
+              x: (a.x + b.x) * 0.5,
+              y: (a.y + b.y) * 0.5 + range(rng, -1.5, 1.5),
+              r: Math.min(a.r, b.r) * 0.66,
+            });
+          }
+          fineSpine.push(spine[spine.length - 1]);
+
+          const outline = tubeOutline(fineSpine, rng, 0.24);
+          paintMatteMass(ctx, outline, rng, {
+            base: '#3f3f3f',
+            shade: '#232323',
+            top: '#535353',
+            topAlpha: 0.36,
+            shadowDx: 4.5,
+            shadowDy: 6.5,
+            shadowAlpha: 0.22,
+            depthY: 6,
+            liftY: 4.5,
+            grain: 44,
+          });
+
+          // 各節のコブと深い境目の陰影を重ねて「塊が連なる」見た目を明確にする
+          for (let i = 0; i < spine.length; i++) {
+            const nd = spine[i];
+            const lump = blobPoints(
+              nd.x,
+              nd.y - 1.5,
+              nd.r * 0.86,
+              nd.r * 0.66,
+              9,
+              rng,
+              0.28,
+              range(rng, -0.5, 0.5),
+            );
+            ctx.save();
+            traceClosedSmooth(ctx, lump);
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(84,84,84,0.34)' : 'rgba(54,54,54,0.32)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(22,22,22,0.58)';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        /** 段階 3：表面にひびのあるソーセージ */
+        function drawStage3(ctx, w, h, seed) {
+          const rng = createRng(seed);
+          const cx = w * 0.5;
+          const cy = h * 0.53;
+          const count = 13;
+          const spine = [];
+          for (let i = 0; i < count; i++) {
+            const t = i / (count - 1);
+            const x = cx - 68 + t * 136;
+            const y = cy + Math.sin(t * Math.PI * 1.05 - 0.15) * 14 + range(rng, -1.2, 1.2);
+            const endTaper = Math.sin(t * Math.PI);
+            const r = 10 + 9.5 * Math.pow(Math.max(0.05, endTaper), 0.38) + range(rng, -1.1, 1.1);
+            spine.push({ x, y, r });
+          }
+
+          const outline = tubeOutline(spine, rng, 0.14);
+          paintMatteMass(ctx, outline, rng, {
+            base: '#434343',
+            shade: '#262626',
+            top: '#595959',
+            topAlpha: 0.44,
+            shadowDx: 4.5,
+            shadowDy: 6.5,
+            shadowAlpha: 0.21,
+            depthY: 6.5,
+            liftY: 4.5,
+            grain: 48,
+          });
+
+          // 表面のひび割れ（横方向の亀裂＋枝分かれ：段階 4 との明確な違い）
+          ctx.save();
+          traceClosedSmooth(ctx, outline);
+          ctx.clip();
+
+          for (let i = 2; i < count - 2; i++) {
+            if (rng() < 0.2) continue;
+            const p = spine[i];
+            const prev = spine[i - 1];
+            const next = spine[i + 1];
+            const tx = next.x - prev.x;
+            const ty = next.y - prev.y;
+            const len = Math.hypot(tx, ty) || 1;
+            const nx = -ty / len;
+            const ny = tx / len;
+
+            const startSpan = p.r * range(rng, 0.55, 0.92);
+            const endSpan = p.r * range(rng, 0.35, 0.85);
+            const sx = p.x + nx * startSpan;
+            const sy = p.y + ny * startSpan * 0.8;
+            const ex = p.x - nx * endSpan + range(rng, -4, 4);
+            const ey = p.y - ny * endSpan * 0.8 + range(rng, -2, 2);
+            const mx = (sx + ex) * 0.5 + range(rng, -4, 4);
+            const my = (sy + ey) * 0.5 + range(rng, -3, 3);
+
+            // ひびのわずかな乾いた縁（光沢ではなく中灰の段差線）
+            ctx.strokeStyle = 'rgba(104,104,104,0.45)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(sx + 1, sy - 0.8);
+            ctx.quadraticCurveTo(mx + 1, my - 0.8, ex + 1, ey - 0.8);
+            ctx.stroke();
+
+            // ひび本体の暗い溝
+            ctx.strokeStyle = '#1b1b1b';
+            ctx.lineWidth = range(rng, 1.3, 2.0);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(mx, my, ex, ey);
+            ctx.stroke();
+
+            // 枝分かれの小亀裂
+            if (rng() < 0.7) {
+              const bx = mx + (tx / len) * range(rng, 6, 13) * (rng() < 0.5 ? 1 : -1);
+              const by = my + (ty / len) * range(rng, 4, 9) + range(rng, -4, 4);
+              ctx.lineWidth = 1.0;
+              ctx.beginPath();
+              ctx.moveTo(mx, my);
+              ctx.quadraticCurveTo((mx + bx) * 0.5, (my + by) * 0.5 + 1.5, bx, by);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        /** 段階 4：なめらかで柔らかいソーセージ・蛇状（ゆるい曲がり・ひび無し） */
+        function drawStage4(ctx, w, h, seed) {
+          const rng = createRng(seed);
+          const cx = w * 0.5;
+          const cy = h * 0.53;
+          const count = 16;
+          const phase = range(rng, -0.35, 0.35);
+          const spine = [];
+          for (let i = 0; i < count; i++) {
+            const t = i / (count - 1);
+            const x = cx - 72 + t * 144;
+            // ゆるい蛇状の S 字カーブ（マンガの渦ではない）
+            const y = cy + Math.sin(t * Math.PI * 1.7 + phase) * 18;
+            const taper = Math.sin(t * Math.PI);
+            const r = 7.5 + 10.5 * Math.pow(Math.max(0.04, taper), 0.34);
+            spine.push({ x, y, r });
+          }
+
+          const outline = tubeOutline(spine, rng, 0.04);
+          paintMatteMass(ctx, outline, rng, {
+            base: '#484848',
+            shade: '#2b2b2b',
+            top: '#5f5f5f',
+            topAlpha: 0.48,
+            shadowDx: 4,
+            shadowDy: 5.5,
+            shadowAlpha: 0.19,
+            depthY: 5.5,
+            liftY: 4,
+            grain: 22,
+            grainAlpha: 0.55,
+            edgeColor: 'rgba(32,32,32,0.58)',
+          });
+
+          // なめらかな背筋に沿ったごく淡いマット陰影（ひび無し・光沢無し）
+          ctx.save();
+          traceClosedSmooth(ctx, outline);
+          ctx.clip();
+          ctx.strokeStyle = 'rgba(104,104,104,0.28)';
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(spine[1].x, spine[1].y - 3.2);
+          for (let i = 2; i < count - 1; i++) {
+            const p = spine[i];
+            ctx.lineTo(p.x, p.y - 3.2);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        /** 段階 5：はっきりした縁の柔らかい塊（ちぎれたような縁・複数個） */
+        function drawStage5(ctx, w, h, seed) {
+          const rng = createRng(seed);
+          const cx = w * 0.5;
+          const cy = h * 0.53;
+          const blobs = [
+            {
+              x: cx - 44 + range(rng, -4, 4),
+              y: cy - 8 + range(rng, -4, 4),
+              rx: 28,
+              ry: 17,
+              ang: range(rng, -0.3, 0.3),
+            },
+            {
+              x: cx + 8 + range(rng, -4, 4),
+              y: cy - 16 + range(rng, -3, 3),
+              rx: 25,
+              ry: 15,
+              ang: range(rng, -0.4, 0.4),
+            },
+            {
+              x: cx + 44 + range(rng, -4, 4),
+              y: cy + 12 + range(rng, -4, 4),
+              rx: 23,
+              ry: 14,
+              ang: range(rng, -0.4, 0.4),
+            },
+            {
+              x: cx - 10 + range(rng, -4, 4),
+              y: cy + 20 + range(rng, -3, 3),
+              rx: 26,
+              ry: 15.5,
+              ang: range(rng, -0.3, 0.3),
+            },
+          ].sort((a, b) => a.y - b.y);
+
+          for (const b of blobs) {
+            const pts = [];
+            const count = 14;
+            const notchA = Math.floor(rng() * count);
+            const notchB = (notchA + Math.floor(count * 0.45)) % count;
+            const cosA = Math.cos(b.ang);
+            const sinA = Math.sin(b.ang);
+            for (let i = 0; i < count; i++) {
+              const th = (i / count) * Math.PI * 2;
+              let mod = 1 + (rng() - 0.5) * 0.22;
+              if (i === notchA || i === notchB) mod *= 0.72;
+              const lx = Math.cos(th) * b.rx * mod;
+              const ly = Math.sin(th) * b.ry * mod;
+              pts.push({
+                x: b.x + lx * cosA - ly * sinA,
+                y: b.y + lx * sinA + ly * cosA,
+              });
+            }
+
+            paintMatteMass(ctx, pts, rng, {
+              base: '#4c4c4c',
+              shade: '#313131',
+              top: '#606060',
+              topAlpha: 0.4,
+              shadowDx: 2.5,
+              shadowDy: 4,
+              shadowAlpha: 0.16,
+              depthY: 4,
+              liftY: 3,
+              grain: 18,
+              grainAlpha: 0.65,
+              edgeColor: 'rgba(28,28,28,0.82)',
+              edgeWidth: 1.2,
+            });
+          }
+        }
+
+        /** 段階 6：縁がふわっとほつれた、ぐずぐずの塊 */
+        function drawStage6(ctx, w, h, seed) {
+          const rng = createRng(seed);
+          const cx = w * 0.5;
+          const cy = h * 0.54;
+
+          // 1. 最外周の薄いほつれ滲み
+          for (let layer = 0; layer < 2; layer++) {
+            const halo = blobPoints(
+              cx + range(rng, -3, 3),
+              cy + range(rng, -2, 2),
+              66 - layer * 9,
+              34 - layer * 5,
+              26,
+              rng,
+              0.52,
+              range(rng, -0.2, 0.2),
+            );
+            ctx.save();
+            traceClosedSmooth(ctx, halo);
+            ctx.fillStyle = layer === 0 ? 'rgba(84,84,84,0.22)' : 'rgba(66,66,66,0.34)';
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 2. 放射状に突き出すほつれ片（ギザギザ・綿毛状の縁）
+          for (let i = 0; i < 34; i++) {
+            const th = (i / 34) * Math.PI * 2 + range(rng, -0.09, 0.09);
+            const dist = range(rng, 0.72, 1.08);
+            const wx = cx + Math.cos(th) * 58 * dist;
+            const wy = cy + Math.sin(th) * 29 * dist;
+            const wisp = blobPoints(wx, wy, range(rng, 5, 13), range(rng, 3, 7.5), 7, rng, 0.62, th);
+            ctx.save();
+            traceClosedSmooth(ctx, wisp);
+            ctx.fillStyle = `rgba(68,68,68,${range(rng, 0.34, 0.72).toFixed(2)})`;
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 3. 中央のぐずぐずした本体（低平・輪郭線なし）
+          const corePieces = [
+            { dx: -18, dy: -4, rx: 34, ry: 18 },
+            { dx: 16, dy: 2, rx: 32, ry: 17 },
+            { dx: -2, dy: 8, rx: 30, ry: 15 },
+          ];
+          for (const c of corePieces) {
+            const pts = blobPoints(cx + c.dx, cy + c.dy, c.rx, c.ry, 18, rng, 0.44, range(rng, -0.3, 0.3));
+            paintMatteMass(ctx, pts, rng, {
+              base: '#4e4e4e',
+              shade: '#343434',
+              top: '#606060',
+              topAlpha: 0.34,
+              shadowDx: 1.5,
+              shadowDy: 2.5,
+              shadowAlpha: 0.11,
+              depthY: 2.8,
+              liftY: 2.2,
+              grain: 26,
+              grainAlpha: 0.9,
+              edgeStroke: false,
+            });
+          }
+
+          // 4. 周囲に散った細かいほつれ屑
+          for (let i = 0; i < 24; i++) {
+            const th = rng() * Math.PI * 2;
+            const rad = range(rng, 0.85, 1.28);
+            const fx = cx + Math.cos(th) * 62 * rad;
+            const fy = cy + Math.sin(th) * 32 * rad;
+            const fleck = blobPoints(fx, fy, range(rng, 1.8, 4.6), range(rng, 1.3, 3.2), 6, rng, 0.5);
+            ctx.save();
+            traceClosedSmooth(ctx, fleck);
+            ctx.fillStyle = `rgba(64,64,64,${range(rng, 0.28, 0.64).toFixed(2)})`;
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        /**
+         * 踏まれてつぶれたウンコ（横引きずり）の共通描画
+         * 単なる黒いしみにせず、「中央が薄く床が透ける＋上下の縁に押し出された厚み＋引きずり筋＋靴底の溝跡」を描く
+         */
+        function drawSmeared(ctx, w, h, seed, style) {
+          const rng = createRng(seed);
+          const startX = style.startX;
+          const endX = style.endX;
+          const midY = h * 0.54;
+          const tilt = style.tilt;
+          const halfH = style.halfH;
+          const len = endX - startX;
+
+          const yAt = (t) => midY + (t - 0.5) * tilt;
+          const widthAt = (t) => {
+            const front = Math.pow(Math.min(1, t / 0.18), 0.55);
+            const tail = Math.pow(Math.max(0.08, 1 - Math.max(0, t - 0.55) / 0.48), 0.72);
+            return halfH * front * tail;
+          };
+
+          // 1. 全体シルエット（外周）
+          const steps = 18;
+          const topEdge = [];
+          const botEdge = [];
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const x = startX + len * t;
+            const yc = yAt(t);
+            const hh = widthAt(t);
+            const rTop = hh * (1 + (rng() - 0.5) * style.edgeNoise);
+            const rBot = hh * (1 + (rng() - 0.5) * style.edgeNoise);
+            topEdge.push({ x, y: yc - rTop });
+            botEdge.push({ x, y: yc + rBot });
+          }
+          const outerPts = [...topEdge, ...botEdge.reverse()];
+
+          // 2. 薄く伸びた中央ベース（床の灰色が透ける薄さ）
+          ctx.save();
+          traceClosedSmooth(ctx, outerPts);
+          const grad = ctx.createLinearGradient(startX, midY, endX, midY);
+          grad.addColorStop(0.0, `rgba(68,68,68,${style.baseAlpha})`);
+          grad.addColorStop(0.45, `rgba(82,82,82,${(style.baseAlpha * 0.58).toFixed(2)})`);
+          grad.addColorStop(0.82, `rgba(92,92,92,${(style.baseAlpha * 0.36).toFixed(2)})`);
+          grad.addColorStop(1.0, 'rgba(98,98,98,0.06)');
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.clip();
+
+          // 3. 中央の「薄くすり切れた帯」
+          const thinPts = [];
+          for (let i = 1; i < steps - 1; i++) {
+            const t = i / steps;
+            const x = startX + len * t;
+            const yc = yAt(t);
+            const hh = widthAt(t) * 0.48;
+            thinPts.push({ x, y: yc - hh + range(rng, -2, 2) });
+          }
+          for (let i = steps - 2; i >= 1; i--) {
+            const t = i / steps;
+            const x = startX + len * t;
+            const yc = yAt(t);
+            const hh = widthAt(t) * 0.48;
+            thinPts.push({ x, y: yc + hh + range(rng, -2, 2) });
+          }
+          traceClosedSmooth(ctx, thinPts);
+          ctx.fillStyle = 'rgba(218,218,218,0.48)';
+          ctx.fill();
+
+          // 4. 横方向の引きずり筋（平行な擦過ストローク）
+          for (let i = 0; i < style.streaks; i++) {
+            const lane = range(rng, -0.82, 0.82);
+            const t0 = range(rng, 0.04, 0.32);
+            const t1 = range(rng, 0.55, 0.98);
+            const x0 = startX + len * t0;
+            const x1 = startX + len * t1;
+            const y0 = yAt(t0) + widthAt(t0) * lane;
+            const y1 = yAt(t1) + widthAt(t1) * lane;
+            const isLightStreak = Math.abs(lane) < 0.45 && rng() < 0.55;
+            ctx.strokeStyle = isLightStreak
+              ? `rgba(210,210,210,${range(rng, 0.25, 0.52).toFixed(2)})`
+              : `rgba(48,48,48,${range(rng, 0.2, 0.46).toFixed(2)})`;
+            ctx.lineWidth = range(rng, 1.0, 2.8);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.quadraticCurveTo((x0 + x1) * 0.5, (y0 + y1) * 0.5 + range(rng, -2.5, 2.5), x1, y1);
+            ctx.stroke();
+          }
+
+          // 5. 靴底の溝跡（引きずり方向に直交する微細なリブ模様）
+          if (style.treadBars > 0) {
+            for (let i = 0; i < style.treadBars; i++) {
+              const t = 0.14 + (i / style.treadBars) * 0.54;
+              const x = startX + len * t;
+              const yc = yAt(t);
+              const hh = widthAt(t) * 0.68;
+              ctx.strokeStyle = 'rgba(42,42,42,0.22)';
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(x - 2, yc - hh);
+              ctx.quadraticCurveTo(x + 2, yc, x - 1, yc + hh);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+
+          // 6. 上下の縁に押し出された厚い盛り上がり
+          for (const side of [-1, 1]) {
+            const rimSpine = [];
+            const rimSteps = 10;
+            for (let i = 0; i <= rimSteps; i++) {
+              const t = 0.05 + (i / rimSteps) * 0.72;
+              const x = startX + len * t;
+              const yc = yAt(t);
+              const hh = widthAt(t) * 0.88;
+              const r = style.rimThick * (1 - t * 0.55) * range(rng, 0.75, 1.25);
+              rimSpine.push({ x, y: yc + side * hh, r: Math.max(2.2, r) });
+            }
+            const rimPts = tubeOutline(rimSpine, rng, 0.34);
+            paintMatteMass(ctx, rimPts, rng, {
+              base: style.rimColor,
+              shade: '#242424',
+              top: '#585858',
+              topAlpha: 0.32,
+              shadowDx: 1.5,
+              shadowDy: 2.6,
+              shadowAlpha: 0.14,
+              depthY: 2.2,
+              liftY: 1.6,
+              grain: 12,
+              edgeStroke: style.crispEdge,
+              edgeColor: 'rgba(28,28,28,0.52)',
+              edgeWidth: 0.8,
+            });
+          }
+
+          // 7. 踏み始め側の残塊
+          const mound = blobPoints(
+            startX + 16,
+            yAt(0.08),
+            style.moundRx,
+            style.moundRy,
+            12,
+            rng,
+            0.38,
+            range(rng, -0.25, 0.25),
+          );
+          paintMatteMass(ctx, mound, rng, {
+            base: style.moundColor,
+            shade: '#232323',
+            top: '#585858',
+            topAlpha: 0.36,
+            shadowDx: 2.5,
+            shadowDy: 3.8,
+            shadowAlpha: 0.18,
+            depthY: 3.5,
+            liftY: 2.4,
+            grain: 18,
+            edgeStroke: style.crispEdge,
+            edgeColor: 'rgba(26,26,26,0.68)',
+          });
+
+          // 8. 縁からはじけ出た破片・飛び散り屑
+          for (let i = 0; i < style.crumbs; i++) {
+            const t = range(rng, 0.08, 1.02);
+            const side = rng() < 0.5 ? -1 : 1;
+            const x = startX + len * t + range(rng, -6, 12);
+            const y = yAt(Math.min(1, t)) + side * (widthAt(Math.min(1, t)) * range(rng, 0.85, 1.48));
+            const rx = range(rng, style.crumbMin, style.crumbMax);
+            const ry = rx * range(rng, 0.55, 0.82);
+            const crumb = blobPoints(x, y, rx, ry, 7, rng, 0.45, range(rng, -0.5, 0.5));
+            paintMatteMass(ctx, crumb, rng, {
+              base: '#434343',
+              shade: '#242424',
+              top: '#575757',
+              topAlpha: 0.3,
+              shadowDx: 1,
+              shadowDy: 1.8,
+              shadowAlpha: 0.13,
+              depthY: 1.8,
+              liftY: 1.2,
+              grain: 4,
+              edgeStroke: style.crispEdge,
+            });
+          }
+        }
+
+        /** 上段 6 種＋下段 3 種の定義 */
+        const BRISTOL_ITEMS = [
+          {
+            id: 'B1',
+            title: '段階 1：硬く分かれた小さな塊',
+            desc: 'ナッツ状の硬い小塊が離れて点在。乾いた面と濃い接地影。',
+            baseSeed: 101,
+            draw: drawStage1,
+          },
+          {
+            id: 'B2',
+            title: '段階 2：塊が連なるソーセージ',
+            desc: '深い節のくびれとコブが連続したごつごつシルエット。',
+            baseSeed: 102,
+            draw: drawStage2,
+          },
+          {
+            id: 'B3',
+            title: '段階 3：表面にひびのあるソーセージ',
+            desc: 'まとまった棒状の表面に横方向の亀裂と枝分かれのひび。',
+            baseSeed: 103,
+            draw: drawStage3,
+          },
+          {
+            id: 'B4',
+            title: '段階 4：なめらかなソーセージ・蛇状',
+            desc: 'ひび無し・ゆるい S 字の曲がり。光沢なしのマットな丸み。',
+            baseSeed: 104,
+            draw: drawStage4,
+          },
+          {
+            id: 'B5',
+            title: '段階 5：はっきりした縁の柔らかい塊',
+            desc: 'やや平たく柔らかい複数塊。ちぎれた凹みと明確な輪郭線。',
+            baseSeed: 105,
+            draw: drawStage5,
+          },
+          {
+            id: 'B6',
+            title: '段階 6：縁がふわっとほつれた塊',
+            desc: '輪郭線が消え、周囲に綿毛状のほつれ片と微細な屑が広がる。',
+            baseSeed: 106,
+            draw: drawStage6,
+          },
+        ];
+
+        const SMEAR_ITEMS = [
+          {
+            id: 'S1',
+            title: '踏まれ A（段階 3 由来・硬め引きずり）',
+            desc: '踏み跡の縁に硬めの破片が割れ散り、中央は靴底溝と擦れで薄い。',
+            baseSeed: 111,
+            style: {
+              startX: 34,
+              endX: 238,
+              tilt: 12,
+              halfH: 25,
+              edgeNoise: 0.3,
+              baseAlpha: 0.62,
+              streaks: 16,
+              treadBars: 6,
+              rimThick: 5.8,
+              rimColor: '#3c3c3c',
+              moundRx: 21,
+              moundRy: 14,
+              moundColor: '#3a3a3a',
+              crumbs: 14,
+              crumbMin: 2.8,
+              crumbMax: 6.4,
+              crispEdge: true,
+            },
+          },
+          {
+            id: 'S2',
+            title: '踏まれ B（段階 4 由来・なめらか長引きずり）',
+            desc: '長く伸びた帯。中央は床が透けるほど薄く、上下の縁に厚い盛り上がり。',
+            baseSeed: 112,
+            style: {
+              startX: 24,
+              endX: 258,
+              tilt: -14,
+              halfH: 23,
+              edgeNoise: 0.16,
+              baseAlpha: 0.56,
+              streaks: 24,
+              treadBars: 5,
+              rimThick: 5.2,
+              rimColor: '#434343',
+              moundRx: 19,
+              moundRy: 13,
+              moundColor: '#424242',
+              crumbs: 7,
+              crumbMin: 2.0,
+              crumbMax: 4.0,
+              crispEdge: true,
+            },
+          },
+          {
+            id: 'S3',
+            title: '踏まれ C（段階 6 由来・ぐずぐず広幅つぶれ）',
+            desc: '広く薄く伸び、ほつれた縁と不規則な飛び散りが残る柔らかい跡。',
+            baseSeed: 113,
+            style: {
+              startX: 28,
+              endX: 254,
+              tilt: 16,
+              halfH: 31,
+              edgeNoise: 0.44,
+              baseAlpha: 0.48,
+              streaks: 20,
+              treadBars: 3,
+              rimThick: 4.5,
+              rimColor: '#4c4c4c',
+              moundRx: 24,
+              moundRy: 15,
+              moundColor: '#4a4a4a',
+              crumbs: 22,
+              crumbMin: 1.8,
+              crumbMax: 5.0,
+              crispEdge: false,
+            },
+          },
+        ];
+
+        /** カード DOM を安全に構築する */
+        function createCard(title, desc, wide) {
+          const card = document.createElement('article');
+          card.className = 'card';
+          const stage = document.createElement('div');
+          stage.className = wide ? 'stage stage-wide' : 'stage';
+          const canvas = document.createElement('canvas');
+          canvas.setAttribute('aria-label', title);
+          stage.appendChild(canvas);
+
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          const elTitle = document.createElement('div');
+          elTitle.className = 'meta-title';
+          elTitle.textContent = title;
+          const elDesc = document.createElement('div');
+          elDesc.className = 'meta-desc';
+          elDesc.textContent = desc;
+          const elSeed = document.createElement('div');
+          elSeed.className = 'meta-seed';
+          meta.appendChild(elTitle);
+          meta.appendChild(elDesc);
+          meta.appendChild(elSeed);
+
+          card.appendChild(stage);
+          card.appendChild(meta);
+          return { card, canvas, elSeed };
+        }
+
+        const SEED_SETS = [
+          { label: '標準セット（100番台）', offset: 0 },
+          { label: '別例セット（200番台）', offset: 100 },
+          { label: '別例セット（300番台）', offset: 200 },
+        ];
+
+        let seedSetIdx = 0;
+        let showFloorGrid = true;
+
+        const bristolEntries = [];
+        const smearEntries = [];
+
+        const gridBristol = document.getElementById('grid-bristol');
+        for (const item of BRISTOL_ITEMS) {
+          const { card, canvas, elSeed } = createCard(item.title, item.desc, false);
+          gridBristol.appendChild(card);
+          bristolEntries.push({ item, canvas, elSeed });
+        }
+
+        const gridSmear = document.getElementById('grid-smear');
+        for (const item of SMEAR_ITEMS) {
+          const { card, canvas, elSeed } = createCard(item.title, item.desc, true);
+          gridSmear.appendChild(card);
+          smearEntries.push({ item, canvas, elSeed });
+        }
+
+        function paintCanvas(canvas, logicalW, logicalH, drawFn) {
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = logicalW * dpr;
+          canvas.height = logicalH * dpr;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+          drawFloor(ctx, logicalW, logicalH, showFloorGrid);
+          drawFn(ctx, logicalW, logicalH);
+        }
+
+        function redrawAll() {
+          const offset = SEED_SETS[seedSetIdx].offset;
+          for (const e of bristolEntries) {
+            const seed = e.item.baseSeed + offset;
+            e.elSeed.textContent = `${e.item.id} ｜ seed: ${seed}（決定的生成・光沢なし）`;
+            paintCanvas(e.canvas, 240, 164, (ctx, w, h) => e.item.draw(ctx, w, h, seed));
+          }
+          for (const e of smearEntries) {
+            const seed = e.item.baseSeed + offset;
+            e.elSeed.textContent = `${e.item.id} ｜ seed: ${seed}（横引きずり・中央薄め）`;
+            paintCanvas(e.canvas, 280, 156, (ctx, w, h) => drawSmeared(ctx, w, h, seed, e.item.style));
+          }
+        }
+
+        const btnSeed = document.getElementById('btn-seed');
+        btnSeed.addEventListener('click', () => {
+          seedSetIdx = (seedSetIdx + 1) % SEED_SETS.length;
+          btnSeed.textContent = `seed 切替：${SEED_SETS[seedSetIdx].label}`;
+          redrawAll();
+        });
+
+        const btnFloor = document.getElementById('btn-floor');
+        btnFloor.addEventListener('click', () => {
+          showFloorGrid = !showFloorGrid;
+          btnFloor.setAttribute('aria-pressed', String(showFloorGrid));
+          btnFloor.textContent = showFloorGrid ? '床目地ガイド：ON' : '床目地ガイド：OFF';
+          redrawAll();
+        });
+
+        redrawAll();
+        window.addEventListener('resize', redrawAll);
+      })();
+    </script>
+  </body>
+</html>

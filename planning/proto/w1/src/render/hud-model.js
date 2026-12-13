@@ -57,6 +57,7 @@ export function buildHudModel(state, tunables) {
     points: countUp(state).value,
     items: score.items,
     itemGoal: tunables.itemGoal,
+    boosted: score.items >= tunables.itemGoal,
     clue: clueRatio(player.clue, tunables.clueSeconds),
     footOffset: footRatio(player.footOffset),
     focus: player.focus,

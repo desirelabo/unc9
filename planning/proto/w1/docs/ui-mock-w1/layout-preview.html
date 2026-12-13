@@ -30,6 +30,7 @@
         points: 120,
         items: 0,
         itemGoal: 3,
+        boosted: false,
         clue: 0.6,
         footOffset: 0.2,
         focus: 5,
@@ -56,7 +57,17 @@
           c.fillRect(0, 0, 390, 633);
           drawItems(
             c,
-            hudLayout(hud({ secondsLeft: 9, stepsLeft: 2, items: 2, clue: 0.9, footOffset: 1, focus: 7.2 })),
+            hudLayout(
+              hud({
+                secondsLeft: 9,
+                stepsLeft: 2,
+                items: 3,
+                boosted: true,
+                clue: 0.9,
+                footOffset: 1,
+                focus: 7.2,
+              }),
+            ),
           );
         },
         (c) => drawItems(c, resultLayout(res({}))),

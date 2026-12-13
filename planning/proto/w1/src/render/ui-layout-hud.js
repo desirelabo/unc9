@@ -20,6 +20,7 @@ import { GAP, GRID, HUD_COLUMNS, HUD_ZONE, MARGIN, MOTION } from './ui-tokens.js
  * @property {number} points      点数
  * @property {number} items       このラウンドで拾った本物の数
  * @property {number} itemGoal    歩く速さが上がる目安の数（既定 3）
+ * @property {boolean} boosted    速くなっているか（items >= itemGoal。残りのラウンドは歩く速さ 1.5 倍）
  * @property {number} clue        見抜きの進み（0〜1）
  * @property {number} footOffset  足の前後（-1〜+1。1 で最も前へ出している）
  * @property {number} focus       今の焦点 [m]（0.8〜12）
@@ -121,6 +122,13 @@ function buildInfoBody(m, infoL, infoR) {
   return out;
 }
 
+/** 見抜き行の中ほどの印：速くなったら反転で「速い ×1.5」（未達は何も出さない。あと何個かは菱形で足りる） @param {boolean} boosted @param {number} infoL @returns {DrawItem[]} */
+function buildBoostMark(boosted, infoL) {
+  const [x, w, y] = [infoL + GRID * 17, GRID * 19, Y0 + GRID * 34];
+  const t = tx(x + w / 2, y, '速い ×1.5', { font: 'labelBold', color: 'paper', align: 'center' });
+  return boosted === true ? [rc([x, y - GAP.s], [w, GAP.l], { fill: 'ink' }), t] : [];
+}
+
 /** 中の列：足の速さ目盛り（0.6〜1.4）と現在位置の四角 @param {number} footOffset @returns {DrawItem[]} */
 function buildFootColumn(footOffset) {
   const { x, w } = HUD_COLUMNS.foot;
@@ -196,6 +204,7 @@ export function hudLayout(m) {
     ln([0, Y0], [SCREEN.width, Y0], 'ink2', { line: 'thin' }),
     ...buildInfoHeader(m, infoL, infoR),
     ...buildInfoBody(m, infoL, infoR),
+    ...buildBoostMark(m.boosted, infoL),
     ...buildFootColumn(m.footOffset),
     ...buildRingColumn(m.focus, m.footOffset),
     ln([MARGIN, HINT_Y], [SCREEN.width - MARGIN, HINT_Y], 'mute', { line: 'thin' }),

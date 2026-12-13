@@ -1,35 +1,52 @@
-# W1「ピント」引き継ぎメモ（2026-12-13・ライブウンコ６へ）
+# W1「ピント」引き継ぎメモ（2026-12-13・ライブウンコ７へ）
 
 次のスレッドはこのメモから始める。**返答は必ず日本語で書くこと**。
 
-## 作業の場所（ライブウンコ６の最初に確認）
+## 作業の場所（ライブウンコ７の最初に確認）
 
-- ブランチ：`claude/peaceful-cannon-1ycbni`（最新は `60d5da2` 以降。push 済み）。ライブウンコ５の作業はここで行った。
-- 作業フォルダ：`planning/proto/w1`。`node_modules` が無ければ `npm ci`。
-- リポジトリは shallow ではない（解除済み）。`git rev-parse --is-shallow-repository` が true なら `git fetch --unshallow origin`。
-- 検査：`npm run verify:quiet`（lint・format・typecheck・deps・knip・dup・test。731 テスト合格）。push のときは pre-push で全検査が走る。
-- 遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（**まだバージョン 15 のまま。旧ルール**）。新ルールを遊ぶには、`src` の全 `.js`（`find src -name '*.js'`）と `index.html` を渡して、バージョン 16 として公開する。
+- ブランチ：`claude/intelligent-clarke-9xgbld`（リモートにある）。ライブウンコ６の作業はここで行った。`git log --oneline -5` で、最新のコミット（「ライブウンコ６」の引き継ぎ）があることを確かめる。
+- 作業フォルダ：`planning/proto/w1`。`node_modules` が無ければ `npm ci`。リポジトリが shallow なら `git fetch --unshallow origin`。
+- 検査：`npm run verify:quiet`（lint・format・typecheck・deps・knip・dup・test。全部 ✓ の状態でコミットした）。push のときは pre-push で全検査が走る。
+- 遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（**まだバージョン 15。旧ルール**）。新ルールを遊ぶには、`src` の全 `.js`（`find src -name '*.js'`）と `index.html` を渡して、バージョン 16 として公開する。
+- この環境では、自動判定（auto mode）がコミットと push を拒否したことが 2 回あった。拒否されたら、ユーザーに「許可してほしい」と伝えて、作業の最後の呼び出しとして 1 回だけ再試行する。
 
-## ライブウンコ６の最初にやること
+## ライブウンコ７の最初にやること
 
-1. **新ルールを確かめてもらう**：読み取りが合っているか、ユーザーに確認する（未確認の 2 点）。
-   - 「ウンコにあたらず」＝踏んだら即アウト（`stepLimit` 既定 1）
-   - 「アイテムを一定取ると歩くのが早くなり」＝プレイヤーの歩く速さが 1.5 倍（犯人は基準の速さのまま）
-   - 合っていれば、遊べる版をバージョン 16 にして遊んでもらう。
-2. **難しさの再調整**：`npm run tune`（約 70 秒）。目標は `tools/tune-targets.json` の clearRate 0.6・spottedRate 0.4。新ルールでは未調整。模擬プレイヤーは速さの倍率（BOOST）を使わないので、必要なら bot 側も見直す。
-3. **横断歩行者**（ユーザーの指示：横の道・斜めの道から歩行者が横断してくる。難しさを上げる）。AI Studio の AIS-7（出現と移動の純粋関数）と AIS-10（横道の口の形）の返答を取り込んでから配線する。
-   - `sim.js` の `advance`：出現（`crossersBetween`）→ 作成（`crosserStart`）→ 移動（`stepCrosser`）→ 消去（`crosserDone`）。
-   - 横断者は `separate`（人同士の押し合い）と端の押し戻しから外す。
-   - `types.js`（protected）に `Person` の任意項目（横の速さ・横断中か）、`Tunables` に `crossRate` を足す。`constants.js`・`tunables.js`（範囲）・`ramp.js`（難しさの増え方）も直す。
-   - 描画：`walls.js` で、横道の口（AIS-10）を壁に描く。人の絵は今のまま。
-4. **速くなったことの表示**：HUD に「速い」などの印を出す（`ui-layout-hud.js`・`hud-model.js`）。今は見た目で分からない。
-5. **遊んでの感想への対応**（ライブウンコ５の感想）：
-   - (1) 足の前後の操作がわからない → 最初の案内、または足の目盛りに説明を足す。倍率の数字（保留）も検討。
-   - (2) ピントの上限がわからない → HUD の「上限 6.5m」表示（`ui-layout-hud.js` の計画）が出ているか確認。
-   - (3) 潰れたウンコがウンコに見えない → AIS-9（ウンコの形の見本）の返答を見て、`smear.js` と `trail.js` の絵を直す。
-   - (4) 簡単すぎる → 横断歩行者と再調整（上の 2・3）で対応。
-   - (5) 新しい UI は悪くない → 変えない。
-6. **見た目の見本の判断**：AIS-8（歩く人の後ろ姿）と AIS-9（ウンコ）は画面で見てユーザーが判断する。
+1. **ユーザーに遊んでもらう**（模擬プレイヤーでは測れない）：バージョン 16 を公開し、次を聞く。(1) 3 回踏むとアウト・3 個拾うと 1.5 倍のルールが分かるか、HUD の「速い ×1.5」の印が見えるか、(2) 3 分ラウンドで、2:30 までに速くなれば追いつけるという筋書きが成り立つか（体感）、(3) 犯人が 0.6m の後ろに張り付いて見抜けない状況が無くなったか、(4) 横断歩行者を出したときの難しさ（`?t=crossRate:0.05` を URL に足す）。
+2. **壁の口と横断者の位置合わせ**（設計の判断が要る）：AIS-10 の `side-opening.js` は、`docs/aistudio-imports/side-opening.js.txt` と `side-opening.test.js.txt` に保管してある（未接続だと `deps` の no-orphans で落ちるため）。つなぐときに `src/render/side-opening.js` と `test/side-opening.test.js` へ戻す。横断者は今、時間のハッシュで好きな奥行きに出る（`src/core/crossing.js`）。口を決まった位置にしか描かないと、口のない壁から人が湧く。**推奨案**：口を一定の間隔（壁ごとに 12〜20m、seed で決める）に置き、横断者は直近の口から出す（`crosserStart` に渡す奥行きを口の位置に丸める）。口は `walls.js` で描く（`sideOpeningShapes` に透視投影の関数を渡す）。ユーザーの了解を得てから実装する。
+3. **横断者の既定値**：`crossRate` の既定は 0（通常プレイでは出ない）。ラウンドが進むと増える（`ramp.js`：基準が正のときだけ）。既定を上げる（例 0.05）なら、`constants.js` の 1 行と、`test/crossing-sim.test.js` の「既定は 0」の 2 件を直す。遊んでもらった感想で決める。
+4. **横断者の見た目と音**：人の絵のまま横にすべるだけ（向き・脚の振りは進行方向に合わせていない）。音（`src/audio/mix.js`）は `state.people` だけを数えるので無音。必要なら直す。
+5. **潰れたウンコの絵**（AIS-9）：`docs/sprite-mock-w1/poop-shapes.html` を画面で見て決める。私の所見：上段（ブリストル 1〜6）のうち 3・4・5 はウンコに見える。下段（踏まれた 3 種）は魚の骨・羽根に見えて、ウンコに見えない。ゲームの `smear.js` は、4 や 5 を平たく潰し、短い 1 本の引きずりを付けるだけの単純な形に直すのが現実的。AI Studio に依頼するか、直接直すか、ユーザーに聞く。
+6. **後ろ姿の人の絵**（AIS-8）：`docs/sprite-mock-w1/people-back.html`。私の所見：髪型・コート丈・かばんで 8 人は見分けられる。腕と脚が硬い。ゲームの人は 100px 前後なので細部は見えず、シルエット・髪型・かばんの差だけを使うのが現実的。採否はユーザー。
+7. **難しさの再調整**：`npm run tune`（約 70 秒）。目標は `tools/tune-targets.json` の clearRate 0.5・spottedRate 0.5（救済廃止で 2 つは同値になるので、0.6/0.4 から変えた）。今の既定（crowdCount 17・printStride 1.3）は、模擬プレイヤーがピントを合わせないとき clear 0.45〜0.5、合わせる（`focusRate` 0.5）と 0.55〜0.7。20 シードの地図はばらつきが大きいので、`--apply` はしていない。
+
+## ライブウンコ６で決まったルール（ユーザーの言葉）
+
+- 「ウンコを踏むと **3 回でアウト**」（`stepLimit` 3）。
+- 「アイテムを **3 個** 取ると最高速（歩く速さ 1.5 倍、`BOOST`）。**2:30 までに達成できれば、3 分の終了までに追いつく**」という仮説。
+- 「1 ラウンドは **3 分**」（`roundSeconds` 180。ラウンド制のまま）。
+- 「追いつく」は、今の「見抜く」判定のまま（`CLUE`：犯人が 5m 以内で焦点が合っている累計が `clueSeconds` に達する）。
+- 計算（2:30 の境目）：ウンコ 1 回で約 1.3m 遅れる。最悪 3 回で約 3.9m。2:30 に速くなる時点の犯人との距離が約 5.07m。毎秒約 0.52m で詰まり、残り 30 秒で見抜きに要る 24 秒に対して 6 秒の余裕がある。
+
+## ライブウンコ６で進んだこと（2026-12-13）
+
+このスレッドは、ユーザーの明示の指示（「残ってるタスクはサブエージェントに分散処理させて」）で、サブエージェントを使った。
+
+- **ルールの変更**：`stepLimit` 3・`roundSeconds` 180（範囲の上限を 240）・本物の出る数 `REAL_ITEM.perSecond` 0.5→0.17（180 秒で約 15 個）。音の試験は `roundSeconds` 60 に固定。golden は理由つきで更新。
+- **犯人の歩き方（`src/core/culprit-speed.js`）**：以前は、制限時間の終わりに届く計画の補正が、残り時間に比例していた。180 秒だと補正が弱く、犯人は立ち止まる分（平均約 7%）遅れ、基準の速さで歩くだけで約 50 秒で 0.6m の後ろに着き、そのまま張り付いた（ピントの最短 0.8m では合わず、見抜けない）。新しい式は、距離が約 4m から制限時間いっぱいかけて縮む計画を持ち、ずれを 10 秒で取り戻す（補正は ±0.5m/s で頭打ち）。`sim.js` は `culpritPace` を呼ぶだけ。**残る点**：一部のシード（7 など）は 140〜160 秒で 0.6m に着く。最高速（1.5 倍）で追う場合は未計測。
+- **模擬プレイヤー（`tools/tune-bot.mjs`）**：`focusRate`（既定 0。犯人までの距離へピントを合わせる確率）を追加。40 シードの見抜き数は、DEFAULT_BOT で 7→28、tune-targets の bot で 14→21（focusRate 0→1）。`tune-targets.json` の bot には `focusRate` を入れていない（入れると tune の結果が大きく変わる）。
+- **HUD**：`HudModel.boosted`（`items >= itemGoal`）と、見抜き行の中ほどの「速い ×1.5」の印（ink 地・paper 字。`ui-layout-hud.js`・`hud-model.js`）。印の右端と「N%」の間が約 8px で窮屈。`docs/ui-mock-w1/layout-preview.html` に反映。
+- **横断歩行者（AIS-7）**：`src/core/crossers.js`（出現と移動の純粋関数）を `src/core/crossing.js` の `crossingPatch` で配線した。横断者は `people` ではなく、別配列 `state.crossers`（任意項目）。理由：`tools/` の指標（ambiguity・visible・lookalikes）が `state.people` をそのまま数えるので、混ぜると指標がずれる。`separate`・端の押し戻し・再配置・犯人選出・`crowdCount` の対象外。ホーム（左が線路）には出ず、左壁がある連絡通路の区間だけに出る。`Tunables.crossRate`（範囲 0〜0.3、刻み 0.01、既定 0）。描画は `src/render/people.js` が `state.crossers` も人の絵で描く。
+- **AI Studio**：AIS-5（`ramp.js`）・AIS-6（`ui-layout*.js`）は取り込み済み。AIS-7（`crossers.js`）取り込み・配線済み。AIS-8（後ろ姿）・AIS-9（ウンコ）は見本として `docs/sprite-mock-w1/` に置いた。AIS-10（横道の口）は `docs/aistudio-imports/` に保管（上の 2 を参照）。
+- **サブエージェントの注意**：作業者の 1 人が `git stash -- src/core/sim.js` を誤って実行し、すぐ `git stash pop` で戻した。もう 1 人は、共有の撮影スクリプト `shot.cjs` を上書きした。指示文に「`git stash`・`git checkout` をしない」「スクラッチのファイル名は固有にする（例：自分の担当名を付ける）」を入れる。`test/crowd.test.js` の「人数 20 で 1 フレーム 1ms 未満」は、全体を並列で実行すると不安定（単独では通る）。
+
+## 未解決・要判断（ユーザーの判断待ち）
+
+- 壁の口と横断者の位置合わせの案（上の 2）。
+- `crossRate` の既定。
+- 潰れたウンコの絵、後ろ姿の人の絵の採否（上の 5・6）。
+- 足の目盛りに倍率の数字を出すか（保留のまま）。
+- 「自分の靴」の絵に、`docs/footprint-candidates/` の B・D 案を取り入れるか（任意）。
 
 ## ライブウンコ５で進んだこと（2026-12-13）
 

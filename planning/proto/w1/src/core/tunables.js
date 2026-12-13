@@ -11,7 +11,7 @@ export const TUNABLE_RANGES = Object.freeze({
   itemGoal: { min: 0, max: 10, step: 1 },
   printStride: { min: 0.3, max: 4, step: 0.05 },
   blurStrength: { min: 0, max: 16, step: 0.5 },
-  roundSeconds: { min: 20, max: 120, step: 5 },
+  roundSeconds: { min: 20, max: 240, step: 5 },
   stepLimit: { min: 1, max: 10, step: 1 },
   culpritSway: { min: 0, max: 3, step: 0.05 }, // ラウンドが進むと増える（ramp.js）ので広めに
   crowdWidth: { min: 0.8, max: 5, step: 0.1 },
@@ -22,6 +22,7 @@ export const TUNABLE_RANGES = Object.freeze({
   peopleFps: { min: 0, max: 30, step: 1 },
   itemSpin: { min: 0, max: 12, step: 0.5 },
   crowdNear: { min: 0, max: 1, step: 0.05 },
+  crossRate: { min: 0, max: 0.3, step: 0.01 },
 });
 
 /** @type {(keyof import('./types.js').Tunables)[]} */

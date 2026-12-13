@@ -16,6 +16,8 @@ export const RAMP = Object.freeze({
   itemGoalMax: 6, // 本物の目標数の上限
   culpritSwayStep: 0.1, // 1 ラウンドごとに増やす犯人の横揺れ [m]
   culpritSwayMaxMul: 2, // 横揺れの上限（基準に対する倍率）
+  crossRateStep: 0.02, // 1 ラウンドごとに増やす横断歩行者の出現数 [人/s]（基準が 0 のときは出さないまま）
+  crossRateMax: 0.15, // 横断歩行者の出現数の上限 [人/s]
 });
 
 /**
@@ -59,12 +61,17 @@ export function rampTunables(base, round) {
     base.culpritSway * RAMP.culpritSwayMaxMul,
     base.culpritSway + step * RAMP.culpritSwayStep,
   );
+  const rawCross =
+    base.crossRate > 0
+      ? Math.max(base.crossRate, Math.min(RAMP.crossRateMax, base.crossRate + step * RAMP.crossRateStep))
+      : 0;
   return {
     ...base,
     printStride: clampToRange('printStride', rawStride),
     clueSeconds: clampToRange('clueSeconds', rawClue),
     itemGoal: clampToRange('itemGoal', rawGoal),
     culpritSway: clampToRange('culpritSway', rawSway),
+    crossRate: clampToRange('crossRate', rawCross),
   };
 }
 
@@ -84,5 +91,6 @@ export function rampSummary(round) {
   if (next.clueSeconds > DEFAULT_TUNABLES.clueSeconds) parts.push(`見抜きに ${next.clueSeconds} 秒`);
   if (next.itemGoal > DEFAULT_TUNABLES.itemGoal) parts.push(`速くなるまで ${next.itemGoal} 個`);
   if (parts.length === 0 && next.culpritSway > DEFAULT_TUNABLES.culpritSway) parts.push('犯人の揺れが増す');
+  if (next.crossRate > DEFAULT_TUNABLES.crossRate) parts.push('横切る人が増え');
   return parts.length > 0 ? `${r} 面：${parts.join('、')}` : `${r} 面`;
 }

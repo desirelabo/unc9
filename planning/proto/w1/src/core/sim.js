@@ -9,7 +9,9 @@ import { separate } from './crowd.js';
 import { footDepth, footStep } from './foot.js';
 import { driftX, lateral, wanderX } from './wander.js';
 import { culpritTrail } from './culprit-trail.js';
+import { culpritPace } from './culprit-speed.js';
 import { createRng, crowdX } from './state.js';
+import { crossingPatch } from './crossing.js';
 /** プレイヤーの前進速度 [m/s]（減速していないときの速さ） */
 const PLAYER_SPEED = 1.0;
 /** 犯人の速さの上限（プレイヤーの速さの何倍まで） */
@@ -64,6 +66,7 @@ export function advance(state, dt, tunables) {
     time,
     player: { ...player, clue: player.clue + clueGain(state.course, people, player, dt) },
     people: keepCulpritAhead(recycleBehind(people, player.z, rnd, tunables.crowdWidth), player.z),
+    ...crossingPatch(state, time, player.z, tunables),
     trail: [...trail, ...items].filter((t) => t.z > player.z - BEHIND_LIMIT),
     score: { ...state.score, points: state.score.points + gained, items: state.score.items + real.length },
   };
@@ -85,18 +88,23 @@ function realItemAt(player, time, rnd) {
 /**
  * 犯人の今の速さ [m/s]。制限時間の終わりに、基準の速さで歩くプレイヤーの目の前 CATCH_GAP m へ届くよう、残り時間から決める。
  * @param {import('./types.js').WorldState} state 移動前の状態
- * @param {number} dt [s]
  * @param {import('./types.js').Tunables} tunables
  * @param {import('./types.js').Person} culprit
  * @returns {number}
  */
-function culpritSpeed(state, dt, tunables, culprit) {
+function culpritSpeed(state, tunables, culprit) {
   // 犯人は「基準の速さで歩くプレイヤー」に追いつくよう歩く。実際のプレイヤーの速さには合わせない
   // （ゆっくりだと逃げられ、速いと追いつける）
   const dz = culprit.z - state.time * PLAYER_SPEED;
-  const remaining = Math.max(tunables.roundSeconds - state.time, dt);
-  const v = PLAYER_SPEED - (dz - CATCH_GAP) / remaining;
-  return Math.min(Math.max(v, 0), PLAYER_SPEED * CULPRIT_MAX_FACTOR);
+  const { roundSeconds, bodyChaos: chaos } = tunables;
+  return culpritPace({
+    dz,
+    time: state.time,
+    roundSeconds,
+    base: PLAYER_SPEED,
+    maxFactor: CULPRIT_MAX_FACTOR,
+    chaos,
+  });
 }
 
 /**
@@ -114,7 +122,7 @@ function moveCrowd(people, dt, state, tunables) {
     // 立ち止まる割合（bodyPose の stop：0 歩く〜1 止まる）の間は前へ進まない。群衆と犯人は同じ規則
     const walk = dt * (1 - bodyPose(p, { seed: state.seed, t: state.time }, tunables.bodyChaos).stop);
     return p.kind === 'culprit'
-      ? { ...p, z: p.z + culpritSpeed(state, dt, tunables, p) * walk, x: driftX(p.x, aimX, dt) }
+      ? { ...p, z: p.z + culpritSpeed(state, tunables, p) * walk, x: driftX(p.x, aimX, dt) }
       : {
           ...p,
           z: p.z + p.speed * walk,

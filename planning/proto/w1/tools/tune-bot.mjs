@@ -15,6 +15,8 @@ import { ITEM_SEEN, viewOf } from './tune-vis.mjs';
  * 'dodger' の既定（tune-targets.json の bot で上書きする）。missRate：よけ損なう確率、seekRate：焦点を跡の遠くに合わせる確率、
  * findRate：紛らわしい人がいないときに、見て回る1回（LOOK_SEC）で犯人を見つける確率（0 なら犯人を探さない）。
  * paceRate：反応の機会ごとに、足の前後を使う判断（paceAction）をする確率（0 なら使わない＝今までと同じ結果）
+ * focusRate：反応の機会ごとに、見えている犯人（CLUE.range 以内）の距離へ焦点を合わせ直す確率（0 なら使わない＝今までと同じ結果。
+ * 人は見えた人にピントを合わせにいく。毎回ではなく不完全にする）
  */
 export const DEFAULT_BOT = Object.freeze({
   lookAhead: 2,
@@ -24,6 +26,7 @@ export const DEFAULT_BOT = Object.freeze({
   readRate: 0.5,
   findRate: 0,
   paceRate: 0,
+  focusRate: 0,
 });
 /** 足の方針：追っている犯人が、基準のピントの届く距離（focusReach(0)）よりこれだけ手前より遠ければ前へ出す [m] */
 const PACE_MARGIN = 0.5;
@@ -88,6 +91,8 @@ export function createBrain(seed, itemSpin = 0) {
     nextLook: 0,
     /** 犯人を見つけて目で追っているか（人に隠れたら見失う） */
     tracking: false,
+    /** 最後に見直したとき（LOOK_SEC ごと）に見えていた人の id */
+    seenPeople: new Set(),
   };
 }
 
@@ -165,6 +170,7 @@ function perceive(state, bot, brain) {
     if (!brain.verdict.has(id)) brain.verdict.set(id, recognizes(t, brain));
     if (brain.verdict.get(id)) brain.seen.set(id, state.time);
   }
+  brain.seenPeople = view.seen;
   findCulprit(state, view.seen, bot, brain);
 }
 
@@ -178,6 +184,20 @@ function trackAction(s, tracking) {
   if (!culprit) return null;
   const dz = depthOf(s, culprit.z, culprit.x);
   if (dz <= 0 || Math.abs(1 / dz - 1 / s.player.focus) <= CLUE.maxDiopter / 2) return null;
+  return { type: 'setFocus', focus: dz };
+}
+
+/**
+ * 見えている犯人が CLUE.range 以内にいて、焦点が CLUE.maxDiopter の半分より外れていれば、犯人の距離へ合わせる Action（なければ null）。
+ * 犯人が見えていない（最後の見直しで人に隠れていた）ときは、位置を知らないので合わせない。
+ * @param {import('../src/core/types.js').WorldState} s
+ * @param {Set<number>} seenPeople
+ */
+export function focusCulpritAction(s, seenPeople) {
+  const culprit = s.people.find((p) => p.kind === 'culprit');
+  if (!culprit || !seenPeople.has(culprit.id)) return null;
+  const dz = depthOf(s, culprit.z, culprit.x);
+  if (dz <= 0 || dz > CLUE.range || Math.abs(1 / dz - 1 / s.player.focus) <= CLUE.maxDiopter / 2) return null;
   return { type: 'setFocus', focus: dz };
 }
 
@@ -339,6 +359,21 @@ export function paceAction(state, tracking) {
 const paceOn = (bot, brain) => bot.paceRate > 0 && brain.rnd() < bot.paceRate;
 
 /**
+ * 反応とは別の、犯人へ焦点を合わせる Action と足の Action（それぞれ focusRate・paceRate の確率。0 なら乱数を引かず空）。
+ * @param {import('../src/core/types.js').WorldState} known 知っている物だけを持つ状態
+ * @param {import('../src/core/types.js').WorldState} state
+ * @param {typeof DEFAULT_BOT} bot
+ * @param {ReturnType<typeof createBrain>} brain
+ * @returns {import('../src/core/types.js').Action[]}
+ */
+function extraActions(known, state, bot, brain) {
+  const focus =
+    bot.focusRate > 0 && brain.rnd() < bot.focusRate ? focusCulpritAction(state, brain.seenPeople) : null;
+  const pace = paceOn(bot, brain) ? paceAction(known, brain.tracking) : null;
+  return [...(focus ? [focus] : []), ...(pace ? [pace] : [])];
+}
+
+/**
  * 1フレームぶんの模擬プレイヤーの Action。機会でなければ空。よけた時刻と反応の機会の時刻は brain に記録する。
  * 見た物の記録は LOOK_SEC ごとに更新する（dodger のときだけ）。
  * @param {import('../src/core/types.js').WorldState} state
@@ -353,8 +388,7 @@ export function reactFrame(state, kind, bot, brain) {
   if (brain.last !== undefined && state.time - brain.last < bot.reactionSec) return [];
   const known = knownState(state, brain);
   const r = reaction(known, bot, brain.rnd, brain.tracking);
-  const pace = paceOn(bot, brain) ? paceAction(known, brain.tracking) : null;
-  const actions = [...(r ? r.actions : []), ...(pace ? [pace] : [])];
+  const actions = [...(r ? r.actions : []), ...extraActions(known, state, bot, brain)];
   if (actions.length === 0) return [];
   brain.last = state.time;
   if (r?.dodged) brain.sidestepTimes.push(state.time);

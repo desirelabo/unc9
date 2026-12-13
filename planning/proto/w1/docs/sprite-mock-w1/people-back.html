@@ -1,0 +1,1398 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AIS-8 歩く人の後ろ姿見本（白黒・ベジェ曲線）</title>
+    <style>
+      :root {
+        --bg: #ececec;
+        --paper: #f7f7f7;
+        --card: #e4e4e4;
+        --ink: #141414;
+        --ink2: #3a3a3a;
+        --mute: #666666;
+        --line: #bdbdbd;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+        font-size: 13px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 16px 12px 36px;
+      }
+      header {
+        border-bottom: 2px solid var(--ink);
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+      }
+      h1 {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        margin-bottom: 4px;
+      }
+      .lead {
+        font-size: 12px;
+        color: var(--ink2);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      button {
+        appearance: none;
+        background: var(--paper);
+        color: var(--ink);
+        border: 1px solid var(--ink);
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      section {
+        margin-top: 20px;
+      }
+      .sec-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 6px;
+        border-bottom: 1px solid var(--ink2);
+        padding-bottom: 4px;
+        margin-bottom: 10px;
+      }
+      .sec-head h2 {
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .sec-note {
+        font-size: 11px;
+        color: var(--mute);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (min-width: 720px) {
+        .grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 12px;
+        }
+      }
+      .card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+      }
+      .stage {
+        background: var(--card);
+        position: relative;
+        width: 100%;
+        aspect-ratio: 170 / 268;
+        border-bottom: 1px solid var(--line);
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .meta {
+        padding: 8px 8px 9px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .meta-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .meta-desc {
+        font-size: 11px;
+        color: var(--ink2);
+      }
+      .meta-spec {
+        font-size: 11px;
+        color: var(--mute);
+        font-variant-numeric: tabular-nums;
+        margin-top: 2px;
+        padding-top: 3px;
+        border-top: 1px solid var(--line);
+      }
+      .walk-preview {
+        margin-top: 12px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        padding: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+      }
+      .walk-preview-stage {
+        width: 120px;
+        height: 190px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        flex: 0 0 auto;
+      }
+      .walk-preview-stage canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .walk-preview-info {
+        flex: 1 1 200px;
+        font-size: 12px;
+        color: var(--ink2);
+      }
+      .walk-preview-info strong {
+        color: var(--ink);
+      }
+      footer {
+        margin-top: 24px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+        font-size: 11px;
+        color: var(--mute);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>歩く人の後ろ姿見本（白黒・ベジェ曲線）</h1>
+        <p class="lead">
+          基準身長 172cm 統一。男性 7.5〜8.0 頭身（肩幅/腰幅 ≒ 1.18）、女性 7.0〜7.5 頭身（肩幅/腰幅 ≒
+          1.03）、脚長 ≒ 身長の 50%、頭幅 ≒ 身長の 1/9。
+        </p>
+        <div class="controls">
+          <button id="btn-guides" type="button" aria-pressed="false">寸法補助線：OFF</button>
+          <button id="btn-anim" type="button" aria-pressed="false">4段階 連続再生：OFF</button>
+        </div>
+      </header>
+
+      <section aria-labelledby="h-cast">
+        <div class="sec-head">
+          <h2 id="h-cast">上段：男性 4 人・女性 4 人の後ろ姿（172cm 統一）</h2>
+          <span class="sec-note">髪型・肩幅と腰の曲線・コート裾・かばんの差</span>
+        </div>
+        <div id="grid-cast" class="grid"></div>
+      </section>
+
+      <section aria-labelledby="h-walk">
+        <div class="sec-head">
+          <h2 id="h-walk">下段：同一人物の歩行 4 段階（後ろ姿）</h2>
+          <span class="sec-note"
+            >対象：M3（中丈コート・斜め掛けバッグ）／腰の左右移動・腕の振り・かかとの浮き</span
+          >
+        </div>
+        <div id="grid-walk" class="grid"></div>
+        <div class="walk-preview">
+          <div class="walk-preview-stage">
+            <canvas id="canvas-anim" width="170" height="268" aria-label="4段階の連続歩行プレビュー"></canvas>
+          </div>
+          <div class="walk-preview-info">
+            <div><strong id="anim-label">段階 1：右足が前（停止中）</strong></div>
+            <p>
+              「4段階 連続再生」を押すと、上の 4
+              姿勢を順に切り替えて重心の上下・腰の揺れ・腕と足の連動を確認できます。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        すべて Canvas 2D のベジェ曲線（bezierCurveTo /
+        quadraticCurveTo）のみで描画。白黒階調のみ、外部ライブラリ不使用。
+      </footer>
+    </div>
+
+    <script>
+      (() => {
+        const CW = 170;
+        const CH = 268;
+        const H = 216; // 172cm 相当の基準身長 [px]
+        const GROUND_Y = 248;
+        const BASE_TOP_Y = GROUND_Y - H;
+        const CX = CW / 2;
+
+        /** 歩行の 4 段階パラメータ（後ろから見た自然な重心移動・肩腰の逆傾き・腕振り・かかと浮き） */
+        const POSES = {
+          R_FWD: {
+            title: '段階 1：右足が前',
+            note: '左かかと浮き・左腕前（肘曲げ）・右腕後ろ',
+            bob: 3.6,
+            hipShift: -1.4,
+            shoulderTilt: -1.8, // 右肩がわずかに上がり左肩が前へ
+            armL: 0.9, // + = 前へ振り（肘曲げ）
+            armR: -0.85, // - = 後ろへ振り（手前側）
+            legL: { step: -1.0, bend: 0.25, lift: 5.5, heel: true, xOff: -1.5 },
+            legR: { step: 0.95, bend: 0.1, lift: 2.2, heel: false, xOff: 1.5 },
+          },
+          PASS_R: {
+            title: '段階 2：両足が揃う（右支え）',
+            note: '右脚で支え重心最高・左足通過（靴先浮き）',
+            bob: -2.8,
+            hipShift: 3.0,
+            shoulderTilt: 1.0,
+            armL: 0.1,
+            armR: -0.1,
+            legL: { step: 0.0, bend: 0.55, lift: 9.0, heel: true, xOff: 1.2 },
+            legR: { step: 0.0, bend: 0.0, lift: 0.0, heel: false, xOff: 0.0 },
+          },
+          L_FWD: {
+            title: '段階 3：左足が前',
+            note: '右かかと浮き・右腕前（肘曲げ）・左腕後ろ',
+            bob: 3.6,
+            hipShift: 1.4,
+            shoulderTilt: 1.8,
+            armL: -0.85,
+            armR: 0.9,
+            legL: { step: 0.95, bend: 0.1, lift: 2.2, heel: false, xOff: -1.5 },
+            legR: { step: -1.0, bend: 0.25, lift: 5.5, heel: true, xOff: 1.5 },
+          },
+          PASS_L: {
+            title: '段階 4：両足が揃う（左支え）',
+            note: '左脚で支え重心最高・右足通過（靴先浮き）',
+            bob: -2.8,
+            hipShift: -3.0,
+            shoulderTilt: -1.0,
+            armL: -0.1,
+            armR: 0.1,
+            legL: { step: 0.0, bend: 0.0, lift: 0.0, heel: false, xOff: 0.0 },
+            legR: { step: 0.0, bend: 0.55, lift: 9.0, heel: true, xOff: -1.2 },
+          },
+        };
+
+        /** 上段の 8 人（男性 4・女性 4） */
+        const CAST = [
+          {
+            id: 'M1',
+            name: '男性 1：短髪・ジャケット',
+            desc: '刈り上げ短髪／スーツ上着／右手ブリーフケース',
+            sex: 'M',
+            headRatio: 7.8,
+            headWidthRatio: 1 / 9.0,
+            hipWidthRatio: 0.208,
+            shoulderHipRatio: 1.19,
+            waistHipRatio: 0.89,
+            hair: 'shortCrop',
+            coat: 'jacket',
+            pants: 'slim',
+            bag: 'briefcaseR',
+            pose: 'R_FWD',
+            tone: { coat: '#242424', pants: '#181818', hair: '#121212', skin: '#787878', bag: '#111111' },
+          },
+          {
+            id: 'M2',
+            name: '男性 2：ロングコート',
+            desc: '丸み短髪／ロングトレンチ裾広がり／リュック',
+            sex: 'M',
+            headRatio: 8.0,
+            headWidthRatio: 1 / 9.2,
+            hipWidthRatio: 0.212,
+            shoulderHipRatio: 1.18,
+            waistHipRatio: 0.92,
+            hair: 'shortRound',
+            coat: 'longCoat',
+            pants: 'straight',
+            bag: 'backpack',
+            pose: 'L_FWD',
+            tone: { coat: '#383838', pants: '#1b1b1b', hair: '#151515', skin: '#7c7c7c', bag: '#191919' },
+          },
+          {
+            id: 'M3',
+            name: '男性 3：中丈コート',
+            desc: '癖っ毛短髪／ステンカラー中丈／斜め掛けバッグ',
+            sex: 'M',
+            headRatio: 7.6,
+            headWidthRatio: 1 / 8.9,
+            hipWidthRatio: 0.21,
+            shoulderHipRatio: 1.17,
+            waistHipRatio: 0.9,
+            hair: 'shortWave',
+            coat: 'midCoat',
+            pants: 'straight',
+            bag: 'messenger',
+            pose: 'R_FWD',
+            tone: { coat: '#2e2e2e', pants: '#1a1a1a', hair: '#141414', skin: '#7a7a7a', bag: '#161616' },
+          },
+          {
+            id: 'M4',
+            name: '男性 4：ブルゾン・トート',
+            desc: '襟足やや長め／短丈ブルゾン／左肩トート',
+            sex: 'M',
+            headRatio: 7.7,
+            headWidthRatio: 1 / 9.0,
+            hipWidthRatio: 0.205,
+            shoulderHipRatio: 1.18,
+            waistHipRatio: 0.87,
+            hair: 'mediumBack',
+            coat: 'blouson',
+            pants: 'slim',
+            bag: 'toteL',
+            pose: 'L_FWD',
+            tone: { coat: '#2a2a2a', pants: '#202020', hair: '#161616', skin: '#7c7c7c', bag: '#4a4a4a' },
+          },
+          {
+            id: 'F1',
+            name: '女性 1：ロングヘア・ロングコート',
+            desc: 'ストレートロング／Aラインコート／右肩ショルダー',
+            sex: 'F',
+            headRatio: 7.3,
+            headWidthRatio: 1 / 9.2,
+            hipWidthRatio: 0.212,
+            shoulderHipRatio: 1.03,
+            waistHipRatio: 0.76,
+            hair: 'longStraight',
+            coat: 'aLineLong',
+            pants: 'slim',
+            bag: 'shoulderR',
+            pose: 'R_FWD',
+            tone: { coat: '#404040', pants: '#1c1c1c', hair: '#141414', skin: '#8a8a8a', bag: '#1c1c1c' },
+          },
+          {
+            id: 'F2',
+            name: '女性 2：結び髪・ショート上着',
+            desc: '低めポニーテール（うなじ露出）／短丈上着／手提げ',
+            sex: 'F',
+            headRatio: 7.4,
+            headWidthRatio: 1 / 9.3,
+            hipWidthRatio: 0.21,
+            shoulderHipRatio: 1.02,
+            waistHipRatio: 0.75,
+            hair: 'ponytail',
+            coat: 'shortJacket',
+            pants: 'slim',
+            bag: 'handbagL',
+            pose: 'L_FWD',
+            tone: { coat: '#2c2c2c', pants: '#1f1f1f', hair: '#131313', skin: '#8c8c8c', bag: '#171717' },
+          },
+          {
+            id: 'F3',
+            name: '女性 3：膨らみボブ・スカート',
+            desc: '丸みボブ／カーディガン＋膝丈スカート／左肩トート',
+            sex: 'F',
+            headRatio: 7.1,
+            headWidthRatio: 1 / 9.0,
+            hipWidthRatio: 0.216,
+            shoulderHipRatio: 1.04,
+            waistHipRatio: 0.77,
+            hair: 'bob',
+            coat: 'cardiganSkirt',
+            pants: 'bareLegs',
+            bag: 'toteL',
+            pose: 'R_FWD',
+            tone: { coat: '#363636', pants: '#828282', hair: '#161616', skin: '#888888', bag: '#222222' },
+          },
+          {
+            id: 'F4',
+            name: '女性 4：まとめ髪・ワイドパンツ',
+            desc: 'お団子まとめ髪／中丈トレンチ／ワイドパンツ＋小リュック',
+            sex: 'F',
+            headRatio: 7.2,
+            headWidthRatio: 1 / 9.1,
+            hipWidthRatio: 0.214,
+            shoulderHipRatio: 1.03,
+            waistHipRatio: 0.78,
+            hair: 'bun',
+            coat: 'midTrenchF',
+            pants: 'wide',
+            bag: 'miniPack',
+            pose: 'L_FWD',
+            tone: { coat: '#454545', pants: '#232323', hair: '#151515', skin: '#8a8a8a', bag: '#1d1d1d' },
+          },
+        ];
+
+        /** 寸法計算：すべての描画と下部の数値表記で共有する */
+        function metricsOf(p, pose) {
+          const headH = H / p.headRatio;
+          const headW = H * p.headWidthRatio;
+          const hipW = H * p.hipWidthRatio;
+          const shoulderW = hipW * p.shoulderHipRatio;
+          const waistW = hipW * p.waistHipRatio;
+          const topY = BASE_TOP_Y + pose.bob;
+          const neckTop = topY + headH * 0.86;
+          const shoulderY = topY + headH * 1.32;
+          const armpitY = topY + H * 0.255;
+          const waistY = topY + H * (p.sex === 'F' ? 0.37 : 0.39);
+          const hipY = topY + H * 0.49;
+          const crotchY = topY + H * 0.5;
+          const kneeY = topY + H * 0.735;
+          const cx = CX + pose.hipShift;
+          return {
+            headH,
+            headW,
+            hipW,
+            shoulderW,
+            waistW,
+            topY,
+            neckTop,
+            shoulderY,
+            armpitY,
+            waistY,
+            hipY,
+            crotchY,
+            kneeY,
+            cx,
+            shL: { x: cx - shoulderW / 2, y: shoulderY - pose.shoulderTilt },
+            shR: { x: cx + shoulderW / 2, y: shoulderY + pose.shoulderTilt },
+          };
+        }
+
+        /** 地面の接地影（透過ベジェ楕円） */
+        function drawGroundShadow(ctx, m, pose) {
+          const drawOne = (x, lift) => {
+            const rx = Math.max(8, 15 - lift * 0.5);
+            const ry = Math.max(2.5, 4.4 - lift * 0.15);
+            const y = GROUND_Y + 1;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0.08, 0.24 - lift * 0.015);
+            ctx.fillStyle = '#141414';
+            ctx.beginPath();
+            ctx.moveTo(x - rx, y);
+            ctx.bezierCurveTo(x - rx, y - ry, x + rx, y - ry, x + rx, y);
+            ctx.bezierCurveTo(x + rx, y + ry, x - rx, y + ry, x - rx, y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          };
+          drawOne(m.cx - m.hipW * 0.24 + pose.legL.xOff, pose.legL.lift);
+          drawOne(m.cx + m.hipW * 0.24 + pose.legR.xOff, pose.legR.lift);
+        }
+
+        /** 1 本の脚と靴（後ろ姿：太もも→膝裏→ふくらはぎ→アキレス腱→靴＋浮いたかかと） */
+        function drawLeg(ctx, p, m, side, legPose) {
+          const dir = side === 'L' ? -1 : 1;
+          const hipHalf = m.hipW / 2;
+          const topX = m.cx + dir * hipHalf * 0.46;
+          const topY = m.crotchY - 6;
+          const footY = GROUND_Y - legPose.lift;
+          const footX = topX + legPose.xOff + dir * 1.4;
+          const kneeY = topY + (footY - topY) * (0.47 - legPose.bend * 0.08);
+          const kneeX = (topX + footX) / 2 + dir * (legPose.bend * 2.2);
+          const calfY = kneeY + (footY - kneeY) * 0.34;
+          const ankleY = footY - 12;
+
+          const isWide = p.pants === 'wide';
+          const isBare = p.pants === 'bareLegs';
+          const isSlim = p.pants === 'slim';
+          const wThigh = isWide ? 14.5 : isSlim ? 10.6 : 11.6;
+          const wKnee = isWide ? 13.8 : isBare ? 6.6 : isSlim ? 8.0 : 9.4;
+          const wCalf = isWide ? 14.4 : isBare ? 7.6 : isSlim ? 8.2 : 9.6;
+          const wAnkle = isWide ? 14.2 : isBare ? 4.4 : isSlim ? 6.0 : 7.6;
+
+          ctx.save();
+          ctx.fillStyle = p.tone.pants;
+          ctx.beginPath();
+          // 外側輪郭（腰→太もも→膝→ふくらはぎ→足首）
+          ctx.moveTo(topX + dir * wThigh * 0.95, topY);
+          ctx.bezierCurveTo(
+            topX + dir * (wThigh * 1.05),
+            (topY + kneeY) * 0.5,
+            kneeX + dir * (wKnee * 1.02),
+            kneeY - 8,
+            kneeX + dir * wKnee,
+            kneeY,
+          );
+          ctx.bezierCurveTo(
+            kneeX + dir * (wCalf * 1.12),
+            calfY - 4,
+            footX + dir * (wCalf * 1.05),
+            calfY + 8,
+            footX + dir * wAnkle,
+            ankleY,
+          );
+          // 裾〜内側足首
+          ctx.quadraticCurveTo(footX, ankleY + 2.5, footX - dir * wAnkle, ankleY);
+          // 内側輪郭（足首→内側ふくらはぎ→膝裏→股下）
+          ctx.bezierCurveTo(
+            footX - dir * (wCalf * 0.95),
+            calfY + 10,
+            kneeX - dir * (wCalf * 1.04),
+            calfY - 3,
+            kneeX - dir * wKnee * 0.92,
+            kneeY,
+          );
+          ctx.bezierCurveTo(
+            kneeX - dir * (wKnee * 0.95),
+            kneeY - 10,
+            topX - dir * (wThigh * 0.9),
+            (topY + kneeY) * 0.5,
+            topX - dir * wThigh * 0.78,
+            topY,
+          );
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#111111';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+
+          // ズボンの中央折り目・膝裏の影線
+          ctx.strokeStyle = isBare ? 'rgba(20,20,20,0.35)' : 'rgba(255,255,255,0.14)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          if (isBare) {
+            ctx.moveTo(kneeX - dir * 3.5, kneeY);
+            ctx.quadraticCurveTo(kneeX, kneeY + 1.8, kneeX + dir * 3.5, kneeY);
+            ctx.moveTo(footX, calfY + 12);
+            ctx.quadraticCurveTo(footX, ankleY - 4, footX, ankleY);
+          } else {
+            ctx.moveTo(topX, topY + 12);
+            ctx.bezierCurveTo(kneeX, kneeY, kneeX, calfY, footX, ankleY - 2);
+          }
+          ctx.stroke();
+
+          // 靴（後ろ姿：かかと＋浮いている時は靴底の暗い楕円が見える）
+          const shoeW = isBare ? 5.8 : 7.0;
+          const shoeTop = ankleY - (isBare ? 0 : 1);
+          ctx.fillStyle = '#121212';
+          ctx.beginPath();
+          ctx.moveTo(footX - shoeW * 0.85, shoeTop);
+          ctx.bezierCurveTo(footX - shoeW, footY - 4, footX - shoeW * 0.95, footY, footX, footY);
+          ctx.bezierCurveTo(
+            footX + shoeW * 0.95,
+            footY,
+            footX + shoeW,
+            footY - 4,
+            footX + shoeW * 0.85,
+            shoeTop,
+          );
+          ctx.closePath();
+          ctx.fill();
+
+          if (legPose.heel) {
+            // 蹴り出しでかかとが浮き、靴底の裏面（濃い黒＋縁のハイライト）が見える
+            ctx.fillStyle = '#0a0a0a';
+            ctx.beginPath();
+            ctx.moveTo(footX - shoeW * 0.8, footY - 4.5);
+            ctx.bezierCurveTo(
+              footX - shoeW * 0.9,
+              footY + 3,
+              footX + shoeW * 0.9,
+              footY + 3,
+              footX + shoeW * 0.8,
+              footY - 4.5,
+            );
+            ctx.bezierCurveTo(
+              footX + shoeW * 0.4,
+              footY - 7,
+              footX - shoeW * 0.4,
+              footY - 7,
+              footX - shoeW * 0.8,
+              footY - 4.5,
+            );
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#5e5e5e';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        /** 1 本の腕（肩峰→上腕→肘→前腕→手。体に張り付かない自然な隙間と肘の曲がり） */
+        function drawArm(ctx, p, m, side, swing, bag) {
+          const dir = side === 'L' ? -1 : 1;
+          const sh = side === 'L' ? m.shL : m.shR;
+          const holdingBrief = bag === 'briefcaseR' && side === 'R';
+          const holdingHand = bag === 'handbagL' && side === 'L';
+          const effSwing = holdingBrief || holdingHand ? -0.15 : swing;
+
+          const armLen = H * 0.345;
+          const upperLen = armLen * 0.49;
+          const foreLen = armLen * 0.51;
+          const outGap = p.sex === 'F' ? 4.8 : 6.0;
+          const foreshorten = effSwing > 0 ? 1 - effSwing * 0.14 : 1 + Math.abs(effSwing) * 0.04;
+          const elbowX = sh.x + dir * (outGap + (effSwing < 0 ? 2.5 : 0.8));
+          const elbowY = sh.y + upperLen * foreshorten;
+          const wristX = elbowX + dir * (effSwing > 0 ? -2.8 : 2.2);
+          const wristY = elbowY + foreLen * (effSwing > 0 ? 0.8 : 0.98);
+
+          const wSh = p.sex === 'F' ? 6.2 : 7.6;
+          const wEl = p.sex === 'F' ? 5.2 : 6.4;
+          const wWr = p.sex === 'F' ? 3.8 : 4.7;
+
+          ctx.save();
+          ctx.fillStyle = p.tone.coat;
+          ctx.beginPath();
+          // 外側：三角筋の丸み→肘外→袖口外
+          ctx.moveTo(sh.x + dir * 1.5, sh.y - 3);
+          ctx.bezierCurveTo(
+            sh.x + dir * (wSh + 3.5),
+            sh.y + 4,
+            elbowX + dir * (wEl + 1.5),
+            elbowY - 10,
+            elbowX + dir * wEl,
+            elbowY,
+          );
+          ctx.bezierCurveTo(
+            elbowX + dir * (wEl * 0.92),
+            elbowY + 12,
+            wristX + dir * (wWr + 1),
+            wristY - 8,
+            wristX + dir * wWr,
+            wristY,
+          );
+          // 袖口
+          ctx.quadraticCurveTo(wristX, wristY + 1.8, wristX - dir * wWr, wristY);
+          // 内側：袖口内→肘内→脇下
+          ctx.bezierCurveTo(
+            wristX - dir * (wWr * 0.9),
+            wristY - 10,
+            elbowX - dir * (wEl * 0.88),
+            elbowY + 8,
+            elbowX - dir * (wEl * 0.85),
+            elbowY - 2,
+          );
+          ctx.bezierCurveTo(
+            elbowX - dir * (wEl * 0.85),
+            elbowY - 14,
+            sh.x - dir * 1.5,
+            sh.y + 16,
+            sh.x - dir * 2.5,
+            sh.y + 10,
+          );
+          ctx.closePath();
+          ctx.fill();
+
+          // 袖の輪郭と肘のシワ線
+          ctx.strokeStyle = '#111111';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+          ctx.beginPath();
+          ctx.moveTo(elbowX - dir * 2, elbowY);
+          ctx.quadraticCurveTo(elbowX, elbowY + 2, elbowX + dir * 3, elbowY - 1);
+          ctx.stroke();
+
+          // 手（後ろから見た手の甲と指の自然な先細り）
+          const handLen = 11.5;
+          ctx.fillStyle = p.tone.skin;
+          ctx.beginPath();
+          ctx.moveTo(wristX - dir * (wWr * 0.78), wristY);
+          ctx.bezierCurveTo(
+            wristX - dir * (wWr * 0.95),
+            wristY + handLen * 0.55,
+            wristX - dir * 1.2,
+            wristY + handLen,
+            wristX + dir * 1.2,
+            wristY + handLen,
+          );
+          ctx.bezierCurveTo(
+            wristX + dir * (wWr * 0.9),
+            wristY + handLen * 0.6,
+            wristX + dir * (wWr * 0.82),
+            wristY + 2,
+            wristX + dir * (wWr * 0.72),
+            wristY,
+          );
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#222222';
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+          ctx.restore();
+
+          return { elbowX, elbowY, wristX, wristY };
+        }
+
+        /** 胴体・コート・スカート（男女の肩腰比とウエスト曲線・裾の広がりをベジェ曲線で描く） */
+        function drawTorso(ctx, p, m) {
+          const shL = m.shL;
+          const shR = m.shR;
+          const wHalf = m.waistW / 2;
+          const hHalf = m.hipW / 2;
+          const neckHalf = p.sex === 'F' ? 5.2 : 6.6;
+
+          let hemY = m.crotchY + 8;
+          let hemHalf = hHalf * 1.06;
+          if (p.coat === 'longCoat') {
+            hemY = m.kneeY + 14;
+            hemHalf = hHalf * 1.32;
+          } else if (p.coat === 'aLineLong') {
+            hemY = m.kneeY + 16;
+            hemHalf = hHalf * 1.44;
+          } else if (p.coat === 'midCoat' || p.coat === 'midTrenchF') {
+            hemY = m.crotchY + 34;
+            hemHalf = hHalf * (p.sex === 'F' ? 1.28 : 1.18);
+          } else if (p.coat === 'blouson' || p.coat === 'shortJacket') {
+            hemY = m.hipY - 4;
+            hemHalf = hHalf * 0.98;
+          } else if (p.coat === 'cardiganSkirt') {
+            hemY = m.hipY + 2;
+            hemHalf = hHalf * 1.02;
+          }
+
+          // F3 の膝丈スカートは上着の下に先に描く
+          if (p.coat === 'cardiganSkirt') {
+            const skTop = m.waistY + 2;
+            const skBot = m.kneeY - 2;
+            const skHem = hHalf * 1.18;
+            ctx.save();
+            ctx.fillStyle = '#222222';
+            ctx.beginPath();
+            ctx.moveTo(m.cx - wHalf, skTop);
+            ctx.bezierCurveTo(
+              m.cx - hHalf * 1.06,
+              m.hipY - 4,
+              m.cx - skHem,
+              m.hipY + 18,
+              m.cx - skHem,
+              skBot,
+            );
+            ctx.quadraticCurveTo(m.cx, skBot + 3.5, m.cx + skHem, skBot);
+            ctx.bezierCurveTo(
+              m.cx + skHem,
+              m.hipY + 18,
+              m.cx + hHalf * 1.06,
+              m.hipY - 4,
+              m.cx + wHalf,
+              skTop,
+            );
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+            ctx.beginPath();
+            ctx.moveTo(m.cx - 4, m.hipY + 4);
+            ctx.quadraticCurveTo(m.cx - 5, skBot - 8, m.cx - 6, skBot - 1);
+            ctx.moveTo(m.cx + 5, m.hipY + 4);
+            ctx.quadraticCurveTo(m.cx + 6, skBot - 8, m.cx + 7, skBot - 1);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.fillStyle = p.tone.coat;
+          ctx.beginPath();
+          // 左首元→僧帽筋→左肩峰
+          ctx.moveTo(m.cx - neckHalf, m.neckTop + 6);
+          ctx.bezierCurveTo(
+            m.cx - neckHalf - 6,
+            shL.y - (p.sex === 'M' ? 6 : 2),
+            shL.x + 6,
+            shL.y - (p.sex === 'M' ? 3 : 5),
+            shL.x,
+            shL.y + 2,
+          );
+          // 左脇→ウエストくびれ→左腰→裾左
+          ctx.bezierCurveTo(
+            shL.x - 1,
+            m.armpitY,
+            m.cx - wHalf - (p.sex === 'M' ? 2 : 0.5),
+            m.waistY - 6,
+            m.cx - wHalf,
+            m.waistY,
+          );
+          ctx.bezierCurveTo(
+            m.cx - hHalf * (p.sex === 'F' ? 1.08 : 1.02),
+            m.hipY - 4,
+            m.cx - hemHalf,
+            (m.hipY + hemY) * 0.55,
+            m.cx - hemHalf,
+            hemY,
+          );
+          // 裾の自然な曲線
+          ctx.quadraticCurveTo(m.cx, hemY + 4.5, m.cx + hemHalf, hemY);
+          // 裾右→右腰→ウエストくびれ→右肩峰
+          ctx.bezierCurveTo(
+            m.cx + hemHalf,
+            (m.hipY + hemY) * 0.55,
+            m.cx + hHalf * (p.sex === 'F' ? 1.08 : 1.02),
+            m.hipY - 4,
+            m.cx + wHalf,
+            m.waistY,
+          );
+          ctx.bezierCurveTo(
+            m.cx + wHalf + (p.sex === 'M' ? 2 : 0.5),
+            m.waistY - 6,
+            shR.x + 1,
+            m.armpitY,
+            shR.x,
+            shR.y + 2,
+          );
+          // 右肩峰→僧帽筋→右首元
+          ctx.bezierCurveTo(
+            shR.x - 6,
+            shR.y - (p.sex === 'M' ? 3 : 5),
+            m.cx + neckHalf + 6,
+            shR.y - (p.sex === 'M' ? 6 : 2),
+            m.cx + neckHalf,
+            m.neckTop + 6,
+          );
+          ctx.closePath();
+          ctx.fill();
+
+          // 輪郭・襟の折り返し・背中心の縫い目
+          ctx.strokeStyle = '#111111';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(m.cx - neckHalf - 3, m.neckTop + 8);
+          ctx.quadraticCurveTo(m.cx, m.neckTop + 14, m.cx + neckHalf + 3, m.neckTop + 8);
+          ctx.moveTo(m.cx, m.neckTop + 13);
+          ctx.quadraticCurveTo(m.cx, m.waistY, m.cx, hemY - 2);
+          if (p.coat === 'longCoat' || p.coat === 'aLineLong' || p.coat === 'midTrenchF') {
+            ctx.moveTo(m.cx - wHalf - 1, m.waistY);
+            ctx.quadraticCurveTo(m.cx, m.waistY + 2.5, m.cx + wHalf + 1, m.waistY);
+          }
+          ctx.stroke();
+
+          // 肩甲骨まわりの淡いハイライト
+          ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+          ctx.beginPath();
+          ctx.moveTo(shL.x + 6, shL.y + 8);
+          ctx.quadraticCurveTo(m.cx - 8, m.armpitY + 4, m.cx - 6, m.waistY - 12);
+          ctx.moveTo(shR.x - 6, shR.y + 8);
+          ctx.quadraticCurveTo(m.cx + 8, m.armpitY + 4, m.cx + 6, m.waistY - 12);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        /** 首・後頭部・髪型（個人差をベジェ曲線で描き分ける） */
+        function drawHeadAndHair(ctx, p, m) {
+          const hw = m.headW / 2;
+          const hh = m.headH;
+          const top = m.topY;
+          const neckHalf = p.sex === 'F' ? 4.4 : 5.8;
+
+          ctx.save();
+          // 首（うなじ）
+          ctx.fillStyle = p.tone.skin;
+          ctx.beginPath();
+          ctx.moveTo(m.cx - neckHalf, top + hh * 0.72);
+          ctx.quadraticCurveTo(m.cx - neckHalf + 0.6, m.neckTop + 4, m.cx - neckHalf - 1.5, m.neckTop + 10);
+          ctx.quadraticCurveTo(m.cx, m.neckTop + 13, m.cx + neckHalf + 1.5, m.neckTop + 10);
+          ctx.quadraticCurveTo(m.cx + neckHalf - 0.6, m.neckTop + 4, m.cx + neckHalf, top + hh * 0.72);
+          ctx.closePath();
+          ctx.fill();
+
+          // 耳の輪郭（短髪・まとめ髪のみわずかに見える）
+          if (['shortCrop', 'shortRound', 'shortWave', 'ponytail', 'bun'].includes(p.hair)) {
+            ctx.fillStyle = p.tone.skin;
+            for (const dir of [-1, 1]) {
+              ctx.beginPath();
+              ctx.moveTo(m.cx + dir * (hw - 0.5), top + hh * 0.44);
+              ctx.bezierCurveTo(
+                m.cx + dir * (hw + 2.8),
+                top + hh * 0.46,
+                m.cx + dir * (hw + 2.4),
+                top + hh * 0.66,
+                m.cx + dir * (hw - 1.2),
+                top + hh * 0.68,
+              );
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+
+          // 基本の後頭部シルエット
+          ctx.fillStyle = p.tone.hair;
+          ctx.beginPath();
+          ctx.moveTo(m.cx, top);
+          ctx.bezierCurveTo(
+            m.cx + hw * 1.08,
+            top,
+            m.cx + hw * 1.12,
+            top + hh * 0.45,
+            m.cx + hw * 0.88,
+            top + hh * 0.72,
+          );
+          ctx.bezierCurveTo(
+            m.cx + hw * 0.62,
+            top + hh * 0.92,
+            m.cx - hw * 0.62,
+            top + hh * 0.92,
+            m.cx - hw * 0.88,
+            top + hh * 0.72,
+          );
+          ctx.bezierCurveTo(m.cx - hw * 1.12, top + hh * 0.45, m.cx - hw * 1.08, top, m.cx, top);
+          ctx.closePath();
+          ctx.fill();
+
+          // 髪型別のベジェ追加形状
+          if (p.hair === 'shortCrop') {
+            ctx.fillStyle = '#3c3c3c';
+            ctx.beginPath();
+            ctx.moveTo(m.cx - hw * 0.72, top + hh * 0.68);
+            ctx.quadraticCurveTo(m.cx, top + hh * 0.74, m.cx + hw * 0.72, top + hh * 0.68);
+            ctx.quadraticCurveTo(m.cx + hw * 0.55, top + hh * 0.92, m.cx, top + hh * 0.9);
+            ctx.quadraticCurveTo(m.cx - hw * 0.55, top + hh * 0.92, m.cx - hw * 0.72, top + hh * 0.68);
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.hair === 'shortWave') {
+            ctx.beginPath();
+            ctx.moveTo(m.cx - hw * 1.05, top + hh * 0.25);
+            ctx.bezierCurveTo(
+              m.cx - hw * 1.28,
+              top + hh * 0.48,
+              m.cx - hw * 0.95,
+              top + hh * 0.86,
+              m.cx,
+              top + hh * 0.88,
+            );
+            ctx.bezierCurveTo(
+              m.cx + hw * 0.95,
+              top + hh * 0.86,
+              m.cx + hw * 1.28,
+              top + hh * 0.48,
+              m.cx + hw * 1.05,
+              top + hh * 0.25,
+            );
+            ctx.bezierCurveTo(
+              m.cx + hw * 0.8,
+              top - 2,
+              m.cx - hw * 0.8,
+              top - 2,
+              m.cx - hw * 1.05,
+              top + hh * 0.25,
+            );
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.hair === 'mediumBack') {
+            ctx.beginPath();
+            ctx.moveTo(m.cx - hw * 1.04, top + hh * 0.35);
+            ctx.bezierCurveTo(
+              m.cx - hw * 1.12,
+              top + hh * 0.85,
+              m.cx - hw * 0.85,
+              top + hh * 1.12,
+              m.cx,
+              top + hh * 1.08,
+            );
+            ctx.bezierCurveTo(
+              m.cx + hw * 0.85,
+              top + hh * 1.12,
+              m.cx + hw * 1.12,
+              top + hh * 0.85,
+              m.cx + hw * 1.04,
+              top + hh * 0.35,
+            );
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.hair === 'longStraight') {
+            const hairEnd = m.armpitY + 14;
+            ctx.beginPath();
+            ctx.moveTo(m.cx - hw * 1.05, top + hh * 0.32);
+            ctx.bezierCurveTo(
+              m.cx - hw * 1.38,
+              top + hh * 1.1,
+              m.cx - hw * 1.48,
+              m.shoulderY + 10,
+              m.cx - hw * 1.15,
+              hairEnd,
+            );
+            ctx.quadraticCurveTo(m.cx, hairEnd + 7, m.cx + hw * 1.15, hairEnd);
+            ctx.bezierCurveTo(
+              m.cx + hw * 1.48,
+              m.shoulderY + 10,
+              m.cx + hw * 1.38,
+              top + hh * 1.1,
+              m.cx + hw * 1.05,
+              top + hh * 0.32,
+            );
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(m.cx - 4, top + hh * 0.4);
+            ctx.quadraticCurveTo(m.cx - 6, m.shoulderY + 8, m.cx - 5, hairEnd - 2);
+            ctx.moveTo(m.cx + 4, top + hh * 0.4);
+            ctx.quadraticCurveTo(m.cx + 6, m.shoulderY + 8, m.cx + 4, hairEnd - 2);
+            ctx.stroke();
+          } else if (p.hair === 'ponytail') {
+            const tieY = top + hh * 0.72;
+            ctx.beginPath();
+            ctx.moveTo(m.cx - 3.5, tieY);
+            ctx.bezierCurveTo(m.cx - 9, tieY + 10, m.cx - 7, m.shoulderY + 16, m.cx + 2, m.shoulderY + 26);
+            ctx.bezierCurveTo(m.cx + 9, m.shoulderY + 14, m.cx + 8, tieY + 6, m.cx + 3.5, tieY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#c8c8c8';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(m.cx - 4, tieY);
+            ctx.quadraticCurveTo(m.cx, tieY + 1.8, m.cx + 4, tieY);
+            ctx.stroke();
+          } else if (p.hair === 'bob') {
+            const bobBot = m.neckTop + 11;
+            ctx.beginPath();
+            ctx.moveTo(m.cx, top - 1);
+            ctx.bezierCurveTo(
+              m.cx + hw * 1.35,
+              top + 2,
+              m.cx + hw * 1.48,
+              top + hh * 0.75,
+              m.cx + hw * 1.24,
+              bobBot,
+            );
+            ctx.quadraticCurveTo(m.cx, bobBot + 4, m.cx - hw * 1.24, bobBot);
+            ctx.bezierCurveTo(m.cx - hw * 1.48, top + hh * 0.75, m.cx - hw * 1.35, top + 2, m.cx, top - 1);
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.hair === 'bun') {
+            const bx = m.cx;
+            const by = top + 3;
+            ctx.beginPath();
+            ctx.moveTo(bx - 7.5, by);
+            ctx.bezierCurveTo(bx - 8.5, by - 9, bx + 8.5, by - 9, bx + 7.5, by);
+            ctx.bezierCurveTo(bx + 7, by + 5, bx - 7, by + 5, bx - 7.5, by);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // 頭頂の淡い立体ハイライト
+          ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(m.cx - hw * 0.55, top + hh * 0.22);
+          ctx.quadraticCurveTo(m.cx, top + hh * 0.14, m.cx + hw * 0.55, top + hh * 0.22);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        /** かばん・ストラップ（個人差の強いシルエット要素） */
+        function drawBag(ctx, p, m, hands) {
+          ctx.save();
+          ctx.fillStyle = p.tone.bag;
+          ctx.strokeStyle = '#111111';
+          ctx.lineWidth = 1;
+
+          if (p.bag === 'backpack' || p.bag === 'miniPack') {
+            const isMini = p.bag === 'miniPack';
+            const bw = isMini ? 13 : 19;
+            const topY = m.shL.y + (isMini ? 12 : 4);
+            const botY = m.waistY + (isMini ? 8 : 16);
+            ctx.strokeStyle = '#181818';
+            ctx.lineWidth = isMini ? 2.2 : 3.2;
+            ctx.beginPath();
+            ctx.moveTo(m.shL.x + 5, m.shL.y + 1);
+            ctx.quadraticCurveTo(m.shL.x + 8, topY + 14, m.cx - bw + 2, topY + 12);
+            ctx.moveTo(m.shR.x - 5, m.shR.y + 1);
+            ctx.quadraticCurveTo(m.shR.x - 8, topY + 14, m.cx + bw - 2, topY + 12);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(m.cx - bw + 4, topY);
+            ctx.quadraticCurveTo(m.cx, topY - 4, m.cx + bw - 4, topY);
+            ctx.bezierCurveTo(m.cx + bw + 1, topY + 10, m.cx + bw + 2, botY - 8, m.cx + bw - 3, botY);
+            ctx.quadraticCurveTo(m.cx, botY + 3, m.cx - bw + 3, botY);
+            ctx.bezierCurveTo(m.cx - bw - 2, botY - 8, m.cx - bw - 1, topY + 10, m.cx - bw + 4, topY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(m.cx - bw + 4, topY + 14);
+            ctx.quadraticCurveTo(m.cx, topY + 16, m.cx + bw - 4, topY + 14);
+            ctx.stroke();
+          } else if (p.bag === 'messenger') {
+            ctx.strokeStyle = '#141414';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(m.shR.x - 5, m.shR.y);
+            ctx.bezierCurveTo(
+              m.cx + 8,
+              m.armpitY + 10,
+              m.cx - 8,
+              m.waistY + 4,
+              m.cx - m.hipW * 0.56,
+              m.hipY + 2,
+            );
+            ctx.stroke();
+            const bx = m.cx - m.hipW * 0.58;
+            const by = m.hipY - 2;
+            ctx.beginPath();
+            ctx.moveTo(bx - 6, by);
+            ctx.bezierCurveTo(bx + 6, by - 2, bx + 14, by + 2, bx + 13, by + 18);
+            ctx.quadraticCurveTo(bx + 3, by + 22, bx - 7, by + 19);
+            ctx.bezierCurveTo(bx - 10, by + 10, bx - 9, by + 3, bx - 6, by);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+          } else if (p.bag === 'briefcaseR') {
+            const hx = hands.R.wristX + 2;
+            const hy = hands.R.wristY + 10;
+            ctx.strokeStyle = '#141414';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(hx - 3, hy - 2);
+            ctx.quadraticCurveTo(hx, hy - 8, hx + 4, hy - 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(hx - 5, hy);
+            ctx.bezierCurveTo(hx + 2, hy - 1, hx + 9, hy, hx + 10, hy + 24);
+            ctx.quadraticCurveTo(hx + 2, hy + 26, hx - 5, hy + 24);
+            ctx.bezierCurveTo(hx - 6, hy + 12, hx - 6, hy + 4, hx - 5, hy);
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.bag === 'toteL' || p.bag === 'shoulderR') {
+            const dir = p.bag === 'toteL' ? -1 : 1;
+            const sh = dir < 0 ? m.shL : m.shR;
+            const bx = m.cx + dir * (m.hipW * 0.62);
+            const by = m.waistY + 6;
+            ctx.strokeStyle = '#181818';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(sh.x - dir * 5, sh.y + 1);
+            ctx.quadraticCurveTo(bx - dir * 3, m.armpitY + 8, bx - dir * 4, by + 2);
+            ctx.moveTo(sh.x - dir * 2, sh.y + 1);
+            ctx.quadraticCurveTo(bx + dir * 2, m.armpitY + 8, bx + dir * 4, by + 2);
+            ctx.stroke();
+            const bw = p.bag === 'toteL' ? 10 : 8;
+            const bh = p.bag === 'toteL' ? 24 : 18;
+            ctx.beginPath();
+            ctx.moveTo(bx - bw, by);
+            ctx.quadraticCurveTo(bx, by + 2, bx + bw, by);
+            ctx.bezierCurveTo(bx + bw + 2, by + bh * 0.5, bx + bw, by + bh, bx + bw - 2, by + bh);
+            ctx.quadraticCurveTo(bx, by + bh + 2.5, bx - bw + 2, by + bh);
+            ctx.bezierCurveTo(bx - bw, by + bh, bx - bw - 2, by + bh * 0.5, bx - bw, by);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#141414';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          } else if (p.bag === 'handbagL') {
+            const hx = hands.L.wristX - 2;
+            const hy = hands.L.wristY + 9;
+            ctx.strokeStyle = '#151515';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(hx - 3, hy);
+            ctx.quadraticCurveTo(hx, hy - 8, hx + 3, hy);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(hx - 7, hy);
+            ctx.bezierCurveTo(hx - 9, hy + 10, hx - 8, hy + 17, hx - 5, hy + 18);
+            ctx.quadraticCurveTo(hx, hy + 19.5, hx + 5, hy + 18);
+            ctx.bezierCurveTo(hx + 8, hy + 17, hx + 9, hy + 10, hx + 7, hy);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        /** 寸法確認用の補助線（ON のときのみ表示：頭身・肩幅・腰幅・脚 50%） */
+        function drawGuides(ctx, p, m) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(20,20,20,0.28)';
+          ctx.lineWidth = 0.75;
+          ctx.setLineDash([3, 3]);
+          for (let i = 0; i <= Math.ceil(p.headRatio); i++) {
+            const y = m.topY + i * m.headH;
+            if (y <= GROUND_Y + 2) {
+              ctx.beginPath();
+              ctx.moveTo(6, y);
+              ctx.lineTo(CW - 6, y);
+              ctx.stroke();
+            }
+          }
+          ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(20,20,20,0.45)';
+          ctx.beginPath();
+          ctx.moveTo(8, m.topY + H * 0.5);
+          ctx.lineTo(CW - 8, m.topY + H * 0.5);
+          ctx.stroke();
+          ctx.strokeStyle = '#111111';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(m.cx - m.shoulderW / 2, m.shoulderY - 8);
+          ctx.lineTo(m.cx + m.shoulderW / 2, m.shoulderY - 8);
+          ctx.moveTo(m.cx - m.hipW / 2, m.hipY);
+          ctx.lineTo(m.cx + m.hipW / 2, m.hipY);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        /** 1 人を Canvas に描画する */
+        function renderFigure(canvas, p, poseKey, showGuides) {
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = CW * dpr;
+          canvas.height = CH * dpr;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctx.clearRect(0, 0, CW, CH);
+
+          ctx.strokeStyle = '#c8c8c8';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, GROUND_Y);
+          ctx.lineTo(CW, GROUND_Y);
+          ctx.stroke();
+
+          const pose = POSES[poseKey];
+          const m = metricsOf(p, pose);
+
+          drawGroundShadow(ctx, m, pose);
+
+          // 前に振っている腕を先に描く（奥側）
+          const hands = {};
+          const drawArmL = () => {
+            hands.L = drawArm(ctx, p, m, 'L', pose.armL, p.bag);
+          };
+          const drawArmR = () => {
+            hands.R = drawArm(ctx, p, m, 'R', pose.armR, p.bag);
+          };
+
+          if (pose.armL > 0) drawArmL();
+          if (pose.armR > 0) drawArmR();
+
+          // 脚は前に出ている側（奥）から先に描く
+          if (pose.legL.step >= pose.legR.step) {
+            drawLeg(ctx, p, m, 'L', pose.legL);
+            drawLeg(ctx, p, m, 'R', pose.legR);
+          } else {
+            drawLeg(ctx, p, m, 'R', pose.legR);
+            drawLeg(ctx, p, m, 'L', pose.legL);
+          }
+
+          drawTorso(ctx, p, m);
+          drawHeadAndHair(ctx, p, m);
+
+          // 後ろに振っている腕を胴体の上に描く（手前側）
+          if (pose.armL <= 0) drawArmL();
+          if (pose.armR <= 0) drawArmR();
+
+          drawBag(ctx, p, m, hands);
+
+          if (showGuides) drawGuides(ctx, p, m);
+        }
+
+        /** 寸法表記テキストを生成（描画パラメータと完全一致） */
+        function specText(p) {
+          const shHip = p.shoulderHipRatio.toFixed(2);
+          const headFrac = `1/${p.headRatio.toFixed(1)}`;
+          const headWFrac = `1/${(1 / p.headWidthRatio).toFixed(1)}`;
+          return `${p.headRatio.toFixed(1)} 頭身（頭高 ${headFrac}・頭幅 ${headWFrac}）｜肩:腰 ${shHip}:1`;
+        }
+
+        /** カード DOM を組み立てる */
+        function createCard(title, desc, spec) {
+          const card = document.createElement('article');
+          card.className = 'card';
+          const stage = document.createElement('div');
+          stage.className = 'stage';
+          const canvas = document.createElement('canvas');
+          canvas.setAttribute('aria-label', title);
+          stage.appendChild(canvas);
+
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          const elTitle = document.createElement('div');
+          elTitle.className = 'meta-title';
+          elTitle.textContent = title;
+          const elDesc = document.createElement('div');
+          elDesc.className = 'meta-desc';
+          elDesc.textContent = desc;
+          const elSpec = document.createElement('div');
+          elSpec.className = 'meta-spec';
+          elSpec.textContent = spec;
+          meta.appendChild(elTitle);
+          meta.appendChild(elDesc);
+          meta.appendChild(elSpec);
+
+          card.appendChild(stage);
+          card.appendChild(meta);
+          return { card, canvas };
+        }
+
+        let showGuides = false;
+        const castEntries = [];
+        const walkEntries = [];
+        const walkSubject = CAST[2]; // M3（中丈コート・斜め掛けバッグ：腕・腰・脚の動きが見やすい）
+        const walkKeys = ['R_FWD', 'PASS_R', 'L_FWD', 'PASS_L'];
+
+        const gridCast = document.getElementById('grid-cast');
+        for (const p of CAST) {
+          const { card, canvas } = createCard(`${p.id} ${p.name}`, p.desc, specText(p));
+          gridCast.appendChild(card);
+          castEntries.push({ canvas, p, poseKey: p.pose });
+        }
+
+        const gridWalk = document.getElementById('grid-walk');
+        for (const key of walkKeys) {
+          const pose = POSES[key];
+          const { card, canvas } = createCard(pose.title, pose.note, specText(walkSubject));
+          gridWalk.appendChild(card);
+          walkEntries.push({ canvas, p: walkSubject, poseKey: key });
+        }
+
+        const animCanvas = document.getElementById('canvas-anim');
+        const animLabel = document.getElementById('anim-label');
+        let animIndex = 0;
+        let animTimer = null;
+
+        function redrawAll() {
+          for (const e of castEntries) renderFigure(e.canvas, e.p, e.poseKey, showGuides);
+          for (const e of walkEntries) renderFigure(e.canvas, e.p, e.poseKey, showGuides);
+          renderFigure(animCanvas, walkSubject, walkKeys[animIndex], showGuides);
+        }
+
+        const btnGuides = document.getElementById('btn-guides');
+        btnGuides.addEventListener('click', () => {
+          showGuides = !showGuides;
+          btnGuides.setAttribute('aria-pressed', String(showGuides));
+          btnGuides.textContent = showGuides ? '寸法補助線：ON' : '寸法補助線：OFF';
+          redrawAll();
+        });
+
+        const btnAnim = document.getElementById('btn-anim');
+        btnAnim.addEventListener('click', () => {
+          const running = animTimer !== null;
+          if (running) {
+            clearInterval(animTimer);
+            animTimer = null;
+            btnAnim.setAttribute('aria-pressed', 'false');
+            btnAnim.textContent = '4段階 連続再生：OFF';
+            animLabel.textContent = `${POSES[walkKeys[animIndex]].title}（停止中）`;
+          } else {
+            btnAnim.setAttribute('aria-pressed', 'true');
+            btnAnim.textContent = '4段階 連続再生：ON';
+            animTimer = setInterval(() => {
+              animIndex = (animIndex + 1) % walkKeys.length;
+              renderFigure(animCanvas, walkSubject, walkKeys[animIndex], showGuides);
+              animLabel.textContent = `${POSES[walkKeys[animIndex]].title}（再生中）`;
+            }, 320);
+          }
+        });
+
+        redrawAll();
+        window.addEventListener('resize', redrawAll);
+      })();
+    </script>
+  </body>
+</html>

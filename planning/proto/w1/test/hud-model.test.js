@@ -27,6 +27,7 @@ describe('(a) 初期状態からの HUD の入力', () => {
       clue: 0,
       footOffset: 0,
       itemGoal: DEFAULT_TUNABLES.itemGoal,
+      boosted: false,
       points: 0,
     });
   });
@@ -127,5 +128,21 @@ describe('(g) ラウンド・拾った数・ピントの入力', () => {
   it('round は score.round、items は score.items、focus は player.focus、itemGoal は tunables.itemGoal', () => {
     const state = withState({ player: { focus: 3 }, score: { round: 4, items: 2 } });
     expect(buildHudModel(state, DEFAULT_TUNABLES)).toMatchObject({ round: 4, items: 2, focus: 3 });
+  });
+});
+
+describe('(h) 速くなったか（boosted）', () => {
+  it('items が itemGoal 未満なら false、以上なら true（既定 3）', () => {
+    const at = (items, tun = DEFAULT_TUNABLES) => buildHudModel(withState({ score: { items } }), tun).boosted;
+    expect(at(0)).toBe(false);
+    expect(at(DEFAULT_TUNABLES.itemGoal - 1)).toBe(false);
+    expect(at(DEFAULT_TUNABLES.itemGoal)).toBe(true);
+    expect(at(DEFAULT_TUNABLES.itemGoal + 4)).toBe(true);
+    expect(at(1, { ...DEFAULT_TUNABLES, itemGoal: 1 })).toBe(true);
+  });
+
+  it('状態は書き換えない', () => {
+    const state = Object.freeze(withState({ score: { items: 3 } }));
+    expect(() => buildHudModel(state, DEFAULT_TUNABLES)).not.toThrow();
   });
 });

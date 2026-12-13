@@ -67,7 +67,13 @@ describe('rampTunables', () => {
   });
 
   it('(f) 変えた値がすべて調整値の範囲内（ラウンド 1〜100）', () => {
-    const keys = /** @type {const} */ (['printStride', 'clueSeconds', 'itemGoal', 'culpritSway']);
+    const keys = /** @type {const} */ ([
+      'printStride',
+      'clueSeconds',
+      'itemGoal',
+      'culpritSway',
+      'crossRate',
+    ]);
     for (let r = 1; r <= 100; r++) {
       const t = rampTunables(DEFAULT_TUNABLES, r);
       for (const k of keys) {
@@ -87,7 +93,7 @@ describe('rampTunables', () => {
   });
 
   it('(h) 変えない値（crowdCount・stepLimit など）はすべてのラウンドで base のまま', () => {
-    const changed = new Set(['printStride', 'clueSeconds', 'itemGoal', 'culpritSway']);
+    const changed = new Set(['printStride', 'clueSeconds', 'itemGoal', 'culpritSway', 'crossRate']);
     const unchangedKeys = Object.keys(DEFAULT_TUNABLES).filter((k) => !changed.has(k));
     for (const r of [1, 2, 5, 10, 50]) {
       const t = rampTunables(DEFAULT_TUNABLES, r);
@@ -105,5 +111,25 @@ describe('rampSummary', () => {
     expect(s3).toContain('3 面');
     expect(s3).toContain(`${rampTunables(DEFAULT_TUNABLES, 3).clueSeconds} 秒`);
     expect(s3).toContain(`${rampTunables(DEFAULT_TUNABLES, 3).itemGoal} 個`);
+  });
+});
+
+describe('rampTunables の crossRate（横断歩行者）', () => {
+  it('基準が 0 ならどのラウンドでも 0 のまま', () => {
+    for (const r of [1, 3, 10, 50]) expect(rampTunables(DEFAULT_TUNABLES, r).crossRate).toBe(0);
+  });
+
+  it('基準が正なら、単調に増えて RAMP.crossRateMax で止まり、ラウンド 1 は基準のまま', () => {
+    const base = { ...DEFAULT_TUNABLES, crossRate: 0.05 };
+    expect(rampTunables(base, 1).crossRate).toBe(0.05);
+    let prev = 0.05;
+    for (let r = 2; r <= 30; r++) {
+      const cur = rampTunables(base, r).crossRate;
+      expect(cur).toBeGreaterThanOrEqual(prev);
+      expect(cur).toBeLessThanOrEqual(RAMP.crossRateMax);
+      prev = cur;
+    }
+    expect(rampTunables(base, 30).crossRate).toBe(RAMP.crossRateMax);
+    expect(rampTunables({ ...base, crossRate: 0.3 }, 5).crossRate).toBe(0.3);
   });
 });

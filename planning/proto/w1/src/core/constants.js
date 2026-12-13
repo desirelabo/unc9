@@ -26,8 +26,8 @@ export const DEFAULT_TUNABLES = Object.freeze({
   itemGoal: 3,
   printStride: 1.3,
   blurStrength: 5,
-  roundSeconds: 60,
-  stepLimit: 1,
+  roundSeconds: 180,
+  stepLimit: 3,
   culpritSway: 1.45,
   crowdWidth: 2.6,
   clueSeconds: 24,
@@ -37,6 +37,7 @@ export const DEFAULT_TUNABLES = Object.freeze({
   peopleFps: 12,
   itemSpin: 5,
   crowdNear: 0.35,
+  crossRate: 0,
 });
 
 /** 群衆が歩く帯の中心 [m]（線路側の点字ブロックと右端の間） */
@@ -111,8 +112,8 @@ export const ITEM_KINDS = /** @type {readonly import('./types.js').ItemKind[]} *
 /** 本物を拾ったときの点数 */
 export const ITEM_POINTS = Object.freeze({ gem: 30, choco: 15, curry: 20, acorn: 10 });
 
-/** 本物の物体の置き方：1 秒あたりの個数（ラウンドの始めの値。残り時間に比例して減らすので 60 秒で約 15 個）と、プレイヤーの前方に置く距離 [m] */
-export const REAL_ITEM = Object.freeze({ perSecond: 0.5, aheadMin: 8, aheadMax: 12 });
+/** 本物の物体の置き方：1 秒あたりの個数（ラウンドの始めの値。残り時間に比例して減らすので 180 秒で約 15 個）と、プレイヤーの前方に置く距離 [m] */
+export const REAL_ITEM = Object.freeze({ perSecond: 0.17, aheadMin: 8, aheadMax: 12 });
 
 /** ウンコを踏んだときの減速：速さ [m/s]・続く時間 [s]・元の速さに戻るまでの時間 [s] */
 export const SLOW = Object.freeze({ speed: 0.6, seconds: 2.5, recover: 1.5 });

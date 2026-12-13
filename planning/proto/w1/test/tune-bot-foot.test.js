@@ -55,10 +55,20 @@ describe('paceRate 0 は今までと同じ（足の Action を出さない）', 
   it('既定の結果（指標）は今の値と同じ（シード 1〜3・制限時間 20 秒・踏める回数 4）', () => {
     // ライブウンコ５（本物を拾うと歩く速さ 1.5 倍）の値。変更前（paceRate を足す前）は、シード 2 が clearRate 1・ambiguity 3.3514…。
     // 速さの倍率で、シード 2 だけ変わった（ほかのシードは変わらない）
+    // ライブウンコ６：本物の出る数を 1 ラウンド 180 秒に合わせて減らした（REAL_ITEM.perSecond 0.5→0.17）ため、
+    // 20 秒では本物が少なく、速くなる条件（3 個）に届きにくい。シード 1・2・3 の踏む数・避ける数・ambiguity が変わった。
+    // ライブウンコ７：犯人の速さを、距離が最初の約 4m から制限時間いっぱいかけて縮む計画に沿わせる式に替えた（culprit-speed.js）。
+    // 20 秒でも犯人の動きが変わり、シード 1・2・3 の踏む数・避ける数・ambiguity が変わった。
     const golden = [
-      { spottedRate: 0, clearRate: 0, steppedPerMin: 9, dodgesPerMin: 3, ambiguity: 1.5620689655172413 },
-      { spottedRate: 0, clearRate: 0, steppedPerMin: 9, dodgesPerMin: 12, ambiguity: 3.2717770034843205 },
-      { spottedRate: 0, clearRate: 0, steppedPerMin: 6, dodgesPerMin: 3, ambiguity: 1.6131528046421664 },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 9, dodgesPerMin: 12, ambiguity: 1.0807560137457044 },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 6, dodgesPerMin: 12, ambiguity: 2.9202037351443124 },
+      {
+        spottedRate: 0,
+        clearRate: 0,
+        steppedPerMin: 12.371134020618479,
+        dodgesPerMin: 6.1855670103092395,
+        ambiguity: 1.8438735177865613,
+      },
     ];
     [1, 2, 3].forEach((seed, i) => {
       const m = runEpisode(SHORT, seed, DT, { kind: 'dodger' });
@@ -103,7 +113,7 @@ describe('paceRate 1（足を使う）の実行', () => {
       SEEDS.reduce(
         (a, seed) =>
           a +
-          runEpisode(DEFAULT_TUNABLES, seed, DT, {
+          runEpisode({ ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 1 }, seed, DT, {
             kind: 'dodger',
             visEvery: 10,
             bot: { ...DEFAULT_BOT, paceRate },

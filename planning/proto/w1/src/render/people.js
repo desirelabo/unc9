@@ -196,7 +196,7 @@ function drawPosed(ctx, fig, at) {
  */
 export function peopleItems(state, tunables) {
   const items = [];
-  for (const p of state.people) {
+  for (const p of [...state.people, ...(state.crossers ?? [])]) {
     const it = projectOnCourse(state, p.z, p.x);
     if (it) items.push({ ...it, p });
   }

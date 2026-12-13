@@ -18,6 +18,10 @@
  */
 
 /**
+ * @typedef {Person & { vx: number, side: -1 | 1 }} Walker  横断歩行者。speed は前進速度（Person と同じ）、vx は横の速さ [m/s]、side は出てきた壁（-1 左、1 右）。kind は常に 'crowd'
+ */
+
+/**
  * @typedef {'gem' | 'choco' | 'curry' | 'acorn'} ItemKind
  * 床に落ちている茶色い物体の種類（宝石・チョコレート・カレーライス・どんぐり）
  */
@@ -86,6 +90,7 @@
  * @property {Phase} phase
  * @property {Player} player
  * @property {Person[]} people
+ * @property {Walker[]} [crossers]  通路を横断する歩行者（横道から出て反対の壁へ抜ける）。people とは別の配列で持ち、押し合い・犯人の選出・人数の指標には入らない。描画では人と同じ絵で描く。省略時は空
  * @property {TrailStamp[]} trail
  * @property {Score} score
  * @property {Course} course  ホームの中心線（直線の既定は STRAIGHT_COURSE）
@@ -118,6 +123,7 @@
  * @property {number} bodyChaos  人の体の振る舞い（立ち止まる・かがむ・傾く）の多さ（0＝ずっと普通に歩く。body.js の bodyPose）。群衆と犯人に同じく効く
  * @property {number} crowdNear    群衆のうち、ゆっくり歩く（プレイヤーより遅い）人の割合（0〜1）。プレイヤーが追いつき、目の前で床の物に被さる
  * @property {number} itemSpin  床の物（結晶）が 1 周回る秒数 [s]（0＝回らない）。遅いほど、面に付いた見分けの手がかり（曇り）が見える向きになる時間が長く空き、見分けが難しくなる
+ * @property {number} crossRate  横断歩行者の出現数 [人/s]（0＝出ない。連絡通路の左右の壁から出て反対の壁へ抜け、視界を横切る。ラウンドが進むと増える）
  * @property {number} peopleFps  人の姿勢を描き直す回数 [回/s]（0＝毎フレーム滑らか。小さいほどコマ落としの人形劇のような動き）。描画だけに効く
  */
 
