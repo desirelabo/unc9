@@ -1,8 +1,10 @@
 // 指名モードの描画：確定ボタンのラベル・枠の二重線・静の文字色のコントラスト
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TUNABLES } from '../src/core/constants.js';
+import { DEFAULT_TUNABLES, PERSON_BODY } from '../src/core/constants.js';
 import { startRound } from '../src/core/rules.js';
 import { designateLayout } from '../src/render/designate.js';
+import { projectOnCourse } from '../src/render/people.js';
+import { sizeScaleOf } from '../src/render/person-look.js';
 import { UI_COLOR } from '../src/render/ui-tokens.js';
 
 const T = { ...DEFAULT_TUNABLES, roundSeconds: 90, designateSeconds: 30, stepLimit: 3, crowdCount: 6 };
@@ -66,5 +68,21 @@ describe('指名モードの描画', () => {
     expect(texts({ ...locked, time: 72.2 })).toContain('取り消す（あと 3 秒）');
     expect(texts({ ...locked, time: 72.2 })).not.toContain('この人で確定');
     expect(texts({ ...locked, time: 75.1 }).some((t) => t.startsWith('取り消す'))).toBe(false);
+  });
+
+  it('指名の枠は人の見た目の大きさ（遠近 × 小・中・大の倍率）に合う', () => {
+    const s0 = startRound(3, T);
+    const sizes = new Set();
+    for (const p of s0.people) {
+      const st = { ...s0, time: 65, player: { ...s0.player, pick: p.id } };
+      const bold = designateLayout(st, T).find((i) => i.kind === 'rect' && i.stroke === 'ink' && i.h > 60);
+      const it = projectOnCourse(st, p.z, p.x);
+      if (!bold || !it) continue; // 画面外の人
+      const z = sizeScaleOf(st.seed, p.id);
+      sizes.add(z);
+      expect(bold.h).toBeCloseTo(PERSON_BODY.height * it.s.scale * z + 12, 6);
+      expect(bold.w).toBeCloseTo(2 * (PERSON_BODY.halfWidth * it.s.scale * z + 6), 6);
+    }
+    expect(sizes.size).toBeGreaterThan(1); // 複数の大きさで確かめた
   });
 });

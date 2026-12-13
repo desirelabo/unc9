@@ -2,6 +2,7 @@
 import { PERSON_BODY } from '../core/constants.js';
 import { CANCEL_SECONDS, LOCK_BUTTON, canCancel, inDesignateWindow } from '../core/designate.js';
 import { projectOnCourse } from './people.js';
+import { sizeScaleOf } from './person-look.js';
 import { drawItems } from './ui-draw.js';
 import { banner, button } from './ui-parts.js';
 
@@ -27,9 +28,11 @@ function bannerLabel(state, left) {
 function pickFrameItems(state) {
   const target = state.people.find((p) => p.id === state.player.pick);
   const it = target ? projectOnCourse(state, target.z, target.x) : null;
-  if (!it) return [];
-  const hw = PERSON_BODY.halfWidth * it.s.scale + 6;
-  const h = PERSON_BODY.height * it.s.scale + 12;
+  if (!target || !it) return [];
+  // 人は大きさ（小・中・大）の倍率を足元中心に掛けて描かれる（people.js）ので、枠も同じ倍率で見た目に合わせる。当たり判定（core）は倍率を知らず据え置き
+  const zoom = sizeScaleOf(state.seed, target.id);
+  const hw = PERSON_BODY.halfWidth * it.s.scale * zoom + 6;
+  const h = PERSON_BODY.height * it.s.scale * zoom + 12;
   const x0 = it.s.sx - hw;
   const y0 = it.s.sy - h + 6;
   // 二重線：黒の太線（内側、位置・大きさは従来どおり）の外に白の細線を 2px 離して重ね、明るい背景でも消えないようにする
