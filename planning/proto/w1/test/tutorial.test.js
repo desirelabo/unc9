@@ -1,11 +1,13 @@
-// 最初の 5 秒の操作案内（drawTutorial）：0〜5 秒だけ描く、4〜5 秒で薄くなる、状態を書き換えない、凍結しても例外が出ない
+// 最初の 5 秒の操作案内（drawTutorial）：配置（introLayout）→ 描画（drawItems）の 1 段だけになっていることを確かめる
+// 0〜4 秒は濃く、4〜5 秒は薄くなり、5 秒以降は何も描かない。状態を書き換えない、凍結しても例外が出ない
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { deepFreeze } from '../src/core/state.js';
 import { startRound } from '../src/core/rules.js';
 import { drawTutorial } from '../src/render/tutorial.js';
+import { ALPHA, TYPE, fontOf } from '../src/render/ui-tokens.js';
 
-/** 描いた文字（描いたときの不透明度つき）と、描いた回数を記録する偽の描画先。実際には描かない */
+/** 描いた文字（字・不透明度つき）と、描いた回数を記録する偽の描画先。実際には描かない */
 function recordingCtx() {
   const texts = [];
   let calls = 0;
@@ -29,11 +31,10 @@ function recordingCtx() {
     arc: noop,
     fill: noop,
     stroke: noop,
-    roundRect: noop,
     fillRect: noop,
-    fillText: (text, x, y) => {
+    fillText: (text) => {
       calls += 1;
-      texts.push({ text, y, alpha: ctx.globalAlpha });
+      texts.push({ text, font: ctx.font, alpha: ctx.globalAlpha });
     },
   };
   return { ctx, texts, count: () => calls };
@@ -52,10 +53,13 @@ function alphaAt(time) {
   return line ? line.alpha : null;
 }
 
-describe('(c) drawTutorial：時刻 0〜5 秒のあいだだけ描く', () => {
-  it('0 秒と 3 秒では、2 つの指示の文を描く', () => {
-    expect(alphaAt(0)).toBeGreaterThan(0);
-    expect(alphaAt(3)).toBe(1);
+describe('(e-1) drawTutorial：時刻 0〜5 秒のあいだだけ描く', () => {
+  it('時刻 0 では、2 つの指示の文を描く', () => {
+    const { ctx, texts } = recordingCtx();
+    drawTutorial(ctx, playingAt(0));
+    expect(texts.map((t) => t.text)).toEqual(
+      expect.arrayContaining(['画面をなぞる → 足を動かす', 'リングを上下に → ピントを合わせる']),
+    );
   });
 
   it('5 秒以上では何も描かない（描画の呼び出しが 1 回もない）', () => {
@@ -72,23 +76,27 @@ describe('(c) drawTutorial：時刻 0〜5 秒のあいだだけ描く', () => {
     drawTutorial(ctx, playingAt(1, 'result'));
     expect(count()).toBe(0);
   });
+});
 
-  it('4 秒から 5 秒にかけて不透明度が下がる（4.5 秒は 4 秒より低く、0 より高い）', () => {
-    expect(alphaAt(4)).toBe(1);
-    expect(alphaAt(4.5)).toBeLessThan(alphaAt(4));
-    expect(alphaAt(4.5)).toBeGreaterThan(0);
-  });
-
-  it('描く 2 つの指示の文は 16px の字で、角・指の絵を含む', () => {
-    const { ctx, texts } = recordingCtx();
-    drawTutorial(ctx, playingAt(1));
-    expect(texts.map((t) => t.text)).toEqual(
-      expect.arrayContaining(['画面をなぞる → 足を動かす', '下のリングを上下に →', 'ピントを合わせる']),
-    );
+describe('(e-2) 4 秒から 5 秒にかけて薄くなる', () => {
+  it('0〜4 秒は濃い（most）より濃く、4 秒を過ぎると half になる', () => {
+    expect(alphaAt(1)).toBe(1);
+    expect(alphaAt(4.2)).toBe(ALPHA.most);
+    expect(alphaAt(4.7)).toBe(ALPHA.half);
   });
 });
 
-describe('(e) drawTutorial：状態は書き換えない・凍結しても例外が出ない', () => {
+describe('(f) 字は fontOf の形式（トークンの字だけ）', () => {
+  it('描く字はすべて TYPE のどれか', () => {
+    const tokenFonts = Object.keys(TYPE).map((name) => fontOf(name));
+    const { ctx, texts } = recordingCtx();
+    drawTutorial(ctx, playingAt(1));
+    expect(texts.length).toBeGreaterThan(0);
+    for (const t of texts) expect(tokenFonts).toContain(t.font);
+  });
+});
+
+describe('(e-3) drawTutorial：状態は書き換えない・凍結しても例外が出ない', () => {
   it('凍結した状態を描いても例外は出ない', () => {
     const { ctx } = recordingCtx();
     expect(() => drawTutorial(ctx, deepFreeze(playingAt(2.5)))).not.toThrow();
