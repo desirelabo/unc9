@@ -60,10 +60,12 @@ describe('paceRate 0 は今までと同じ（足の Action を出さない）', 
     // ライブウンコ７：犯人の速さを、距離が最初の約 4m から制限時間いっぱいかけて縮む計画に沿わせる式に替えた（culprit-speed.js）。
     // 20 秒でも犯人の動きが変わり、シード 1・2・3 の踏む数・避ける数・ambiguity が変わった。
     // ライブウンコ７：1 ラウンドを 90 秒にし、本物の出る数を 0.17→0.34 に直した（90 秒で約 15 個）。20 秒では本物がさらに多く出る。
+    // ライブウンコ８：CATCH_GAP を 0.6→1.8 に上げた（犯人が靴より手前に入り込む追い越しを防ぐ）。犯人が遠くにとどまり、踏む数が減った。
+    // 旧値：[{ steppedPerMin: 9, dodgesPerMin: 12, ambiguity: 1.0807560137457044 }, { 9, 6, 3.1816638370118846 }, { 9, 0, 1.799618320610687 }]
     const golden = [
-      { spottedRate: 0, clearRate: 0, steppedPerMin: 9, dodgesPerMin: 12, ambiguity: 1.0807560137457044 },
-      { spottedRate: 0, clearRate: 0, steppedPerMin: 9, dodgesPerMin: 6, ambiguity: 3.1816638370118846 },
-      { spottedRate: 0, clearRate: 0, steppedPerMin: 9, dodgesPerMin: 0, ambiguity: 1.799618320610687 },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 0, dodgesPerMin: 12, ambiguity: 1.6878216123499143 },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 3, dodgesPerMin: 6, ambiguity: 2.811864406779661 },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 3, dodgesPerMin: 6, ambiguity: 1.556390977443609 },
     ];
 
     [1, 2, 3].forEach((seed, i) => {

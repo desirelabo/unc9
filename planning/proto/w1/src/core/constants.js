@@ -81,8 +81,9 @@ export const PERSON_BODY = Object.freeze({ halfWidth: 42, height: 330 });
 /** 人同士が保つ間隔 [m]（横・奥行き）。これより近いと横へよけ、よけきれなければ後ろの人が詰まる */
 export const CROWD_GAP = Object.freeze({ x: 1.1, z: 0.9 });
 
-/** 制限時間の終わりに犯人とぶつかる距離 [m]（犯人はこの距離まで少しずつ近づいてくる） */
-export const CATCH_GAP = 0.6;
+/** 制限時間の終わりに犯人とぶつかる距離 [m]（犯人はこの距離まで少しずつ近づいてくる）。
+ * 足元の判定（FOOT.ahead 1.25 + range 0.25 = 最大 1.5m ＋ FOOTPRINT.depthHalf）より外にして、犯人が靴より手前に入り込まないようにする */
+export const CATCH_GAP = 1.8;
 
 /** 焦点距離の範囲 [m]。ringPxPerEfold：操作域（下 1/4）の縦ドラッグで焦点距離が e 倍になる移動量 [px]。
  * 約 60px で e 倍にすると、全範囲 0.8〜12m が操作域の目盛り（約 163px）とちょうど同じ長さになり、▶ が指と同じだけ動く。ホイール・↑↓キーは従来どおり gestures.js の 140px */

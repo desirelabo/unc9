@@ -38,7 +38,8 @@ describe('曲がったコース（tunables.curviness）', () => {
     // ライブウンコ６：本物の出る数を減らした（REAL_ITEM.perSecond 0.5→0.17）ため itemVisibleRate が 0.791315→0.828463。旧値の itemVisibleRate：0.791315
     // ライブウンコ７：犯人の速さを、距離が約 4m から制限時間いっぱいかけて縮む計画に沿わせる式に替えた（culprit-speed.js）ため、
     // 20 秒でも犯人の動きが変わり ambiguity・culpritVisible 系の値が動いた。旧値：[4.274707, 1, 0.815, 12, 2.421667, 0.828463, 12.6, ...]
-    const golden = [3.871022, 1, 0.923333, 12, 2.393333, 0.852568, 12.328333, 4.166667, 0, 0, 0, 0, 0, 0, 0];
+    // ライブウンコ８：CATCH_GAP 0.6→1.8（犯人が靴より手前に入らないように）で取り直した。旧値：[3.871022, 1, 0.923333, 12, 2.393333, 0.852568, 12.328333, ...]
+    const golden = [5.033501, 1, 0.97, 12, 3.281667, 0.981106, 12.996667, 4.166667, 0, 0, 0, 0, 0, 0, 0];
     const fixed = parseTunables(
       'crowdCount:30,printStride:1,blurStrength:5,roundSeconds:20,stepLimit:4,culpritSway:1.5,crowdWidth:3.2,curviness:0,crowdWander:0,bodyChaos:0,crowdNear:0',
     );
