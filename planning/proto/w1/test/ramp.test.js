@@ -166,8 +166,9 @@ describe('rampTunables の designateSeconds（指名時間・AIS-15）', () => {
 
     // 入力が不変であること
     expect(base).toEqual(snap);
-    // 他の項目が今までと同じであること
+    // 他の項目が今までと同じであること（指名時間は基準値が違うので除く。既定は 15 秒）
     for (const k of Object.keys(DEFAULT_TUNABLES)) {
+      if (k === 'designateSeconds') continue;
       expect(next[k]).toBe(prev[k]);
     }
     // 範囲 0〜60 に収まること（上限超過・下限未満の基準値でも安全）
