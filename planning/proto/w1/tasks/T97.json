@@ -1,0 +1,23 @@
+{
+  "id": "T97",
+  "title": "UI の描画リストを Canvas に描く関数（ui-draw.js）",
+  "depends": ["T90"],
+  "owns": ["src/render/ui-draw.js", "test/ui-draw.test.js"],
+  "reads": [
+    "docs/ui-system-w1.md",
+    "src/render/ui-tokens.js",
+    "src/render/ui-font.js",
+    "test/ui-rules.test.js",
+    "CONTRACT.md"
+  ],
+  "goal": "UI の再構築（docs/ui-system-w1.md の 8 節）の描画の層。配置の層（ui-layout.js。AI Studio が作る）が返す『描画リスト（DrawItem の配列）』を、Canvas の ctx に描く関数 drawItems を作る。描画リストの形は docs/ui-system-w1.md の 8.2 の表のとおり。色・字・線・透明度はトークンの名前で指定されるので、値は ui-tokens.js から引く（この新しいファイルに字・色の値を直書きしない。test/ui-rules.test.js が ui-*.js の直書きを検査する）",
+  "steps": [
+    "背景：src/render/ui-tokens.js に UI_COLOR（色の名前→値）・TYPE・fontOf(name)（字の名前→ctx.font の文字列）・LINE（thin 1・bold 2）・ALPHA（half 0.5・most 0.75）がある。docs/ui-system-w1.md の 8.2 を読み、DrawItem の 7 種（text・rect・circle・line・tri・diamond・slot）の意味を確認する。",
+    "src/render/ui-draw.js（新規）：(1) @typedef で DrawItem の型を書く（8.2 のとおり）。(2) export function drawItems(ctx, items)：items を順に描く。ctx の状態（font・fillStyle・globalAlpha・textAlign・textBaseline・lineWidth）は、描き終わったら元に戻す（ctx.save() と ctx.restore() を、関数全体で 1 組だけ使う）。(3) text：ctx.font = fontOf(font)、fillStyle = UI_COLOR[color]、align（既定 left）・baseline（既定 alphabetic）を設定して fillText。(4) rect：fill があれば fillRect、stroke があれば strokeRect（線の太さは LINE[line]。既定 thin。1px の線がにじまないよう、座標に 0.5 を足す）。(5) circle：arc。fill と stroke。(6) line：moveTo・lineTo・stroke。(7) tri：先端 (x,y)・大きさ size・向き dir の塗りつぶしの三角形（底辺の長さは size、高さは size × 0.8 程度）。(8) diamond：中心 (x,y)・半径 r の菱形（四角を 45 度回した形）。fill と stroke。(9) slot：何も描かない。(10) alpha：ALPHA[alpha] を globalAlpha に。省略は 1。(11) 未知の kind は無視（例外にしない）。各 item の描画は小さな関数に分ける（complexity 10 以下）。",
+    "テスト（test/ui-draw.test.js。ブラウザなし。1 件 1 秒以内。呼び出しを記録する偽の ctx を使う。test/ui-rules.test.js の recorder の考え方を参考にしてよい）：(a) text が、fontOf(font) の font・UI_COLOR[color] の fillStyle・fillText の座標と文字で描かれる。align・baseline が設定される。(b) rect の fill と stroke。stroke の lineWidth が LINE の値。(c) circle・line・diamond・tri が、期待する描画命令（arc・moveTo/lineTo など）を呼ぶ。(d) alpha 'half' で globalAlpha が 0.5、省略で 1。(e) slot は何も描かない（描画命令が 0 回）。(f) 未知の kind で例外にならない。(g) 描き終わったあと、ctx の font・fillStyle・globalAlpha などが描く前と同じ（save/restore が対になる）。(h) 空の配列で何も起きない。",
+    "確かめる：npm run verify:quiet が合格すること（knip・dependency-cruiser は、ui-draw.js をテストが import するので通る）。画面での確認は不要（描画リストを返す側がまだ無い）。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具（セッションの中断やメッセージ送信を含む）は使わない。テストのタイムアウトの値は伸ばさない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。白黒のみ（色の値を直書きしない）。"
+  ],
+  "done": ["npm run verify:quiet が合格", "テスト (a)〜(h) がある", "ui-draw.js に字・色の値の直書きが無い"]
+}
