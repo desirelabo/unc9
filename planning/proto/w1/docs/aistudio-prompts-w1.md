@@ -212,3 +212,79 @@ export function rampSummary(round)：ラウンド番号から、画面に出す 
 ```
 
 私の接続作業：`update.js` の先頭で `rampTunables(tunables, state.score.round)` を使い、ラウンドごとの調整値で世界を進める。結果画面・HUD に `rampSummary` を出す。その後、`npm run tune` で 1〜6 面の clear 率を確かめる。
+
+---
+
+## AIS-6（U4）　UI の配置の計算（純粋関数）
+
+**返し方**：Push しない。`src/render/ui-layout.js` と `test/ui-layout.test.js` の全文を回答に書く（添付で渡してよい）。ワークスペースの package.json・vite.config.js は変更しない。検証用の取得は再利用（`git pull`）し、テストは対象だけ実行する。
+
+読むファイル：`docs/ui-system-w1.md`（特に 2・3・8 節）、`docs/ui-mock-w1/recommended.html`（目指す見た目）、`src/render/ui-tokens.js`（トークン）、`src/core/constants.js`（`SCREEN`・`THUMB_ZONE_TOP`・`FOCUS`・`FOOT`・`SLOW`）、`src/core/pace.js`（`focusReach`・`speedFactor`）、`src/core/types.js`（`WorldState`・`Score`）。
+
+```
+あなたは JavaScript（ES モジュール、JSDoc 型つき）で、ゲームの UI の配置を計算する純粋関数を 1 ファイル書きます。
+接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、
+次を読んでから始めてください：docs/ui-system-w1.md（2・3・8 節）、docs/ui-mock-w1/recommended.html（目指す見た目）、
+src/render/ui-tokens.js、src/core/constants.js、src/core/pace.js、src/core/types.js。
+
+【背景】
+画面は 390×844px（左上が原点）。上 3/4 がゲーム域、下 1/4（y 633〜844）が操作域。UI は「状態 → 描画リスト → Canvas」の 3 層で作る。
+あなたが作るのは、真ん中の「状態から描画リストを作る純粋関数」。描画リスト（DrawItem）の形は docs/ui-system-w1.md の 8.2 の表のとおり。
+色・字・線・透明度は、ui-tokens.js のトークンの「名前」で指定する（値を直書きしない）。座標は画面の座標。
+見た目は docs/ui-mock-w1/recommended.html（B 案＋C 案の足の目盛り）に合わせる。
+
+【作ってほしいもの】新規ファイル src/render/ui-layout.js と test/ui-layout.test.js
+
+(1) export function hudLayout(m)：プレイ中の操作域の描画リスト（DrawItem[]）を返す。
+  入力 m：{ round, secondsLeft, stepsLeft, stepLimit, points, items, itemGoal, clue, footOffset, focus }
+   - round：ラウンド番号（1 から）／secondsLeft：残り秒（小数。表示は切り上げの整数）／stepsLeft：失敗までの残り回数／stepLimit：踏める回数の上限（4）
+   - points：点数／items：このラウンドで拾った本物の数／itemGoal：次へ進む目標（3）／clue：見抜きの進み（0〜1）
+   - footOffset：足の前後（-1〜+1。1 で最も前へ出している）／focus：今の焦点 [m]（0.8〜12）
+  配置（HUD_COLUMNS の 3 列。ui-tokens.js から import して使う）：
+   - 左の列（info）：1 行目＝左にラウンドのタグ（黒地 ink の rect に、白字 paper の「N 面」label。N は数字）、右に「犯人まで あと」（label）と残り秒の大きい数字（value。右寄せ）。
+     2 行目＝「残り」（label）と、失敗の残りの丸（stepLimit 個。残りは塗りの黒丸 ink、失った分は輪郭だけの mute 色の丸）。
+     3 行目＝「点数」（label）と点数（bodyBold）。右端に、拾った数の菱形 itemGoal 個（拾った分は ink で塗り、残りは輪郭だけ）。
+     4 行目＝「見抜き」（label）と clue の百分率（label、右寄せ）。その下に細い帯（rect。外枠 ink2 の thin、中を ink で clue の割合だけ塗る）。
+   - 中の列（foot）：縦の目盛り。上に「1.4」、下に「0.6」（labelBold）。中央に縦線（ink2、thin）と、細かい横の目盛り（mute、thin。0.6〜1.4 を等間隔に）。今の足の位置に、短い四角（ink で塗る。幅 14・高さ 6）。footOffset=+1 で上端（1.4）、-1 で下端（0.6）、0 で真ん中（1.0）。
+   - 右の列（ring）：右端に縦の軸と目盛り（対数の目盛り：1m・2m・4m・8m。焦点 f の縦位置は、上端が 12m、下端が 0.8m として ln に比例）。目盛りの文字は labelBold の「1」「2」「4」「8」＋「m」を付けた文字で右寄せ。
+     焦点の指標：tri（向きは right、先端を軸に付ける）。焦点の読み出し：黒地 ink の rect に、白字 paper の value「5.0」（小数 1 桁）＋ label「m」。その上に「ピント」（label）。
+     ピントの届く上限（reach = focusReach(footOffset を FOOT.range 倍した値, FOOT.range) — src/core/pace.js を import して使う）：reach より遠い側の目盛りは alpha 'half' にし、軸の reach より近い側は bold の線（ink）、遠い側は thin の線（mute）。reach の位置に短い横線（ink、bold）を引き、読み出しの下に「上限 6.5m」（label）。
+   - 最下段：操作の説明「なぞる＝足 ／ リング＝ピント」（label、中央、alpha 'half'）。上に thin の線（mute）。
+   - 残り 10 秒以下（MOTION.urgentSeconds）：残り秒のブロックを、黒地 ink の rect に白字 paper に反転する（点滅しない）。
+   - 操作域の上端に、細い線（ink2、thin）。背景は plate の rect（y = HUD_ZONE.top、高さ HUD_ZONE.height、幅 390）を最初の項目にする。
+  すべての項目が、操作域（y が HUD_ZONE.top 以上、画面の高さ以下）の中に収まる（text の位置は基準線の位置。字の高さぶんを考えて、上端・下端から 4px 以上離す）。各列の x の範囲を越えない（列ごとの幅に収まる）。
+
+(2) export function resultLayout(m)：結果画面（画面全体 390×844）の描画リストを返す。
+  入力 m：{ reason, round, points, items, itemGoal, fakeHint }
+   - reason：'spotted'（見抜いた）｜'items'（本物で救済）｜'escaped'（取り逃がし）｜'stepped'（踏みすぎ）
+   - fakeHint：このラウンドの偽物の見分けの要点（1 行の文字列。呼び出し側が渡す）
+  配置：next（spotted・items）は白地（paper の rect、地が黒の ink で字）、gameover（escaped・stepped）は黒地（ink の rect、字は paper）に反転。
+   - 上：小さい見出し（label。next は「次のラウンドへ」、gameover は「ゲームオーバー」）、その下に大きい見出し（display）。見出しの文言：spotted「見抜いた」／items「顔は見えなかった」／escaped「取り逃がした」／stepped「踏みすぎた」。見出しの下に太い線（bold）。
+   - 2 つの数字のセル：左に「ラウンド」（label）と round（title）＋小さく「面」（bodyBold）、下に small の補足（next は「次は N+1 面」、gameover は「1 面からやり直し」）。左のセルは反転した四角（next は ink 地に paper 字、gameover は paper 地に ink 字）。右に「点数」（label）と points（title）、補足（next は「持ち越し」、gameover は「持ち越しなし」）。
+   - 理由の文（body。最大 2 行。2 行に分けて別の text にする）：spotted「その靴底の欠けは／自分の靴と同じだった。」／items「でも、N 個拾ったので先へ進める。」（1 行）／escaped「犯人にピントが届かず、／人波の中で見失った。」／stepped「踏みすぎた。／ウンコを踏んだ回数が上限に達した。」
+   - 拾った本物：左に「拾った本物」（label。gameover は「拾った本物（目標 N）」）、右に菱形 itemGoal 個（拾った分は塗り）と「N / G 個」（bodyBold）。上下に thin の線（mute）。
+   - 振り返り：囲み（bold の stroke の rect。地は next が plate、gameover が ink2）。左に偽物の結晶を置く場所（kind 'slot'、name 'fake'、96×96）、右に「このラウンドの偽物」（labelBold）と fakeHint（body。長ければ 18 字で 2 行に分ける）。
+   - 下：大きいボタン（rect、ink 地 paper 字。gameover は paper 地 ink 字）に、next は「タップで次へ」、gameover は「タップでもう一度」（bodyBold、中央）。
+  すべての項目が画面（390×844）の中に収まる。余白（左右）は MARGIN。
+
+(3) export function introLayout(time)：最初の 5 秒の操作案内の描画リスト。time は経過秒。
+   0〜4 秒は不透明、4〜5 秒で薄くなり、5 秒以降は空配列。薄さは alpha ではなく、ALPHA の 2 段（4〜4.5 秒は 'most'、4.5〜5 秒は 'half'）で表す。
+   ゲーム域の下寄り（y 460〜600）に、囲みなしで、2 つの指示を中央に置く（paper の地は使わない。文字は ink の bodyBold。読みやすさのため、各行の下に paper の太い線（bold）を敷く）：
+   「画面をなぞる → 足を動かす」「下のリングを上下に → ピントを合わせる」。それぞれの左に、指の印の丸（circle。paper で塗り、ink の thin の縁、r=11）。
+
+【テスト（vitest。1 件 1 秒以内。ブラウザなし）】
+(a) hudLayout：すべての項目が操作域の中。text の font は TYPE のキー、color・fill・stroke は UI_COLOR のキー、alpha は ALPHA のキーか省略。
+(b) hudLayout：失敗の丸が stepLimit 個（塗りが stepsLeft 個）。拾った数の菱形が itemGoal 個（塗りが items 個）。
+(c) hudLayout：footOffset の +1・0・-1 で、足の位置の四角の y が上端・中央・下端。
+(d) hudLayout：焦点 12m・0.8m・対数の中点で、tri の y が上端・下端・中央。reach より遠い目盛りは alpha 'half'。
+(e) hudLayout：secondsLeft が 10 以下で、残り秒のブロックが反転（ink の rect に paper の字）、11 以上は反転なし。
+(f) hudLayout：clue 0・0.5・1 で、帯の塗りの幅が 0・半分・全部。
+(g) resultLayout：reason ごとに見出しの文言が正しい。next は地が paper、gameover は地が ink。slot 'fake' が 1 つあり 96×96。
+(h) resultLayout：すべての項目が画面の中。
+(i) introLayout：0・3.9 秒で全部不透明、4.2 秒で 'most'、4.7 秒で 'half'、5 秒で空。
+(j) すべての関数が入力を書き換えず、同じ入力で同じ結果を返す。
+
+【返してほしいもの】2 ファイルの全文と、設計メモ（日本語 5 行以内）。自信がない点（見た目を画面で確かめられていない点など）も書く。
+
+【約束】日本語コメント。ESLint：complexity 10・max-depth 3・max-params 4・関数 60 行・ファイル 200 行（ui-layout.js が 200 行を超えそうなら、hudLayout を src/render/ui-layout-hud.js に、resultLayout・introLayout を src/render/ui-layout-result.js に分けてよい。その場合は 3 ファイルとそれぞれのテストを返す）。外部ライブラリなし。値（色・字・線・間隔）は ui-tokens.js から import する（#rrggbb や 'px sans-serif' を直書きしない。test/ui-rules.test.js が検査する）。座標の計算に使う数値（行の高さ、列内の余白など）は、GRID（4px）の倍数にする。
+```
