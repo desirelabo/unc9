@@ -76,6 +76,7 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES, course = S
       steppedAt: -1,
       pick: -1,
       locked: false,
+      lockedAt: -1,
     },
     people,
     trail: [],

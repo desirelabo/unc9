@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
-import { LOCK_BUTTON, canDesignate, inDesignateWindow, isSpotted, personAt } from '../src/core/designate.js';
+import {
+  CANCEL_SECONDS,
+  LOCK_BUTTON,
+  canCancel,
+  canDesignate,
+  inDesignateWindow,
+  isSpotted,
+  personAt,
+} from '../src/core/designate.js';
 import { startRound } from '../src/core/rules.js';
 import { update } from '../src/core/update.js';
 import { projectOnCourse } from '../src/render/people.js';
@@ -107,5 +115,34 @@ describe('指名モード', () => {
       expect(personAt(s, sx, sy)).toBe(2);
       expect(personAt(withPeople(nearer, far), sx, sy)).toBe(2);
     });
+  });
+});
+
+describe('確定の取り消し（確定から 5 秒だけ）', () => {
+  const { x, y } = LOCK_BUTTON;
+  const press = (s) => update(s, [{ type: 'tapAt', sx: x + 5, sy: y + 5 }], 0, T);
+  const locked = () => press({ ...at(70), player: { ...at(70).player, pick: 1 } });
+
+  it('確定すると lockedAt が入り、猶予の間はボタンで取り消せて、指名は残る', () => {
+    const s = locked();
+    expect(CANCEL_SECONDS).toBe(5);
+    expect(s.player.lockedAt).toBe(70);
+    expect(canCancel({ ...s, time: 74.9 })).toBe(true);
+    const back = press({ ...s, time: 74.9 });
+    expect(back.player).toMatchObject({ locked: false, lockedAt: -1, pick: 1 });
+  });
+
+  it('猶予が過ぎたら取り消せず確定のまま。猶予の間でもボタン以外のタップでは指名は変わらない', () => {
+    const s = locked();
+    expect(canCancel({ ...s, time: 75 })).toBe(false);
+    expect(press({ ...s, time: 75 }).player.locked).toBe(true);
+    const other = update({ ...s, time: 72 }, [{ type: 'tapAt', sx: 195, sy: 400 }], 0, T);
+    expect(other.player).toMatchObject({ locked: true, pick: 1 });
+  });
+
+  it('取り消したあとは、指名を替えて確定し直せる', () => {
+    const back = press({ ...locked(), time: 71 });
+    const again = press({ ...back, player: { ...back.player, pick: 2 } });
+    expect(again.player).toMatchObject({ locked: true, pick: 2, lockedAt: 71 });
   });
 });

@@ -41,4 +41,13 @@ describe('指名モードの描画', () => {
     expect(contrast(UI_COLOR.mute, UI_COLOR.plate)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(UI_COLOR.mute, UI_COLOR.paper)).toBeGreaterThanOrEqual(4.5);
   });
+
+  it('確定後の猶予の間は「取り消す（あと N 秒）」のボタンが出て、過ぎると消える', () => {
+    const base = withPick(1);
+    const locked = { ...base, time: 70, player: { ...base.player, locked: true, lockedAt: 70 } };
+    const texts = (s) => designateLayout(s, T).flatMap((i) => (i.kind === 'text' ? [i.text] : []));
+    expect(texts({ ...locked, time: 72.2 })).toContain('取り消す（あと 3 秒）');
+    expect(texts({ ...locked, time: 72.2 })).not.toContain('この人で確定');
+    expect(texts({ ...locked, time: 75.1 }).some((t) => t.startsWith('取り消す'))).toBe(false);
+  });
 });

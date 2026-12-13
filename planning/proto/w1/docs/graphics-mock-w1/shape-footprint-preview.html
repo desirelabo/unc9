@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AIS-22：人の形状と自分の足跡（5案比較・白黒）</title>
+    <meta
+      name="claude:search"
+      content="縦画面スマホの白黒ゲームで、群衆の人の形と自分の足跡を、手法の違う 5 案で同じ場面に並べて比べる見本ページ。ぼけ量のつまみ、各案の描画時間の表示、犯人印の切り替えがある。デザイン比較、プロトタイプ、シルエット表現の見本。"
+    />
+    <style>
+      :root {
+        --ink: #111;
+        --ink2: #353535;
+        --mute: #6e6e6e;
+        --plate: #e8e8e8;
+        --paper: #fff;
+        --bg: #f2f2f2;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 500 13px/1.45 sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--paper);
+        border-bottom: 2px solid var(--ink);
+        padding: 10px 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        align-items: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: 15px;
+        letter-spacing: 0.03em;
+      }
+      .ctrl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 700;
+      }
+      input[type='range'] {
+        width: 136px;
+        accent-color: var(--ink);
+      }
+      button {
+        border: 1px solid var(--ink);
+        background: var(--paper);
+        color: var(--ink);
+        padding: 4px 9px;
+        font: 700 12px/1.2 sans-serif;
+        cursor: pointer;
+      }
+      button.on {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .note {
+        font-size: 12px;
+        color: var(--mute);
+        margin-left: auto;
+      }
+      main {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 14px;
+        justify-content: center;
+      }
+      .card {
+        background: var(--paper);
+        border: 1px solid var(--ink);
+        display: flex;
+        flex-direction: column;
+        width: 262px;
+      }
+      .card.actual {
+        width: 392px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--ink);
+        background: var(--plate);
+        gap: 6px;
+      }
+      .head strong {
+        font-size: 12px;
+      }
+      .ms {
+        font: 700 12px/1 monospace;
+        background: var(--ink);
+        color: var(--paper);
+        padding: 2px 6px;
+        white-space: nowrap;
+      }
+      canvas {
+        display: block;
+        width: 260px;
+        height: 562.66px;
+        background: #d6d6d6;
+      }
+      .card.actual canvas {
+        width: 390px;
+        height: 844px;
+      }
+      .meta {
+        padding: 8px;
+        border-top: 1px solid var(--ink);
+        font-size: 12px;
+        color: var(--ink2);
+        display: grid;
+        gap: 4px;
+      }
+      .meta b {
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>AIS-22：人の形状 × 自分の足跡（5案比較 / 390×844）</h1>
+      <div class="ctrl">
+        <label
+          >ぼけ量 <input id="blur" type="range" min="0" max="10" step="0.5" value="2.5" /><span id="blurVal"
+            >2.5px</span
+          ></label
+        >
+        <button data-b="0">0px</button><button data-b="3">3px</button><button data-b="6">6px</button
+        ><button data-b="10">10px</button>
+        <button id="playBtn" class="on">再生中</button>
+        <button id="culBtn">犯人印: OFF</button>
+        <button id="sizeBtn">表示: 一覧(260px)</button>
+      </div>
+      <span class="note">群衆6人(5〜12m・犯人1人のみ揺れ大) / 自分の足跡3つ / 外部通信なし</span>
+    </header>
+    <main id="grid"></main>
+    <script>
+      (() => {
+        // === 1. 共通定数・透視投影（W1 constants.js / perspective.js 準拠） ===
+        const W = 390,
+          H = 844,
+          THUMB_Y = 633;
+        const HORIZON = 300,
+          F_SCALE = 304,
+          L_SCALE = 190,
+          BODY_H = 330;
+        const project = (x, dz) => ({ sx: 195 + (x * L_SCALE) / dz, sy: HORIZON + F_SCALE / dz, s: 1 / dz });
+
+        // 同じ場面：5〜12m に 6 人（奥→手前順）。id=4 が犯人（揺れが大きい）
+        const PEOPLE = [
+          { id: 1, dz: 11.6, x: -2.1, ph: 0.4, culprit: false },
+          { id: 2, dz: 9.8, x: 2.3, ph: 2.1, culprit: false },
+          { id: 3, dz: 8.2, x: -0.6, ph: 4.0, culprit: false },
+          { id: 4, dz: 7.0, x: 0.85, ph: 0.9, culprit: true },
+          { id: 5, dz: 5.9, x: -2.05, ph: 3.2, culprit: false },
+          { id: 6, dz: 5.2, x: 2.25, ph: 5.1, culprit: false },
+        ];
+
+        // 自分の足跡 3 つ（踏んだ直後からの 3 歩。すべて親指操作域 y=633 より上）
+        const STEPS = [
+          { dz: 1.88, x: -0.17, side: -1, age: 0.72 },
+          { dz: 1.48, x: 0.17, side: 1, age: 0.4 },
+          { dz: 1.18, x: -0.16, side: -1, age: 0.1 },
+        ];
+        const OWN_FEET = [
+          { dz: 0.99, x: -0.16, side: -1 },
+          { dz: 0.99, x: 0.16, side: 1 },
+        ];
+
+        // === 2. 歩行運動（2倍周波の腰沈み＋肩腰の逆位相。犯人のみ揺れと非対称が大きい） ===
+        function gait(p, t) {
+          const f = (p.culprit ? 4.4 : 4.8) * t + p.ph;
+          const s1 = Math.sin(f),
+            c1 = Math.cos(f),
+            s2 = Math.sin(2 * f);
+          if (p.culprit) {
+            return {
+              sway: 0.125 * s1 + 0.045 * Math.sin(0.5 * f + 0.8),
+              lean: 0.155 * s1 + 0.04 * c1,
+              bob: 0.045 * s2 + 0.028 * s1,
+              stride: 1.25 * s1,
+              shDrop: 0.055 * c1 + 0.035,
+            };
+          }
+          return {
+            sway: 0.032 * s1,
+            lean: 0.042 * s1,
+            bob: 0.022 * s2,
+            stride: 0.82 * s1,
+            shDrop: 0.015 * c1,
+          };
+        }
+
+        // === 3. 共通背景（起動時 1 回だけオフスクリーンへ焼く） ===
+        function makeBg() {
+          const c = document.createElement('canvas');
+          c.width = W;
+          c.height = H;
+          const g = c.getContext('2d');
+          g.fillStyle = '#c4c4c4';
+          g.fillRect(0, 0, W, HORIZON);
+          g.fillStyle = '#d6d6d6';
+          g.fillRect(0, HORIZON, W, THUMB_Y - HORIZON);
+          const lx = (z) => 195 + (-2.7 * L_SCALE) / z,
+            rx = (z) => 195 + (3.3 * L_SCALE) / z;
+          const fy = (z) => HORIZON + F_SCALE / z,
+            ty = (z) => HORIZON - 240 / z;
+          g.fillStyle = '#b0b0b0';
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.lineTo(lx(18), ty(18));
+          g.lineTo(lx(18), fy(18));
+          g.lineTo(0, H);
+          g.closePath();
+          g.fill();
+          g.beginPath();
+          g.moveTo(W, 0);
+          g.lineTo(rx(18), ty(18));
+          g.lineTo(rx(18), fy(18));
+          g.lineTo(W, H);
+          g.closePath();
+          g.fill();
+          g.strokeStyle = '#bdbdbd';
+          g.lineWidth = 1;
+          for (const z of [1.2, 2, 3.2, 5, 8, 13]) {
+            const y = fy(z);
+            g.beginPath();
+            g.moveTo(Math.max(0, lx(z)), y);
+            g.lineTo(Math.min(W, rx(z)), y);
+            g.stroke();
+          }
+          for (const x of [-1.8, -0.6, 0.6, 1.8]) {
+            g.beginPath();
+            g.moveTo(195 + (x * L_SCALE) / 18, fy(18));
+            g.lineTo(195 + (x * L_SCALE) / 0.8, fy(0.8));
+            g.stroke();
+          }
+          g.fillStyle = '#e8e8e8';
+          for (const z of [2.5, 4.2, 6.4, 9.2, 12.6, 16.5]) {
+            const y0 = ty(z),
+              y1 = ty(z + 0.7),
+              w0 = 54 / z,
+              w1 = 54 / (z + 0.7);
+            g.beginPath();
+            g.moveTo(195 - w0, y0);
+            g.lineTo(195 + w0, y0);
+            g.lineTo(195 + w1, y1);
+            g.lineTo(195 - w1, y1);
+            g.closePath();
+            g.fill();
+          }
+          // 踏んだ起点（最古の足跡のすぐ奥に潰れ跡を小さく表示）
+          const sm = project(-0.18, 2.04);
+          g.fillStyle = 'rgba(45,45,45,0.45)';
+          g.beginPath();
+          g.ellipse(sm.sx, sm.sy, 11, 5, -0.2, 0, Math.PI * 2);
+          g.fill();
+          // 親指操作域（y >= 633）
+          g.fillStyle = '#e8e8e8';
+          g.fillRect(0, THUMB_Y, W, H - THUMB_Y);
+          g.fillStyle = '#111';
+          g.fillRect(0, THUMB_Y, W, 2);
+          g.strokeStyle = '#6e6e6e';
+          g.lineWidth = 1;
+          g.strokeRect(16, THUMB_Y + 14, 176, 180);
+          g.strokeRect(200, THUMB_Y + 14, 34, 180);
+          g.strokeRect(242, THUMB_Y + 14, 132, 180);
+          g.fillStyle = '#6e6e6e';
+          g.font = '700 13px sans-serif';
+          g.fillText('親指操作域 (y≥633)', 24, THUMB_Y + 38);
+          g.font = '500 12px sans-serif';
+          g.fillText('足跡はすべてこの上に配置', 24, THUMB_Y + 60);
+          g.fillText('足', 211, THUMB_Y + 38);
+          g.fillText('ピント目盛り', 268, THUMB_Y + 38);
+          return c;
+        }
+
+        // === 4. 最新手法の自前実装（外部ライブラリ不使用） ===
+        // (A) 可変幅インク輪郭（perfect-freehand 着想：法線オフセット＋二次曲線閉ポリゴン）
+        function ribbonPoly(ctx, pts) {
+          if (pts.length < 2) return;
+          const L = [],
+            R = [];
+          for (let i = 0; i < pts.length; i++) {
+            const a = pts[Math.max(0, i - 1)],
+              b = pts[Math.min(pts.length - 1, i + 1)];
+            const dx = b.x - a.x,
+              dy = b.y - a.y,
+              len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len,
+              ny = dx / len,
+              r = pts[i].r;
+            L.push([pts[i].x + nx * r, pts[i].y + ny * r]);
+            R.push([pts[i].x - nx * r, pts[i].y - ny * r]);
+          }
+          const all = L.concat(R.reverse());
+          ctx.beginPath();
+          ctx.moveTo(all[0][0], all[0][1]);
+          for (let i = 0; i < all.length; i++) {
+            const p0 = all[i],
+              p1 = all[(i + 1) % all.length];
+            ctx.quadraticCurveTo(p0[0], p0[1], (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // (B) 事前ベイク円盤スタンプ（radialGradient を起動時 1 回のみ生成）
+        function makeStamps() {
+          const mk = (stops) => {
+            const c = document.createElement('canvas');
+            c.width = 48;
+            c.height = 48;
+            const g = c.getContext('2d'),
+              gr = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+            for (const [o, a] of stops) gr.addColorStop(o, 'rgba(24,24,24,' + a + ')');
+            g.fillStyle = gr;
+            g.fillRect(0, 0, 48, 48);
+            return c;
+          };
+          return {
+            sharp: mk([
+              [0, 0.96],
+              [0.72, 0.92],
+              [0.92, 0.35],
+              [1, 0],
+            ]),
+            mid: mk([
+              [0, 0.72],
+              [0.55, 0.56],
+              [0.85, 0.2],
+              [1, 0],
+            ]),
+            soft: mk([
+              [0, 0.42],
+              [0.45, 0.34],
+              [0.78, 0.16],
+              [1, 0],
+            ]),
+          };
+        }
+        const stampDisc = (ctx, img, x, y, rx, ry) => ctx.drawImage(img, x - rx, y - ry, rx * 2, ry * 2);
+
+        // (C) 水平スキャンライン用の人体幅関数（v=0足元〜1頭頂）
+        function bodySpan(v, stride) {
+          if (v > 0.85) {
+            const u = (v - 0.925) / 0.075,
+              r = 0.19 * Math.sqrt(Math.max(0, 1 - u * u));
+            return [{ a: -r, b: r }];
+          }
+          if (v > 0.8) return [{ a: -0.09, b: 0.09 }];
+          if (v > 0.36) {
+            const w = 0.25 + 0.17 * Math.sin(((v - 0.36) / 0.44) * Math.PI * 0.85);
+            return [{ a: -w, b: w }];
+          }
+          const gap = 0.07 + 0.06 * Math.abs(stride) * (1 - v / 0.36),
+            lw = 0.085 + 0.03 * (v / 0.36),
+            sh = 0.05 * stride * (1 - v / 0.36);
+          return [
+            { a: -gap - lw + sh, b: -gap + sh },
+            { a: gap + sh, b: gap + lw + sh },
+          ];
+        }
+
+        const STAMPS = makeStamps();
+        const BG = makeBg();
+
+        // === 5. 手法・見え方・負担がすべて異なる 5 案 ===
+
+        // 案1：関節ボーン＋可変幅インク線
+        function drawPlan1(ctx, t, blur) {
+          for (const st of STEPS) {
+            const pr = project(st.x, st.dz),
+              w = 26 * pr.s,
+              h = 42 * pr.s,
+              s = st.side;
+            ctx.save();
+            ctx.globalAlpha = 1 - st.age * 0.72;
+            ctx.fillStyle = '#222';
+            ribbonPoly(ctx, [
+              { x: pr.sx - s * w * 0.1, y: pr.sy + h * 0.45, r: w * 0.28 },
+              { x: pr.sx + s * w * 0.12, y: pr.sy + h * 0.05, r: w * 0.19 },
+              { x: pr.sx - s * w * 0.04, y: pr.sy - h * 0.35, r: w * 0.36 },
+              { x: pr.sx, y: pr.sy - h * 0.62, r: w * 0.12 },
+            ]);
+            ctx.fillStyle = '#555';
+            ctx.beginPath();
+            ctx.ellipse(pr.sx, pr.sy + h * 0.52, w * 0.32, h * 0.12, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.fillStyle = '#111';
+          for (const f of OWN_FEET) {
+            const pr = project(f.x, f.dz),
+              w = 28 * pr.s,
+              h = 24 * pr.s;
+            ribbonPoly(ctx, [
+              { x: pr.sx - w * 0.45, y: pr.sy + h * 0.4, r: 2.2 },
+              { x: pr.sx - w * 0.35, y: pr.sy - h * 0.35, r: 3.4 },
+              { x: pr.sx, y: pr.sy - h * 0.55, r: 3.8 },
+              { x: pr.sx + w * 0.35, y: pr.sy - h * 0.35, r: 3.4 },
+              { x: pr.sx + w * 0.45, y: pr.sy + h * 0.4, r: 2.2 },
+            ]);
+          }
+          for (const p of PEOPLE) {
+            const pr = project(p.x, p.dz),
+              h = BODY_H * pr.s,
+              g = gait(p, t);
+            const sx = pr.sx + g.sway * h * 0.55,
+              sy = pr.sy,
+              lx = g.lean * h * 0.38;
+            const hipY = sy - h * (0.37 - g.bob),
+              shY = sy - h * (0.78 - g.bob),
+              headY = sy - h * (0.91 - g.bob);
+            const shW = h * 0.22,
+              hipW = h * 0.12;
+            const passes =
+              blur > 0.4
+                ? [
+                    { ex: blur * 0.9, a: 0.2 },
+                    { ex: blur * 0.4, a: 0.36 },
+                    { ex: 0, a: Math.max(0.35, 1 - blur * 0.055) },
+                  ]
+                : [{ ex: 0, a: 1 }];
+            for (const ps of passes) {
+              ctx.save();
+              ctx.globalAlpha = ps.a;
+              const ex = ps.ex;
+              if (ex === 0) {
+                ctx.fillStyle = 'rgba(0,0,0,0.28)';
+                ctx.beginPath();
+                ctx.ellipse(sx, sy, shW * 1.15, shW * 0.26, 0, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.fillStyle = '#2b2b2b';
+              for (const side of [-1, 1]) {
+                const sw = side * g.stride * h * 0.08,
+                  fx = sx + side * hipW * 0.75 + sw * 0.35,
+                  fy = sy - Math.max(0, side * g.stride) * h * 0.04;
+                ribbonPoly(ctx, [
+                  { x: sx + side * hipW * 0.7 + lx * 0.2, y: hipY, r: h * 0.055 + ex },
+                  {
+                    x: (sx + side * hipW + fx) * 0.5 + side * h * 0.025,
+                    y: (hipY + fy) * 0.5,
+                    r: h * 0.045 + ex,
+                  },
+                  { x: fx, y: fy, r: h * 0.028 + ex * 0.8 },
+                ]);
+              }
+              ctx.fillStyle = '#5c5c5c';
+              ribbonPoly(ctx, [
+                { x: sx + lx * 0.25, y: hipY + h * 0.03, r: hipW * 1.15 + ex },
+                { x: sx + lx * 0.7, y: (hipY + shY) * 0.5, r: shW * 0.88 + ex },
+                { x: sx + lx, y: shY, r: shW * 1.05 + ex },
+              ]);
+              ctx.fillStyle = '#181818';
+              ribbonPoly(ctx, [
+                { x: sx + lx - shW * 1.08, y: shY + h * 0.22, r: Math.max(1.2, h * 0.022) + ex * 0.7 },
+                { x: sx + lx - shW * 0.98, y: shY + g.shDrop * h, r: Math.max(1.8, h * 0.04) + ex * 0.8 },
+                { x: sx + lx * 1.15, y: headY - h * 0.06, r: Math.max(1.8, h * 0.042) + ex * 0.8 },
+                { x: sx + lx + shW * 0.98, y: shY - g.shDrop * h, r: Math.max(1.8, h * 0.04) + ex * 0.8 },
+                { x: sx + lx + shW * 1.08, y: shY + h * 0.22, r: Math.max(1.2, h * 0.022) + ex * 0.7 },
+              ]);
+              ctx.fillStyle = '#262626';
+              ctx.beginPath();
+              ctx.arc(sx + lx * 1.15, headY, h * 0.088 + ex, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+        }
+
+        // 案2：事前ベイク円盤スタンプ合成（毎フレーム drawImage のみ）
+        function drawPlan2(ctx, t, blur) {
+          const img = blur < 2.2 ? STAMPS.sharp : blur < 5.8 ? STAMPS.mid : STAMPS.soft;
+          for (const st of STEPS) {
+            const pr = project(st.x, st.dz),
+              w = 24 * pr.s,
+              h = 44 * pr.s;
+            ctx.save();
+            ctx.globalAlpha = 0.88 - st.age * 0.6;
+            stampDisc(ctx, STAMPS.mid, pr.sx, pr.sy - h * 0.32, w * 0.56, h * 0.24);
+            stampDisc(ctx, STAMPS.soft, pr.sx + st.side * w * 0.14, pr.sy, w * 0.34, h * 0.24);
+            stampDisc(ctx, STAMPS.mid, pr.sx, pr.sy + h * 0.34, w * 0.42, h * 0.22);
+            ctx.restore();
+          }
+          for (const f of OWN_FEET) {
+            const pr = project(f.x, f.dz),
+              w = 28 * pr.s,
+              h = 24 * pr.s;
+            ctx.save();
+            ctx.globalAlpha = 0.75;
+            stampDisc(ctx, STAMPS.mid, pr.sx, pr.sy + 4, w * 0.75, h * 0.48);
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = '#e8e8e8';
+            ctx.beginPath();
+            ctx.ellipse(pr.sx, pr.sy - 2, w * 0.38, h * 0.32, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          const b = blur * 0.85;
+          for (const p of PEOPLE) {
+            const pr = project(p.x, p.dz),
+              h = BODY_H * pr.s,
+              g = gait(p, t);
+            const sx = pr.sx + g.sway * h * 0.58,
+              sy = pr.sy,
+              lx = g.lean * h * 0.38,
+              bob = g.bob * h,
+              r0 = h * 0.095;
+            ctx.save();
+            ctx.globalAlpha = 0.32;
+            stampDisc(ctx, STAMPS.soft, sx, sy + 1, h * 0.24 + b * 0.5, h * 0.065 + b * 0.2);
+            ctx.globalAlpha = blur > 6 ? 0.82 : 0.96;
+            stampDisc(ctx, img, sx + lx * 1.15, sy - h * 0.91 + bob, r0 + b, r0 + b);
+            stampDisc(
+              ctx,
+              img,
+              sx + lx - h * 0.15,
+              sy - h * 0.73 + bob + g.shDrop * h,
+              r0 * 1.1 + b,
+              r0 * 1.2 + b,
+            );
+            stampDisc(
+              ctx,
+              img,
+              sx + lx + h * 0.15,
+              sy - h * 0.73 + bob - g.shDrop * h,
+              r0 * 1.1 + b,
+              r0 * 1.2 + b,
+            );
+            stampDisc(ctx, img, sx + lx * 0.7, sy - h * 0.62 + bob, r0 * 1.45 + b, r0 * 1.7 + b);
+            stampDisc(ctx, img, sx + lx * 0.25, sy - h * 0.42 + bob, r0 * 1.25 + b, r0 * 1.25 + b);
+            for (const side of [-1, 1]) {
+              const sw = side * g.stride * h * 0.065;
+              stampDisc(
+                ctx,
+                img,
+                sx + side * h * 0.09 + sw * 0.5,
+                sy - h * 0.22,
+                r0 * 0.72 + b * 0.8,
+                r0 * 1.05 + b * 0.8,
+              );
+              stampDisc(
+                ctx,
+                img,
+                sx + side * h * 0.09 + sw,
+                sy - h * 0.06,
+                r0 * 0.58 + b * 0.7,
+                r0 * 0.78 + b * 0.7,
+              );
+            }
+            ctx.restore();
+          }
+        }
+
+        // 案3：高コントラスト版画シルエット＋天頂白リム（shadowBlur でぼけ）
+        function drawPlan3(ctx, t, blur) {
+          for (const st of STEPS) {
+            const pr = project(st.x, st.dz),
+              w = 24 * pr.s,
+              h = 44 * pr.s;
+            ctx.save();
+            ctx.translate(pr.sx, pr.sy);
+            ctx.globalAlpha = 0.95 - st.age * 0.68;
+            ctx.fillStyle = '#181818';
+            ctx.beginPath();
+            ctx.ellipse(0, -h * 0.14, w * 0.52, h * 0.38, st.side * 0.08, 0, Math.PI * 2);
+            ctx.ellipse(0, h * 0.34, w * 0.38, h * 0.22, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#d6d6d6';
+            ctx.lineWidth = Math.max(1.2, 2.6 * pr.s);
+            for (const vy of [-0.28, -0.1, 0.08]) {
+              ctx.beginPath();
+              ctx.moveTo(-w * 0.38, h * vy);
+              ctx.lineTo(w * 0.38, h * vy);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+          for (const f of OWN_FEET) {
+            const pr = project(f.x, f.dz),
+              w = 28 * pr.s,
+              h = 24 * pr.s;
+            ctx.fillStyle = '#111';
+            ctx.beginPath();
+            ctx.ellipse(pr.sx, pr.sy, w * 0.55, h * 0.45, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(pr.sx, pr.sy - 2, w * 0.32, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+          }
+          for (const p of PEOPLE) {
+            const pr = project(p.x, p.dz),
+              h = BODY_H * pr.s,
+              g = gait(p, t);
+            const sx = pr.sx + g.sway * h * 0.55,
+              sy = pr.sy,
+              lx = g.lean * h * 0.38,
+              bob = g.bob * h;
+            const shW = h * 0.23,
+              hemW = h * 0.2,
+              sw = g.stride * h * 0.075;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0.45, 1 - blur * 0.048);
+            if (blur > 0.2) {
+              ctx.shadowColor = 'rgba(20,20,20,0.9)';
+              ctx.shadowBlur = blur * 1.6;
+            }
+            ctx.fillStyle = '#1c1c1c';
+            ctx.beginPath();
+            ctx.moveTo(sx + lx - shW, sy - h * 0.74 + bob + g.shDrop * h);
+            ctx.quadraticCurveTo(
+              sx + lx,
+              sy - h * 0.84 + bob,
+              sx + lx + shW,
+              sy - h * 0.74 + bob - g.shDrop * h,
+            );
+            ctx.lineTo(sx + lx * 0.35 + hemW, sy - h * 0.3 + bob);
+            ctx.lineTo(sx + h * 0.11 + sw, sy);
+            ctx.lineTo(sx + h * 0.03 + sw * 0.4, sy);
+            ctx.lineTo(sx + lx * 0.2, sy - h * 0.33 + bob);
+            ctx.lineTo(sx - h * 0.03 - sw * 0.4, sy);
+            ctx.lineTo(sx - h * 0.11 - sw, sy);
+            ctx.lineTo(sx + lx * 0.35 - hemW, sy - h * 0.3 + bob);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(sx + lx * 1.14, sy - h * 0.91 + bob, h * 0.09, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(255,255,255,' + Math.max(0.25, 0.9 - blur * 0.06) + ')';
+            ctx.lineWidth = Math.max(1, h * 0.018);
+            ctx.beginPath();
+            ctx.moveTo(sx + lx - shW * 0.85, sy - h * 0.75 + bob + g.shDrop * h);
+            ctx.quadraticCurveTo(
+              sx + lx,
+              sy - h * 0.82 + bob,
+              sx + lx + shW * 0.85,
+              sy - h * 0.75 + bob - g.shDrop * h,
+            );
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // 案4：水平スキャンライン帯（fillRect のみ・周波数間引きボケ）
+        function drawPlan4(ctx, t, blur) {
+          for (const st of STEPS) {
+            const pr = project(st.x, st.dz),
+              w = 24 * pr.s,
+              h = 44 * pr.s,
+              lines = Math.max(4, Math.round(9 - st.age * 5));
+            ctx.fillStyle = st.age < 0.3 ? '#181818' : st.age < 0.6 ? '#424242' : '#6e6e6e';
+            for (let i = 0; i < lines; i++) {
+              const v = i / (lines - 1),
+                y = pr.sy - h * 0.48 + v * h * 0.96;
+              const span =
+                (v < 0.55 ? 0.55 - Math.abs(v - 0.28) * 0.8 : 0.38 - Math.abs(v - 0.8) * 0.7) * w * 2;
+              ctx.fillRect(
+                Math.round(pr.sx - span * 0.5),
+                Math.round(y),
+                Math.round(span),
+                Math.max(1, Math.round(2.4 * pr.s)),
+              );
+            }
+          }
+          ctx.fillStyle = '#111';
+          for (const f of OWN_FEET) {
+            const pr = project(f.x, f.dz),
+              w = 28 * pr.s;
+            for (let i = 0; i < 3; i++)
+              ctx.fillRect(
+                Math.round(pr.sx - w * (0.45 - i * 0.08)),
+                Math.round(pr.sy - 8 + i * 6),
+                Math.round(w * (0.9 - i * 0.16)),
+                3,
+              );
+          }
+          const rows = Math.max(7, Math.round(16 - blur * 0.85));
+          for (const p of PEOPLE) {
+            const pr = project(p.x, p.dz),
+              h = BODY_H * pr.s,
+              g = gait(p, t);
+            const barH = Math.max(1.5, (h / rows) * (0.72 + blur * 0.03)),
+              f = (p.culprit ? 4.4 : 4.8) * t + p.ph;
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            ctx.fillRect(pr.sx - h * 0.22, pr.sy - 1, h * 0.44, 3);
+            for (let i = 0; i < rows; i++) {
+              const v = (i + 0.5) / rows,
+                y = pr.sy - v * h;
+              const shift = g.sway * h * 0.35 + Math.sin(f - v * 2.1) * (p.culprit ? 0.145 : 0.042) * v * h;
+              for (const sp of bodySpan(v, g.stride)) {
+                const x0 = pr.sx + shift + sp.a * h,
+                  rw = (sp.b - sp.a) * h;
+                if (blur > 0.5) {
+                  ctx.fillStyle = 'rgba(40,40,40,0.24)';
+                  ctx.fillRect(x0 - blur * 0.9, y - barH * 0.5, rw + blur * 1.8, barH * 1.15);
+                }
+                ctx.fillStyle = v > 0.85 ? '#1f1f1f' : '#3a3a3a';
+                ctx.fillRect(x0, y - barH * 0.45, rw, barH * 0.9);
+              }
+            }
+          }
+        }
+
+        // 案5：生物学的運動ノード＋運動残像（錯乱円ボケ＋踏圧リング足跡）
+        function drawPlan5(ctx, t, blur) {
+          for (const st of STEPS) {
+            const pr = project(st.x, st.dz),
+              rx = 15 * pr.s,
+              ry = 22 * pr.s;
+            ctx.save();
+            ctx.globalAlpha = 0.95 - st.age * 0.65;
+            ctx.strokeStyle = '#181818';
+            ctx.lineWidth = Math.max(1, 2.2 * pr.s);
+            ctx.beginPath();
+            ctx.ellipse(pr.sx, pr.sy, rx, ry, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            if (st.age < 0.5) {
+              ctx.strokeStyle = '#555';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.ellipse(pr.sx, pr.sy, rx * 1.38, ry * 1.25, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.beginPath();
+            ctx.moveTo(pr.sx, pr.sy + ry * 0.55);
+            ctx.lineTo(pr.sx, pr.sy - ry * 0.65);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.strokeStyle = '#111';
+          ctx.lineWidth = 2;
+          for (const f of OWN_FEET) {
+            const pr = project(f.x, f.dz),
+              r = 13 * pr.s;
+            ctx.beginPath();
+            ctx.arc(pr.sx, pr.sy, r, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+            ctx.fillStyle = '#111';
+            ctx.beginPath();
+            ctx.arc(pr.sx, pr.sy, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          const jointsOf = (p, pr, h, tt) => {
+            const g = gait(p, tt),
+              sx = pr.sx + g.sway * h * 0.58,
+              sy = pr.sy,
+              lx = g.lean * h * 0.4,
+              bob = g.bob * h,
+              shW = h * 0.19,
+              sw = g.stride * h * 0.085;
+            return {
+              head: [sx + lx * 1.18, sy - h * 0.91 + bob],
+              shL: [sx + lx - shW, sy - h * 0.75 + bob + g.shDrop * h],
+              shR: [sx + lx + shW, sy - h * 0.75 + bob - g.shDrop * h],
+              hip: [sx + lx * 0.25, sy - h * 0.42 + bob],
+              ftL: [sx - h * 0.08 - sw, sy - Math.max(0, -g.stride) * h * 0.04],
+              ftR: [sx + h * 0.08 + sw, sy - Math.max(0, g.stride) * h * 0.04],
+            };
+          };
+          for (const p of PEOPLE) {
+            const pr = project(p.x, p.dz),
+              h = BODY_H * pr.s,
+              jNow = jointsOf(p, pr, h, t);
+            ctx.save();
+            ctx.globalAlpha = 0.26;
+            stampDisc(
+              ctx,
+              STAMPS.soft,
+              jNow.hip[0],
+              jNow.hip[1] - h * 0.12,
+              h * 0.28 + blur * 0.6,
+              h * 0.48 + blur * 0.6,
+            );
+            ctx.restore();
+            for (const [dt, al] of [
+              [0.18, 0.18],
+              [0.09, 0.34],
+            ]) {
+              const jj = jointsOf(p, pr, h, t - dt);
+              ctx.strokeStyle = 'rgba(35,35,35,' + al + ')';
+              ctx.lineWidth = Math.max(1, h * 0.018);
+              ctx.beginPath();
+              ctx.moveTo(jj.shL[0], jj.shL[1]);
+              ctx.lineTo(jj.shR[0], jj.shR[1]);
+              ctx.moveTo(jj.head[0], jj.head[1]);
+              ctx.lineTo(jj.hip[0], jj.hip[1]);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = 'rgba(20,20,20,' + Math.max(0.35, 0.85 - blur * 0.045) + ')';
+            ctx.lineWidth = Math.max(1.2, h * 0.025);
+            ctx.beginPath();
+            ctx.moveTo(jNow.shL[0], jNow.shL[1]);
+            ctx.lineTo(jNow.shR[0], jNow.shR[1]);
+            ctx.moveTo(jNow.head[0], jNow.head[1]);
+            ctx.lineTo(jNow.hip[0], jNow.hip[1]);
+            ctx.lineTo(jNow.ftL[0], jNow.ftL[1]);
+            ctx.moveTo(jNow.hip[0], jNow.hip[1]);
+            ctx.lineTo(jNow.ftR[0], jNow.ftR[1]);
+            ctx.stroke();
+            const nodes =
+              h < 36
+                ? [jNow.head, jNow.shL, jNow.shR]
+                : [jNow.head, jNow.shL, jNow.shR, jNow.hip, jNow.ftL, jNow.ftR];
+            const nr = Math.max(2, h * 0.045) + blur * 0.55;
+            for (let k = 0; k < nodes.length; k++) {
+              const [nx, ny] = nodes[k],
+                r = k === 0 ? nr * 1.25 : nr;
+              if (blur < 1.5) {
+                ctx.fillStyle = k === 0 ? '#111' : '#353535';
+                ctx.beginPath();
+                ctx.arc(nx, ny, r, 0, Math.PI * 2);
+                ctx.fill();
+              } else {
+                ctx.strokeStyle = 'rgba(17,17,17,' + Math.max(0.28, 0.8 - blur * 0.045) + ')';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.arc(nx, ny, r, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(17,17,17,0.16)';
+                ctx.fill();
+              }
+            }
+          }
+        }
+
+        // === 6. 5 案カード生成と計測ループ ===
+        const PLANS = [
+          {
+            id: 1,
+            name: '案1：関節ボーン＋可変幅インク線',
+            person: '2区間骨格に筆圧様の可変幅ポリゴン輪郭（perfect-freehand着想）。肩と首の揺れが線で立つ',
+            foot: '進行方向へかすれる可変幅インク靴跡 3 歩＋靴先線画',
+            draw: drawPlan1,
+          },
+          {
+            id: 2,
+            name: '案2：事前ベイク円盤スタンプ合成',
+            person: '起動時1回焼いた3種円盤スタンプを9個重ねる。drawImageのみで極軽、ボケが光学的',
+            foot: '母指球・外側・かかとの3点加重スタンプ 3 歩＋軟影靴',
+            draw: drawPlan2,
+          },
+          {
+            id: 3,
+            name: '案3：高コントラスト版画＋天頂リム',
+            person: '濃い墨の一筆シルエット＋肩の白リム 1 本。小画面で最も人らしく読める（shadowBlur）',
+            foot: '白抜き横桟3本の版画靴底トレッド 3 歩＋白反射靴先',
+            draw: drawPlan3,
+          },
+          {
+            id: 4,
+            name: '案4：水平スキャンライン帯',
+            person: 'fillRect帯を縦積みし進行波で横ずれ。ボケは帯の間引き＋薄帯で処理（フィルタ不要）',
+            foot: '密→疎へ薄れる水平ハッチング靴跡 3 歩＋横桟スタンス',
+            draw: drawPlan4,
+          },
+          {
+            id: 5,
+            name: '案5：生物学的運動ノード＋残像',
+            person: '薄い影＋6関節点と2コマ残像。犯人の揺れ振幅差が最も客観的。ボケは錯乱円リング',
+            foot: '二重踏圧リング＋重心線 3 歩（自分の跡と一目で区別）',
+            draw: drawPlan5,
+          },
+        ];
+
+        const grid = document.getElementById('grid');
+        const views = PLANS.map((pl) => {
+          const card = document.createElement('section');
+          card.className = 'card';
+          card.innerHTML =
+            '<div class=head><strong>' +
+            pl.name +
+            '</strong><span class=ms>0.00 ms</span></div><canvas width=390 height=844></canvas><div class=meta><div><b>人：</b>' +
+            pl.person +
+            '</div><div><b>足跡：</b>' +
+            pl.foot +
+            '</div></div>';
+          grid.appendChild(card);
+          return {
+            pl,
+            card,
+            ctx: card.querySelector('canvas').getContext('2d'),
+            msEl: card.querySelector('.ms'),
+            ema: 0,
+          };
+        });
+
+        let blur = 2.5,
+          playing = true,
+          showCulprit = false,
+          actual = false,
+          simT = 0,
+          lastNow = performance.now();
+        const blurIn = document.getElementById('blur'),
+          blurVal = document.getElementById('blurVal');
+        const setBlur = (v) => {
+          blur = +v;
+          blurIn.value = v;
+          blurVal.textContent = blur.toFixed(1) + 'px';
+        };
+        blurIn.addEventListener('input', () => setBlur(blurIn.value));
+        document
+          .querySelectorAll('button[data-b]')
+          .forEach((b) => b.addEventListener('click', () => setBlur(b.dataset.b)));
+        const playBtn = document.getElementById('playBtn');
+        playBtn.addEventListener('click', () => {
+          playing = !playing;
+          playBtn.textContent = playing ? '再生中' : '一時停止';
+          playBtn.classList.toggle('on', playing);
+        });
+        const culBtn = document.getElementById('culBtn');
+        culBtn.addEventListener('click', () => {
+          showCulprit = !showCulprit;
+          culBtn.textContent = '犯人印: ' + (showCulprit ? 'ON' : 'OFF');
+          culBtn.classList.toggle('on', showCulprit);
+        });
+        const sizeBtn = document.getElementById('sizeBtn');
+        sizeBtn.addEventListener('click', () => {
+          actual = !actual;
+          sizeBtn.textContent = actual ? '表示: 実寸(390px)' : '表示: 一覧(260px)';
+          sizeBtn.classList.toggle('on', actual);
+          views.forEach((v) => v.card.classList.toggle('actual', actual));
+        });
+
+        function frame(now) {
+          const dt = Math.min(0.05, (now - lastNow) / 1000);
+          lastNow = now;
+          if (playing) simT += dt;
+          for (const v of views) {
+            const ctx = v.ctx;
+            ctx.drawImage(BG, 0, 0);
+            const t0 = performance.now();
+            v.pl.draw(ctx, simT, blur);
+            const elapsed = performance.now() - t0;
+            v.ema = v.ema === 0 ? elapsed : v.ema * 0.9 + elapsed * 0.1;
+            v.msEl.textContent = v.ema.toFixed(2) + ' ms';
+            ctx.fillStyle = 'rgba(255,255,255,0.88)';
+            ctx.fillRect(10, 10, 148, 26);
+            ctx.fillRect(280, 10, 100, 26);
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(10, 10, 148, 26);
+            ctx.strokeRect(280, 10, 100, 26);
+            ctx.fillStyle = '#111';
+            ctx.font = '700 13px sans-serif';
+            ctx.fillText('案' + v.pl.id + '  blur ' + blur.toFixed(1) + 'px', 18, 28);
+            ctx.font = '700 13px monospace';
+            ctx.fillText(v.ema.toFixed(2) + ' ms/f', 288, 28);
+            if (showCulprit) {
+              const cp = PEOPLE[3],
+                pr = project(cp.x, cp.dz),
+                y = pr.sy - BODY_H * pr.s - 18;
+              ctx.fillStyle = '#111';
+              ctx.fillRect(pr.sx - 20, y - 14, 40, 18);
+              ctx.fillStyle = '#fff';
+              ctx.font = '700 12px sans-serif';
+              ctx.fillText('犯人', pr.sx - 12, y - 1);
+            }
+          }
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>

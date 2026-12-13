@@ -53,7 +53,8 @@
  * @property {number} pickedAt    最後に本物を拾った時刻 [s]（-1＝まだ）。手応えの表示に使う
  * @property {number} pickedPoints 最後に拾った本物の点数
  * @property {number} pick       指名した人の id（-1＝まだ）。指名モード（残り designateSeconds 秒）のあいだだけ変えられる
- * @property {boolean} locked    指名を確定したか（確定したら変えられない）
+ * @property {boolean} locked    指名を確定したか（確定したら、取り消し猶予 CANCEL_SECONDS 秒のあいだだけ取り消せる）
+ * @property {number} lockedAt   確定した時刻 [s]（-1＝未確定）。取り消し猶予の計算に使う
  * @property {number} steppedAt   最後にウンコを踏んだ時刻 [s]（-1＝まだ）
  */
 

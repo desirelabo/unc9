@@ -10,6 +10,8 @@ export const LOCK_BUTTON = Object.freeze({ x: 85, y: THUMB_ZONE_TOP - 64, w: 220
 const HIT_SLACK = 14;
 /** タップ判定の最小の大きさの半分 [px]（幅・高さとも 44px。遠い人でも指で押せるように） */
 const HIT_MIN_HALF = 22;
+/** 確定してから取り消せる秒数 [s]（ユーザーが決めた値）。過ぎたら確定のまま */
+export const CANCEL_SECONDS = 5;
 
 /**
  * 今、指名できるか（プレイ中・指名モードの時間帯・未確定）。
@@ -19,6 +21,16 @@ const HIT_MIN_HALF = 22;
  */
 export function canDesignate(state, t) {
   return inDesignateWindow(state, t) && !state.player.locked && state.time < t.roundSeconds;
+}
+
+/**
+ * 確定を取り消せるか（確定済みで、確定から CANCEL_SECONDS 秒以内。プレイ中だけ）。
+ * @param {Readonly<import('./types.js').WorldState>} state
+ * @returns {boolean}
+ */
+export function canCancel(state) {
+  const { locked, lockedAt } = state.player;
+  return state.phase === 'playing' && locked && state.time - lockedAt < CANCEL_SECONDS;
 }
 
 /**
@@ -74,18 +86,23 @@ export function personAt(state, sx, sy) {
 }
 
 /**
- * 画面のタップの反映。確定ボタン（指名があるときだけ）なら確定、人なら指名を替える。指名できない間は何もしない。
+ * 画面のタップの反映。確定ボタン（指名があるときだけ）なら確定、人なら指名を替える。確定から CANCEL_SECONDS 秒以内はボタンが取り消しになる（ほかのタップは無視）。指名できない間は何もしない。
  * @param {import('./types.js').WorldState} state
  * @param {{ sx: number, sy: number }} tap
  * @param {import('./types.js').Tunables} t
  * @returns {import('./types.js').WorldState}
  */
 export function tapDesignate(state, tap, t) {
-  if (!canDesignate(state, t)) return state;
   const { x, y, w, h } = LOCK_BUTTON;
   const onButton = tap.sx >= x && tap.sx <= x + w && tap.sy >= y && tap.sy <= y + h;
+  if (canCancel(state)) {
+    return onButton ? { ...state, player: { ...state.player, locked: false, lockedAt: -1 } } : state;
+  }
+  if (!canDesignate(state, t)) return state;
   if (onButton) {
-    return state.player.pick >= 0 ? { ...state, player: { ...state.player, locked: true } } : state;
+    return state.player.pick >= 0
+      ? { ...state, player: { ...state.player, locked: true, lockedAt: state.time } }
+      : state;
   }
   const id = personAt(state, tap.sx, tap.sy);
   return id < 0 ? state : { ...state, player: { ...state.player, pick: id } };
