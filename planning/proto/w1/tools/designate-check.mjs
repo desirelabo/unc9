@@ -1,7 +1,7 @@
 // 指名モードの検証（模擬プレイヤー）。同じシード・同じ調整値で、従来ルール（見抜きの累計が満ちたら即クリア）と
 // 指名ルール（残り designateSeconds 秒から指名して、時間 0 で判定）のクリア率を比べる。
 //   node tools/designate-check.mjs [seed 数=40] [focusRate=0.5]
-// 環境変数 STEP_LIMIT・ITEM_GOAL・CROWD_COUNT で、既定の調整値を上書きできる（未指定なら既定のまま）。
+// 環境変数 STEP_LIMIT・ITEM_GOAL・CROWD_COUNT・DESIGNATE_SECONDS で、既定の調整値を上書きできる（未指定なら既定のまま）。
 // 指名の方針：手がかり（clue）が noticeRatio × clueSeconds に達していたら犯人を指名（気づいた）。
 // 達していなければ、見えている人から当てずっぽうに指名する。
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
@@ -61,6 +61,7 @@ for (const [env, key] of [
   ['STEP_LIMIT', 'stepLimit'],
   ['ITEM_GOAL', 'itemGoal'],
   ['CROWD_COUNT', 'crowdCount'],
+  ['DESIGNATE_SECONDS', 'designateSeconds'],
 ]) {
   if (process.env[env] !== undefined) base[key] = Number(process.env[env]);
 }
