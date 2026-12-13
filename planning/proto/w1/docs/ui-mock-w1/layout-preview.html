@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>UI 配置の確認（hudLayout・resultLayout）</title>
+    <style>
+      body {
+        margin: 0;
+        background: #888;
+        display: flex;
+        gap: 16px;
+        padding: 16px;
+        flex-wrap: wrap;
+      }
+      canvas {
+        background: #666;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      import { hudLayout, resultLayout, introLayout } from '../../src/render/ui-layout.js';
+      import { drawItems } from '../../src/render/ui-draw.js';
+      import { loadUiFonts } from '../../src/render/ui-font.js';
+      const hud = (o) => ({
+        round: 3,
+        secondsLeft: 57,
+        stepsLeft: 3,
+        stepLimit: 4,
+        points: 120,
+        items: 0,
+        itemGoal: 3,
+        clue: 0.6,
+        footOffset: 0.2,
+        focus: 5,
+        ...o,
+      });
+      const res = (o) => ({
+        reason: 'spotted',
+        round: 3,
+        points: 180,
+        items: 2,
+        itemGoal: 3,
+        fakeHint: '偽物は湯気が立つ。本物はルーに具が浮く。',
+        ...o,
+      });
+      const screens = [
+        (c) => {
+          c.fillStyle = '#9a9a9a';
+          c.fillRect(0, 0, 390, 633);
+          drawItems(c, introLayout(1));
+          drawItems(c, hudLayout(hud({})));
+        },
+        (c) => {
+          c.fillStyle = '#9a9a9a';
+          c.fillRect(0, 0, 390, 633);
+          drawItems(
+            c,
+            hudLayout(hud({ secondsLeft: 9, stepsLeft: 2, items: 2, clue: 0.9, footOffset: 1, focus: 7.2 })),
+          );
+        },
+        (c) => drawItems(c, resultLayout(res({}))),
+        (c) => drawItems(c, resultLayout(res({ reason: 'escaped', items: 1, points: 0 }))),
+      ];
+      const ctxs = screens.map((draw) => {
+        const cv = document.createElement('canvas');
+        cv.width = 390;
+        cv.height = 844;
+        cv.style.width = '390px';
+        document.body.appendChild(cv);
+        return { cv, draw };
+      });
+      const paint = () =>
+        ctxs.forEach(({ cv, draw }) => {
+          const c = cv.getContext('2d');
+          c.clearRect(0, 0, 390, 844);
+          draw(c);
+        });
+      paint();
+      loadUiFonts().then(() => {
+        paint();
+        document.title += ' ready';
+      });
+    </script>
+  </body>
+</html>

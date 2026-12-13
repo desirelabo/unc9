@@ -22,11 +22,14 @@
     "src/core/pace.js",
     "tools/shot.mjs",
     "tools/fps.mjs",
-    "CONTRACT.md"
+    "CONTRACT.md",
+    "docs/ui-mock-w1/layout-preview.html",
+    "src/render/ui-layout-hud.js",
+    "src/render/ui-layout-result.js"
   ],
   "goal": "プレイ中の操作域（画面の下 1/4）を、新しい UI（docs/ui-system-w1.md・見本 docs/ui-mock-w1/recommended.html）に替える。状態 → HUD モデル（この作業で作る hud-model.js）→ 配置（src/render/ui-layout.js の hudLayout。AI Studio が作成済み）→ 描画（ui-draw.js の drawItems）の 3 段につなぐ。旧い自前の描画（hud.js の字・目盛り・ゲージ、focus-ring.js の金属風の筒）はやめる。新しく出る情報：ラウンド番号・拾った数（◇）・足の位置（速さ 0.6〜1.4 の目盛り）・ピントの届く上限",
   "steps": [
-    "背景：src/render/ui-layout.js の hudLayout(m) は、m = { round, secondsLeft, stepsLeft, stepLimit, points, items, itemGoal, clue, footOffset, focus } から描画リスト（DrawItem[]）を返す純粋関数。drawItems(ctx, items)（ui-draw.js）が描く。ui-layout.js の冒頭のコメントとテストを読み、m の各値の意味と範囲（footOffset は -1〜+1、clue は 0〜1）を確かめる。見本の画像は docs/ui-mock-w1/recommended.html を Playwright で開いて撮ると見られる（左の列・中の足の目盛り・右のリング）。",
+    "背景：src/render/ui-layout.js の hudLayout(m) は、m = { round, secondsLeft, stepsLeft, stepLimit, points, items, itemGoal, clue, footOffset, focus } から描画リスト（DrawItem[]）を返す純粋関数。drawItems(ctx, items)（ui-draw.js）が描く。ui-layout.js の冒頭のコメントとテストを読み、m の各値の意味と範囲（footOffset は -1〜+1、clue は 0〜1）を確かめる。見本の画像は docs/ui-mock-w1/recommended.html を Playwright で開いて撮ると見られる（左の列・中の足の目盛り・右のリング）。 配置だけを描いて確認できる見本のページ docs/ui-mock-w1/layout-preview.html がある（ui-layout・ui-draw・ui-font を読み、4 つの画面を描く。作業フォルダを http で配って開く）。ゲームの画面と見比べる基準にしてよい。",
     "src/render/hud-model.js（新規）：export function buildHudModel(state, tunables)。WorldState と Tunables から hudLayout の m を作る純粋関数。round＝state.score.round／secondsLeft＝max(0, tunables.roundSeconds − state.time)（小数のまま。切り上げは hudLayout 側）／stepsLeft＝max(0, tunables.stepLimit − state.player.stepped)／stepLimit＝tunables.stepLimit／points＝countUp(state).value（点数の数え上げ。旧 hud.js の countUp をこのファイルへ移す。export する）／items＝state.score.items／itemGoal＝tunables.itemGoal／clue＝clueRatio(state.player.clue, tunables.clueSeconds)（旧 hud.js の clueRatio を移す。0〜1）／footOffset＝state.player.footOffset ÷ FOOT.range を −1〜+1 に丸める／focus＝state.player.focus。旧 hud.js の slowRatio（減速の表示）は、新しい UI に表示場所が無いので削除する（減速は世界の側の表現に任せる）。",
     "src/render/hud.js：drawHud(ctx, state, tunables) を、state.phase が 'playing' のときだけ drawItems(ctx, hudLayout(buildHudModel(state, tunables))) を呼ぶ薄い関数にする（結果画面は全画面なので HUD は描かない）。旧い描画の関数・定数（LABEL_FONT などの字、CLUE の枠、drawFocusMarker など）はすべて削除する。main.js からの呼び出し（drawHud(ctx, state, tunables)）の形は変えない。src/render/focus-ring.js は hud.js しか使っていないので、git rm で削除する（test/focus-ring.test.js も削除。knip が未使用のファイルを検出するため）。",
     "test/ui-rules.test.js：LEGACY の配列から 'hud.js' と 'focus-ring.js' を外す（hud.js に字・色の直書きが無いことを検査に任せる）。focus-ring.js は削除したので UI_FILES からも外す（UI_FILES は、新しい UI の描画ファイルの一覧）。",

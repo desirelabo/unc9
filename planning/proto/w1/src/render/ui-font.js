@@ -20,9 +20,14 @@ export function loadUiFonts(doc = document) {
   const link = doc.createElement('link');
   link.rel = 'stylesheet';
   link.href = FONT_CSS_URL;
+  // 字体の定義（@font-face）はスタイルシートが読めてから現れるので、読み込みの完了を待ってから字体を読む
+  const sheet = new Promise((resolve) => {
+    link.onload = () => resolve(true);
+    link.onerror = () => resolve(false);
+  });
   doc.head.appendChild(link);
   const fonts = /** @type {FontFaceSet} */ (doc.fonts);
-  return Promise.all(FACES.map((face) => fonts.load(face, SAMPLE)))
-    .then(() => true)
+  return sheet
+    .then((ok) => ok && Promise.all(FACES.map((face) => fonts.load(face, SAMPLE))).then(() => true))
     .catch(() => false);
 }

@@ -84,7 +84,7 @@ describe('loadUiFonts', () => {
     return {
       links,
       doc: {
-        head: { appendChild: (el) => links.push(el) },
+        head: { appendChild: (el) => (links.push(el), el.onload?.()) },
         createElement: () => ({}),
         fonts: { load },
       },
@@ -102,6 +102,17 @@ describe('loadUiFonts', () => {
   it('読み込みに失敗しても例外にせず false（sans-serif のまま）', async () => {
     const { doc } = fakeDoc(() => Promise.reject(new Error('offline')));
     expect(await loadUiFonts(doc)).toBe(false);
+  });
+
+  it('スタイルシートが読めなかったとき（onerror）は字体を読まずに false', async () => {
+    const calls = [];
+    const doc = {
+      head: { appendChild: (el) => el.onerror?.() },
+      createElement: () => ({}),
+      fonts: { load: (face) => (calls.push(face), Promise.resolve([])) },
+    };
+    expect(await loadUiFonts(doc)).toBe(false);
+    expect(calls).toHaveLength(0);
   });
 
   it('document が使えない環境では false', async () => {
