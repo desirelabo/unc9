@@ -31,9 +31,11 @@ describe('曲がったコース（tunables.curviness）', () => {
     // 踏む範囲が狭くなり、踏む数が 18 → 15 回/分に減った。その後 halfWidth を 0.3 に広げたが、再計算で値は変わらなかった）。旧値（円）：[2.870175, 0.673333, 0.888333, 18, 1.991667, 0.769822, 8.683333, 4.166667, 0, 0, 0, 0, 0, 0, 0]
     // カメラを正しい透視（横の縮尺 190・目の高さ 1.6m）に替えて取り直した（人の幅が画面で 2 倍になり、見え方の指標が変わった）。
     // 旧値：[2.908772, 0.673333, 0.888333, 15, 2.05, 0.772362, 8.733333, 4.166667, 0, 0, 0, 0, 0, 0, 0]
-    const golden = [3.412281, 0.673333, 1, 15, 2.07, 0.870327, 12.288333, 4.166667, 0, 0, 0, 0, 0, 0, 0];
+    // 跡を時間ごとから、犯人の歩いた距離ごと（printStride）に替えて取り直した（足跡・ウンコの出方が変わった）。旧値：
+    // [3.412281, 0.673333, 1, 15, 2.07, 0.870327, 12.288333, 4.166667, 0, 0, 0, 0, 0, 0, 0]
+    const golden = [3.262982, 0.673333, 1, 9, 1.465, 0.874437, 12.588333, 4.166667, 0, 0, 0, 0, 0, 0, 0];
     const fixed = parseTunables(
-      'crowdCount:30,trailInterval:1,blurStrength:5,roundSeconds:20,stepLimit:4,culpritSway:1.5,crowdWidth:3.2,curviness:0,crowdWander:0,bodyChaos:0,crowdNear:0,trailJitter:0,trailBurst:0',
+      'crowdCount:30,printStride:1,blurStrength:5,roundSeconds:20,stepLimit:4,culpritSway:1.5,crowdWidth:3.2,curviness:0,crowdWander:0,bodyChaos:0,crowdNear:0',
     );
     const got = Object.values(runEpisode(fixed, 1, DT));
     got.forEach((v, i) => expect(v).toBeCloseTo(golden[i], 5));

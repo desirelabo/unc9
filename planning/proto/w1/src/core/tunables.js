@@ -1,5 +1,5 @@
 // 調整値（Tunables）の範囲と、文字列との相互変換。指揮役だけが変更する。
-// 文字列の形：`crowdCount:10,trailInterval:0.6,...`（URL の ?t= と自動調整の出力で共通）
+// 文字列の形：`crowdCount:10,printStride:0.65,...`（URL の ?t= と自動調整の出力で共通）
 import { DEFAULT_TUNABLES } from './constants.js';
 
 /**
@@ -8,7 +8,7 @@ import { DEFAULT_TUNABLES } from './constants.js';
  */
 export const TUNABLE_RANGES = Object.freeze({
   crowdCount: { min: 3, max: 30, step: 1 },
-  trailInterval: { min: 0.1, max: 2, step: 0.05 },
+  printStride: { min: 0.3, max: 4, step: 0.05 },
   blurStrength: { min: 0, max: 16, step: 0.5 },
   roundSeconds: { min: 20, max: 120, step: 5 },
   stepLimit: { min: 1, max: 10, step: 1 },
@@ -20,8 +20,6 @@ export const TUNABLE_RANGES = Object.freeze({
   bodyChaos: { min: 0, max: 1.5, step: 0.05 },
   peopleFps: { min: 0, max: 30, step: 1 },
   itemSpin: { min: 0, max: 12, step: 0.5 },
-  trailJitter: { min: 0, max: 1, step: 0.05 },
-  trailBurst: { min: 0, max: 1, step: 0.05 },
   crowdNear: { min: 0, max: 1, step: 0.05 },
 });
 

@@ -7,7 +7,8 @@ import { bodyPose } from './body.js';
 import { separate } from './crowd.js';
 import { footDepth, footStep } from './foot.js';
 import { driftX, lateral, wanderX } from './wander.js';
-import { createRng, crowdX, mimicKindOf } from './state.js';
+import { culpritTrail } from './culprit-trail.js';
+import { createRng, crowdX } from './state.js';
 /** プレイヤーの前進速度 [m/s]（減速していないときの速さ） */
 const PLAYER_SPEED = 1.0;
 /** 犯人の速さの上限（プレイヤーの速さの何倍まで） */
@@ -111,39 +112,6 @@ function moveCrowd(people, dt, state, tunables) {
           x: wanderX(p, { seed: state.seed, t: state.time, dt }, tunables.crowdWander),
         };
   });
-}
-
-/** 偽物（跡）の出方の乱数（0〜1）。seed と区切り k から決まる（乱数の列は使わない）。 @param {number} seed @param {number} k @param {number} salt */
-const hash01 = (seed, k, salt) => {
-  const v = Math.sin(k * 12.9898 + seed * 78.233 + salt * 37.719) * 43758.5453;
-  return v - Math.floor(v);
-};
-
-/**
- * 犯人の足元に、この step で境目を越えた区切り k ごとに跡を作る（trailJitter：落とさない・時刻をずらす。trailBurst：2〜3 個をまとめ後ろへ）。
- * @param {import('./types.js').WorldState} state
- * @param {import('./types.js').Person[]} people 移動後の人
- * @param {number} dt
- * @param {import('./types.js').Tunables} t
- * @returns {import('./types.js').TrailStamp[]}
- */
-function culpritTrail(state, people, dt, t) {
-  const culprit = people.find((p) => p.kind === 'culprit');
-  if (!culprit) return [];
-  const from = Math.floor(state.time / t.trailInterval);
-  const to = Math.floor((state.time + dt) / t.trailInterval);
-  const stamps = [];
-  for (let k = from + 1; k <= to; k++) {
-    if (hash01(state.seed, k, 1) < 0.3 * t.trailJitter) continue; // 落とさない
-    const bornAt = k * t.trailInterval + (hash01(state.seed, k, 2) - 0.5) * t.trailJitter * t.trailInterval;
-    const h3 = hash01(state.seed, k, 3);
-    const count = h3 < t.trailBurst / 3 ? 3 : h3 < t.trailBurst ? 2 : 1;
-    for (let i = 0; i < count; i++) {
-      const x = culprit.x + (i === 0 ? 0 : i % 2 ? 0.15 : -0.15);
-      stamps.push({ x, z: culprit.z - 0.45 * i, bornAt, kind: mimicKindOf(state.seed), fake: true });
-    }
-  }
-  return stamps;
 }
 
 /**
