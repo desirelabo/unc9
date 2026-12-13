@@ -10,6 +10,7 @@ import { footDepth, footStep } from './foot.js';
 import { driftX, lateral, wanderX } from './wander.js';
 import { culpritTrail } from './culprit-trail.js';
 import { culpritPace } from './culprit-speed.js';
+import { stepPrints } from './prints.js';
 import { createRng, crowdX } from './state.js';
 import { crossingPatch } from './crossing.js';
 /** プレイヤーの前進速度 [m/s]（減速していないときの速さ） */
@@ -53,7 +54,7 @@ export function advance(state, dt, tunables) {
   };
   // ピントは足の位置で届く距離が決まる（ゆっくりだと遠くへ合わない）
   walked.focus = clampFocus(walked.focus, walked.footOffset, FOOT.range, FOCUS.min);
-  const { trail, fake, real } = stepOnTrail(state.course, [...state.trail, ...born], walked);
+  const { trail, fake, real, hits } = stepOnTrail(state.course, [...state.trail, ...born], walked);
   const left = Math.max(tunables.roundSeconds - time, 0) / Math.max(tunables.roundSeconds, dt);
   const items = rnd() < REAL_ITEM.perSecond * left * dt ? [realItemAt(walked, time, rnd)] : [];
   const gained = real.reduce((sum, t) => sum + (t.kind ? ITEM_POINTS[t.kind] : 0), 0);
@@ -68,6 +69,7 @@ export function advance(state, dt, tunables) {
     people: keepCulpritAhead(recycleBehind(people, player.z, rnd, tunables.crowdWidth), player.z),
     ...crossingPatch(state, time, player.z, tunables),
     trail: [...trail, ...items].filter((t) => t.z > player.z - BEHIND_LIMIT),
+    prints: stepPrints(state.prints ?? [], { hits, prevZ: state.player.z, z: player.z, x: player.x, time }),
     score: { ...state.score, points: state.score.points + gained, items: state.score.items + real.length },
   };
 }
@@ -151,20 +153,23 @@ function clueGain(course, people, player, dt) {
 /**
  * 足の矩形（FOOTPRINT）の中の物は踏んだとして取り除く（目から見た前後と横で測る）。ウンコは数（fake）、本物は配列（real）で返す。
  * @param {import('./types.js').Course} course @param {import('./types.js').TrailStamp[]} trail @param {{ x: number, z: number, footOffset?: number }} player
- * @returns {{ trail: import('./types.js').TrailStamp[], fake: number, real: import('./types.js').TrailStamp[] }}
+ * @returns {{ trail: import('./types.js').TrailStamp[], fake: number, real: import('./types.js').TrailStamp[], hits: { x: number, z: number }[] }}
  */
 function stepOnTrail(course, trail, player) {
   /** @type {import('./types.js').TrailStamp[]} */
   const kept = [];
   const real = /** @type {import('./types.js').TrailStamp[]} */ ([]);
+  /** @type {{ x: number, z: number }[]} */
+  const hits = [];
   for (const t of trail) {
     const c = toCamera(course, { s: player.z, x: player.x }, t.z, t.x);
     const hit =
       Math.abs(c.dz - footDepth(player)) <= FOOTPRINT.depthHalf && Math.abs(c.x) <= FOOTPRINT.halfWidth;
     if (!hit) kept.push(t);
     else if (t.fake === false) real.push(t);
+    else hits.push({ x: t.x, z: t.z });
   }
-  return { trail: kept, fake: trail.length - kept.length - real.length, real };
+  return { trail: kept, fake: hits.length, real, hits };
 }
 
 /**

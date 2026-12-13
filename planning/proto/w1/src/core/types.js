@@ -38,6 +38,16 @@
  */
 
 /**
+ * @typedef {object} PrintMark  自分の足跡 1 つ（床に残る。描画は render/prints.js）
+ * @property {number} x
+ * @property {number} z
+ * @property {-1 | 1} side  足の左右（sole）、または飛沫・引きずりの向き（splat）
+ * @property {number} bornAt  残した時刻 [s]
+ * @property {'splat' | 'sole'} form  'splat'＝ウンコを踏みつぶした跡（飛沫つき）、'sole'＝そのあと数歩残る靴底の跡
+ * @property {number} level  濃さの段（1＝はっきり。sole は歩くたびに薄れる）
+ */
+
+/**
  * @typedef {object} Player
  * @property {number} x
  * @property {number} z        プレイヤーの足元の位置（世界座標）
@@ -95,6 +105,7 @@
  * @property {Person[]} people
  * @property {Walker[]} [crossers]  通路を横断する歩行者（横道から出て反対の壁へ抜ける）。people とは別の配列で持ち、押し合い・犯人の選出・人数の指標には入らない。描画では人と同じ絵で描く。省略時は空
  * @property {TrailStamp[]} trail
+ * @property {PrintMark[]} [prints]  自分の足跡（踏みつぶし・靴底の跡）。省略時は空。core/prints.js が更新する
  * @property {Score} score
  * @property {Course} course  ホームの中心線（直線の既定は STRAIGHT_COURSE）
  */

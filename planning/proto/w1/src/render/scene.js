@@ -2,6 +2,7 @@
 // 壁と人を同じ列で並べるので、曲がり角の手前の壁が、角の向こうの人を隠す。床はコースの曲がりに合わせて描く。
 import { drawCourseFloor } from './course-floor.js';
 import { peopleItems } from './people.js';
+import { drawPrints } from './prints.js';
 import { drawStepZone } from './step-zone.js';
 import { drawToes } from './toes.js';
 import { drawTrail } from './trail.js';
@@ -19,6 +20,7 @@ export function drawScene(ctx, state, tunables) {
   drawCourseFloor(ctx, state, tunables.blurStrength);
   drawStepZone(ctx, state.player);
   drawTrail(ctx, state, tunables);
+  drawPrints(ctx, state);
   drawFarToNear(ctx, [
     ...wallItems(state),
     ...peopleItems(state, tunables),
