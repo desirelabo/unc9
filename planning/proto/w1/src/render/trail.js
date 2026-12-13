@@ -1,11 +1,11 @@
-// 床に落ちている物（犯人の跡）を描く。古いほど薄くする。焦点に関係なくぼかさない（物の絵は item.js、足跡は print.js）。
-// form 'print'（ウンコを踏んだ足跡）は print.js で描き、それ以外（'poop'・省略時）は今までどおり結晶（drawItem）。描く順番は奥から手前。
-// 各物は itemSpin 秒で一周して回る（コマは物ごとの位相でずれる）。足跡は平らなので回らない。
+// 床に落ちている物（犯人の跡）を描く。古いほど薄くする。焦点に関係なくぼかさない（物の絵は item.js、潰れたウンコは smear.js）。
+// form 'smear'（だれかに踏まれて潰れたウンコ）は smear.js で描き、それ以外（'poop'・省略時）は今までどおり結晶（drawItem）。描く順番は奥から手前。
+// 各物は itemSpin 秒で一周して回る（コマは物ごとの位相でずれる）。潰れたウンコは平らなので回らない。
 import { mimicKindOf } from '../core/state.js';
 import { GRAY } from './floor.js';
 import { drawItem, phaseOf, spinFrame } from './item.js';
 import { projectOnCourse } from './people.js';
-import { drawPrint } from './print.js';
+import { drawSmear } from './smear.js';
 import { registerPainter } from './sprites.js';
 
 /**
@@ -47,7 +47,7 @@ registerPainter('sole', {
 });
 
 /**
- * 床の跡を描く項目にする（奥から手前の順）。形が 'print' は足跡、それ以外は結晶。種類と本物／偽物は、省略されていればラウンドの擬態の種類と「偽物」にする。
+ * 床の跡を描く項目にする（奥から手前の順）。形が 'smear' は潰れたウンコ、それ以外は結晶。種類と本物／偽物は、省略されていればラウンドの擬態の種類と「偽物」にする。
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {import('../core/types.js').Tunables} tunables
  * @returns {{ dz: number, draw: (ctx: CanvasRenderingContext2D) => void }[]}
@@ -61,9 +61,9 @@ function collect(state, tunables) {
     const it = projectOnCourse(state, t.z, t.x);
     if (!it) continue;
     const alpha = alphaOf(state.time - t.bornAt, lifetime);
-    if (t.form === 'print') {
+    if (t.form === 'smear') {
       const view = { s: it.s, side: t.side ?? -1, alpha };
-      out.push({ dz: it.dz, draw: (ctx) => drawPrint(ctx, view) });
+      out.push({ dz: it.dz, draw: (ctx) => drawSmear(ctx, view) });
       continue;
     }
     const kind = t.kind ?? seedKind;
