@@ -1,6 +1,7 @@
 // ぼかし済みの絵（スプライト）の使い回し。ctx.filter は絵を作るときに一度だけ使い、毎フレームは drawImage だけにする。
 // 色の版（tint）と DPR は、絵を作るときのキーに入る（版や DPR が変われば別の絵として作り直す）。
 import { THEME } from './palette.js';
+import { paintBlurred } from './blur.js';
 
 const STEP = 4; // 大きさの刻み [px]
 const LIMIT = 300; // 保存数の上限
@@ -126,9 +127,10 @@ export function createSpriteCache(makeCanvas = (w, h) => new OffscreenCanvas(w, 
       const layout = layoutOf(kind, bucket, px);
       const canvas = makeCanvas(layout.w, layout.h);
       const ctx = /** @type {CanvasRenderingContext2D} */ (/** @type {unknown} */ (canvas.getContext('2d')));
-      ctx.filter = px > 0 ? `blur(${px}px)` : 'none';
-      ctx.translate(layout.ax, layout.ay);
-      (painters.get(kind) ?? FALLBACK).paint(ctx, bucket);
+      // ctx.filter が効かない端末（iPhone の Safari）は、blur.js が shadowBlur で代わりにぼかす
+      paintBlurred(canvas, px, { make: makeCanvas, x: layout.ax, y: layout.ay }, (pen) => {
+        (painters.get(kind) ?? FALLBACK).paint(pen, bucket);
+      });
       applyTint(ctx, tint, layout);
       store.set(key, canvas);
       if (store.size > limit) store.delete(/** @type {string} */ (store.keys().next().value));

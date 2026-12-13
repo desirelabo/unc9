@@ -6,6 +6,7 @@ import { rampTunables } from '../core/ramp.js';
 import { parseTunables } from '../core/tunables.js';
 import { update } from '../core/update.js';
 import { attachGestures } from '../input/gestures.js';
+import { setCanvasFilterSupport } from '../render/blur.js';
 import { drawScene } from '../render/scene.js';
 import { drawResult } from '../render/result.js';
 import { drawHud } from '../render/hud.js';
@@ -22,6 +23,7 @@ void loadUiFonts(); // UI の字体（読めるまでは sans-serif）
 const DEV = new URLSearchParams(location.search).get('dev') !== '0';
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 1);
+if (params.get('blur') === 'shadow') setCanvasFilterSupport(false); // 確認用：ぼかしを shadowBlur に切り替える
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('game'));
 const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
