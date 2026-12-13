@@ -1,0 +1,1688 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>W1 UI モック比較（案 A・案 B・案 C）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Zen+Antique&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* =====================================================================
+       W1 UI トークン（ui-system-w1.md 準拠）
+       色：白黒 5 段のみ／角：0 または 999px／線：1px・2px のみ／影：なし／字：13px 以上
+       ===================================================================== */
+      :root {
+        --ink: #111111;
+        --ink2: #353535;
+        --mute: #6e6e6e;
+        --plate: #e8e8e8;
+        --paper: #ffffff;
+
+        --grid: 4px;
+        --margin: 16px;
+        --gap-s: 8px;
+        --gap-m: 12px;
+        --gap-l: 16px;
+        --gap-xl: 24px;
+
+        --line-thin: 1px;
+        --line-bold: 2px;
+
+        --font-ui: 'Zen Kaku Gothic New', sans-serif;
+        --font-a: 'Zen Antique', serif;
+        --font-b: 'Dela Gothic One', sans-serif;
+        --font-c: 'DotGothic16', monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        border-radius: 0;
+        box-shadow: none;
+        text-shadow: none;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--plate);
+        color: var(--ink);
+        font-family: var(--font-ui);
+        font-size: 16px;
+        font-weight: 500;
+        line-height: 1.4;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .tnum {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* 動きは薄れ（opacity）のみ。揺れ・位置移動・激しい点滅は禁止 */
+      @keyframes breathe {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .breathe {
+        animation: breathe 3.2s ease-in-out infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .breathe {
+          animation: none;
+        }
+      }
+
+      .svg-defs {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+      }
+
+      /* =====================================================================
+       比較シート全体（3 案を 390px 等倍で横並び）
+       ===================================================================== */
+      .board-header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--paper);
+        border-bottom: var(--line-bold) solid var(--ink);
+        padding: 16px 24px 12px;
+      }
+
+      .board-header-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px 24px;
+        max-width: 1234px;
+        margin: 0 auto 12px;
+      }
+
+      .board-title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      .board-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .board-nav a {
+        color: var(--ink);
+        text-decoration: none;
+        border-bottom: var(--line-thin) solid var(--ink);
+        padding-bottom: 2px;
+        transition: opacity 160ms ease;
+      }
+
+      .board-nav a:hover {
+        opacity: 0.5;
+      }
+
+      .col-guide {
+        display: grid;
+        grid-template-columns: repeat(3, 390px);
+        gap: 32px;
+        width: max-content;
+        margin: 0 auto;
+      }
+
+      .col-label {
+        border-top: var(--line-thin) solid var(--ink2);
+        padding-top: 8px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .col-label-name {
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .col-label-font {
+        font-size: 13px;
+        color: var(--mute);
+      }
+
+      .board-main {
+        padding: 24px;
+        overflow-x: auto;
+      }
+
+      .compare-section {
+        width: max-content;
+        margin: 0 auto 48px;
+        scroll-margin-top: 124px;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        border-bottom: var(--line-thin) solid var(--ink);
+        padding-bottom: 8px;
+        margin-bottom: 16px;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .section-head p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--ink2);
+      }
+
+      .compare-row {
+        display: grid;
+        grid-template-columns: repeat(3, 390px);
+        gap: 32px;
+        align-items: start;
+      }
+
+      /* =====================================================================
+       モバイル縦画面フレーム（幅 390px 固定）
+       ===================================================================== */
+      .phone {
+        width: 390px;
+        border: var(--line-thin) solid var(--ink2);
+        background: var(--plate);
+        overflow: hidden;
+      }
+
+      .phone--result {
+        height: 844px;
+      }
+
+      /* 上 3/4 のゲーム域プレビュー（白黒粒子感のある薄暗い駅の通路を灰色グラデーションで代用） */
+      .world-strip {
+        position: relative;
+        width: 390px;
+        height: 120px;
+        background: linear-gradient(180deg, #111111 0%, #353535 42%, #6e6e6e 76%, #e8e8e8 100%);
+        overflow: hidden;
+      }
+
+      .world-strip::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(90deg, #111111 0px, #111111 1px, transparent 1px, transparent 39px),
+          radial-gradient(circle at 50% 24%, #ffffff 0%, #6e6e6e 18%, transparent 56%);
+        opacity: 0.5;
+        pointer-events: none;
+      }
+
+      .world-grain {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0.5;
+        pointer-events: none;
+      }
+
+      .world-caption {
+        position: absolute;
+        left: 16px;
+        top: 12px;
+        font-size: 13px;
+        color: var(--paper);
+        opacity: 0.75;
+      }
+
+      /* =====================================================================
+       プレイ中の操作域（390×211px 固定・下 1/4）
+       内側幅 358px = 左（情報 184px）＋中央（足 36px）＋右（リング 138px）
+       ===================================================================== */
+      .hud {
+        width: 390px;
+        height: 211px;
+        background: var(--plate);
+        color: var(--ink);
+        border-top: var(--line-thin) solid var(--ink);
+        padding: 12px 16px 8px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .hud-body {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 184px 36px 138px;
+        gap: 0;
+        align-items: stretch;
+        min-height: 0;
+      }
+
+      /* --- 左カラム：ラウンド・タイマー・失敗残り・点数・拾った数・見抜きゲージ --- */
+      .hud-info {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding-right: 8px;
+        min-width: 0;
+      }
+
+      .hud-top-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 4px;
+      }
+
+      .round-tag {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink2);
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+
+      .timer-block {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        padding: 2px 4px;
+        line-height: 1.1;
+      }
+
+      .timer-block.is-urgent {
+        background: var(--ink);
+        color: var(--paper);
+        padding: 4px 6px;
+      }
+
+      .timer-prefix {
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+
+      .timer-value-line {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 2px;
+        white-space: nowrap;
+      }
+
+      .timer-num {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .timer-unit {
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      /* 失敗の残り（●●●○） */
+      .life-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .meta-label {
+        font-size: 13px;
+        color: var(--ink2);
+        white-space: nowrap;
+      }
+
+      .pips {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .pip {
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        border: var(--line-bold) solid var(--ink);
+        background: var(--ink);
+      }
+
+      .pip.is-lost {
+        background: transparent;
+        border-color: var(--mute);
+      }
+
+      /* 点数・拾った数（◇◇◇） */
+      .sub-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .score-pair {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 4px;
+      }
+
+      .score-num {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.1;
+      }
+
+      .gems {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .gem {
+        width: 10px;
+        height: 10px;
+        border: var(--line-thin) solid var(--ink);
+        transform: rotate(45deg);
+        background: transparent;
+      }
+
+      .gem.is-got {
+        background: var(--ink);
+      }
+
+      /* 見抜きゲージ（横長の細い帯。満ちるにつれて太く・濃くなる） */
+      .clue-block {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .clue-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 13px;
+        line-height: 1.1;
+      }
+
+      .clue-track {
+        width: 100%;
+        height: 8px;
+        border: var(--line-thin) solid var(--ink2);
+        background: var(--paper);
+        display: flex;
+        align-items: center;
+      }
+
+      .clue-fill {
+        height: 100%;
+        background: var(--ink);
+      }
+
+      /* --- 中央カラム：足の位置（縦の短い線に前後の点。前へ＝速い 0.6〜1.4） --- */
+      .hud-foot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 2px;
+      }
+
+      .foot-caption {
+        font-size: 13px;
+        color: var(--ink2);
+        line-height: 1;
+      }
+
+      .foot-rail {
+        position: relative;
+        width: 24px;
+        height: 108px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .foot-line {
+        width: var(--line-thin);
+        height: 100%;
+        background: var(--ink2);
+      }
+
+      .foot-mid-mark {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 12px;
+        height: var(--line-thin);
+        background: var(--mute);
+        transform: translate(-50%, -50%);
+      }
+
+      .foot-dot {
+        position: absolute;
+        left: 50%;
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        background: var(--ink);
+        border: var(--line-bold) solid var(--ink);
+        transform: translate(-50%, -50%);
+      }
+
+      .foot-val {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1;
+      }
+
+      /* --- 右カラム：ピントのリング（目盛りの線だけ。届く上限が濃く、届かない所は薄い） --- */
+      .hud-ring {
+        display: flex;
+        align-items: stretch;
+        justify-content: flex-end;
+        gap: 8px;
+        padding-left: 8px;
+      }
+
+      .ring-readout {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-end;
+        gap: 4px;
+        min-width: 66px;
+      }
+
+      .ring-title {
+        font-size: 13px;
+        color: var(--ink2);
+        line-height: 1.1;
+      }
+
+      .ring-current {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .ring-unit {
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .ring-reach-note {
+        font-size: 13px;
+        color: var(--ink2);
+        white-space: nowrap;
+        line-height: 1.1;
+      }
+
+      .ring-scale {
+        position: relative;
+        width: 56px;
+        height: 152px;
+        align-self: center;
+      }
+
+      .ring-axis-far {
+        position: absolute;
+        right: 36px;
+        top: 4px;
+        width: var(--line-thin);
+        background: var(--mute);
+        opacity: 0.5;
+      }
+
+      .ring-axis-reach {
+        position: absolute;
+        right: 36px;
+        bottom: 4px;
+        width: var(--line-bold);
+        background: var(--ink);
+      }
+
+      .ring-limit-bar {
+        position: absolute;
+        right: 28px;
+        width: 16px;
+        height: var(--line-bold);
+        background: var(--ink);
+      }
+
+      .ring-tick {
+        position: absolute;
+        right: 0;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        transform: translateY(-50%);
+      }
+
+      .ring-tick-line {
+        width: 12px;
+        height: var(--line-thin);
+        background: var(--ink);
+      }
+
+      .ring-tick-label {
+        font-size: 13px;
+        line-height: 1;
+        color: var(--ink);
+        width: 24px;
+        text-align: right;
+      }
+
+      .ring-tick.is-beyond {
+        opacity: 0.5;
+      }
+
+      .ring-tick.is-beyond .ring-tick-line {
+        background: var(--mute);
+      }
+
+      .ring-tick.is-beyond .ring-tick-label {
+        color: var(--mute);
+      }
+
+      .ring-pointer {
+        position: absolute;
+        right: 40px;
+        width: 0;
+        height: 0;
+        border-top: 6px solid transparent;
+        border-bottom: 6px solid transparent;
+        border-left: 10px solid var(--ink);
+        transform: translateY(-50%);
+      }
+
+      /* 最下段：操作説明（13px・静） */
+      .hud-hint {
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: var(--line-thin) solid var(--mute);
+        font-size: 13px;
+        color: var(--ink2);
+        opacity: 0.5;
+        text-align: center;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+
+      /* =====================================================================
+       結果画面（390×844px 固定）
+       次へ＝白地黒（paper / ink）／ゲームオーバー＝黒地白（ink / paper）
+       ===================================================================== */
+      .result {
+        width: 390px;
+        height: 844px;
+        padding: 40px 16px 32px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .result--next {
+        background: var(--paper);
+        color: var(--ink);
+      }
+
+      .result--over {
+        background: var(--ink);
+        color: var(--paper);
+      }
+
+      .result-top {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .result-kicker {
+        font-size: 13px;
+        letter-spacing: 0.12em;
+        color: var(--mute);
+      }
+
+      .result--over .result-kicker {
+        color: var(--plate);
+        opacity: 0.75;
+      }
+
+      .result-heading {
+        margin: 0;
+        font-size: 40px;
+        line-height: 1.2;
+        letter-spacing: 0.04em;
+      }
+
+      .result-metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        padding: 16px 0;
+        border-top: var(--line-thin) solid var(--ink);
+        border-bottom: var(--line-thin) solid var(--ink);
+      }
+
+      .result--over .result-metrics {
+        border-color: var(--paper);
+      }
+
+      .metric-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .metric-label {
+        font-size: 13px;
+        color: var(--mute);
+      }
+
+      .result--over .metric-label {
+        color: var(--plate);
+        opacity: 0.75;
+      }
+
+      .metric-value {
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1.15;
+      }
+
+      .metric-sub {
+        font-size: 13px;
+        color: var(--ink2);
+      }
+
+      .result--over .metric-sub {
+        color: var(--plate);
+        opacity: 0.75;
+      }
+
+      .result-reason {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+
+      .result-items {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-top: var(--line-thin) solid var(--mute);
+        border-bottom: var(--line-thin) solid var(--mute);
+      }
+
+      .result-items-left {
+        font-size: 13px;
+        color: var(--ink2);
+      }
+
+      .result--over .result-items-left {
+        color: var(--plate);
+        opacity: 0.75;
+      }
+
+      .result-items-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .result--over .gem {
+        border-color: var(--paper);
+      }
+
+      .result--over .gem.is-got {
+        background: var(--paper);
+      }
+
+      .result-items-count {
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      /* 振り返り：左右に偽物の結晶（四角で代用）と要点を並べる */
+      .review-box {
+        display: grid;
+        grid-template-columns: 96px 1fr;
+        gap: 16px;
+        align-items: center;
+        padding: 16px;
+        background: var(--plate);
+        color: var(--ink);
+      }
+
+      .result--over .review-box {
+        background: var(--ink2);
+        color: var(--paper);
+      }
+
+      .fake-placeholder {
+        width: 96px;
+        height: 96px;
+        border: var(--line-thin) solid var(--ink);
+        background: var(--paper);
+        color: var(--ink2);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        font-size: 13px;
+        text-align: center;
+      }
+
+      .fake-placeholder::before {
+        content: '';
+        width: 28px;
+        height: 28px;
+        border: var(--line-thin) solid var(--ink);
+        transform: rotate(45deg);
+      }
+
+      .result--over .fake-placeholder {
+        border-color: var(--paper);
+        background: var(--ink);
+        color: var(--plate);
+      }
+
+      .result--over .fake-placeholder::before {
+        border-color: var(--paper);
+      }
+
+      .review-text {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .review-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink2);
+      }
+
+      .result--over .review-title {
+        color: var(--plate);
+        opacity: 0.75;
+      }
+
+      .review-note {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.4;
+      }
+
+      .result-action {
+        text-align: center;
+        padding: 16px 0 8px;
+        border-top: var(--line-thin) solid var(--ink);
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+      }
+
+      .result--over .result-action {
+        border-color: var(--paper);
+      }
+
+      /* =====================================================================
+       案 A：静か（Zen Antique ／ 細い 1px の線・小さな字・余白が多い）
+       ===================================================================== */
+      .variant-a .result-heading {
+        font-family: var(--font-a);
+        font-weight: 400;
+        font-size: 40px;
+        letter-spacing: 0.08em;
+      }
+
+      .variant-a .hud {
+        border-top: var(--line-thin) solid var(--ink2);
+        padding: 12px 16px 8px;
+      }
+
+      .variant-a .round-tag {
+        font-family: var(--font-a);
+        font-weight: 400;
+        letter-spacing: 0.08em;
+      }
+
+      .variant-a .timer-num {
+        font-size: 24px;
+        font-weight: 500;
+      }
+
+      .variant-a .score-num {
+        font-size: 18px;
+        font-weight: 500;
+      }
+
+      .variant-a .pip {
+        width: 10px;
+        height: 10px;
+        border-width: var(--line-thin);
+      }
+
+      .variant-a .clue-track {
+        height: 4px;
+        border: none;
+        background: var(--paper);
+      }
+
+      .variant-a .clue-fill.is-high {
+        height: 6px;
+      }
+
+      .variant-a .foot-dot {
+        width: 10px;
+        height: 10px;
+        border-width: var(--line-thin);
+        background: var(--paper);
+      }
+
+      .variant-a .ring-axis-reach {
+        width: var(--line-thin);
+      }
+
+      .variant-a .ring-limit-bar {
+        height: var(--line-thin);
+      }
+
+      .variant-a .ring-current {
+        font-size: 22px;
+        font-weight: 500;
+      }
+
+      .variant-a .hud-hint {
+        border-top: none;
+      }
+
+      .variant-a .result {
+        padding: 56px 24px 40px;
+      }
+
+      .variant-a .result-metrics {
+        border-top: var(--line-thin) solid var(--mute);
+        border-bottom: var(--line-thin) solid var(--mute);
+        padding: 20px 0;
+      }
+
+      .variant-a .metric-value {
+        font-family: var(--font-a);
+        font-weight: 400;
+      }
+
+      .variant-a .review-box {
+        background: transparent;
+        border-top: var(--line-thin) solid var(--mute);
+        border-bottom: var(--line-thin) solid var(--mute);
+        padding: 16px 0;
+      }
+
+      .variant-a .result--over .review-box {
+        background: transparent;
+        border-color: var(--plate);
+      }
+
+      .variant-a .result-action {
+        border-top: none;
+        font-weight: 500;
+        letter-spacing: 0.16em;
+      }
+
+      /* =====================================================================
+       案 B：力強い（Dela Gothic One ／ 太い字・反転を多用・大きい見出し）
+       ===================================================================== */
+      .variant-b .result-heading {
+        font-family: var(--font-b);
+        font-weight: 400;
+        font-size: 44px;
+        line-height: 1.1;
+        letter-spacing: 0.02em;
+      }
+
+      .variant-b .hud {
+        border-top: var(--line-bold) solid var(--ink);
+      }
+
+      .variant-b .round-tag {
+        background: var(--ink);
+        color: var(--paper);
+        padding: 2px 6px;
+        font-weight: 700;
+      }
+
+      .variant-b .timer-num {
+        font-family: var(--font-b);
+        font-size: 24px;
+        font-weight: 400;
+      }
+
+      .variant-b .hud-info {
+        border-right: var(--line-bold) solid var(--ink);
+      }
+
+      .variant-b .clue-track {
+        height: 10px;
+        border: var(--line-bold) solid var(--ink);
+      }
+
+      .variant-b .foot-line {
+        width: var(--line-bold);
+        background: var(--ink);
+      }
+
+      .variant-b .foot-dot {
+        width: 14px;
+        height: 14px;
+      }
+
+      .variant-b .ring-current-wrap {
+        background: var(--ink);
+        color: var(--paper);
+        padding: 4px 6px;
+      }
+
+      .variant-b .ring-current {
+        font-family: var(--font-b);
+        font-size: 20px;
+        font-weight: 400;
+      }
+
+      .variant-b .ring-tick-line {
+        height: var(--line-bold);
+        width: 14px;
+      }
+
+      .variant-b .hud-hint {
+        border-top: var(--line-bold) solid var(--ink);
+        opacity: 0.75;
+        font-weight: 700;
+      }
+
+      .variant-b .result {
+        padding: 32px 16px 24px;
+      }
+
+      .variant-b .result-banner {
+        border-bottom: var(--line-bold) solid var(--ink);
+        padding-bottom: 16px;
+      }
+
+      .variant-b .result--over .result-banner {
+        border-color: var(--paper);
+      }
+
+      .variant-b .result-metrics {
+        border-top: none;
+        border-bottom: var(--line-bold) solid var(--ink);
+        padding: 16px 0;
+      }
+
+      .variant-b .result--over .result-metrics {
+        border-color: var(--paper);
+      }
+
+      .variant-b .metric-cell--invert {
+        background: var(--ink);
+        color: var(--paper);
+        padding: 12px;
+      }
+
+      .variant-b .metric-cell--invert .metric-label,
+      .variant-b .metric-cell--invert .metric-sub {
+        color: var(--plate);
+      }
+
+      .variant-b .result--over .metric-cell--invert {
+        background: var(--paper);
+        color: var(--ink);
+      }
+
+      .variant-b .result--over .metric-cell--invert .metric-label,
+      .variant-b .result--over .metric-cell--invert .metric-sub {
+        color: var(--ink2);
+      }
+
+      .variant-b .metric-value {
+        font-family: var(--font-b);
+        font-weight: 400;
+        font-size: 28px;
+      }
+
+      .variant-b .review-box {
+        border: var(--line-bold) solid var(--ink);
+      }
+
+      .variant-b .result--over .review-box {
+        border-color: var(--paper);
+      }
+
+      .variant-b .result-action {
+        border: var(--line-bold) solid var(--ink);
+        background: var(--ink);
+        color: var(--paper);
+        padding: 16px;
+      }
+
+      .variant-b .result--over .result-action {
+        border-color: var(--paper);
+        background: var(--paper);
+        color: var(--ink);
+      }
+
+      /* =====================================================================
+       案 C：計器風（DotGothic16 ／ 目盛り・等幅数字・細かい線が多い）
+       ===================================================================== */
+      .variant-c .result-heading,
+      .variant-c .timer-num,
+      .variant-c .score-num,
+      .variant-c .ring-current,
+      .variant-c .metric-value,
+      .variant-c .foot-val,
+      .variant-c .ring-tick-label {
+        font-family: var(--font-c);
+        font-weight: 400;
+      }
+
+      .variant-c .hud {
+        border-top: var(--line-bold) solid var(--ink);
+        padding: 8px 16px 8px;
+      }
+
+      .variant-c .hud-info {
+        border-right: var(--line-thin) solid var(--ink2);
+        padding-right: 8px;
+      }
+
+      .variant-c .hud-foot {
+        border-right: var(--line-thin) solid var(--ink2);
+      }
+
+      .variant-c .round-tag {
+        border: var(--line-thin) solid var(--ink);
+        padding: 0 4px;
+        font-family: var(--font-c);
+        color: var(--ink);
+      }
+
+      .variant-c .life-row,
+      .variant-c .sub-row {
+        border-top: var(--line-thin) solid var(--mute);
+        padding-top: 4px;
+      }
+
+      .variant-c .clue-track {
+        height: 10px;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--paper) 0px,
+          var(--paper) 11px,
+          var(--mute) 11px,
+          var(--mute) 12px
+        );
+      }
+
+      .variant-c .foot-rail {
+        background: repeating-linear-gradient(
+          180deg,
+          transparent 0px,
+          transparent 11px,
+          var(--mute) 11px,
+          var(--mute) 12px
+        );
+        width: 24px;
+      }
+
+      .variant-c .foot-dot {
+        width: 14px;
+        height: 6px;
+        border-radius: 0;
+      }
+
+      .variant-c .ring-scale {
+        background: repeating-linear-gradient(
+          180deg,
+          transparent 0px,
+          transparent 7px,
+          var(--mute) 7px,
+          var(--mute) 8px
+        );
+        background-position: right 30px top 0;
+        background-size: 6px 100%;
+        background-repeat: no-repeat;
+      }
+
+      .variant-c .ring-readout {
+        border-right: var(--line-thin) solid var(--mute);
+        padding-right: 6px;
+      }
+
+      .variant-c .result {
+        padding: 28px 16px 24px;
+      }
+
+      .variant-c .result-banner {
+        border: var(--line-thin) solid var(--ink);
+        padding: 16px;
+      }
+
+      .variant-c .result--over .result-banner {
+        border-color: var(--paper);
+      }
+
+      .variant-c .result-heading {
+        font-size: 40px;
+      }
+
+      .variant-c .result-metrics {
+        gap: 0;
+        padding: 0;
+        border: var(--line-thin) solid var(--ink);
+      }
+
+      .variant-c .result--over .result-metrics {
+        border-color: var(--paper);
+      }
+
+      .variant-c .metric-cell {
+        padding: 12px;
+      }
+
+      .variant-c .metric-cell:first-child {
+        border-right: var(--line-thin) solid var(--ink);
+      }
+
+      .variant-c .result--over .metric-cell:first-child {
+        border-right-color: var(--paper);
+      }
+
+      .variant-c .result-items {
+        border: var(--line-thin) solid var(--ink2);
+        padding: 12px;
+      }
+
+      .variant-c .result--over .result-items {
+        border-color: var(--plate);
+      }
+
+      .variant-c .review-box {
+        border: var(--line-thin) solid var(--ink);
+      }
+
+      .variant-c .result--over .review-box {
+        border-color: var(--paper);
+      }
+
+      .variant-c .result-action {
+        border: var(--line-thin) solid var(--ink);
+        font-family: var(--font-c);
+        padding: 14px;
+      }
+
+      .variant-c .result--over .result-action {
+        border-color: var(--paper);
+      }
+
+      /* 推奨案：B を土台に、C の足の目盛り。数字と見出しだけ Dela Gothic One */
+      .col-guide {
+        display: none;
+      }
+      .board-main {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 32px;
+        justify-content: center;
+        align-items: flex-start;
+      }
+      .compare-section {
+        margin: 0;
+        width: auto;
+      }
+      .compare-row {
+        grid-template-columns: 390px;
+      }
+      .metric-value .u {
+        font-family: var(--font-ui);
+        font-size: 16px;
+        font-weight: 700;
+        margin-left: 4px;
+      }
+      .variant-b .foot-rail {
+        background: repeating-linear-gradient(
+          180deg,
+          transparent 0,
+          transparent 11px,
+          var(--mute) 11px,
+          var(--mute) 12px
+        );
+        width: 24px;
+      }
+      .variant-b .foot-line {
+        width: var(--line-thin);
+      }
+      .variant-b .foot-dot {
+        width: 14px;
+        height: 6px;
+        border-radius: 0;
+      }
+      .variant-b .hud-foot {
+        border-right: var(--line-thin) solid var(--ink2);
+      }
+      .variant-b .foot-caption,
+      .variant-b .foot-val {
+        font-family: var(--font-b);
+        font-weight: 400;
+      }
+      .variant-b .ring-tick-label {
+        font-family: var(--font-b);
+        font-weight: 400;
+      }
+      .section-head {
+        display: none;
+      }
+      .compare-section {
+        width: 390px;
+      }
+      .board-main {
+        gap: 24px 32px;
+        padding: 24px;
+      }
+      .compare-section::before {
+        content: attr(data-cap);
+        display: block;
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 白黒粒子感の共通フィルタ -->
+    <svg class="svg-defs" aria-hidden="true">
+      <filter id="station-grain">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+    </svg>
+
+    <header class="board-header">
+      <div class="board-header-top">
+        <h1 class="board-title">W1 UI 推奨案（B ＋ C の足の目盛り）</h1>
+        <nav class="board-nav" aria-label="画面セクション移動">
+          <a href="#sec-hud-normal">(1) プレイ中 HUD</a>
+          <a href="#sec-hud-urgent">(3) 残り 10 秒</a>
+          <a href="#sec-result-next">(2) 結果：見抜いた</a>
+          <a href="#sec-result-over">(2) 結果：取り逃がした</a>
+        </nav>
+      </div>
+      <div class="col-guide">
+        <div class="col-label">
+          <span class="col-label-name">案 A：静か</span>
+          <span class="col-label-font">Zen Antique ＋ Zen Kaku</span>
+        </div>
+        <div class="col-label">
+          <span class="col-label-name">案 B：力強い</span>
+          <span class="col-label-font">Dela Gothic One ＋ Zen Kaku</span>
+        </div>
+        <div class="col-label">
+          <span class="col-label-name">案 C：計器風</span>
+          <span class="col-label-font">DotGothic16 ＋ Zen Kaku</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="board-main">
+      <!-- ================================================================
+         (1) プレイ中の操作域（390×211px の下 1/4）
+         ================================================================ -->
+      <section id="sec-hud-normal" class="compare-section" data-cap="プレイ中（操作域）">
+        <div class="section-head">
+          <h2>(1) プレイ中の操作域（390×211px・下 1/4）</h2>
+          <p>犯人まで あと 57 秒・失敗残り ●●●○・点数 120・拾った数 ◇◇◇・3 面・焦点 5.0m（上限 6.5m）</p>
+        </div>
+        <div class="compare-row">
+          <article class="phone variant-b" aria-label="案 B プレイ中">
+            <div class="world-strip">
+              <svg class="world-grain" viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden="true">
+                <rect width="390" height="120" filter="url(#station-grain)" />
+              </svg>
+              <span class="world-caption">ゲーム域（上 3/4・駅の通路）</span>
+            </div>
+            <div class="hud">
+              <div class="hud-body">
+                <div class="hud-info">
+                  <div class="hud-top-row">
+                    <span class="round-tag tnum">3 面</span>
+                    <div class="timer-block">
+                      <span class="timer-prefix">犯人まで あと</span>
+                      <span class="timer-value-line"
+                        ><span class="timer-num tnum">57</span><span class="timer-unit">秒</span></span
+                      >
+                    </div>
+                  </div>
+                  <div class="life-row">
+                    <span class="meta-label">残り</span>
+                    <div class="pips" aria-label="失敗の残り 3 回">
+                      <span class="pip"></span>
+                      <span class="pip"></span>
+                      <span class="pip"></span>
+                      <span class="pip is-lost"></span>
+                    </div>
+                  </div>
+                  <div class="sub-row">
+                    <div class="score-pair">
+                      <span class="meta-label">点数</span>
+                      <span class="score-num tnum">120</span>
+                    </div>
+                    <div class="gems" aria-label="拾った数 0 / 3">
+                      <span class="gem"></span>
+                      <span class="gem"></span>
+                      <span class="gem"></span>
+                    </div>
+                  </div>
+                  <div class="clue-block">
+                    <div class="clue-head">
+                      <span class="meta-label">見抜き</span>
+                      <span class="meta-label tnum">60%</span>
+                    </div>
+                    <div class="clue-track"><div class="clue-fill" style="width: 60%"></div></div>
+                  </div>
+                </div>
+
+                <div class="hud-foot" aria-label="足の位置 1.1 倍">
+                  <span class="foot-caption tnum">1.4</span>
+                  <div class="foot-rail">
+                    <div class="foot-line"></div>
+                    <div class="foot-mid-mark"></div>
+                    <div class="foot-dot" style="top: 38%"></div>
+                  </div>
+                  <span class="foot-val tnum">0.6</span>
+                </div>
+
+                <div class="hud-ring" aria-label="ピントのリング 5.0m">
+                  <div class="ring-readout">
+                    <span class="ring-title">ピント</span>
+                    <div class="ring-current-wrap">
+                      <span class="ring-current tnum">5.0</span><span class="ring-unit">m</span>
+                    </div>
+                    <span class="ring-reach-note tnum">上限 6.5m</span>
+                  </div>
+                  <div class="ring-scale">
+                    <div class="ring-axis-far" style="height: 30px"></div>
+                    <div class="ring-axis-reach" style="height: 114px"></div>
+                    <div class="ring-limit-bar" style="top: 34px"></div>
+                    <div class="ring-tick is-beyond" style="top: 8px">
+                      <span class="ring-tick-line"></span><span class="ring-tick-label tnum">8m</span>
+                    </div>
+                    <div class="ring-tick" style="top: 46px">
+                      <span class="ring-tick-line"></span><span class="ring-tick-label tnum">6m</span>
+                    </div>
+                    <div class="ring-tick" style="top: 66px">
+                      <span class="ring-tick-line"></span><span class="ring-tick-label tnum">5m</span>
+                    </div>
+                    <div class="ring-tick" style="top: 104px">
+                      <span class="ring-tick-line"></span><span class="ring-tick-label tnum">3m</span>
+                    </div>
+                    <div class="ring-tick" style="top: 142px">
+                      <span class="ring-tick-line"></span><span class="ring-tick-label tnum">1m</span>
+                    </div>
+                    <div class="ring-pointer" style="top: 66px"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="hud-hint">なぞる＝足 ／ リング＝ピント</div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================
+         (3) プレイ中の残り 10 秒（タイマー反転状態・点滅なし）
+         ================================================================ -->
+      <section id="sec-hud-urgent" class="compare-section" data-cap="残り 10 秒（タイマー反転）">
+        <div class="section-head">
+          <h2>(3) プレイ中・残り 10 秒（タイマー反転状態・390×211px）</h2>
+          <p>残り 09 秒で黒地白字に反転（点滅なし）・足前寄り（速 1.3／上限 8.0m）・見抜き 90%</p>
+        </div>
+        <div class="compare-row">
+          <article class="phone variant-b" aria-label="案 B 残り 10 秒">
+            <div class="world-strip">
+              <svg class="world-grain" viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden="true">
+                <rect width="390" height="120" filter="url(#station-grain)" />
+              </svg>
+              <span class="world-caption">残り 10 秒以内（静かに反転）</span>
+            </div>
+            <div class="hud">
+              <div class="hud-body">
+                <div class="hud-info">
+                  <div class="hud-top-row">
+                    <span class="round-tag tnum">3 面</span>
+                    <div class="timer-block is-urgent">
+                      <span class="timer-prefix">犯人まで あと</span>
+                      <span class="timer-value-line"
+                        ><span class="timer-num tnum">09</span><span class="timer-unit">秒</span></span
+                      >
+                    </div>
+                  </div>
+                  <div class="life-row">
+                    <span class="meta-label">残り</span>
+                    <div class="pips" aria-label="失敗の残り 2 回">
+                      <span class="pip"></span>
+                      <span class="pip"></span>
+                      <span class="pip is-lost"></span>
+                      <span class="pip is-lost"></span>
+                    </div>
+                  </div>
+                  <div class="sub-row">
+                    <div class="score-pair">
+                      <span class="meta-label">点数</span>
+                      <span class="score-num tnum">160</span>
+                    </div>
+                    <div class="gems" aria-label="拾った数 2 / 3">
+                      <span class="gem is-got"></span>
+                      <span class="gem is-got"></span>
+                      <span class="gem"></span>
+                    </div>
+                  </div>
+                  <div class="clue-block">
+                    <div class="clue-head">
+                      <span class="meta-label">見抜き</span>
+                      <span class="meta-label tnum">90%</span>
+                    </div>
+                    <div class="clue-track"><div class="clue-fill" style="width: 90%"></div></div>
+                  </div>
+                </div>
+
+                <div class="hud-foot" aria-label="足の位置 1.3 倍">
+                  <span class="foot-caption tnum">1.4</span>
+                  <div class="foot-rail">
+                    <div class="foot-line"></div>
+                    <div class="foot-mid-mark"></div>
+                    <div class="foot-dot" style="top: 16%"></div>
+                  </div>
+                  <span class="foot-val tnum">0.6</span>
+                </div>
+
+                <div class="hud-ring" aria-label="ピントのリング 7.2m">
+                  <div class="ring-readout">
+                    <span class="ring-title">ピント</span>
+                    <div class="ring-current-wrap">
+                      <span class="ring-current tnum">7.2</span><span class="ring-unit">m</span>
+                    </div>
+                    <span class="ring-reach-note tnum">上限 8.0m</span>
+                  </div>
+                  <div class="ring-scale">
+                    <div class="ring-axis-far" style="height: 4px"></div>
+                    <div class="ring-axis-reach" style="height: 140px"></div>
+                    <div class="ring-limit-bar" style="top: 8px"></div>
+                    <div class="ring-tick" style="top: 8px">
+                      <span class="ring-tick-line"></span><span class="ring-tick-label tnum">8m</span>
+                    </div>
+                    <div class="ring-tick" style="top: 46px">
+                      <span class="ring-tick-line"></span><span class="ring-tick-label tnum">6m</span>
+                    </div>
+                    <div class="ring-tick" style="top: 66px">
+                      <span class="ring-tick-line"></span><span class="ring-tick-label tnum">5m</span>
+                    </div>
+                    <div class="ring-tick" style="top: 104px">
+                      <span class="ring-tick-line"></span><span class="ring-tick-label tnum">3m</span>
+                    </div>
+                    <div class="ring-tick" style="top: 142px">
+                      <span class="ring-tick-line"></span><span class="ring-tick-label tnum">1m</span>
+                    </div>
+                    <div class="ring-pointer" style="top: 24px"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="hud-hint">なぞる＝足 ／ リング＝ピント</div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================
+         (2-a) 結果画面①：「見抜いた」（次のラウンドへ・白地黒・390×844px）
+         ================================================================ -->
+      <section id="sec-result-next" class="compare-section" data-cap="結果：見抜いた（次のラウンドへ）">
+        <div class="section-head">
+          <h2>(2) 結果画面①：「見抜いた」（次のラウンドへ・白地黒・390×844px）</h2>
+          <p>見出し・ラウンドと点数（持ち越し）・理由・拾った数（◆◆◇）・振り返り・次の操作</p>
+        </div>
+        <div class="compare-row">
+          <article class="phone phone--result variant-b" aria-label="案 B 結果 見抜いた">
+            <div class="result result--next">
+              <div class="result-top">
+                <div class="result-banner">
+                  <div class="result-kicker">次のラウンドへ</div>
+                  <h3 class="result-heading">見抜いた</h3>
+                </div>
+                <div class="result-metrics">
+                  <div class="metric-cell metric-cell--invert">
+                    <span class="metric-label">ラウンド</span>
+                    <span class="metric-value tnum">3<span class="u">面</span></span>
+                    <span class="metric-sub">次は 4 面</span>
+                  </div>
+                  <div class="metric-cell">
+                    <span class="metric-label">点数</span>
+                    <span class="metric-value tnum">180</span>
+                    <span class="metric-sub">持ち越し</span>
+                  </div>
+                </div>
+                <p class="result-reason">その靴底の欠けは<br />自分の靴と同じだった。</p>
+                <div class="result-items">
+                  <span class="result-items-left">拾った本物</span>
+                  <div class="result-items-right">
+                    <div class="gems" aria-hidden="true">
+                      <span class="gem is-got"></span>
+                      <span class="gem is-got"></span>
+                      <span class="gem"></span>
+                    </div>
+                    <span class="result-items-count tnum">2 / 3 個</span>
+                  </div>
+                </div>
+                <div class="review-box">
+                  <div class="fake-placeholder"><span>偽物の結晶</span></div>
+                  <div class="review-text">
+                    <span class="review-title">このラウンドの偽物</span>
+                    <p class="review-note">偽物は湯気が立つ。<br />本物はルーに具が浮く。</p>
+                  </div>
+                </div>
+              </div>
+              <div class="result-action breathe">タップで次へ</div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================
+         (2-b) 結果画面②：「取り逃がした」（ゲームオーバー・黒地白反転・390×844px）
+         ================================================================ -->
+      <section id="sec-result-over" class="compare-section" data-cap="結果：取り逃がした（ゲームオーバー）">
+        <div class="section-head">
+          <h2>(2) 結果画面②：「取り逃がした」（ゲームオーバー・黒地白反転・390×844px）</h2>
+          <p>黒地白の反転で終了を明示・点数は 0 へ戻る・本物 1 / 3 個（不足）・振り返り</p>
+        </div>
+        <div class="compare-row">
+          <article class="phone phone--result variant-b" aria-label="案 B 結果 取り逃がした">
+            <div class="result result--over">
+              <div class="result-top">
+                <div class="result-banner">
+                  <div class="result-kicker">ゲームオーバー</div>
+                  <h3 class="result-heading">取り逃がした</h3>
+                </div>
+                <div class="result-metrics">
+                  <div class="metric-cell metric-cell--invert">
+                    <span class="metric-label">到達ラウンド</span>
+                    <span class="metric-value tnum">3<span class="u">面</span></span>
+                    <span class="metric-sub">1 面からやり直し</span>
+                  </div>
+                  <div class="metric-cell">
+                    <span class="metric-label">点数</span>
+                    <span class="metric-value tnum">0</span>
+                    <span class="metric-sub">持ち越しなし</span>
+                  </div>
+                </div>
+                <p class="result-reason">犯人にピントが届かず、<br />人波の中で見失った。</p>
+                <div class="result-items">
+                  <span class="result-items-left">拾った本物（目標 3）</span>
+                  <div class="result-items-right">
+                    <div class="gems" aria-hidden="true">
+                      <span class="gem is-got"></span>
+                      <span class="gem"></span>
+                      <span class="gem"></span>
+                    </div>
+                    <span class="result-items-count tnum">1 / 3 個</span>
+                  </div>
+                </div>
+                <div class="review-box">
+                  <div class="fake-placeholder"><span>偽物の結晶</span></div>
+                  <div class="review-text">
+                    <span class="review-title">このラウンドの偽物</span>
+                    <p class="review-note">偽物は中に気泡。<br />本物は面が欠けている。</p>
+                  </div>
+                </div>
+              </div>
+              <div class="result-action breathe">タップでもう一度</div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
