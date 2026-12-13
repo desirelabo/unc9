@@ -92,6 +92,8 @@ function coveredBy(state, culprit, culpritDz, rect) {
 /**
  * 画面で見えている犯人までの前方距離 [m]。壁に遮られている・手前の人に覆われている・CLUE.range より遠い・
  * 近すぎるときは null（プレイヤーが知らないはずの距離を漏らさない）。
+ * 注意：これはヒント表示だけの判定。見抜き（sim.js の clueGain）は壁や手前の人の覆いを見ず、距離とピントのずれだけで決める（仕様。
+ * 隠れていてもピントが合えば見抜きは進む）。
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @returns {number | null}
  */

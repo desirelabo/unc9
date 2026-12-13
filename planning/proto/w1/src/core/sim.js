@@ -133,6 +133,7 @@ function moveCrowd(people, dt, state, tunables) {
 
 /**
  * 犯人が目から CLUE.range m 以内にいて、焦点とのずれが CLUE.maxDiopter 以下なら dt を返す（移動後の位置で判定）。
+ * 壁や手前の人に隠れていても判定は変わらない（仕様）。HUD のヒント（hud-model.js の visibleCulpritDz）は隠れた犯人を表示しないので、両者は意図してずれている。
  * @param {import('./types.js').Course} course
  * @param {import('./types.js').Person[]} people 移動後の人
  * @param {{ x: number, z: number, focus: number }} player 移動後のプレイヤー
