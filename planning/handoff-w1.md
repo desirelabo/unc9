@@ -7,12 +7,12 @@
 - ブランチ：`claude/intelligent-clarke-9xgbld`（リモートにある）。ライブウンコ６の作業はここで行った。`git log --oneline -5` で、最新のコミット（「ライブウンコ６」の引き継ぎ）があることを確かめる。
 - 作業フォルダ：`planning/proto/w1`。`node_modules` が無ければ `npm ci`。リポジトリが shallow なら `git fetch --unshallow origin`。
 - 検査：`npm run verify:quiet`（lint・format・typecheck・deps・knip・dup・test。全部 ✓ の状態でコミットした）。push のときは pre-push で全検査が走る。
-- 遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（**まだバージョン 15。旧ルール**）。新ルールを遊ぶには、`src` の全 `.js`（`find src -name '*.js'`）と `index.html` を渡して、バージョン 16 として公開する。
+- 遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（**バージョン 16 を公開済み。新ルール**。スラッグ `be78560f-43f7-43f8-8894-68ddb80bca37`、公開時の版 `1797149302-2e36`）。更新は `publish_files`（`mode: replace`）に、`index.html` と `find src -name '*.js'` の全ファイルを `as`（相対パス）と `path`（絶対パス）で渡し、`base_version` に直前の版を指定する。`git push` の `main` は、このブランチと同じ内容（`cee5f85` 以降）。
 - この環境では、自動判定（auto mode）がコミットと push を拒否したことが 2 回あった。拒否されたら、ユーザーに「許可してほしい」と伝えて、作業の最後の呼び出しとして 1 回だけ再試行する。
 
 ## ライブウンコ７の最初にやること
 
-1. **ユーザーに遊んでもらう**（模擬プレイヤーでは測れない）：バージョン 16 を公開し、次を聞く。(1) 3 回踏むとアウト・3 個拾うと 1.5 倍のルールが分かるか、HUD の「速い ×1.5」の印が見えるか、(2) 3 分ラウンドで、2:30 までに速くなれば追いつけるという筋書きが成り立つか（体感）、(3) 犯人が 0.6m の後ろに張り付いて見抜けない状況が無くなったか、(4) 横断歩行者を出したときの難しさ（`?t=crossRate:0.05` を URL に足す）。
+1. **ユーザーに遊んでもらう**（模擬プレイヤーでは測れない）：バージョン 16 は公開済み。次を聞く。(1) 3 回踏むとアウト・3 個拾うと 1.5 倍のルールが分かるか、HUD の「速い ×1.5」の印が見えるか、(2) 3 分ラウンドで、2:30 までに速くなれば追いつけるという筋書きが成り立つか（体感）、(3) 犯人が 0.6m の後ろに張り付いて見抜けない状況が無くなったか、(4) 横断歩行者を出したときの難しさ（`?t=crossRate:0.05` を URL に足す）。
 2. **壁の口と横断者の位置合わせ**（設計の判断が要る）：AIS-10 の `side-opening.js` は、`docs/aistudio-imports/side-opening.js.txt` と `side-opening.test.js.txt` に保管してある（未接続だと `deps` の no-orphans で落ちるため）。つなぐときに `src/render/side-opening.js` と `test/side-opening.test.js` へ戻す。横断者は今、時間のハッシュで好きな奥行きに出る（`src/core/crossing.js`）。口を決まった位置にしか描かないと、口のない壁から人が湧く。**推奨案**：口を一定の間隔（壁ごとに 12〜20m、seed で決める）に置き、横断者は直近の口から出す（`crosserStart` に渡す奥行きを口の位置に丸める）。口は `walls.js` で描く（`sideOpeningShapes` に透視投影の関数を渡す）。ユーザーの了解を得てから実装する。
 3. **横断者の既定値**：`crossRate` の既定は 0（通常プレイでは出ない）。ラウンドが進むと増える（`ramp.js`：基準が正のときだけ）。既定を上げる（例 0.05）なら、`constants.js` の 1 行と、`test/crossing-sim.test.js` の「既定は 0」の 2 件を直す。遊んでもらった感想で決める。
 4. **横断者の見た目と音**：人の絵のまま横にすべるだけ（向き・脚の振りは進行方向に合わせていない）。音（`src/audio/mix.js`）は `state.people` だけを数えるので無音。必要なら直す。
