@@ -21,7 +21,8 @@
     "dup": "jscpd",
     "commitlint": "commitlint",
     "tune": "node tools/tune.mjs",
-    "visual": "node tools/check-visual.mjs"
+    "visual": "node tools/check-visual.mjs",
+    "sfx:measure": "node tools/sfx-measure.mjs"
   },
   "lint-staged": {
     "*.{js,mjs}": [
