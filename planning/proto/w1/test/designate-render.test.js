@@ -32,9 +32,26 @@ describe('指名モードの描画', () => {
   it('指名した人の枠は、黒の太線と白の細線の 2 本', () => {
     const frames = designateLayout(withPick(1), T).filter((i) => i.kind === 'rect' && i.stroke && !i.fill);
     const bold = frames.filter((i) => i.stroke === 'ink' && i.line === 'bold' && i.h > 60);
-    const thin = frames.filter((i) => i.stroke === 'paper' && i.line === 'thin');
+    const thin = frames.filter((i) => i.stroke === 'paper' && i.line === 'thin' && i.h > 60); // ボタンの内側の細線（h 52）は除く
     expect(bold).toHaveLength(1);
     expect(thin).toHaveLength(1);
+  });
+
+  it('3 つのボタン（取り消す・指名済みの確定・未指名の確定）は見た目が違い、未指名は disabled の細枠・mute の字', () => {
+    const look = (s) => {
+      const items = designateLayout(s, T).filter((i) => i.y >= 569 && i.y <= 621);
+      const r = items.find((i) => i.kind === 'rect');
+      const t = items.find((i) => i.kind === 'text');
+      return { fill: r.fill, stroke: r.stroke, line: r.line, color: t.color, h: r.h };
+    };
+    const base = withPick(1);
+    const cancel = look({ ...base, time: 70, player: { ...base.player, locked: true, lockedAt: 70 } });
+    const ready = look(base);
+    const idle = look(withPick(-1));
+    expect(cancel).toMatchObject({ fill: 'paper', stroke: 'ink', line: 'bold', color: 'ink' });
+    expect(ready).toMatchObject({ fill: 'ink', color: 'paper' });
+    expect(idle).toMatchObject({ fill: 'paper', stroke: 'mute', line: 'thin', color: 'mute' });
+    for (const v of [cancel, ready, idle]) expect(v.h).toBeGreaterThanOrEqual(48);
   });
 
   it('静の文字色は、操作域の地・結果画面の地の上でコントラスト比 4.5 以上', () => {

@@ -1,24 +1,17 @@
 // 結果画面の「指名の正誤」の振り返り（犯人の絵と靴底の欠け）の描画リスト。ui-layout-result.js から分けた（行数の上限のため）。
 import { SCREEN } from '../core/constants.js';
 import { GAP, GRID, MARGIN } from './ui-tokens.js';
+import { rc as box, tx as label } from './ui-parts.js';
 
 /** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
 /** @typedef {import('./ui-draw.js').ColorName} ColorName */
-/** @typedef {import('./ui-draw.js').FontName} FontName */
 /** @typedef {import('./ui-draw.js').LineName} LineName */
-/** @typedef {import('./ui-draw.js').AlphaName} AlphaName */
 /** @typedef {'spotted' | 'escaped' | 'stepped'} ResultReason */
 /** 指名の正誤（correct＝指名した人が犯人、wrong＝別の人を指名、none＝指名しなかった） @typedef {'correct' | 'wrong' | 'none'} Verdict */
 /** 結果画面の配色（ui-layout-result.js の themeOf の戻り値のうち、ここで使う項目） @typedef {{ bg: ColorName, fg: ColorName, sub: ColorName, invBg: ColorName, invFg: ColorName, revBg: ColorName }} Theme */
 
 const INNER_W = SCREEN.width - MARGIN * 2;
 const RIGHT_X = SCREEN.width - MARGIN;
-
-/** @param {number} x @param {number} y @param {string} text @param {{ font: FontName, color: ColorName, align?: 'left' | 'center' | 'right', alpha?: AlphaName }} opt @returns {DrawItem} */
-const label = (x, y, text, opt) => ({ kind: 'text', x, y, text, baseline: 'middle', ...opt });
-
-/** @param {[number, number]} p @param {[number, number]} s @param {{ fill?: ColorName, stroke?: ColorName, line?: LineName }} opt @returns {DrawItem} */
-const box = ([x, y], [w, h], opt) => ({ kind: 'rect', x, y, w, h, ...opt });
 
 /** 指名の正誤ごとの理由の文（責めない言い方） @type {Readonly<Record<Verdict, string[]>>} */
 const VERDICT_LINES = Object.freeze({

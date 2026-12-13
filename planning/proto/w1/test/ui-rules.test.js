@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ALPHA,
+  BANNER,
+  BUTTON,
   FAMILY,
   GAP,
   GRID,
@@ -21,7 +23,7 @@ import { SCREEN } from '../src/core/constants.js';
 import { loadUiFonts } from '../src/render/ui-font.js';
 
 /** UI の描画ファイル（字・色をトークンで書く対象）。新しい UI のファイル（ui-*.js）は自動で対象 */
-const UI_FILES = ['hud.js', 'tutorial.js', 'result.js', 'result-fake.js'];
+const UI_FILES = ['hud.js', 'tutorial.js', 'result.js', 'result-fake.js', 'designate.js', 'ui-parts.js'];
 /** まだトークンに替えていない UI のファイル。替えたらここから外す（U5・U6 で空にする） */
 const LEGACY = [];
 const read = (f) => readFileSync(new URL(`../src/render/${f}`, import.meta.url), 'utf8');
@@ -36,9 +38,9 @@ describe('トークンの値', () => {
     for (const v of [MARGIN, ...Object.values(GAP)]) expect(v % GRID).toBe(0);
   });
 
-  it('線は 1px と 2px だけ。透明度は 2 段だけ', () => {
+  it('線は 1px と 2px だけ。透明度は 3 段だけ', () => {
     expect(Object.values(LINE)).toEqual([1, 2]);
-    expect(Object.values(ALPHA)).toEqual([0.5, 0.75]);
+    expect(Object.values(ALPHA)).toEqual([0.5, 0.625, 0.75]);
   });
 
   it('字は 13px 以上で、字体は 2 つだけ。fontOf が Canvas の font 文字列を返す', () => {
@@ -74,6 +76,21 @@ describe('UI の描画ファイルに直書きが無い', () => {
       expect(src, `${f} に字の直書き`).not.toMatch(/\d+px\s+(sans-serif|serif|monospace)/);
       expect(src, `${f} に色の直書き`).not.toMatch(/#[0-9a-fA-F]{6}\b/);
     }
+  });
+});
+
+describe('座標の直書きが無い（designate.js・ui-parts.js）', () => {
+  it('x・y・w・h に 0 以外の数字を直書きしない（トークン・定数から引く）', () => {
+    for (const f of ['designate.js', 'ui-parts.js']) {
+      expect(read(f), `${f} に座標の直書き`).not.toMatch(/\b[xywh]\s*:\s*[1-9]\d*\b/);
+    }
+  });
+
+  it('追加したトークン：特大の字・ボタンの最小の高さ・帯の位置（幅は左右の余白を除いた 358）', () => {
+    expect(TYPE.hero.size).toBeGreaterThanOrEqual(80);
+    expect(BUTTON.minH).toBeGreaterThanOrEqual(48);
+    expect(BANNER).toEqual({ x: MARGIN, y: 64, w: 358, h: 40 });
+    expect(BANNER.w).toBe(SCREEN.width - MARGIN * 2);
   });
 });
 

@@ -4,12 +4,10 @@ import { FOCUS, FOOT, SCREEN } from '../core/constants.js';
 import { focusReach } from '../core/pace.js';
 import { GAP, GRID, HUD_COLUMNS, HUD_ZONE, MARGIN, MOTION } from './ui-tokens.js';
 import { buildHintTag } from './ui-layout-hint.js';
+import { PIP_R, PIP_STEP, ln, rc, tx } from './ui-parts.js';
 
 /** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
 /** @typedef {import('./ui-draw.js').ColorName} ColorName */
-/** @typedef {import('./ui-draw.js').FontName} FontName */
-/** @typedef {import('./ui-draw.js').LineName} LineName */
-/** @typedef {import('./ui-draw.js').AlphaName} AlphaName */
 
 /**
  * プレイ中 HUD の入力状態
@@ -34,23 +32,13 @@ const FOOT_RAIL = Object.freeze({ top: Y0 + GRID * 7, h: GRID * 32, ticks: 8, ba
 const RING = Object.freeze({ top: Y0 + GRID * 4, bot: Y0 + GRID * 42, tri: GRID * 3 });
 const RING_TICKS = Object.freeze([1, 2, 4, 8]);
 const HINT_Y = Y0 + GRID * 46;
-const HINT_TEXT = /** @type {const} */ ({ font: 'label', color: 'ink2', align: 'center', alpha: 'half' });
-const PIP_R = 6;
-const PIP_STEP = GRID * 4;
+// 操作の説明は薄くしたい場所だが、字は alpha を掛けず mute（plate 上で 5.2:1）で読める濃さにする
+const HINT_TEXT = /** @type {const} */ ({ font: 'label', color: 'mute', align: 'center' });
 const LN_MIN = Math.log(FOCUS.min);
 const LN_SPAN = Math.log(FOCUS.max) - LN_MIN;
 
 /** @param {number} v @param {number} lo @param {number} hi @param {number} fb @returns {number} */
 const clampN = (v, lo, hi, fb) => Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : fb));
-
-/** @param {number} x @param {number} y @param {string} text @param {{ font: FontName, color: ColorName, align?: 'left' | 'center' | 'right', alpha?: AlphaName }} opt @returns {DrawItem} */
-const tx = (x, y, text, opt) => ({ kind: 'text', x, y, text, baseline: 'middle', ...opt });
-
-/** @param {[number, number]} p @param {[number, number]} s @param {{ fill?: ColorName, stroke?: ColorName, line?: LineName }} opt @returns {DrawItem} */
-const rc = ([x, y], [w, h], opt) => ({ kind: 'rect', x, y, w, h, ...opt });
-
-/** @param {[number, number]} a @param {[number, number]} b @param {ColorName} color @param {{ line: LineName, alpha?: AlphaName }} opt @returns {DrawItem} */
-const ln = ([x1, y1], [x2, y2], color, opt) => ({ kind: 'line', x1, y1, x2, y2, color, ...opt });
 
 /** 焦点距離 f [m] をリング縦軸の y 座標（上端=12m、下端=0.8m、対数比例）に変換する @param {number} f @returns {number} */
 function focusToY(f) {
@@ -191,7 +179,7 @@ function buildRingColumn(focus, footOffset) {
     const aOpt = beyond ? /** @type {const} */ ({ alpha: 'half' }) : {};
     out.push(
       ln([axisX, ty], [axisX + GAP.s, ty], col, { line: 'thin', ...aOpt }),
-      tx(x + w, ty, `${dist}m`, { font: 'labelBold', color: col, align: 'right', ...aOpt }),
+      tx(x + w, ty, `${dist}m`, { font: 'labelBold', color: col, align: 'right' }), // 字は alpha なし（mute で 4.5:1 以上）
     );
   }
   out.push({ kind: 'tri', x: axisX, y: focusToY(fVal), size: RING.tri, dir: 'right', fill: 'ink' });

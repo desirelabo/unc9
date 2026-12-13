@@ -153,7 +153,7 @@ describe('introLayout', () => {
       }
     }
     for (const it of introLayout(4.2)) expect(it.alpha).toBe('most');
-    for (const it of introLayout(4.7)) expect(it.alpha).toBe('half');
+    for (const it of introLayout(4.7)) expect(it.alpha).toBe(it.kind === 'text' ? 'most' : 'half'); // 字は読める濃さを保つ
     expect(introLayout(5)).toEqual([]);
     expect(introLayout(6.5)).toEqual([]);
     expect(introLayout(-1)).toEqual([]);

@@ -107,7 +107,7 @@ describe('hudLayout：基本構造と部品', () => {
 });
 
 describe('hudLayout：ピント・緊急反転・見抜きゲージ', () => {
-  it('(d) 焦点 12m・0.8m・対数の中点で tri の y が上端・下端・中央、reach より遠い目盛りは alpha half', () => {
+  it('(d) 焦点 12m・0.8m・対数の中点で tri の y が上端・下端・中央、reach より遠い目盛りは mute の字', () => {
     const triOf = (focus) => hudLayout({ ...BASE, focus }).find((it) => it.kind === 'tri');
     const [far, near, mid] = [triOf(FOCUS.max), triOf(FOCUS.min), triOf(Math.sqrt(FOCUS.min * FOCUS.max))];
     expect(far.dir).toBe('right');
@@ -120,7 +120,8 @@ describe('hudLayout：ピント・緊急反転・見抜きゲージ', () => {
       const list = hudLayout({ ...BASE, footOffset });
       for (const dist of [1, 2, 4, 8]) {
         const tick = list.find((it) => it.kind === 'text' && it.text === `${dist}m`);
-        expect(tick.alpha).toBe(dist > reach ? 'half' : undefined);
+        expect(tick.alpha).toBeUndefined(); // 字は alpha なし。遠い目盛りは色（mute）で区別する
+        expect(tick.color).toBe(dist > reach ? 'mute' : 'ink');
       }
       expect(list.some((it) => it.kind === 'text' && it.text === `上限 ${reach.toFixed(1)}m`)).toBe(true);
     }

@@ -79,10 +79,10 @@ describe('(e-1) drawTutorial：時刻 0〜5 秒のあいだだけ描く', () => 
 });
 
 describe('(e-2) 4 秒から 5 秒にかけて薄くなる', () => {
-  it('0〜4 秒は濃い（most）より濃く、4 秒を過ぎると half になる', () => {
+  it('0〜4 秒は濃い（most）より濃く、4 秒を過ぎても字は most のまま', () => {
     expect(alphaAt(1)).toBe(1);
     expect(alphaAt(4.2)).toBe(ALPHA.most);
-    expect(alphaAt(4.7)).toBe(ALPHA.half);
+    expect(alphaAt(4.7)).toBe(ALPHA.most); // 字は読める濃さを保つ（線・丸だけ half）
   });
 });
 

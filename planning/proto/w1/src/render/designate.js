@@ -3,6 +3,7 @@ import { PERSON_BODY } from '../core/constants.js';
 import { CANCEL_SECONDS, LOCK_BUTTON, canCancel, inDesignateWindow } from '../core/designate.js';
 import { projectOnCourse } from './people.js';
 import { drawItems } from './ui-draw.js';
+import { banner, button } from './ui-parts.js';
 
 /** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
 
@@ -16,27 +17,6 @@ function bannerLabel(state, left) {
   const { pick, locked } = state.player;
   if (locked) return canCancel(state) ? '確定した。間違いなら取り消せる' : `確定した。あと ${left} 秒で判定`;
   return pick >= 0 ? '合っていれば「この人で確定」' : '犯人だと思う人をタップ';
-}
-
-/**
- * 案内帯（黒い帯に白い文字）
- * @param {string} label
- * @returns {DrawItem[]}
- */
-function bannerItems(label) {
-  return [
-    { kind: 'rect', x: 40, y: 64, w: 310, h: 40, fill: 'ink' },
-    {
-      kind: 'text',
-      x: 195,
-      y: 84,
-      text: label,
-      font: 'bodyBold',
-      color: 'paper',
-      align: 'center',
-      baseline: 'middle',
-    },
-  ];
 }
 
 /**
@@ -60,31 +40,18 @@ function pickFrameItems(state) {
 }
 
 /**
- * 下のボタン（確定の猶予中は「取り消す」、未確定なら「この人で確定」、猶予後は無し）
+ * 下のボタン（確定の猶予中は「取り消す」＝secondary、指名済みの「この人で確定」＝primary、未指名の「この人で確定」＝disabled、猶予後は無し）
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @returns {DrawItem[]}
  */
 function buttonItems(state) {
-  const { x, y, w, h } = LOCK_BUTTON;
   const { pick, locked, lockedAt } = state.player;
   if (locked && !canCancel(state)) return [];
-  const ready = locked || pick >= 0;
-  const text = locked
-    ? `取り消す（あと ${Math.max(1, Math.ceil(CANCEL_SECONDS - (state.time - lockedAt)))} 秒）`
-    : 'この人で確定';
-  return [
-    { kind: 'rect', x, y, w, h, fill: ready && !locked ? 'ink' : 'paper', stroke: 'ink', line: 'bold' },
-    {
-      kind: 'text',
-      x: x + w / 2,
-      y: y + h / 2,
-      text,
-      font: 'bodyBold',
-      color: ready && !locked ? 'paper' : locked ? 'ink' : 'ink2',
-      align: 'center',
-      baseline: 'middle',
-    },
-  ];
+  if (locked) {
+    const left = Math.max(1, Math.ceil(CANCEL_SECONDS - (state.time - lockedAt)));
+    return button({ ...LOCK_BUTTON, text: `取り消す（あと ${left} 秒）`, tone: 'secondary' });
+  }
+  return button({ ...LOCK_BUTTON, text: 'この人で確定', tone: pick >= 0 ? 'primary' : 'disabled' });
 }
 
 /**
@@ -96,7 +63,7 @@ function buttonItems(state) {
 export function designateLayout(state, tunables) {
   if (!inDesignateWindow(state, tunables)) return [];
   const left = Math.max(0, Math.ceil(tunables.roundSeconds - state.time));
-  return [...bannerItems(bannerLabel(state, left)), ...pickFrameItems(state), ...buttonItems(state)];
+  return [...banner(bannerLabel(state, left)), ...pickFrameItems(state), ...buttonItems(state)];
 }
 
 /**

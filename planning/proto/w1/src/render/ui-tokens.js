@@ -27,6 +27,7 @@ export const FAMILY = Object.freeze({
 
 /** 文字の役割。13px 未満は使わない（MIN_FONT_PX）。family は FAMILY のキー。数字と見出しは display、それ以外は ui */
 export const TYPE = Object.freeze({
+  hero: { size: 96, weight: 400, family: 'display' }, // 特大（カウントの数字）
   display: { size: 40, weight: 400, family: 'display' }, // 結果の見出し
   title: { size: 28, weight: 400, family: 'display' }, // 結果の数字（点数・ラウンド）
   value: { size: 24, weight: 400, family: 'display' }, // タイマー・ピントの数字
@@ -50,8 +51,14 @@ export function fontOf(name) {
 /** 行の高さの倍率 */
 export const LINE_HEIGHT = 1.4;
 
-/** 透明度は 2 段だけ */
-export const ALPHA = Object.freeze({ half: 0.5, most: 0.75 });
+/** 透明度は 3 段だけ（half と most の間の mid は、薄れ・暗幕の中間用） */
+export const ALPHA = Object.freeze({ half: 0.5, mid: 0.625, most: 0.75 });
+
+/** ボタン：高さ・幅の最小 [px]（親指の的）。ui-parts.js の button はこれ未満にしない */
+export const BUTTON = Object.freeze({ minH: 48, minW: 48 });
+
+/** 案内の帯（黒い帯）：位置と大きさ [px]。幅は左右の余白を除いた 358 */
+export const BANNER = Object.freeze({ x: MARGIN, y: GRID * 16, w: SCREEN.width - MARGIN * 2, h: GRID * 10 });
 
 /** 動き [ms]。画面は揺らさない。薄れ・数字の数え上げ・1 回の伸び縮みだけ。urgentSeconds 以下でタイマーを反転する */
 export const MOTION = Object.freeze({ fadeIn: 160, fadeOut: 240, countUp: 300, pop: 300, urgentSeconds: 10 });

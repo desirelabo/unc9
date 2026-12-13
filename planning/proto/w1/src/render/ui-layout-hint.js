@@ -1,19 +1,10 @@
 // ピントの合い具合の札（HUD の右の列）の描画リスト。ui-layout-hud.js から分けた（行数の上限のため）。
 import { GAP, GRID, HUD_COLUMNS, HUD_ZONE } from './ui-tokens.js';
+import { rc, tx } from './ui-parts.js';
 
 /** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
-/** @typedef {import('./ui-draw.js').ColorName} ColorName */
-/** @typedef {import('./ui-draw.js').FontName} FontName */
-/** @typedef {import('./ui-draw.js').LineName} LineName */
-/** @typedef {import('./ui-draw.js').AlphaName} AlphaName */
 
 const Y0 = HUD_ZONE.top;
-
-/** @param {number} x @param {number} y @param {string} text @param {{ font: FontName, color: ColorName, align?: 'left' | 'center' | 'right', alpha?: AlphaName }} opt @returns {DrawItem} */
-const tx = (x, y, text, opt) => ({ kind: 'text', x, y, text, baseline: 'middle', ...opt });
-
-/** @param {[number, number]} p @param {[number, number]} s @param {{ fill?: ColorName, stroke?: ColorName, line?: LineName }} opt @returns {DrawItem} */
-const rc = ([x, y], [w, h], opt) => ({ kind: 'rect', x, y, w, h, ...opt });
 
 /**
  * 右の列：ピントの合い具合の札（読み出しと「上限」の下。縦軸の目盛りの字に重ならない左側）。
@@ -52,7 +43,7 @@ export function buildHintTag(hint) {
     ];
   }
   return [
-    { kind: 'rect', x, y, w, h, stroke: 'mute', line: 'thin', alpha: 'half' },
-    tx(x + w / 2, cy, '対象なし', { font: 'label', color: 'mute', align: 'center' }),
+    rc([x, y], [w, h], { stroke: 'mute', line: 'thin', alpha: 'half' }),
+    tx(x + w / 2, cy, '対象なし', { font: 'label', color: 'mute', align: 'center' }), // 字は alpha を掛けない（4.5:1 を保つ）,
   ];
 }

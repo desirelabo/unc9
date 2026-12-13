@@ -3,11 +3,10 @@
 import { SCREEN } from '../core/constants.js';
 import { GAP, GRID, MARGIN } from './ui-tokens.js';
 import { buildVerdictCard, reasonLines } from './ui-layout-verdict.js';
+import { PIP_R, PIP_STEP, ln as rule, rc as box, tx as label } from './ui-parts.js';
 
 /** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
 /** @typedef {import('./ui-draw.js').ColorName} ColorName */
-/** @typedef {import('./ui-draw.js').FontName} FontName */
-/** @typedef {import('./ui-draw.js').LineName} LineName */
 /** @typedef {import('./ui-draw.js').AlphaName} AlphaName */
 /** @typedef {'spotted' | 'escaped' | 'stepped'} ResultReason */
 /** 指名の正誤（correct＝指名した人が犯人、wrong＝別の人を指名、none＝指名しなかった）。指名なし・踏みすぎでは使わない @typedef {'correct' | 'wrong' | 'none'} Verdict */
@@ -37,18 +36,7 @@ const HALF_W = INNER_W / 2;
 const SLOT_SIZE = GRID * 24;
 const HINT_MAX = 12; // 偽物の要点は、囲みの右側（約 190px）に収まる字数で折る
 const HINT_LINES = 3;
-const PIP_R = 6;
-const PIP_STEP = GRID * 4;
 const INTRO = Object.freeze({ fade: 4, mid: 4.5, end: 5, circleR: 11 });
-
-/** @param {number} x @param {number} y @param {string} text @param {{ font: FontName, color: ColorName, align?: 'left' | 'center' | 'right', alpha?: AlphaName }} opt @returns {DrawItem} */
-const label = (x, y, text, opt) => ({ kind: 'text', x, y, text, baseline: 'middle', ...opt });
-
-/** @param {[number, number]} p @param {[number, number]} s @param {{ fill?: ColorName, stroke?: ColorName, line?: LineName }} opt @returns {DrawItem} */
-const box = ([x, y], [w, h], opt) => ({ kind: 'rect', x, y, w, h, ...opt });
-
-/** @param {[number, number]} a @param {[number, number]} b @param {ColorName} color @param {{ line: LineName, alpha?: AlphaName }} opt @returns {DrawItem} */
-const rule = ([x1, y1], [x2, y2], color, opt) => ({ kind: 'line', x1, y1, x2, y2, color, ...opt });
 
 /** 結果画面の配色（次へ＝白地黒、ゲームオーバー＝黒地白） @param {boolean} isNext */
 function themeOf(isNext) {
@@ -183,11 +171,13 @@ export function resultLayout(m) {
   ];
 }
 
-/** 最初の 5 秒の操作案内の描画リストを返す。4〜4.5 秒は 'most'、4.5〜5 秒は 'half'、5 秒以降は空配列 @param {number} time @returns {DrawItem[]} */
+/** 最初の 5 秒の操作案内の描画リストを返す。4〜4.5 秒は 'most'、4.5〜5 秒は 'half'（字だけは 'most' のまま）、5 秒以降は空配列 @param {number} time @returns {DrawItem[]} */
 export function introLayout(time) {
   if (!Number.isFinite(time) || time < 0 || time >= INTRO.end) return [];
   /** @type {{ alpha?: AlphaName }} */
   const aOpt = time < INTRO.fade ? {} : time < INTRO.mid ? { alpha: 'most' } : { alpha: 'half' };
+  // 字だけは薄れても most（75%）で止める。床の上で half（50%）だと読めない
+  const tOpt = time < INTRO.fade ? {} : { alpha: /** @type {const} */ ('most') };
   const rows = [
     { y: GRID * 115, text: '画面をなぞる → 足を動かす' },
     { y: GRID * 129, text: 'リングを上下に → ピントを合わせる' },
@@ -208,7 +198,7 @@ export function introLayout(time) {
         line: 'thin',
         ...aOpt,
       },
-      label(lineL + GAP.xl + GAP.m, row.y, row.text, { font: 'bodyBold', color: 'ink', ...aOpt }),
+      label(lineL + GAP.xl + GAP.m, row.y, row.text, { font: 'bodyBold', color: 'ink', ...tOpt }),
     );
   }
   return out;
