@@ -1,52 +1,196 @@
-<!doctype html><meta charset="utf-8"><title>足跡の候補</title>
-<style>body{margin:0;background:#fff;font:14px sans-serif}canvas{display:block}</style>
+<!doctype html><meta charset="utf-8" /><title>足跡の候補</title>
+<style>
+  body {
+    margin: 0;
+    background: #fff;
+    font: 14px sans-serif;
+  }
+  canvas {
+    display: block;
+  }
+</style>
 <canvas id="c" width="940" height="1010"></canvas>
 <script>
-const FLOOR='#d6d6d6',INK='#111',MID='#6e6e6e',DARK='#353535';
-// 靴底の輪郭（爪先が上・中心が原点・w=半幅 h=半長）
-function sole(ctx,w,h){ctx.beginPath();ctx.moveTo(0,-h);
- ctx.bezierCurveTo(w*.85,-h,w,-h*.35,w*.8,h*.25);
- ctx.bezierCurveTo(w*.7,h*.95,-w*.7,h*.95,-w*.8,h*.25);
- ctx.bezierCurveTo(-w,-h*.35,-w*.85,-h,0,-h);ctx.closePath();}
-// 土踏まずの切れ込みのある靴底（もう少し靴らしい形）：前半（足裏）と踵の 2 つ
-function shoe(ctx,w,h){ctx.beginPath();
- ctx.moveTo(-w*.55,-h*.95);ctx.bezierCurveTo(-w*.1,-h*1.08,w*.75,-h*1.0,w*.95,-h*.45);
- ctx.bezierCurveTo(w*1.0,-h*.1,w*.5,h*.05,w*.45,h*.25);
- ctx.lineTo(w*.5,h*.55);ctx.bezierCurveTo(w*.55,h*.95,-w*.45,h*1.02,-w*.55,h*.6);
- ctx.bezierCurveTo(-w*.6,h*.25,-w*.2,h*.05,-w*.7,-h*.2);
- ctx.bezierCurveTo(-w*1.0,-h*.5,-w*.95,-h*.85,-w*.55,-h*.95);ctx.closePath();}
-const rnd=(s)=>{let x=s;return()=>{x=(x*16807)%2147483647;return x/2147483647}};
-const C=[
- {name:'A  フレームだけ（輪郭の線のみ）',draw(ctx,w,h,side){ctx.lineWidth=Math.max(1.2,w*.12);ctx.strokeStyle=INK;shoe(ctx,w,h);ctx.stroke();}},
- {name:'B  フレーム＋ウンコの点（輪郭と、踵・つま先の汚れ 2 つ）',draw(ctx,w,h,side){ctx.lineWidth=Math.max(1.2,w*.1);ctx.strokeStyle=INK;shoe(ctx,w,h);ctx.stroke();
-  ctx.fillStyle=INK;for(const[x,y,r]of[[.1,.62,.32],[-.15,-.55,.26]]){ctx.beginPath();ctx.ellipse(x*w,y*h,r*w,r*w*.8,0,0,7);ctx.fill();}}},
- {name:'C  べた塗りの靴型（溝を白く抜く。スタンプ風）',draw(ctx,w,h,side){ctx.fillStyle=DARK;shoe(ctx,w,h);ctx.fill();
-  ctx.fillStyle=FLOOR;for(const y of[-.6,-.3,0,.45,.72])ctx.fillRect(-w*.55,y*h,w*1.1,Math.max(1,h*.07));}},
- {name:'D  ウンコの渦に靴型の輪郭（バカバカしさ寄り）',draw(ctx,w,h,side){
-  ctx.fillStyle=MID;for(const[y,r]of[[.45,1.0],[.05,.75],[-.3,.5],[-.58,.26]]){ctx.beginPath();ctx.ellipse(0,y*h,r*w*.95,h*.2,0,0,7);ctx.fill();}
-  ctx.fillStyle=INK;ctx.beginPath();ctx.ellipse(w*.05,-.78*h,w*.1,h*.05,0,0,7);ctx.fill();
-  ctx.lineWidth=Math.max(1,w*.07);ctx.strokeStyle=INK;shoe(ctx,w*.98,h);ctx.stroke();}},
- {name:'E  染み（不規則に広がる汚れ。輪郭なし）',draw(ctx,w,h,side){const r=rnd(7+(side>0?3:0));ctx.fillStyle=DARK;
-  for(let i=0;i<14;i++){const y=(r()*2-1)*.9,x=(r()*2-1)*.55*(1-Math.abs(y)*.4);const s=.16+r()*.3;ctx.beginPath();ctx.ellipse(x*w,y*h,s*w*.9,s*h*.45,r()*3,0,7);ctx.fill();}
-  ctx.fillStyle=INK;for(let i=0;i<5;i++){ctx.beginPath();ctx.arc((r()*2-1)*w*1.1,(r()*2-1)*h,w*.07+r()*w*.08,0,7);ctx.fill();}}},
-];
-const c=document.getElementById('c'),g=c.getContext('2d');
-g.fillStyle='#fff';g.fillRect(0,0,940,1010);
-g.fillStyle='#111';g.font='15px sans-serif';
-const COLS=[{label:'近い（幅 70px）',w:70,sq:1.0,x:70},{label:'中（幅 36px）',w:36,sq:.7,x:170},{label:'遠い（幅 18px）',w:18,sq:.45,x:240}];
-C.forEach((cd,i)=>{const y0=10+i*200;
- g.fillStyle='#111';g.fillText(cd.name,10,y0+14);
- g.fillStyle=FLOOR;g.fillRect(10,y0+24,920,164);
- // 単体（左足・右足を並べる）
- g.fillStyle='#555';g.font='11px sans-serif';
- let x=60;for(const col of COLS){for(const side of[-1,1]){g.save();g.translate(x+(side>0?col.w*1.3:0),y0+106);g.scale(1,col.sq);g.rotate(side*8*Math.PI/180);g.scale(-side,1);cd.draw(g,col.w/2,col.w*.8,side);g.restore();}
-  g.fillStyle='#555';g.fillText(col.label,x-10,y0+182);x+=col.w*1.3+col.w+70;}
- // 透視の道しるべ：床の上を奥へ続く左右交互（sx=195+190x/dz、sy=300+304/dz、縦は 304*L/dz²）
- const ox=650,oy=y0+34-300+0;g.save();g.beginPath();g.rect(500,y0+26,420,160);g.clip();
- const pts=[];for(let k=0;k<9;k++){pts.push({dz:1.5+k*.65,side:k%2?1:-1,dx:(k%2?1:-1)*.12});}
- pts.reverse().forEach(p=>{const wpx=.28*190/p.dz,hpx=.45*304/(p.dz*p.dz);const sx=ox+(p.dx*190/p.dz),sy=y0+186-(304/p.dz-304/6)*.62;
-  g.save();g.translate(sx,sy);g.rotate(p.side*8*Math.PI/180);const ratio=hpx/wpx;g.scale(1,ratio/ (.45/.28));
-  g.scale(-p.side,1);cd.draw(g,wpx/2,wpx/2*(.45/.28),p.side);g.restore();});
- g.restore();g.fillStyle='#555';g.fillText('床の上を奥へ（左右交互）',640,y0+182);g.font='15px sans-serif';
-});
+  const FLOOR = '#d6d6d6',
+    INK = '#111',
+    MID = '#6e6e6e',
+    DARK = '#353535';
+  // 靴底の輪郭（爪先が上・中心が原点・w=半幅 h=半長）
+  function sole(ctx, w, h) {
+    ctx.beginPath();
+    ctx.moveTo(0, -h);
+    ctx.bezierCurveTo(w * 0.85, -h, w, -h * 0.35, w * 0.8, h * 0.25);
+    ctx.bezierCurveTo(w * 0.7, h * 0.95, -w * 0.7, h * 0.95, -w * 0.8, h * 0.25);
+    ctx.bezierCurveTo(-w, -h * 0.35, -w * 0.85, -h, 0, -h);
+    ctx.closePath();
+  }
+  // 土踏まずの切れ込みのある靴底（もう少し靴らしい形）：前半（足裏）と踵の 2 つ
+  function shoe(ctx, w, h) {
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.55, -h * 0.95);
+    ctx.bezierCurveTo(-w * 0.1, -h * 1.08, w * 0.75, -h * 1.0, w * 0.95, -h * 0.45);
+    ctx.bezierCurveTo(w * 1.0, -h * 0.1, w * 0.5, h * 0.05, w * 0.45, h * 0.25);
+    ctx.lineTo(w * 0.5, h * 0.55);
+    ctx.bezierCurveTo(w * 0.55, h * 0.95, -w * 0.45, h * 1.02, -w * 0.55, h * 0.6);
+    ctx.bezierCurveTo(-w * 0.6, h * 0.25, -w * 0.2, h * 0.05, -w * 0.7, -h * 0.2);
+    ctx.bezierCurveTo(-w * 1.0, -h * 0.5, -w * 0.95, -h * 0.85, -w * 0.55, -h * 0.95);
+    ctx.closePath();
+  }
+  const rnd = (s) => {
+    let x = s;
+    return () => {
+      x = (x * 16807) % 2147483647;
+      return x / 2147483647;
+    };
+  };
+  const C = [
+    {
+      name: 'A  フレームだけ（輪郭の線のみ）',
+      draw(ctx, w, h, side) {
+        ctx.lineWidth = Math.max(1.2, w * 0.12);
+        ctx.strokeStyle = INK;
+        shoe(ctx, w, h);
+        ctx.stroke();
+      },
+    },
+    {
+      name: 'B  フレーム＋ウンコの点（輪郭と、踵・つま先の汚れ 2 つ）',
+      draw(ctx, w, h, side) {
+        ctx.lineWidth = Math.max(1.2, w * 0.1);
+        ctx.strokeStyle = INK;
+        shoe(ctx, w, h);
+        ctx.stroke();
+        ctx.fillStyle = INK;
+        for (const [x, y, r] of [
+          [0.1, 0.62, 0.32],
+          [-0.15, -0.55, 0.26],
+        ]) {
+          ctx.beginPath();
+          ctx.ellipse(x * w, y * h, r * w, r * w * 0.8, 0, 0, 7);
+          ctx.fill();
+        }
+      },
+    },
+    {
+      name: 'C  べた塗りの靴型（溝を白く抜く。スタンプ風）',
+      draw(ctx, w, h, side) {
+        ctx.fillStyle = DARK;
+        shoe(ctx, w, h);
+        ctx.fill();
+        ctx.fillStyle = FLOOR;
+        for (const y of [-0.6, -0.3, 0, 0.45, 0.72])
+          ctx.fillRect(-w * 0.55, y * h, w * 1.1, Math.max(1, h * 0.07));
+      },
+    },
+    {
+      name: 'D  ウンコの渦に靴型の輪郭（バカバカしさ寄り）',
+      draw(ctx, w, h, side) {
+        ctx.fillStyle = MID;
+        for (const [y, r] of [
+          [0.45, 1.0],
+          [0.05, 0.75],
+          [-0.3, 0.5],
+          [-0.58, 0.26],
+        ]) {
+          ctx.beginPath();
+          ctx.ellipse(0, y * h, r * w * 0.95, h * 0.2, 0, 0, 7);
+          ctx.fill();
+        }
+        ctx.fillStyle = INK;
+        ctx.beginPath();
+        ctx.ellipse(w * 0.05, -0.78 * h, w * 0.1, h * 0.05, 0, 0, 7);
+        ctx.fill();
+        ctx.lineWidth = Math.max(1, w * 0.07);
+        ctx.strokeStyle = INK;
+        shoe(ctx, w * 0.98, h);
+        ctx.stroke();
+      },
+    },
+    {
+      name: 'E  染み（不規則に広がる汚れ。輪郭なし）',
+      draw(ctx, w, h, side) {
+        const r = rnd(7 + (side > 0 ? 3 : 0));
+        ctx.fillStyle = DARK;
+        for (let i = 0; i < 14; i++) {
+          const y = (r() * 2 - 1) * 0.9,
+            x = (r() * 2 - 1) * 0.55 * (1 - Math.abs(y) * 0.4);
+          const s = 0.16 + r() * 0.3;
+          ctx.beginPath();
+          ctx.ellipse(x * w, y * h, s * w * 0.9, s * h * 0.45, r() * 3, 0, 7);
+          ctx.fill();
+        }
+        ctx.fillStyle = INK;
+        for (let i = 0; i < 5; i++) {
+          ctx.beginPath();
+          ctx.arc((r() * 2 - 1) * w * 1.1, (r() * 2 - 1) * h, w * 0.07 + r() * w * 0.08, 0, 7);
+          ctx.fill();
+        }
+      },
+    },
+  ];
+  const c = document.getElementById('c'),
+    g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, 940, 1010);
+  g.fillStyle = '#111';
+  g.font = '15px sans-serif';
+  const COLS = [
+    { label: '近い（幅 70px）', w: 70, sq: 1.0, x: 70 },
+    { label: '中（幅 36px）', w: 36, sq: 0.7, x: 170 },
+    { label: '遠い（幅 18px）', w: 18, sq: 0.45, x: 240 },
+  ];
+  C.forEach((cd, i) => {
+    const y0 = 10 + i * 200;
+    g.fillStyle = '#111';
+    g.fillText(cd.name, 10, y0 + 14);
+    g.fillStyle = FLOOR;
+    g.fillRect(10, y0 + 24, 920, 164);
+    // 単体（左足・右足を並べる）
+    g.fillStyle = '#555';
+    g.font = '11px sans-serif';
+    let x = 60;
+    for (const col of COLS) {
+      for (const side of [-1, 1]) {
+        g.save();
+        g.translate(x + (side > 0 ? col.w * 1.3 : 0), y0 + 106);
+        g.scale(1, col.sq);
+        g.rotate((side * 8 * Math.PI) / 180);
+        g.scale(-side, 1);
+        cd.draw(g, col.w / 2, col.w * 0.8, side);
+        g.restore();
+      }
+      g.fillStyle = '#555';
+      g.fillText(col.label, x - 10, y0 + 182);
+      x += col.w * 1.3 + col.w + 70;
+    }
+    // 透視の道しるべ：床の上を奥へ続く左右交互（sx=195+190x/dz、sy=300+304/dz、縦は 304*L/dz²）
+    const ox = 650,
+      oy = y0 + 34 - 300 + 0;
+    g.save();
+    g.beginPath();
+    g.rect(500, y0 + 26, 420, 160);
+    g.clip();
+    const pts = [];
+    for (let k = 0; k < 9; k++) {
+      pts.push({ dz: 1.5 + k * 0.65, side: k % 2 ? 1 : -1, dx: (k % 2 ? 1 : -1) * 0.12 });
+    }
+    pts.reverse().forEach((p) => {
+      const wpx = (0.28 * 190) / p.dz,
+        hpx = (0.45 * 304) / (p.dz * p.dz);
+      const sx = ox + (p.dx * 190) / p.dz,
+        sy = y0 + 186 - (304 / p.dz - 304 / 6) * 0.62;
+      g.save();
+      g.translate(sx, sy);
+      g.rotate((p.side * 8 * Math.PI) / 180);
+      const ratio = hpx / wpx;
+      g.scale(1, ratio / (0.45 / 0.28));
+      g.scale(-p.side, 1);
+      cd.draw(g, wpx / 2, (wpx / 2) * (0.45 / 0.28), p.side);
+      g.restore();
+    });
+    g.restore();
+    g.fillStyle = '#555';
+    g.fillText('床の上を奥へ（左右交互）', 640, y0 + 182);
+    g.font = '15px sans-serif';
+  });
 </script>
