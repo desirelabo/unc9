@@ -1,4 +1,4 @@
-// ルール：制限時間までよけ続けると犯人に追いつき成功、stepLimit 回踏むと失敗
+// ルール：見抜けば次のラウンドへ、踏みすぎは失敗、時間切れでも本物が足りていれば次へ
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { applyRuleAction, canRestart, evaluateRound, startRound } from '../src/core/rules.js';
@@ -17,10 +17,34 @@ describe('勝敗（evaluateRound）', () => {
     expect(s.phase).toBe('playing');
     expect(s.score.caught).toBeNull();
   });
-  it('制限時間に達すると犯人に追いついて成功', () => {
+  it('制限時間に達しても、見抜けず本物が足りなければ取り逃がし（失敗）', () => {
     const s = evaluateRound(at(60, 2), T);
     expect(s.phase).toBe('result');
+    expect(s.score.caught).toBe(false);
+    expect(s.score.reason).toBe('escaped');
+  });
+  it('制限時間に達して見抜けなくても、本物を itemGoal 個拾っていれば次へ進める', () => {
+    const base = at(60, 2);
+    const rich = { ...base, score: { ...base.score, items: T.itemGoal } };
+    const s = evaluateRound(rich, T);
     expect(s.score.caught).toBe(true);
+    expect(s.score.reason).toBe('items');
+  });
+  it('見抜いたら、時間の途中でもすぐ終わって次へ進める', () => {
+    const base = at(10, 0);
+    const s = evaluateRound({ ...base, player: { ...base.player, clue: T.clueSeconds } }, T);
+    expect(s.phase).toBe('result');
+    expect(s.score.caught).toBe(true);
+    expect(s.score.reason).toBe('spotted');
+  });
+  it('踏みすぎは、見抜いていても本物が多くても失敗（救済しない）', () => {
+    const base = at(60, 3);
+    const s = evaluateRound(
+      { ...base, score: { ...base.score, items: 9 }, player: { ...base.player, clue: 99 } },
+      T,
+    );
+    expect(s.score.caught).toBe(false);
+    expect(s.score.reason).toBe('stepped');
   });
   it('stepLimit 回踏むと、時間内でも失敗', () => {
     const s = evaluateRound(at(10, 3), T);
@@ -103,5 +127,36 @@ describe('点数（points）はラウンドの結果で消さない', () => {
   it('やり直しで points は 0 に戻る', () => {
     const scored = { ...at(10, 1), score: { caught: null, spotted: null, points: 45 } };
     expect(applyRuleAction(scored, { type: 'restart' }, T).score.points).toBe(0);
+  });
+});
+
+describe('次のラウンドへの持ち越し', () => {
+  /** 結果画面（0.8 秒たった）の状態 */
+  const done = (score) => {
+    const base = createInitialState(1, T);
+    return {
+      ...base,
+      time: 20,
+      phase: /** @type {const} */ ('result'),
+      score: { ...base.score, endedAt: 10, ...score },
+    };
+  };
+
+  it('次へ進むなら、点数を持ち越してラウンドが 1 つ進み、拾った数は 0 に戻る', () => {
+    const next = applyRuleAction(
+      done({ caught: true, points: 70, items: 3, round: 2 }),
+      { type: 'restart' },
+      T,
+    );
+    expect(next.score.points).toBe(70);
+    expect(next.score.round).toBe(3);
+    expect(next.score.items).toBe(0);
+    expect(next.phase).toBe('playing');
+  });
+
+  it('ゲームオーバーなら、点数 0・ラウンド 1 からやり直す', () => {
+    const next = applyRuleAction(done({ caught: false, points: 70, round: 4 }), { type: 'restart' }, T);
+    expect(next.score.points).toBe(0);
+    expect(next.score.round).toBe(1);
   });
 });

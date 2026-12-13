@@ -49,7 +49,10 @@ describe('状態の更新（update）', () => {
   });
   it('焦点は範囲内に収まる', () => {
     const s = createInitialState(1);
-    expect(update(s, [{ type: 'setFocus', focus: 999 }], 0, DEFAULT_TUNABLES).player.focus).toBe(FOCUS.max);
+    // 上限は足の位置で決まる（足が基準なら 5m、前へ出すと 9m まで）。FOCUS.max は足を最も前へ出したときの上限
+    const far = { ...s, player: { ...s.player, footOffset: FOOT.range } };
+    expect(update(s, [{ type: 'setFocus', focus: 999 }], 0, DEFAULT_TUNABLES).player.focus).toBe(5);
+    expect(update(far, [{ type: 'setFocus', focus: 999 }], 0, DEFAULT_TUNABLES).player.focus).toBe(9);
     expect(update(s, [{ type: 'setFocus', focus: -5 }], 0, DEFAULT_TUNABLES).player.focus).toBe(FOCUS.min);
   });
   it('結果画面では世界は止まり、時刻だけが進む（やり直しの受付に使う）', () => {

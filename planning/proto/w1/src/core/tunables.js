@@ -8,6 +8,7 @@ import { DEFAULT_TUNABLES } from './constants.js';
  */
 export const TUNABLE_RANGES = Object.freeze({
   crowdCount: { min: 3, max: 30, step: 1 },
+  itemGoal: { min: 0, max: 10, step: 1 },
   printStride: { min: 0.3, max: 4, step: 0.05 },
   blurStrength: { min: 0, max: 16, step: 0.5 },
   roundSeconds: { min: 20, max: 120, step: 5 },

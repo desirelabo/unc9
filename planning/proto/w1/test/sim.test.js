@@ -40,7 +40,8 @@ describe('犯人の接近（制限時間の終わりに CATCH_GAP へ届く）',
 
   it('制限時間まで進めると、犯人との距離が CATCH_GAP ±0.2m になる', () => {
     let s = createInitialState(7);
-    for (let i = 0; i < steps; i++) s = advance(s, dt, { ...DEFAULT_TUNABLES, bodyChaos: 0 });
+    for (let i = 0; i < steps; i++)
+      s = advance(s, dt, { ...DEFAULT_TUNABLES, bodyChaos: 0, printStride: 1e9 });
     const gap = culpritOf(s).z - s.player.z;
     expect(s.time).toBeCloseTo(DEFAULT_TUNABLES.roundSeconds, 6);
     expect(Math.abs(gap - CATCH_GAP)).toBeLessThanOrEqual(0.2);
@@ -51,7 +52,7 @@ describe('犯人の接近（制限時間の終わりに CATCH_GAP へ届く）',
     const id = culpritOf(s).id;
     let prevGap = culpritOf(s).z - s.player.z;
     for (let i = 0; i < steps; i++) {
-      s = advance(s, dt, { ...DEFAULT_TUNABLES, bodyChaos: 0 });
+      s = advance(s, dt, { ...DEFAULT_TUNABLES, bodyChaos: 0, printStride: 1e9 });
       const gap = culpritOf(s).z - s.player.z;
       expect(culpritOf(s).id).toBe(id);
       expect(gap).toBeGreaterThan(CATCH_GAP - 1e-6);

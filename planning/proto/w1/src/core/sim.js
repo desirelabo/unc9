@@ -2,7 +2,8 @@
 // 引数の状態は書き換えず、新しい状態を返す。
 import { advanceAlong, toCamera } from './course.js';
 import { CATCH_GAP, CLUE, ITEM_KINDS, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
-import { FOOTPRINT } from './constants.js';
+import { FOCUS, FOOT, FOOTPRINT } from './constants.js';
+import { clampFocus, speedFactor } from './pace.js';
 import { bodyPose } from './body.js';
 import { separate } from './crowd.js';
 import { footDepth, footStep } from './foot.js';
@@ -36,7 +37,8 @@ export function advance(state, dt, tunables) {
   const people = separate(moved, dt, { minX: SIDESTEP.minX, maxX: SIDESTEP.maxX });
   const born = culpritTrail(state, people, dt, tunables);
   const rnd = createRng(state.seed ^ Math.floor(time * 1000));
-  const speed = playerSpeed(state.player.slowUntil, time);
+  // 足を前へ出すほど速い（speedFactor）。踏んだあとの減速（playerSpeed）と掛け合わせる
+  const speed = playerSpeed(state.player.slowUntil, time) * speedFactor(state.player.footOffset, FOOT.range);
   // 足の前後（footOffset）は footTarget へ滑らかに近づく。踏む判定の点はこの足の位置にある
   const walked = {
     ...state.player,
@@ -44,6 +46,8 @@ export function advance(state, dt, tunables) {
     z: advanceAlong(state.course, state.player.z, state.player.x, speed * dt),
     footOffset: footStep(state.player, dt),
   };
+  // ピントは足の位置で届く距離が決まる（ゆっくりだと遠くへ合わない）
+  walked.focus = clampFocus(walked.focus, walked.footOffset, FOOT.range, FOCUS.min);
   const { trail, fake, real } = stepOnTrail(state.course, [...state.trail, ...born], walked);
   const left = Math.max(tunables.roundSeconds - time, 0) / Math.max(tunables.roundSeconds, dt);
   const items = rnd() < REAL_ITEM.perSecond * left * dt ? [realItemAt(walked, time, rnd)] : [];
@@ -76,7 +80,7 @@ function realItemAt(player, time, rnd) {
 }
 
 /**
- * 犯人の今の速さ [m/s]。制限時間の終わりに目の前 CATCH_GAP m へ届くよう、残り時間から決める。
+ * 犯人の今の速さ [m/s]。制限時間の終わりに、基準の速さで歩くプレイヤーの目の前 CATCH_GAP m へ届くよう、残り時間から決める。
  * @param {import('./types.js').WorldState} state 移動前の状態
  * @param {number} dt [s]
  * @param {import('./types.js').Tunables} tunables
@@ -84,9 +88,11 @@ function realItemAt(player, time, rnd) {
  * @returns {number}
  */
 function culpritSpeed(state, dt, tunables, culprit) {
-  const dz = culprit.z - state.player.z;
+  // 犯人は「基準の速さで歩くプレイヤー」に追いつくよう歩く。実際のプレイヤーの速さには合わせない
+  // （ゆっくりだと逃げられ、速いと追いつける）
+  const dz = culprit.z - state.time * PLAYER_SPEED;
   const remaining = Math.max(tunables.roundSeconds - state.time, dt);
-  const v = playerSpeed(state.player.slowUntil, state.time + dt) - (dz - CATCH_GAP) / remaining;
+  const v = PLAYER_SPEED - (dz - CATCH_GAP) / remaining;
   return Math.min(Math.max(v, 0), PLAYER_SPEED * CULPRIT_MAX_FACTOR);
 }
 

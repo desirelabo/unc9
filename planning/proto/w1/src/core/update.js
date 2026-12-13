@@ -1,6 +1,7 @@
 // 1フレーム分の状態更新を組み立てる（core 層の入口）。指揮役だけが変更する。
 // 流れ：入力の Action を反映 → 世界を進める（sim）→ 勝敗を判定（rules）
 import { FOCUS, FOOT, SIDESTEP } from './constants.js';
+import { clampFocus } from './pace.js';
 import { advance } from './sim.js';
 import { applyRuleAction, evaluateRound } from './rules.js';
 
@@ -43,7 +44,12 @@ function withTarget(s, x) {
 
 /** @param {import('./types.js').WorldState} s @param {number} f */
 function withFocus(s, f) {
-  const focus = Math.min(FOCUS.max, Math.max(FOCUS.min, f));
+  const focus = clampFocus(
+    Math.min(FOCUS.max, Math.max(FOCUS.min, f)),
+    s.player.footOffset,
+    FOOT.range,
+    FOCUS.min,
+  );
   return { ...s, player: { ...s.player, focus } };
 }
 

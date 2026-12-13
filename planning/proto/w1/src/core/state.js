@@ -77,7 +77,7 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES, course = S
     },
     people,
     trail: [],
-    score: { caught: null, spotted: null, points: 0, items: 0, endedAt: -1 },
+    score: { caught: null, spotted: null, points: 0, items: 0, reason: null, round: 1, endedAt: -1 },
     course,
   };
 }

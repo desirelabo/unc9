@@ -70,10 +70,12 @@
 
 /**
  * @typedef {object} Score
- * @property {boolean | null} caught  結果（true＝制限時間までよけきって犯人に追いついた、false＝踏みすぎ、null＝プレイ中）
+ * @property {boolean | null} caught  結果（true＝次のラウンドへ進める、false＝ゲームオーバー、null＝プレイ中）
  * @property {boolean | null} spotted 犯人の靴底の欠けを見抜いたか（player.clue >= clueSeconds。null＝プレイ中）
  * @property {number} points  本物の物体を拾って得た点数
- * @property {number} items  本物の物体を拾った数（次のラウンドへ進む条件に使う）
+ * @property {number} items  このラウンドで本物の物体を拾った数（見抜けなかった時に次へ進む条件に使う）
+ * @property {'spotted' | 'items' | 'escaped' | 'stepped' | null} reason  終わった理由（見抜いた／本物が足りて救済／取り逃がし／踏みすぎ。null＝プレイ中）
+ * @property {number} round  ラウンド番号（1 から。次へ進むたびに増える）
  * @property {number} endedAt  結果が出た時刻 [s]（-1＝プレイ中）。結果画面の誤タップ防止に使う
  */
 
@@ -103,6 +105,7 @@
 /**
  * @typedef {object} Tunables  デバッグ用スライダーで変えられる値
  * @property {number} crowdCount
+ * @property {number} itemGoal 見抜けなかった時、次のラウンドへ進むのに必要な本物の数
  * @property {number} printStride 犯人の跡の歩幅 [m]（歩いた距離ごとに 1 歩ぶんの跡を作る。小さいほど跡が密）
  * @property {number} blurStrength  ぼかしの強さ [px/ディオプター]（1/距離 の差が 1 のときのぼかし量。例：焦点 1m で 2m 先は strength/2 px）
  * @property {number} roundSeconds  制限時間 [s]。これだけよけ続けると犯人に追いつく
