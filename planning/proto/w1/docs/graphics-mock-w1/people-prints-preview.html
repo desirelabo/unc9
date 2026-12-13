@@ -113,6 +113,8 @@
           >1.0px</span
         ></label
       >
+      <span>大きさ：</span><button data-sz="s">小</button><button data-sz="m">中</button
+      ><button data-sz="l">大</button><button data-sz="mix" class="on">混在</button>
       <button id="cul">犯人印: OFF</button>
       <button id="play" class="on">再生中</button>
     </header>
@@ -440,7 +442,11 @@
           },
         ];
 
-        function drawPerson(c, t, ty, p, blur, sx0, sy0, h) {
+        const SIZES = { s: 0.88, m: 1, l: 1.14 };
+        let sizeMode = 'mix';
+        const mixSz = (k) => [SIZES.m, SIZES.l, SIZES.s][((k % 3) + 3) % 3];
+        function drawPerson(c, t, ty, p, blur, sx0, sy0, h0) {
+          const h = h0 * (p.sz || 1);
           const g = gait(p, t),
             sx = sx0 + g.sway * h * 0.55,
             o = { sx, sy: sy0, h, lx: g.lean * h * 0.38, bob: g.bob * h, sw: g.stride * h * 0.075, g };
@@ -905,6 +911,12 @@
           e.target.textContent = playing ? '再生中' : '一時停止';
           e.target.classList.toggle('on', playing);
         };
+        document.querySelectorAll('button[data-sz]').forEach((b) => {
+          b.onclick = () => {
+            sizeMode = b.dataset.sz;
+            document.querySelectorAll('button[data-sz]').forEach((x) => x.classList.toggle('on', x === b));
+          };
+        });
         document.getElementById('cul').onclick = (e) => {
           cul = !cul;
           e.target.textContent = '犯人印: ' + (cul ? 'ON' : 'OFF');
@@ -922,7 +934,16 @@
           c.fillRect(0, 330, 1010, 30);
           TYPES.forEach((tp, i) => {
             const x = 100 + i * 200;
-            drawPerson(c, simT, i, { ph: 1 + i, culprit: false }, blur, x, 330, 300);
+            drawPerson(
+              c,
+              simT,
+              i,
+              { ph: 1 + i, culprit: false, sz: sizeMode === 'mix' ? mixSz(i + 1) : SIZES[sizeMode] },
+              blur,
+              x,
+              330,
+              262,
+            );
             c.fillStyle = '#111';
             c.font = '700 12px sans-serif';
             c.fillText(tp.name, x - 78, 352);
@@ -933,6 +954,7 @@
           for (const p of CROWD) {
             const pr = project(p.x, p.dz),
               h = BODY_H * pr.s;
+            p.sz = sizeMode === 'mix' ? mixSz(p.ty + Math.floor(p.ph)) : SIZES[sizeMode];
             drawPerson(c, simT, p.ty, p, blur, pr.sx, pr.sy, h);
             if (cul && p.culprit) {
               const y = pr.sy - h - 14;

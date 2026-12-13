@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>福笑いモンタージュ：指名した人と本物の犯人の顔（白黒・見本）</title>
+    <meta
+      name="claude:search"
+      content="縦画面スマホの白黒ゲームの見本ページ。犯人を指名して確定した瞬間に、福笑いのようにパーツがランダムな位置へ飛んできて顔が組み上がる演出と、結果画面で指名した人と本物の犯人の顔を表情つき（困った・悲しい・驚き・ニヤリ）で並べる演出を、シードを変えながら見られる。UI 演出の見本。"
+    />
+    <style>
+      :root {
+        --ink: #111;
+        --mute: #6e6e6e;
+        --plate: #e8e8e8;
+        --paper: #fff;
+        --bg: #f2f2f2;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 500 13px/1.5 sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--paper);
+        border-bottom: 2px solid var(--ink);
+        padding: 10px 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        align-items: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: 15px;
+      }
+      h2 {
+        margin: 20px 14px 6px;
+        font-size: 15px;
+        border-bottom: 2px solid var(--ink);
+        padding-bottom: 4px;
+      }
+      p.n {
+        margin: 0 14px 8px;
+        color: var(--mute);
+        font-size: 12px;
+      }
+      button {
+        border: 1px solid var(--ink);
+        background: var(--paper);
+        color: var(--ink);
+        padding: 4px 9px;
+        font: 700 12px/1.2 sans-serif;
+        cursor: pointer;
+      }
+      button.on {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 6px 14px;
+        align-items: flex-start;
+      }
+      .card {
+        background: var(--paper);
+        border: 1px solid var(--ink);
+      }
+      .card .cap {
+        padding: 5px 8px;
+        background: var(--plate);
+        border-bottom: 1px solid var(--ink);
+        font-weight: 700;
+        font-size: 12px;
+      }
+      .card .sub {
+        padding: 5px 8px;
+        font-size: 12px;
+        max-width: 390px;
+        color: #353535;
+      }
+      canvas {
+        display: block;
+      }
+      #seedv {
+        font: 700 12px monospace;
+        min-width: 70px;
+        display: inline-block;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>福笑いモンタージュ（見本）</h1>
+      <span>シード <b id="seedv">1</b></span>
+      <button id="seedPrev">−</button><button id="seedNext">＋</button><button id="seedRnd">ランダム</button>
+      <span>結果：</span><button id="hit">当たり（犯人を指名）</button
+      ><button id="miss" class="on">ハズレ（別の人を指名）</button>
+      <button id="replay">もう一度再生</button>
+      <button id="rm">動きを減らす: OFF</button>
+    </header>
+
+    <h2>1. 確定の瞬間（指名した人の顔を、約 2 秒で福笑いのように組み立てる）</h2>
+    <p class="n">
+      表情はまだ出さず「？」の無表情。パーツは毎回ランダムにずれて落ちる（福笑い）ので、答えは漏れません。確定の取り消し（5
+      秒）ボタンと案内帯は隠しません。
+    </p>
+    <div class="row" id="rowQ"></div>
+
+    <h2>2. 結果（指名した人と本物の犯人の顔を並べる）</h2>
+    <p class="n">
+      ハズレ：指名した人は「困った／悲しい」、本物の犯人は「ニヤリ」。当たり：犯人は「驚き／ニヤリ」。どれが出るかは
+      seed で決まる（同じ seed なら同じ）。
+    </p>
+    <div class="row" id="rowR"></div>
+
+    <h2>3. 表情の見比べ（5 種 × 3 つの顔）</h2>
+    <p class="n">各列は同じ顔のパーツで表情だけを替えたもの。福笑いのずれ具合は顔ごとに違う。</p>
+    <div class="row" id="rowG"></div>
+
+    <script>
+      (() => {
+        const INK = '#1a1a1a',
+          PAPER = '#ececec',
+          W = 390,
+          H = 844,
+          THUMB_Y = 633;
+        const rng = (seed) => () => {
+          seed |= 0;
+          seed = (seed + 0x6d2b79f5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+        const easeBack = (u) => {
+          const c1 = 1.9,
+            c3 = c1 + 1;
+          return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
+        };
+        const lerp = (a, b, t) => a + (b - a) * t;
+
+        // ---------- 顔のデータ（seed と人の id だけで決まる。人の kind は見ない） ----------
+        function faceOf(seed, id) {
+          const r = rng(seed * 7919 + id * 104729 + 13),
+            pick = (n) => Math.floor(r() * n),
+            jit = (a) => (r() * 2 - 1) * a;
+          const f = {
+            shape: pick(5),
+            hair: pick(6),
+            brow: pick(3),
+            eye: pick(4),
+            nose: pick(4),
+            extra: pick(5),
+            id,
+          };
+          // 福笑い：各パーツの置き場所のずれ（x, y, 回転, 大きさ）。顔として読める範囲に収める
+          f.jit = {
+            hair: [jit(0.08), jit(0.05), jit(0.12), 1 + jit(0.08)],
+            browL: [jit(0.1), jit(0.1), jit(0.25), 1 + jit(0.15)],
+            browR: [jit(0.1), jit(0.1), jit(0.25), 1 + jit(0.15)],
+            eyeL: [jit(0.1), jit(0.1), jit(0.2), 1 + jit(0.2)],
+            eyeR: [jit(0.1), jit(0.1), jit(0.2), 1 + jit(0.2)],
+            nose: [jit(0.12), jit(0.1), jit(0.2), 1 + jit(0.2)],
+            mouth: [jit(0.14), jit(0.09), jit(0.18), 1 + jit(0.18)],
+            extra: [jit(0.05), jit(0.05), jit(0.1), 1],
+          };
+          f.fly = {};
+          for (const k of Object.keys(f.jit))
+            f.fly[k] = [Math.cos(r() * 6.28) * 2.6, Math.sin(r() * 6.28) * 2.6, jit(2.2)]; // 飛んでくる元の位置
+          return f;
+        }
+        const SAD = ['worry', 'sad'],
+          HITX = ['surprise', 'smirk'];
+        const exprFor = (seed, id, kind) => {
+          const r = rng(seed * 31 + id * 17 + 5);
+          return kind === 'wrong' ? SAD[Math.floor(r() * 2)] : HITX[Math.floor(r() * 2)];
+        };
+        const EXPR = {
+          neutral: { browTilt: 0, browY: 0, lift: [0, 0], open: 1, eye: 'dot', mouth: 'flat', extra: '' },
+          worry: {
+            browTilt: -0.42,
+            browY: -0.02,
+            lift: [0, 0],
+            open: 0.9,
+            eye: 'dot',
+            mouth: 'wavy',
+            extra: 'sweat',
+          },
+          sad: {
+            browTilt: -0.62,
+            browY: 0.02,
+            lift: [0, 0],
+            open: 0.7,
+            eye: 'droop',
+            mouth: 'frown',
+            extra: 'tear',
+          },
+          surprise: {
+            browTilt: 0.05,
+            browY: -0.17,
+            lift: [0, 0],
+            open: 1,
+            eye: 'wide',
+            mouth: 'o',
+            extra: 'lines',
+          },
+          smirk: {
+            browTilt: 0.18,
+            browY: -0.02,
+            lift: [-0.08, 0.1],
+            open: 0.45,
+            eye: 'lid',
+            mouth: 'smirk',
+            extra: 'cheek',
+          },
+        };
+
+        // ---------- パーツの絵（単位：顔の半径 = 1。原点は顔の中心） ----------
+        const stroke = (c, w) => {
+          c.lineWidth = w;
+          c.lineCap = 'round';
+          c.lineJoin = 'round';
+          c.strokeStyle = INK;
+        };
+        const SHAPES = [
+          (c) => c.ellipse(0, 0, 0.78, 0.98, 0, 0, 6.2832),
+          (c) => c.ellipse(0, 0, 0.9, 0.9, 0, 0, 6.2832),
+          (c) => c.ellipse(0, 0.02, 0.7, 1.06, 0, 0, 6.2832),
+          (c) => {
+            c.moveTo(-0.78, -0.55);
+            c.quadraticCurveTo(-0.8, 0.9, 0, 1.0);
+            c.quadraticCurveTo(0.8, 0.9, 0.78, -0.55);
+            c.quadraticCurveTo(0.7, -0.95, 0, -0.97);
+            c.quadraticCurveTo(-0.7, -0.95, -0.78, -0.55);
+          },
+          (c) => {
+            c.moveTo(0, -0.98);
+            c.quadraticCurveTo(0.95, -0.8, 0.75, 0.15);
+            c.quadraticCurveTo(0.45, 0.98, 0, 1.0);
+            c.quadraticCurveTo(-0.45, 0.98, -0.75, 0.15);
+            c.quadraticCurveTo(-0.95, -0.8, 0, -0.98);
+          },
+        ];
+        const HAIRS = [
+          (c) => {}, // 坊主
+          (c) => {
+            c.beginPath();
+            c.moveTo(-0.84, -0.1);
+            c.quadraticCurveTo(-0.95, -1.05, 0, -1.08);
+            c.quadraticCurveTo(0.95, -1.05, 0.84, -0.1);
+            c.quadraticCurveTo(0.5, -0.62, 0, -0.62);
+            c.quadraticCurveTo(-0.5, -0.62, -0.84, -0.1);
+            c.fill();
+          }, // 短髪
+          (c) => {
+            c.beginPath();
+            c.moveTo(-0.9, 0.5);
+            c.quadraticCurveTo(-1.05, -1.1, 0, -1.1);
+            c.quadraticCurveTo(1.05, -1.1, 0.9, 0.5);
+            c.lineTo(0.62, 0.5);
+            c.quadraticCurveTo(0.7, -0.5, 0, -0.6);
+            c.quadraticCurveTo(-0.7, -0.5, -0.62, 0.5);
+            c.fill();
+          }, // ボブ
+          (c) => {
+            c.beginPath();
+            c.moveTo(-0.86, -0.05);
+            c.quadraticCurveTo(-0.9, -1.1, 0.1, -1.08);
+            c.quadraticCurveTo(0.95, -1.0, 0.86, -0.05);
+            c.quadraticCurveTo(0.55, -0.7, -0.05, -0.55);
+            c.quadraticCurveTo(-0.5, -0.5, -0.86, -0.05);
+            c.fill();
+          }, // 七三
+          (c) => {
+            c.beginPath();
+            c.moveTo(-0.84, -0.15);
+            for (let i = 0; i < 7; i++) {
+              const a = Math.PI * (1 + i / 6);
+              c.lineTo(Math.cos(a) * (i % 2 ? 1.12 : 0.9), Math.sin(a) * (i % 2 ? 1.28 : 1.0) - 0.1);
+            }
+            c.lineTo(0.84, -0.15);
+            c.quadraticCurveTo(0.4, -0.55, 0, -0.55);
+            c.quadraticCurveTo(-0.4, -0.55, -0.84, -0.15);
+            c.fill();
+          }, // つんつん
+          (c) => {
+            HAIRS[1](c);
+            c.beginPath();
+            c.arc(0, -1.18, 0.26, 0, 6.2832);
+            c.fill();
+          }, // おだんご
+        ];
+        const BROWS = [0.1, 0.06, 0.15]; // 太さ
+        function brow(c, f, expr, side) {
+          const e = EXPR[expr],
+            w = BROWS[f.brow],
+            tilt = e.browTilt * -side,
+            lift = side < 0 ? e.lift[0] : e.lift[1];
+          c.save();
+          c.translate(0, e.browY + (side < 0 ? lift : -lift * 0.0));
+          c.rotate(tilt);
+          stroke(c, w);
+          c.beginPath();
+          c.moveTo(-0.2, 0.02);
+          c.quadraticCurveTo(0, f.brow === 2 ? -0.1 : -0.06, 0.2, 0.02);
+          c.stroke();
+          if (f.brow === 2) {
+            c.beginPath();
+            c.moveTo(-0.17, 0.07);
+            c.lineTo(0.17, 0.07);
+            c.lineWidth = w * 0.5;
+            c.stroke();
+          }
+          c.restore();
+        }
+        function eye(c, f, expr, side) {
+          const e = EXPR[expr],
+            o = e.open,
+            big = [1, 1.15, 0.85, 1][f.eye];
+          c.save();
+          c.fillStyle = INK;
+          if (e.eye === 'wide') {
+            c.fillStyle = '#fff';
+            stroke(c, 0.05);
+            c.beginPath();
+            c.arc(0, 0, 0.17 * big, 0, 6.2832);
+            c.fill();
+            c.stroke();
+            c.fillStyle = INK;
+            c.beginPath();
+            c.arc(0, 0, 0.055, 0, 6.2832);
+            c.fill();
+          } else if (e.eye === 'lid') {
+            c.beginPath();
+            c.ellipse(0, 0, 0.14 * big, 0.12 * big * 0.55, 0, 0, 6.2832);
+            c.fill();
+            stroke(c, 0.055);
+            c.beginPath();
+            c.moveTo(-0.17 * big, -0.02);
+            c.lineTo(0.17 * big, -0.02);
+            c.stroke();
+          } else if (e.eye === 'droop') {
+            c.beginPath();
+            c.ellipse(0, 0.02, 0.1 * big, 0.1 * big * o, 0, 0, 6.2832);
+            c.fill();
+            stroke(c, 0.045);
+            c.beginPath();
+            c.moveTo(-0.15 * big, -0.08 * side * -1);
+            c.lineTo(0.15 * big, 0.03 * side * -1 * -1);
+            c.stroke();
+          } else {
+            c.beginPath();
+            c.ellipse(0, 0, 0.09 * big, 0.12 * big * o, 0, 0, 6.2832);
+            c.fill();
+            c.fillStyle = '#fff';
+            c.beginPath();
+            c.arc(0.03, -0.035, 0.026, 0, 6.2832);
+            c.fill();
+          }
+          if (e.extra === 'tear' && side > 0) {
+            c.fillStyle = '#fff';
+            stroke(c, 0.035);
+            c.beginPath();
+            c.moveTo(0.04, 0.16);
+            c.quadraticCurveTo(0.12, 0.3, 0.04, 0.34);
+            c.quadraticCurveTo(-0.04, 0.3, 0.04, 0.16);
+            c.fill();
+            c.stroke();
+          }
+          c.restore();
+        }
+        function nose(c, f) {
+          stroke(c, 0.06);
+          c.fillStyle = INK;
+          c.beginPath();
+          if (f.nose === 0) {
+            c.moveTo(0.02, -0.12);
+            c.lineTo(-0.02, 0.1);
+            c.lineTo(0.1, 0.1);
+            c.stroke();
+          } else if (f.nose === 1) {
+            c.arc(0, 0.05, 0.05, 0, 6.2832);
+            c.fill();
+          } else if (f.nose === 2) {
+            c.moveTo(0, -0.12);
+            c.lineTo(-0.1, 0.1);
+            c.lineTo(0.1, 0.1);
+            c.closePath();
+            c.stroke();
+          } else {
+            c.ellipse(0, 0.04, 0.12, 0.1, 0, 0, 6.2832);
+            c.stroke();
+            c.beginPath();
+            c.arc(-0.04, 0.06, 0.018, 0, 6.2832);
+            c.arc(0.04, 0.06, 0.018, 0, 6.2832);
+            c.fill();
+          }
+        }
+        function mouth(c, f, expr) {
+          const m = EXPR[expr].mouth;
+          stroke(c, 0.06);
+          c.beginPath();
+          if (m === 'flat') {
+            c.moveTo(-0.2, 0);
+            c.lineTo(0.2, 0);
+            c.stroke();
+          } else if (m === 'wavy') {
+            c.moveTo(-0.22, 0.02);
+            c.bezierCurveTo(-0.12, -0.07, -0.05, 0.08, 0.03, 0);
+            c.bezierCurveTo(0.1, -0.06, 0.16, 0.05, 0.22, -0.02);
+            c.stroke();
+          } else if (m === 'frown') {
+            c.moveTo(-0.24, 0.07);
+            c.quadraticCurveTo(0, -0.14, 0.24, 0.07);
+            c.stroke();
+          } else if (m === 'o') {
+            c.ellipse(0, 0.04, 0.1, 0.15, 0, 0, 6.2832);
+            c.fillStyle = INK;
+            c.fill();
+          } else {
+            c.moveTo(-0.26, -0.02);
+            c.quadraticCurveTo(-0.02, 0.2, 0.28, -0.12);
+            c.stroke();
+            c.lineWidth = 0.04;
+            c.beginPath();
+            c.moveTo(0.28, -0.12);
+            c.lineTo(0.34, -0.2);
+            c.stroke();
+          }
+        }
+        function extra(c, f, expr) {
+          const e = EXPR[expr];
+          stroke(c, 0.045);
+          if (f.extra === 1) {
+            c.beginPath();
+            c.arc(-0.28, 0, 0.17, 0, 6.2832);
+            c.moveTo(0.45, 0);
+            c.arc(0.28, 0, 0.17, 0, 6.2832);
+            c.moveTo(-0.11, 0);
+            c.lineTo(0.11, 0);
+            c.stroke();
+          } // メガネ
+          else if (f.extra === 2) {
+            c.fillStyle = INK;
+            c.beginPath();
+            c.moveTo(-0.25, 0.3);
+            c.quadraticCurveTo(0, 0.2, 0.25, 0.3);
+            c.quadraticCurveTo(0, 0.38, -0.25, 0.3);
+            c.fill();
+          } // ひげ
+          else if (f.extra === 3) {
+            c.fillStyle = INK;
+            c.beginPath();
+            c.arc(0.4, 0.28, 0.035, 0, 6.2832);
+            c.fill();
+          } // ほくろ
+        }
+        function flair(c, expr) {
+          // 顔の外側の効果（汗・驚きの線・ニヤリの頬線）
+          const e = EXPR[expr].extra;
+          stroke(c, 0.045);
+          if (e === 'sweat') {
+            c.fillStyle = '#fff';
+            c.beginPath();
+            c.moveTo(0.72, -0.5);
+            c.quadraticCurveTo(0.9, -0.2, 0.72, -0.12);
+            c.quadraticCurveTo(0.54, -0.2, 0.72, -0.5);
+            c.fill();
+            c.stroke();
+          } else if (e === 'lines') {
+            for (const a of [-0.5, 0, 0.5]) {
+              c.beginPath();
+              c.moveTo(Math.cos(-1.57 + a) * 1.12, Math.sin(-1.57 + a) * 1.12 - 0.05);
+              c.lineTo(Math.cos(-1.57 + a) * 1.34, Math.sin(-1.57 + a) * 1.34 - 0.05);
+              c.stroke();
+            }
+          } else if (e === 'cheek') {
+            c.beginPath();
+            c.moveTo(0.4, 0.2);
+            c.quadraticCurveTo(0.5, 0.3, 0.42, 0.42);
+            c.stroke();
+          }
+        }
+
+        // ---------- 組み立て（福笑い）：t 秒目の絵を描く。t が十分大きければ完成形 ----------
+        const ORDER = [
+          ['face', 0],
+          ['hair', 0.15],
+          ['nose', 0.55],
+          ['mouth', 0.8],
+          ['browL', 1.05],
+          ['browR', 1.25],
+          ['eyeL', 1.45],
+          ['eyeR', 1.65],
+        ];
+        const HOME = {
+          hair: [0, 0],
+          browL: [-0.33, -0.3],
+          browR: [0.33, -0.3],
+          eyeL: [-0.3, -0.08],
+          eyeR: [0.3, -0.08],
+          nose: [0, 0.2],
+          mouth: [0, 0.52],
+          extra: [0, 0],
+        };
+        const DUR = 0.42;
+        function drawFace(c, f, expr, t, cx, cy, R, skipFlair) {
+          c.save();
+          c.translate(cx, cy);
+          c.scale(R, R);
+          const part = (key, delay, fn, fixed) => {
+            const u = clamp((t - delay) / DUR, 0, 1);
+            if (u <= 0) return;
+            const j = f.jit[key] || [0, 0, 0, 1],
+              h = HOME[key] || [0, 0],
+              k = easeBack(u),
+              fl = f.fly[key] || [0, 0, 0];
+            const x = lerp(fl[0], h[0] + j[0], k),
+              y = lerp(fl[1], h[1] + j[1], k),
+              rot = lerp(fl[2], j[2], k),
+              sc = lerp(1.6, j[3], clamp(u * 1.4, 0, 1));
+            c.save();
+            c.globalAlpha = clamp(u * 2.5, 0, 1);
+            c.translate(x, y);
+            c.rotate(rot);
+            c.scale(sc, sc);
+            fn();
+            c.restore();
+          };
+          // 顔の輪郭（最初に膨らむ）
+          const fu = clamp(t / 0.3, 0, 1);
+          c.save();
+          c.scale(easeBack(fu), easeBack(fu));
+          c.fillStyle = PAPER;
+          stroke(c, 0.055);
+          c.beginPath();
+          SHAPES[f.shape](c);
+          c.fill();
+          c.stroke();
+          c.restore();
+          part('hair', 0.15, () => {
+            c.fillStyle = INK;
+            HAIRS[f.hair](c);
+          });
+          part('nose', 0.55, () => nose(c, f));
+          part('mouth', 0.8, () => mouth(c, f, expr));
+          part('browL', 1.05, () => brow(c, f, expr, -1));
+          part('browR', 1.25, () => brow(c, f, expr, 1));
+          part('eyeL', 1.45, () => eye(c, f, expr, -1));
+          part('eyeR', 1.65, () => eye(c, f, expr, 1));
+          if (f.extra) part('extra', 1.9, () => extra(c, f, expr));
+          if (!skipFlair && t > 1.9) {
+            c.save();
+            c.globalAlpha = clamp((t - 1.9) / 0.3, 0, 1);
+            flair(c, expr);
+            c.restore();
+          }
+          c.restore();
+        }
+        const FULL = 2.4; // 組み立ての長さ
+
+        // ---------- 画面 ----------
+        const mk = (title, w, h, sub) => {
+          const d = document.createElement('div');
+          d.className = 'card';
+          d.innerHTML =
+            '<div class=cap>' +
+            title +
+            '</div><canvas width=' +
+            w +
+            ' height=' +
+            h +
+            '></canvas>' +
+            (sub ? '<div class=sub>' + sub + '</div>' : '');
+          return { el: d, ctx: d.querySelector('canvas').getContext('2d') };
+        };
+        const Q = mk(
+          '確定の瞬間（実寸 390×844）',
+          W,
+          H,
+          '確定を押した直後から 2 秒で、指名した人の顔が福笑いのように組み上がる。表情はまだ無表情。',
+        );
+        const R = mk(
+          '結果（実寸 390×844）',
+          W,
+          H,
+          '指名した人と本物の犯人の顔を並べる。ハズレ／当たりで表情の組み合わせが変わる。',
+        );
+        document.getElementById('rowQ').append(Q.el);
+        document.getElementById('rowR').append(R.el);
+        const G = mk(
+          '表情の見比べ',
+          5 * 150 + 10,
+          3 * 170 + 10,
+          '左から：無表情／困った／悲しい／驚き／ニヤリ。上から別の人（別の顔）。',
+        );
+        document.getElementById('rowG').append(G.el);
+
+        // ゲームの床の背景（簡略）
+        const HORIZON = 300,
+          F = 304,
+          LS = 190;
+        const BG = (() => {
+          const c = document.createElement('canvas');
+          c.width = W;
+          c.height = H;
+          const g = c.getContext('2d');
+          g.fillStyle = '#c4c4c4';
+          g.fillRect(0, 0, W, HORIZON);
+          g.fillStyle = '#d6d6d6';
+          g.fillRect(0, HORIZON, W, THUMB_Y - HORIZON);
+          const lx = (z) => 195 + (-2.7 * LS) / z,
+            rx = (z) => 195 + (3.3 * LS) / z,
+            fy = (z) => HORIZON + F / z,
+            ty = (z) => HORIZON - 240 / z;
+          g.fillStyle = '#b0b0b0';
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.lineTo(lx(18), ty(18));
+          g.lineTo(lx(18), fy(18));
+          g.lineTo(0, H);
+          g.fill();
+          g.beginPath();
+          g.moveTo(W, 0);
+          g.lineTo(rx(18), ty(18));
+          g.lineTo(rx(18), fy(18));
+          g.lineTo(W, H);
+          g.fill();
+          g.fillStyle = '#e8e8e8';
+          g.fillRect(0, THUMB_Y, W, H - THUMB_Y);
+          g.fillStyle = '#111';
+          g.fillRect(0, THUMB_Y, W, 2);
+          g.fillStyle = '#777';
+          g.font = '700 13px sans-serif';
+          g.fillText('（操作盤）', 150, THUMB_Y + 40);
+          // 人影（指名した人）
+          g.fillStyle = '#555';
+          g.beginPath();
+          g.ellipse(250, 470, 38, 95, 0, 0, 6.2832);
+          g.fill();
+          g.beginPath();
+          g.arc(250, 360, 26, 0, 6.2832);
+          g.fill();
+          g.strokeStyle = '#111';
+          g.lineWidth = 4;
+          g.strokeRect(205, 335, 90, 260);
+          g.strokeStyle = '#fff';
+          g.lineWidth = 1.5;
+          g.strokeRect(202, 332, 96, 266);
+          return c;
+        })();
+
+        let seed = 1,
+          hit = false,
+          rm = false,
+          t0 = performance.now(),
+          qStart = t0;
+        const seedv = document.getElementById('seedv'),
+          setSeed = (s) => {
+            seed = Math.max(1, s | 0);
+            seedv.textContent = seed;
+            replay();
+          };
+        const replay = () => {
+          qStart = performance.now();
+        };
+        document.getElementById('seedPrev').onclick = () => setSeed(seed - 1);
+        document.getElementById('seedNext').onclick = () => setSeed(seed + 1);
+        document.getElementById('seedRnd').onclick = () => setSeed(1 + Math.floor(Math.random() * 9999));
+        const hb = document.getElementById('hit'),
+          mb = document.getElementById('miss');
+        hb.onclick = () => {
+          hit = true;
+          hb.classList.add('on');
+          mb.classList.remove('on');
+          replay();
+        };
+        mb.onclick = () => {
+          hit = false;
+          mb.classList.add('on');
+          hb.classList.remove('on');
+          replay();
+        };
+        document.getElementById('replay').onclick = replay;
+        const rmb = document.getElementById('rm');
+        rmb.onclick = () => {
+          rm = !rm;
+          rmb.textContent = '動きを減らす: ' + (rm ? 'ON' : 'OFF');
+          rmb.classList.toggle('on', rm);
+          replay();
+        };
+
+        const txt = (c, s, x, y, font, color, al) => {
+          c.fillStyle = color;
+          c.font = font;
+          c.textAlign = al || 'left';
+          c.fillText(s, x, y);
+          c.textAlign = 'left';
+        };
+        const SANS = (px, w) => (w || 700) + ' ' + px + 'px sans-serif';
+        function drawQ(c, el) {
+          c.drawImage(BG, 0, 0);
+          const lockedAt = 0.2,
+            t = rm ? FULL : Math.max(0, el - lockedAt);
+          // 案内帯
+          c.fillStyle = '#1a1a1a';
+          c.fillRect(40, 64, 310, 40);
+          txt(c, '確定した。間違いなら取り消せる', 195, 90, SANS(15), '#fff', 'center');
+          // モンタージュ枠（左上寄り・案内帯の下。人と取り消しボタンは隠さない）
+          c.fillStyle = '#1a1a1a';
+          c.fillRect(18, 120, 150, 188);
+          c.fillStyle = '#e8e8e8';
+          c.fillRect(21, 123, 144, 182);
+          txt(c, '指名した人の顔', 93, 142, SANS(12), '#111', 'center');
+          drawFace(c, faceOf(seed, 7), 'neutral', t, 93, 224, 52, true);
+          txt(c, t >= FULL ? '？' : '…', 93, 296, SANS(14), '#6e6e6e', 'center');
+          // 取り消し
+          c.fillStyle = '#fff';
+          c.fillRect(85, 569, 220, 52);
+          c.strokeStyle = '#111';
+          c.lineWidth = 3;
+          c.strokeRect(85, 569, 220, 52);
+          txt(c, '取り消す（あと 5 秒）', 195, 601, SANS(15), '#111', 'center');
+        }
+        function drawR(c, el) {
+          c.fillStyle = '#111';
+          c.fillRect(0, 0, W, H);
+          const t = rm ? FULL : Math.max(0, el - 0.1);
+          txt(c, 'ゲームオーバー', 24, 54, SANS(13, 500), '#bbb');
+          txt(c, hit ? 'つかまえた' : '逃げられた', 24, 108, SANS(40, 900), '#fff');
+          c.fillStyle = '#fff';
+          c.fillRect(24, 128, 342, 2);
+          const pickId = 7,
+            culId = hit ? 7 : 12;
+          const pe = hit ? exprFor(seed, culId, 'right') : exprFor(seed, pickId, 'wrong'),
+            ce = hit ? pe : 'smirk';
+          if (hit) {
+            txt(c, '指名した人は、本物の犯人でした', 195, 170, SANS(15), '#fff', 'center');
+            c.fillStyle = '#e8e8e8';
+            c.fillRect(95, 190, 200, 256);
+            drawFace(c, faceOf(seed, culId), pe, t, 195, 326, 80);
+            txt(
+              c,
+              pe === 'surprise' ? '「えっ、バレた！」' : '「ふふ、見つかったか」',
+              195,
+              480,
+              SANS(14),
+              '#ddd',
+              'center',
+            );
+          } else {
+            txt(c, '指名した人は、犯人ではありませんでした', 195, 170, SANS(14), '#fff', 'center');
+            [
+              [24, '指名した人', pickId, pe, '「ち、違います…」'],
+              [204, '本物の犯人', culId, ce, '「まんまと…ふふ」'],
+            ].forEach(([x, cap, id, ex, say], i) => {
+              c.fillStyle = '#e8e8e8';
+              c.fillRect(x, 192, 162, 232);
+              txt(c, cap, x + 81, 214, SANS(13), '#111', 'center');
+              drawFace(c, faceOf(seed, id), ex, t - i * 0.25, x + 81, 310, 56);
+              txt(c, say, x + 81, 402, SANS(12), '#333', 'center');
+            });
+            c.fillStyle = '#ddd';
+            c.font = SANS(13, 500);
+            c.textAlign = 'center';
+            c.fillText('本物の犯人はウンコを落として去った', 195, 480);
+            c.textAlign = 'left';
+          }
+          c.fillStyle = '#fff';
+          c.fillRect(24, 740, 342, 58);
+          txt(c, 'タップでもう一度', 195, 776, SANS(17), '#111', 'center');
+        }
+        function drawG(c) {
+          c.fillStyle = '#2a2a2a';
+          c.fillRect(0, 0, G.ctx.canvas.width, G.ctx.canvas.height);
+          ['neutral', 'worry', 'sad', 'surprise', 'smirk'].forEach((ex, ci) =>
+            [3, 21, 58].forEach((id, ri) => {
+              const x = 5 + ci * 150 + 75,
+                y = 5 + ri * 170 + 85;
+              c.fillStyle = '#3a3a3a';
+              c.fillRect(x - 70, y - 80, 140, 160);
+              drawFace(c, faceOf(seed, id), ex, 5, x, y, 50);
+            }),
+          );
+        }
+        function frame(now) {
+          const el = (now - qStart) / 1000;
+          drawQ(Q.ctx, el);
+          drawR(R.ctx, el);
+          drawG(G.ctx);
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
