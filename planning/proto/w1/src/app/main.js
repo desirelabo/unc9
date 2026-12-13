@@ -2,6 +2,7 @@
 import { DEFAULT_TUNABLES, SCREEN } from '../core/constants.js';
 import { deepFreeze } from '../core/state.js';
 import { startRound } from '../core/rules.js';
+import { rampTunables } from '../core/ramp.js';
 import { parseTunables } from '../core/tunables.js';
 import { update } from '../core/update.js';
 import { attachGestures } from '../input/gestures.js';
@@ -49,6 +50,8 @@ window.addEventListener('resize', fitFrame);
 /** @type {import('../core/types.js').Tunables} */
 let tunables = parseTunables(params.get('t'), DEFAULT_TUNABLES); // ?t=crowdCount:10,... で上書き
 let state = startRound(seed, tunables);
+/** ラウンドが進むほど難しくする（ramp.js）。画面の調整値（tunables）は基準で、毎フレームこのラウンド用の値を使う */
+const roundTunables = () => rampTunables(tunables, state.score.round);
 /** @type {import('../core/types.js').Action[]} */
 let queue = [];
 
@@ -73,17 +76,17 @@ startLoop({
   step(dt) {
     const actions = queue;
     queue = [];
-    state = update(state, actions, dt, tunables);
+    state = update(state, actions, dt, roundTunables());
     if (DEV) deepFreeze(state); // 描画側が状態を書き換えたら即エラーにする
   },
   render() {
-    drawScene(ctx, state, tunables);
+    drawScene(ctx, state, roundTunables());
     drawPost(ctx, state.time);
     if (state.phase === 'playing') drawFx(ctx, state); // 拾った・踏んだ・減速の手応え（ゲーム域）
     if (state.phase === 'playing') drawTutorial(ctx, state); // 最初の 5 秒だけの操作案内（T81）
-    drawHud(ctx, state, tunables);
+    drawHud(ctx, state, roundTunables());
     if (state.phase === 'result') drawResult(ctx, state);
-    audio?.update(state, tunables);
+    audio?.update(state, roundTunables());
   },
 });
 
