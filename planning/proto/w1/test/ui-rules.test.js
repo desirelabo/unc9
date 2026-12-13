@@ -31,6 +31,15 @@ const UI_FILES = [
   'designate.js',
   'ui-parts.js',
   'ui-layout-countdown.js',
+  'face-parts.js',
+  'face-parts2.js',
+  'face-parts3.js',
+  'face-shapes.js',
+  'face-geom.js',
+  'montage.js',
+  'result-faces.js',
+  'motion-pref.js',
+  'ui-layout-verdict.js',
 ];
 /** まだトークンに替えていない UI のファイル。替えたらここから外す（U5・U6 で空にする） */
 const LEGACY = [];
