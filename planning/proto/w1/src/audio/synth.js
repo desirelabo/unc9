@@ -21,6 +21,9 @@ import { createRng } from '../core/state.js';
  * @property {Envelope} env     音量の形
  * @property {number} noise     ノイズの混ざり方（0＝なし、1＝ノイズだけ）
  * @property {{ type: 'lowpass' | 'highpass' | 'none', cutoff: number }} filter  フィルタ（cutoff は [Hz]）
+ * @property {{ ratio: number, index: number, decay: number }} [fm]  FM（周波数変調）。ratio：変調波の高さの比（整数でない比で鐘・金属の濁った倍音になる）、
+ *   index：変調の深さ（大きいほど倍音が多い）、decay：深さが 1/e になる秒数（最初はギラつき、すぐ澄む）
+ * @property {{ mix: number, time: number }} [room]  小さな部屋の残響。mix：残響の混ざり方（0〜1）、time：響きの長さの目安 [s]（duration の内側で消える）
  */
 
 /**
@@ -99,6 +102,37 @@ function makeFilter(filter, sampleRate) {
 }
 
 /**
+ * 小さな部屋の残響（櫛形フィルタ 3 本＋全域通過 1 本の Schroeder 型）。乾いた音と混ぜて返す。
+ * @param {Float32Array} dry
+ * @param {{ mix: number, time: number }} room
+ * @param {number} sampleRate
+ * @returns {Float32Array}
+ */
+function addRoom(dry, room, sampleRate) {
+  const combs = [0.0297, 0.0371, 0.0411].map((sec) => {
+    const len = Math.round(sec * sampleRate);
+    return { buf: new Float32Array(len), pos: 0, gain: 10 ** ((-3 * sec) / Math.max(room.time, 0.01)) };
+  });
+  const apLen = Math.round(0.005 * sampleRate);
+  const ap = new Float32Array(apLen);
+  let apPos = 0;
+  return dry.map((x) => {
+    let wet = 0;
+    for (const c of combs) {
+      const delayed = c.buf[c.pos];
+      c.buf[c.pos] = x + delayed * c.gain;
+      c.pos = (c.pos + 1) % c.buf.length;
+      wet += delayed / combs.length;
+    }
+    const delayed = ap[apPos];
+    const through = -0.5 * wet + delayed;
+    ap[apPos] = wet + 0.5 * through;
+    apPos = (apPos + 1) % apLen;
+    return x * (1 - room.mix * 0.5) + through * room.mix;
+  });
+}
+
+/**
  * 数値の表 1 つから波形を作る。引数は書き換えない。
  * @param {Patch} patch
  * @param {number} sampleRate  サンプリング周波数 [Hz]
@@ -111,14 +145,22 @@ export function renderPatch(patch, sampleRate, seed) {
   const rnd = createRng(seed);
   const filter = makeFilter(patch.filter, sampleRate);
   let phase = 0;
+  let modPhase = 0;
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
-    phase = (phase + freqAt(patch, t) / sampleRate) % 1;
-    const tone = oscSample(patch.wave, phase);
+    const f = freqAt(patch, t);
+    phase = (phase + f / sampleRate) % 1;
+    let bent = phase;
+    if (patch.fm) {
+      modPhase = (modPhase + (f * patch.fm.ratio) / sampleRate) % 1;
+      const depth = patch.fm.index * Math.exp(-t / Math.max(patch.fm.decay, 1e-3));
+      bent = (((phase + (depth * Math.sin(2 * Math.PI * modPhase)) / (2 * Math.PI)) % 1) + 1) % 1;
+    }
+    const tone = oscSample(patch.wave, bent);
     const hiss = rnd() * 2 - 1;
     const mixed = tone * (1 - patch.noise) + hiss * patch.noise;
     const shaped = filter(mixed) * envelopeAt(patch.env, t, patch.duration) * patch.volume;
     out[i] = Math.max(-1, Math.min(1, shaped));
   }
-  return out;
+  return patch.room ? addRoom(out, patch.room, sampleRate).map((v) => Math.max(-1, Math.min(1, v))) : out;
 }
