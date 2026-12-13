@@ -1,6 +1,7 @@
 // 床の物（本物 4 種と擬態）を白黒の結晶として描く絵。登録は item.js が行う。
 // 凸の多面体を 8 コマ（45° ずつ）回す。切子面は 4 段の明暗、光に向いた一面だけ白く光らせる（きらめき）。擬態の手がかりは item-windows.js。
 // 絵の座標：中心が原点。物の半径 1 単位 ＝ 絵の大きさ size × UNIT px。
+
 import { paintCloud, paintFloaters } from './item-windows.js';
 
 /** @typedef {import('../core/types.js').ItemKind} ItemKind */
@@ -9,8 +10,13 @@ import { paintCloud, paintFloaters } from './item-windows.js';
 
 /** 回転のコマ数（45° ずつ） */
 export const FRAMES = 8;
-/** 絵の段 [px]。画面上の大きさをこの段に丸めて作り置く */
+/** 絵の段 [px]。画面上の大きさをこの段に丸めて作り置く（4 種 × 本物/擬態 2 × 8 コマ × 4 段 ＝ 256 ≦ 上限 300） */
 export const LEVELS = Object.freeze([12, 32, 64, 128]);
+/** 絵の段を切り替える画面上の大きさの閾値 [px]（MID_PX 未満は far、NEAR_PX 未満は mid、CLOSE_PX 未満は near(64)、以上は near(128)） */
+const MID_PX = 10;
+/** 奥行き約 2.5m（56 / 2.5 ≈ 22.4px）から near にして、足の位置（奥行き 1.25m・44.8px）より手前で手がかりを見せる */
+const NEAR_PX = 22;
+const CLOSE_PX = 96;
 
 const TAU = Math.PI * 2;
 const UNIT = 0.45; // 物の半径 1 単位の大きさ（絵の大きさに掛ける）
@@ -18,6 +24,7 @@ const TILT = 0.22; // 手前ほど画面で下に寄せる
 const SQUASH = 0.9; // 床の見え方の縦の潰し
 const EDGE = 0.04; // 縁の線の太さ（物の単位）
 const CLOUD_COS = 0.6; // 曇りが見えるコマ：正面からの角の余弦がこれより大きいとき（8 コマのうち 3 コマ）
+
 /** 切子面の明暗 4 段（白黒）。本物と擬態で同じ。違いは近距離の手がかりだけ。床（#d6d6d6）に埋もれないよう中間の灰色（明るい面 #c8c8c8・暗い面 #5a5a5a 程度）。白は縁・筋・きらめきに残す */
 const SHADE = Object.freeze(['#5a5a5a', '#7e7e7e', '#a6a6a6', '#c8c8c8']);
 
@@ -25,11 +32,13 @@ const SHADE = Object.freeze(['#5a5a5a', '#7e7e7e', '#a6a6a6', '#c8c8c8']);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** @param {number[]} a @param {number[]} b */
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
 /** @param {number[]} v */
 function norm(v) {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
 }
+
 const VIEW = norm([0, -0.3, 1]); // 見る向き（少し上から）
 const LIGHT = norm([-0.77, -0.48, 0.48]); // 光の向き（左上・手前）
 
@@ -164,9 +173,9 @@ export function paintCrystal(ctx, size, spec) {
 
 /** 画面上の大きさ [px] を、絵の段（LEVELS のどれか）に丸める @param {number} size */
 export function levelOf(size) {
-  if (size < 16) return 12;
-  if (size < 48) return 32;
-  return size < 96 ? 64 : 128;
+  if (size < MID_PX) return 12;
+  if (size < NEAR_PX) return 32;
+  return size < CLOSE_PX ? 64 : 128;
 }
 
 /** 絵の段から段階（遠景・中距離・近距離）を決める @param {number} level @returns {Stage} */

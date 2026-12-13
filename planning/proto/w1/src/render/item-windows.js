@@ -6,6 +6,9 @@ const TAU = Math.PI * 2;
 export const CLOUD_FILL = 'rgba(40,40,40,0.55)';
 /** 湯気・ハエの墨（白黒の黒） */
 export const FLOAT_INK = '#111111';
+/** 湯気の線の太さ・ハエの半径（物の単位）。近距離の絵（level 64）は画面 22px 付近まで縮むので、以前（0.07・0.09）より少し太くして読めるようにする */
+const FLOAT_LINE = 0.1;
+const FLY_RADIUS = 0.12;
 
 /**
  * 湯気（3 本の波線）とハエ（黒い点）。結晶の上に浮いていて、どのコマも同じ場所に描く
@@ -13,7 +16,7 @@ export const FLOAT_INK = '#111111';
  */
 export function paintFloaters(ctx) {
   ctx.strokeStyle = FLOAT_INK;
-  ctx.lineWidth = 0.07;
+  ctx.lineWidth = FLOAT_LINE; // 画面 22px 付近へ縮めても 1px 前後で残る太さ
   ctx.beginPath();
   for (const x of [-0.35, 0, 0.35]) {
     ctx.moveTo(x, -1.0);
@@ -22,7 +25,7 @@ export function paintFloaters(ctx) {
   ctx.stroke();
   ctx.fillStyle = FLOAT_INK;
   ctx.beginPath();
-  ctx.arc(0.7, -0.8, 0.09, 0, TAU);
+  ctx.arc(0.7, -0.8, FLY_RADIUS, 0, TAU);
   ctx.fill();
 }
 

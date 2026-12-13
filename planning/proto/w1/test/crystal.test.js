@@ -147,7 +147,10 @@ describe('結晶の絵の見た目', () => {
 describe('絵の段と作り置きの上限', () => {
   it('画面上の大きさを 4 段（12・32・64・128px）に丸め、段の順に遠景・中距離・近距離になる', () => {
     expect(LEVELS).toEqual([12, 32, 64, 128]);
-    expect([4, 15, 16, 47, 48, 95, 96, 400].map(levelOf)).toEqual([12, 12, 32, 32, 64, 64, 128, 128]);
+    expect([4, 9, 10, 21, 22, 47, 95, 96, 400].map(levelOf)).toEqual([12, 12, 32, 32, 64, 64, 64, 128, 128]);
+    // 足の位置（奥行き 1.25m・44.8px）では、手がかりの出る近距離の段になる
+    expect(stageOfLevel(levelOf(56 / 1.25))).toBe('near');
+    expect(stageOfLevel(levelOf(56 / 2.5))).toBe('near');
     expect(LEVELS.map(stageOfLevel)).toEqual(['far', 'mid', 'near', 'near']);
   });
 
