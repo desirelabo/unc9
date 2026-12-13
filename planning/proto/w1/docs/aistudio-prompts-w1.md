@@ -288,3 +288,206 @@ src/render/ui-tokens.js、src/core/constants.js、src/core/pace.js、src/core/ty
 
 【約束】日本語コメント。ESLint：complexity 10・max-depth 3・max-params 4・関数 60 行・ファイル 200 行（ui-layout.js が 200 行を超えそうなら、hudLayout を src/render/ui-layout-hud.js に、resultLayout・introLayout を src/render/ui-layout-result.js に分けてよい。その場合は 3 ファイルとそれぞれのテストを返す）。外部ライブラリなし。値（色・字・線・間隔）は ui-tokens.js から import する（#rrggbb や 'px sans-serif' を直書きしない。test/ui-rules.test.js が検査する）。座標の計算に使う数値（行の高さ、列内の余白など）は、GRID（4px）の倍数にする。
 ```
+
+---
+
+## 新ルールと横断・形の見本（AIS-7〜10）
+
+2026-12-13 のユーザーの判断（ライブウンコ５）に合わせた追加。AIS-4 の判定は新ルールに置き換える（下の「新ルール」を正とする）。ルールの配線（rules.js・progress.js・速さの倍率）は私が行う。AIS-7〜10 は、互いのファイルを使わない独立した作業なので、順不同で並行して投げてよい。
+
+**返し方（共通）**：AIS-7・AIS-10 は、リポジトリへ直接コミットできるなら、ブランチ aistudio/（作業名。例 aistudio/AIS-7）を新しく作ってそこへ。できなければ、ファイルの全文を回答に書く（添付で渡してよい）。main には直接コミットしない。AIS-8・AIS-9 は、1 つの HTML ファイルの全文を回答に書く。ワークスペースの package.json・vite.config.js は変更しない。
+
+### 新ルール（ユーザーの判断。AIS-7 の前提）
+
+- ウンコ（跡）を踏んだら即アウト（踏める回数の上限は 1）。
+- 本物を itemGoal 個（既定 3）拾うと、そのラウンドの残りは歩く速さが 1.5 倍になる。
+- 犯人を見抜けばクリア（次のラウンドへ）。
+- 時間切れで見抜けなければ失敗（本物の数による救済はなし）。
+- 点数は次へ進む時だけ持ち越す。ゲームオーバーで 0。
+
+### 外部調査（参考。見た目の根拠）
+
+- **ウンコの形**：ブリストル便形状スケール（7 段階）。1＝硬い小さな塊が分かれている、2＝ソーセージ状だが塊が連なる、3＝表面にひびのあるソーセージ、4＝なめらかなソーセージ・蛇状、5＝はっきりした縁の柔らかい塊、6＝縁がふわっとほつれた、7＝水様で固形物がない。出典：https://my.clevelandclinic.org/health/body/bristol-stool-chart 、https://en.wikipedia.org/wiki/Bristol_Stool_Chart
+- **人の寸法**：成人は約 7.5〜8 頭身（頭の長さを単位にした作画の目安。男性 7.5〜8、女性 7〜7.5）。日本人の男性（20 歳）の平均身長は約 172cm（2008 年、標準偏差 5〜6cm）。出典：https://www.aist.go.jp/Portals/0/resource_images/aist_j/aistinfo/aist_today/vol03_11/vol03_11_p17.pdf（作画の頭身は一般的な目安で、正確な計測値ではない）
+- **体の形**：肩と腰の幅の比は、男性で約 1:1.18（肩が広い）、女性で約 1:1.03（ほぼ同じ）。出典は作画解説（https://fiveable.me/drawing-foundations/unit-10/proportions-human-body/study-guide/bVYcw96jRRpCUZJk）で、数値の確かさは中程度。
+- **見え方**：ゲームの人は前へ歩き、目（カメラ）からは多くが後ろ姿に見える。後ろ姿では、肩・後頭部・髪・かばん・腕の振り・足の運びが分かればよい。
+
+---
+
+## AIS-7　横断する歩行者（出現と移動の純粋関数）
+
+読むファイル：`src/core/constants.js`（`CORRIDOR`・`CROSSERS` がない場合は、このタスクで決める数値を使う）、`src/core/footprints.js`（乱数の作り方の参考。同じ形の hash を自分で書く）。
+
+```
+あなたは JavaScript（ES モジュール、JSDoc 型つき）で、ゲームの純粋関数を 1 ファイル書きます。
+接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、
+src/core/constants.js の CORRIDOR（通路の左右の壁の位置）と、src/core/footprints.js の乱数の作り方を読んでから始めてください。
+
+【背景】
+駅の通路を前へ歩く。通路の左右の壁には「横道」（脇の通路）の口があり、そこから歩行者が出てきて、通路を横切って向こうの壁へ消える（斜めに歩くこともある）。
+この歩行者は、跡を残さず、見た目は群衆と同じ。プレイヤーは踏んでもよい（何も起きない）。
+出現は決定的（同じ seed なら同じ）。Math.random は使わない。
+
+【作ってほしいもの】新規ファイル src/core/crossers.js と test/crossers.test.js
+
+export const CROSSERS = Object.freeze({ rate: 0.2, speedMin: 0.9, speedMax: 1.4, vzMax: 0.4, aheadMin: 6, aheadMax: 10 })
+  （rate：1 秒あたりの出現数の平均。speedMin/Max：横へ歩く速さ [m/s]。vzMax：前へ歩く速さの上限 [m/s]（斜め用。0 なら真横）。aheadMin/Max：出現するとき、プレイヤーの前方何 m か [m]）
+
+export function crossersBetween(prevTime, nextTime, seed, options)
+- 時刻 (prevTime, nextTime]（秒）の間に出現する歩行者を、時刻順に配列で返す。
+- 出現の時刻は、k 番目（k = 0, 1, 2, ...）を t_k = (k + u_k) / rate とする。u_k は seed と k から決まる 0 以上 1 未満の値（hash）。
+  → 区間を細かく分けて呼んでも、連結した結果が 1 回で呼んだ結果と完全に一致すること（時刻だけで決まる）。
+- 戻り値の 1 件：{ k: number, time: number, side: -1 | 1, speed: number, vz: number, ahead: number }
+  - side：-1 は左の壁から出て右へ横切る、+1 は右の壁から出て左へ横切る（hash で決める。どちらも約半分）。
+  - speed：speedMin〜speedMax（hash）。vz：0〜vzMax（hash。0 は真横、vzMax に近いほど斜め）。ahead：aheadMin〜aheadMax（hash）。
+- options は部分指定でき、足りない値は CROSSERS で埋める。rate 0 以下なら空配列。
+- 入力は書き換えない。副作用なし。
+
+export function stepCrosser(c, dt)
+- c：{ x, z, vx, vz, side } を受け取り、dt 秒後の新しい { x, z, vx, vz, side } を返す。x は vx だけ、z は vz だけ進む（一定速度）。vx は、出現の side と speed から決まる（side −1 なら +speed、+1 なら −speed）。
+- 出現の作り方は、この関数の外（呼び出し側）の仕事。ここでは vx の初期値の作り方を export する：export function crosserStart(event, wallX)：event（crossersBetween の 1 件）と壁の x（左なら CORRIDOR.leftX、右なら CORRIDOR.rightX）から { x: wallX, z: 0, vx: -event.side × event.speed, vz: event.vz, side: event.side } を返す（z は呼び出し側が ahead を足す）。
+
+export function crosserDone(c, bounds)
+- bounds：{ leftX, rightX }。c が反対側の壁を越えたら true（vx > 0 なら x >= rightX + 0.5、vx < 0 なら x <= leftX − 0.5、vx が 0 なら false）。
+
+【テスト（vitest。1 件 1 秒以内）】
+(a) 同じ入力は同じ結果。seed が違えば結果が違う。
+(b) 区間 (0, 30] を 1 回で呼んだ結果と、(0, 7.3]・(7.3, 30] に分けた結果の連結が完全に一致する。
+(c) 時刻は昇順で、すべて prevTime < time <= nextTime。
+(d) 1000 秒の区間の出現数の平均が rate × 1000 の ±5% 以内（seed を 3 つ使って確かめ、結果をコメントに書く）。
+(e) side が −1・+1 の両方が出る（それぞれ 30% 以上）。speed は [speedMin, speedMax]、vz は [0, vzMax]、ahead は [aheadMin, aheadMax] の中。
+(f) rate 0 で空配列、nextTime <= prevTime で空配列。
+(g) stepCrosser：dt を 2 回に分けた結果と 1 回の結果が一致する（浮動小数の誤差は 1e-9 以内）。入力を書き換えない。
+(h) crosserStart の vx の符号が side と逆（左の壁 side −1 は vx > 0）。crosserDone：左の壁から出た人は、rightX + 0.5 を越えると true、その手前は false。
+
+【返してほしいもの】ファイル 2 つの全文（またはブランチ名）と、設計メモ（日本語 5 行以内）。(d) で実測した出現数の平均も書く。
+
+【約束】日本語コメント。ESLint：complexity 10・max-depth 3・max-params 4（options はオブジェクトで渡す）・関数 60 行・ファイル 200 行。外部ライブラリなし。名前・戻り値の形は上のとおりにする（私が sim.js へつなぐため）。
+```
+
+私の接続作業：`sim.js` の `advance` で、出現（`crossersBetween`）を `crosserStart` で作って群衆に加え、`stepCrosser` で動かし、`crosserDone` で消す。横断者は `separate`（人同士の押し合い）と端の押し戻しの対象から外す（壁を通って出入りするため）。描画は、横道の口（AIS-10）を壁に描いてから、人の絵をそのまま使う。
+
+---
+
+## AIS-8　歩く人の後ろ姿（見本 HTML・白黒）
+
+読むファイル：なし（外部の数値は上の「外部調査」を使う）。
+
+```
+あなたは Canvas 2D と HTML（1 ファイル、外部ライブラリなし、白黒のみ）で、人の後ろ姿の見本を 1 枚作ります。
+目的は、駅の通路を前へ歩く人の「後ろ姿のシルエット」を、マネキンのような形から、実際の人に近い形にすることです。
+
+【形の基準（外部調査の数値。守ってほしい）】
+- 成人の身長は、頭の高さを 1 とすると 7.5〜8 頭身（男性 7.5〜8、女性 7〜7.5）。頭（後頭部）の幅は身長の約 1/9。
+- 男性の肩幅は腰幅の約 1.18 倍、女性はほぼ同じ（約 1.03 倍）。男性は肩が張り、腰へ細くなる。女性は胸・腰・腰骨のあたりが緩やかに曲線になる。
+- 脚は身長の約半分。歩くときは、片足が前、片足が後ろ。かかとが少し浮く。
+- 腕は体の横で、歩くと前後に振れる（前の腕は肘がやや曲がる）。
+- 頭・髪（短い、長い、結んだ、少し膨らんだ）・肩にかけたかばん・コートの裾の広がりなど、個人差がある形にする。
+
+【作ってほしいもの】1 つの HTML ファイル（index.html 相当）。
+- 上段：男性 4 人・女性 4 人の後ろ姿を、同じ身長（172cm 相当）で並べる（それぞれ、髪・かばん・コートの違いをつける）。
+- 下段：同じ人 1 人の、歩行の 4 つの段階（右足が前、両足が揃う、左足が前、両足が揃う）。
+- 各人は、ベジェ曲線（path）で作る。円や四角の寄せ集めにしない（マネキンに見えるため）。
+- 色は白黒だけ（背景は薄い灰色、人は濃い灰色〜黒の塗りつぶし。細部は輪郭の線と影の濃淡）。
+- 見本の下に、各人の寸法（頭の高さ・肩幅・腰幅の比）を小さい字で書く（検証のため）。
+- 外部ライブラリを使わない。すべてのコードは HTML の中に書く。
+
+【不合格の目安（私が見て判断する）】
+- 子どもに見える（頭が大きい、脚が短い）。
+- 男女の差が分からない。髪の形が同じ。
+- 腕が体に貼り付いて見える。歩行の段階で体の動きがない。
+- 同じ部品（円・箱）を組み合わせたように見える。
+
+【返してほしいもの】HTML の全文。設計メモ（日本語 5 行以内）：どの寸法を使ったか、迷った点。
+
+【約束】日本語。白黒のみ。画面は 390px 幅で見て読めること（小さい字は 11px 以上）。
+```
+
+私の接続作業：見本の中から 1〜2 人を選び、ゲームの人の絵（`src/render/people.js`・`person-pose.js`）の形を置き換える。見た目の判断は、ユーザーが画面を見て行う。
+
+---
+
+## AIS-9　ウンコの形（見本 HTML・白黒）
+
+読むファイル：なし（外部の形は上の「外部調査」のブリストル便形状スケールを使う）。
+
+```
+あなたは Canvas 2D と HTML（1 ファイル、外部ライブラリなし、白黒のみ）で、床に落ちたウンコの見本を 1 枚作ります。
+目的は、ゲームの床の「ウンコ」を、ぬいぐるみやマンガの渦のような形から、実物に近い形にすることです。
+
+【形の基準（ブリストル便形状スケールの 7 段階）】
+1：硬く分かれた小さな塊（ナッツ状）
+2：ソーセージ状だが、塊が連なる（ごつごつ）
+3：表面にひびのあるソーセージ
+4：なめらかで柔らかいソーセージ・蛇状（ゆるい曲がり）
+5：はっきりした縁の柔らかい塊（ちぎれたような縁）
+6：縁がふわっとほつれた、ぐずぐずの塊
+7：水様（固形物がない。今回は描かない）
+
+【作ってほしいもの】1 つの HTML ファイル。
+- 上段：段階 1〜6 の見本を、床に落ちた姿として並べる（斜め上から見下ろす角度。床の影を薄く入れる）。
+- 下段：「踏まれてつぶれたウンコ」を 3 つ。段階 3〜6 のどれかを、横に引きずられた形（縁がのびて、中央が薄い）にする。
+- 各見本は、形を決める乱数に seed（数値）を使う（同じ seed なら同じ形。ランダムに見えても、再描画で変わらないこと）。
+- 表面の質感：なめらかな光沢は使わない（水っぽく見えるため）。ほのかな凹凸の影だけ。
+- 色は白黒だけ（床は薄い灰色、ウンコは中くらいの灰色〜濃い灰色）。
+- 外部ライブラリを使わない。
+
+【不合格の目安】
+- 渦・ハート・うねり（マンガの定番）に見える。
+- 段階 3 と 4 の違い（ひび）が見えない。段階 5 と 6 の違い（縁のほつれ）が見えない。
+- 光って見える（ツヤ）。
+- つぶれた形が、ただの黒いしみに見える。
+
+【返してほしいもの】HTML の全文。設計メモ（日本語 5 行以内）：どの段階をどう描いたか、迷った点。
+
+【約束】日本語。白黒のみ。画面は 390px 幅で見て読めること（小さい字は 11px 以上）。
+```
+
+私の接続作業：見本から選んだ形を、`src/render/smear.js`（踏まれた跡）と `src/render/trail.js`（床の跡）の絵の代わりにする。ユーザーが画面で判断する。
+
+---
+
+## AIS-10　横道の口（壁に描く開口部の形・純粋関数）
+
+読むファイル：`src/render/walls.js`（壁の描き方）、`src/core/course.js`（`toCamera` の戻り値の形）、`src/core/constants.js`（`CAMERA`・`CORRIDOR`・`WALL_HEIGHT_PX`）。
+
+```
+あなたは JavaScript（ES モジュール、JSDoc 型つき）で、壁に開いた横道の口を描く形を計算する純粋関数を 1 ファイル書きます。
+接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、
+src/render/walls.js（壁の描き方）と src/core/constants.js（CAMERA・CORRIDOR）を読んでから始めてください。
+
+【背景】
+通路の左右の壁に、脇の通路（横道）の口がある。目から見ると、壁の面に開いた暗い四角（アーチ）として見える。
+奥行き（z）の範囲と、壁の面（x の位置）を決めると、画面上の四角の 4 つの角が決まる。
+
+【作ってほしいもの】新規ファイル src/render/side-opening.js と test/side-opening.test.js
+
+export function sideOpeningShapes(opening, project)
+- opening：{ wallX: number, z0: number, z1: number, height: number }
+  - wallX：壁の面の x [m]（左の壁は CORRIDOR.leftX、右の壁は CORRIDOR.rightX）
+  - z0・z1：口の手前と奥の奥行き [m]（z0 < z1）
+  - height：口の高さ [m]（例：2.2）
+- project(x, y, z)：世界の座標（x の横、y の高さ [m]、z の奥行き [m]）を画面の { x, y }（px）に変える関数を、呼び出し側が渡す。この関数は、透視（目から見て遠いほど小さい）の計算を含むと仮定する。この関数の中身は作らない。
+- 戻り値：描く形の配列（描く順。後ろから前）。各要素は { points: [{x,y}, ...] の 4 点, shade: 'dark' | 'mid' | 'lintel' }。
+  1. 口の奥の暗い面（shade 'dark'）：壁の面の 4 点（z0・z1、y 0・height）の、奥側（z1）の面。
+  2. 口の床側の影（shade 'mid'）：床に接する細い帯（y 0 〜 0.12m、z0〜z1）。
+  3. 口の上の縁（shade 'lintel'）：上の辺（y = height、z0〜z1）の、厚み 0.06m の細い帯。
+- 口の縁の高さ（height）より上の壁の面は描かない（呼び出し側が壁を描く）。
+
+export function openingVisible(opening, playerZ, nearLimit, farLimit)
+- 口が「見えてよい」範囲にあるか（z0 が playerZ + nearLimit より手前にない、かつ z0 が playerZ + farLimit より遠くない）を true/false で返す。nearLimit・farLimit は呼び出し側が決める（例 0.5 と 14）。
+
+【テスト（vitest。1 件 1 秒以内）】
+(a) project に「x*100 + 300、300 − y*100 − z*0.5」のような簡単な関数を渡して、4 点の座標を手で計算した値と一致（toBeCloseTo）。
+(b) 戻り値は、dark・mid・lintel の 3 種類を順に、描く順（後ろ→前）で返す。
+(c) 点の数はすべて 4。点が重なっていない（面積が 0 でない）。
+(d) z0 >= z1 のとき、空配列。height が 0 以下のとき、空配列。
+(e) openingVisible の境界（playerZ + nearLimit ちょうど、farLimit ちょうど）。
+(f) 入力（opening）を書き換えない。同じ入力で同じ結果。
+
+【返してほしいもの】ファイル 2 つの全文（またはブランチ名）と、設計メモ（日本語 5 行以内）。
+
+【約束】日本語コメント。ESLint：complexity 10・max-depth 3・max-params 4（引数はオブジェクトにする）・関数 60 行・ファイル 200 行。外部ライブラリなし。色・字の直書きをしない（shade の名前だけを返す。色は呼び出し側が決める）。名前・戻り値の形は上のとおりにする（私が walls.js へつなぐため）。
+```
+
+私の接続作業：`walls.js` で、壁を描くときに、横道の口がある z の範囲だけ、暗い面と影を重ねる。口の場所は、横断者（AIS-7）が出てくる地点にそろえる。
