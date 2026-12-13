@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AIS-13 結果画面で正解を見せる（見本・白黒）</title>
+    <style>
+      /* ui-tokens.js の白黒 5 段のみ。外部通信なし。画面は揺らさない */
+      :root {
+        --ink: #111111;
+        --ink2: #353535;
+        --mute: #6e6e6e;
+        --plate: #e8e8e8;
+        --paper: #ffffff;
+        --line-thin: 1px;
+        --line-bold: 2px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        border-radius: 0;
+        box-shadow: none;
+        text-shadow: none;
+      }
+
+      body {
+        margin: 0;
+        background: var(--plate);
+        color: var(--ink);
+        font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+        font-size: 16px;
+        line-height: 1.4;
+      }
+
+      header {
+        background: var(--paper);
+        border-bottom: var(--line-bold) solid var(--ink);
+        padding: 16px 24px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+
+      header h1 {
+        margin: 0 0 4px;
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      header p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--ink2);
+      }
+
+      .lock-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      button {
+        appearance: none;
+        background: var(--ink);
+        color: var(--paper);
+        border: var(--line-bold) solid var(--ink);
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      button:active {
+        opacity: 0.75;
+      }
+
+      .lock-status {
+        font-size: 13px;
+        color: var(--ink2);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .board {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        padding: 24px;
+        justify-content: center;
+        align-items: flex-start;
+      }
+
+      .panel {
+        width: 392px;
+        background: var(--paper);
+        border: var(--line-thin) solid var(--ink2);
+      }
+
+      .panel-head {
+        padding: 8px 12px;
+        border-bottom: var(--line-thin) solid var(--ink2);
+      }
+
+      .panel-title {
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .panel-note {
+        font-size: 13px;
+        color: var(--mute);
+      }
+
+      canvas {
+        display: block;
+        width: 390px;
+        height: 844px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>AIS-13 結果画面で正解を見せる（390×844・白黒 5 段）</h1>
+        <p>
+          ui-layout-result.js の字・配置・反転規則（次へ＝白地黒／終了＝黒地白）と誤タップ防止 0.8
+          秒を維持。責めない口調で正解と靴底の欠けを提示。
+        </p>
+      </div>
+      <div class="lock-bar">
+        <button id="btn-lock" type="button">0.8 秒 誤タップ防止を再生</button>
+        <span id="lock-status" class="lock-status">受付中（ボタン表示）</span>
+      </div>
+    </header>
+
+    <main id="board" class="board"></main>
+
+    <script>
+      (() => {
+        // ui-tokens.js / ui-layout-result.js / rules.js と同一の定数
+        const SCREEN = Object.freeze({ width: 390, height: 844 });
+        const UI_COLOR = Object.freeze({
+          ink: '#111111',
+          ink2: '#353535',
+          mute: '#6e6e6e',
+          plate: '#e8e8e8',
+          paper: '#ffffff',
+        });
+        const GRID = 4;
+        const MARGIN = 16;
+        const GAP = Object.freeze({ s: 8, m: 12, l: 16, xl: 24 });
+        const LINE = Object.freeze({ thin: 1, bold: 2 });
+        const INNER_W = SCREEN.width - MARGIN * 2;
+        const RIGHT_X = SCREEN.width - MARGIN;
+        const HALF_W = INNER_W / 2;
+        const PIP_R = 6;
+        const PIP_STEP = GRID * 4;
+        const RESTART_LOCK_MS = 800; // rules.js の RESTART_LOCK = 0.8s をそのまま維持
+
+        const TYPE = Object.freeze({
+          display: '700 40px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif',
+          title: '700 28px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif',
+          body: '500 16px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif',
+          bodyBold: '700 16px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif',
+          label: '500 13px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif',
+          labelBold: '700 13px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif',
+        });
+
+        function themeOf(isNext) {
+          return isNext
+            ? { bg: 'paper', fg: 'ink', sub: 'ink2', invBg: 'ink', invFg: 'paper', revBg: 'plate' }
+            : { bg: 'ink', fg: 'paper', sub: 'plate', invBg: 'paper', invFg: 'ink', revBg: 'ink2' };
+        }
+
+        const CASES = [
+          {
+            id: 'correct',
+            title: '1. 正解（指名した人＝犯人）',
+            note: '白地黒。犯人の靴底の欠けの絵を見せて次のラウンドへ',
+            isNext: true,
+            heading: '見抜いた',
+            round: 3,
+            points: 180,
+            items: 3,
+            itemGoal: 3,
+            reason: ['指名した人が犯人だった。', '靴底の欠けがぴったり一致した。'],
+            mode: 'correct',
+          },
+          {
+            id: 'wrong',
+            title: '2. 不正解（別の人を指名）',
+            note: '黒地白。指名した人と本当の犯人を並べ、本当の犯人に「犯人」印＋靴底の欠け',
+            isNext: false,
+            heading: '取り逃がした',
+            round: 3,
+            points: 180,
+            items: 2,
+            itemGoal: 3,
+            reason: ['選んだ人とは別の人が犯人だった。', '次はきっと見つかる。'],
+            mode: 'wrong',
+          },
+          {
+            id: 'timeout',
+            title: '3. 指名しなかった（時間切れ）',
+            note: '黒地白。時間内に選べなかった場合。責めずに本当の犯人と欠けを見せる',
+            isNext: false,
+            heading: '取り逃がした',
+            round: 3,
+            points: 150,
+            items: 1,
+            itemGoal: 3,
+            reason: ['時間内に指名できなかった。', '次は早めにあたりをつけよう。'],
+            mode: 'timeout',
+          },
+          {
+            id: 'stepped',
+            title: '4. 踏みすぎ（既存どおり）',
+            note: '黒地白。指名の話は出さず、既存の偽物振り返りスロットをそのまま表示',
+            isNext: false,
+            heading: '踏みすぎた',
+            round: 3,
+            points: 120,
+            items: 1,
+            itemGoal: 3,
+            reason: ['踏みすぎた。', 'ウンコを踏んだ回数が上限に達した。'],
+            mode: 'stepped',
+            fakeHint: ['偽物は中に気泡。', '本物は面が欠け', 'ている'],
+          },
+        ];
+
+        function drawText(ctx, x, y, text, fontKey, colorKey, align = 'left') {
+          ctx.font = TYPE[fontKey];
+          ctx.fillStyle = UI_COLOR[colorKey];
+          ctx.textAlign = align;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, x, y);
+        }
+
+        function drawLine(ctx, x1, y1, x2, y2, colorKey, lineKey) {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1 + 0.5);
+          ctx.lineTo(x2, y2 + 0.5);
+          ctx.strokeStyle = UI_COLOR[colorKey];
+          ctx.lineWidth = LINE[lineKey];
+          ctx.stroke();
+        }
+
+        function drawDiamond(ctx, x, y, r, fillKey, strokeKey) {
+          ctx.beginPath();
+          ctx.moveTo(x, y - r);
+          ctx.lineTo(x + r, y);
+          ctx.lineTo(x, y + r);
+          ctx.lineTo(x - r, y);
+          ctx.closePath();
+          if (fillKey) {
+            ctx.fillStyle = UI_COLOR[fillKey];
+            ctx.fill();
+          }
+          if (strokeKey) {
+            ctx.strokeStyle = UI_COLOR[strokeKey];
+            ctx.lineWidth = LINE.thin;
+            ctx.stroke();
+          }
+        }
+
+        /** 人物シルエット（結果画面の振り返り用：髪型とコート丈で見分けられる簡易図） */
+        function drawMiniPerson(ctx, cx, bottomY, variant, th) {
+          ctx.save();
+          const fill = UI_COLOR[th.fg];
+          const bg = UI_COLOR[th.bg];
+          const headY = bottomY - 72;
+
+          // 脚
+          ctx.fillStyle = fill;
+          ctx.fillRect(cx - 10, bottomY - 30, 7, 30);
+          ctx.fillRect(cx + 3, bottomY - 30, 7, 30);
+
+          // 胴体・コート
+          ctx.beginPath();
+          if (variant === 'culprit') {
+            // ロングコート＋ボブ髪
+            ctx.moveTo(cx - 14, bottomY - 60);
+            ctx.lineTo(cx + 14, bottomY - 60);
+            ctx.lineTo(cx + 20, bottomY - 16);
+            ctx.lineTo(cx - 20, bottomY - 16);
+          } else {
+            // 短丈ジャケット＋短髪
+            ctx.moveTo(cx - 15, bottomY - 60);
+            ctx.lineTo(cx + 15, bottomY - 60);
+            ctx.lineTo(cx + 13, bottomY - 30);
+            ctx.lineTo(cx - 13, bottomY - 30);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          // 頭
+          ctx.beginPath();
+          ctx.arc(cx, headY, 10, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (variant === 'culprit') {
+            // ボブ髪の膨らみ＋ショルダーバッグの斜め線
+            ctx.fillRect(cx - 12, headY - 2, 24, 12);
+            ctx.strokeStyle = bg;
+            ctx.lineWidth = LINE.bold;
+            ctx.beginPath();
+            ctx.moveTo(cx - 11, bottomY - 58);
+            ctx.lineTo(cx + 12, bottomY - 34);
+            ctx.stroke();
+          } else {
+            // 短髪の分け目ライン
+            ctx.strokeStyle = bg;
+            ctx.lineWidth = LINE.thin;
+            ctx.beginPath();
+            ctx.moveTo(cx - 11, bottomY - 46);
+            ctx.lineTo(cx + 11, bottomY - 46);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        /**
+         * 手描き風の靴底の欠け（円の一部が欠けた靴底）。
+         * 前の丸み・土踏まずのくびれ・かかとの輪郭を描き、右前縁から円弧状に 1 箇所欠けさせる。
+         */
+        function drawChippedSole(ctx, cx, cy, scale, th) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(scale, scale);
+
+          // 手描き風の靴底シルエット（右上に半円状の欠けあり）
+          ctx.beginPath();
+          ctx.moveTo(-14, -26);
+          // つま先上辺
+          ctx.quadraticCurveTo(0, -35, 11, -26);
+          // 右側縁の途中まで進み、円の一部が欠けた切れ込みを作る
+          ctx.quadraticCurveTo(16, -21, 16, -15);
+          // 欠け（内向きに丸くえぐれた形）
+          ctx.arc(17, -7, 8.5, -Math.PI * 0.52, Math.PI * 0.52, true);
+          // 土踏まず〜かかと
+          ctx.quadraticCurveTo(15, 6, 12, 16);
+          ctx.quadraticCurveTo(13, 28, 1, 31);
+          ctx.quadraticCurveTo(-13, 30, -13, 17);
+          ctx.quadraticCurveTo(-11, 6, -15, -6);
+          ctx.quadraticCurveTo(-19, -18, -14, -26);
+          ctx.closePath();
+
+          ctx.fillStyle = UI_COLOR[th.fg];
+          ctx.fill();
+          ctx.strokeStyle = UI_COLOR[th.bg];
+          ctx.lineWidth = LINE.thin;
+          ctx.stroke();
+
+          // 靴底のトレッド（手描き風の短い溝線）
+          ctx.strokeStyle = UI_COLOR[th.bg];
+          ctx.lineWidth = LINE.thin;
+          for (const gy of [-18, -10, 12, 20]) {
+            ctx.beginPath();
+            ctx.moveTo(-8, gy);
+            ctx.lineTo(gy < 0 ? 4 : 7, gy - 1);
+            ctx.stroke();
+          }
+
+          // 欠けの位置を丸印で強調（result-fake.js の窓の丸と同じ二重リング）
+          ctx.beginPath();
+          ctx.arc(13, -7, 11, 0, Math.PI * 2);
+          ctx.strokeStyle = UI_COLOR[th.bg];
+          ctx.lineWidth = LINE.bold;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(13, -7, 13, 0, Math.PI * 2);
+          ctx.strokeStyle = UI_COLOR[th.fg];
+          ctx.lineWidth = LINE.thin;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        /** 既存の踏みすぎ結果用：偽物の結晶（宝石・気泡の窓）の簡易図 */
+        function drawFakeGemSlot(ctx, slot) {
+          const cx = slot.x + slot.w / 2;
+          const cy = slot.y + slot.h * 0.54;
+          ctx.save();
+          ctx.fillStyle = UI_COLOR.ink;
+          ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+          ctx.strokeStyle = UI_COLOR.paper;
+          ctx.lineWidth = LINE.thin;
+          ctx.strokeRect(slot.x + 0.5, slot.y + 0.5, slot.w - 1, slot.h - 1);
+
+          // 多面体の結晶
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 24);
+          ctx.lineTo(cx + 24, cy - 4);
+          ctx.lineTo(cx + 14, cy + 20);
+          ctx.lineTo(cx - 16, cy + 20);
+          ctx.lineTo(cx - 24, cy - 4);
+          ctx.closePath();
+          ctx.fillStyle = UI_COLOR.mute;
+          ctx.fill();
+          ctx.strokeStyle = UI_COLOR.paper;
+          ctx.lineWidth = LINE.thin;
+          ctx.stroke();
+
+          // 気泡と見分けの窓リング
+          ctx.beginPath();
+          ctx.arc(cx - 5, cy, 4, 0, Math.PI * 2);
+          ctx.fillStyle = UI_COLOR.paper;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(cx - 5, cy, 12, 0, Math.PI * 2);
+          ctx.strokeStyle = UI_COLOR.paper;
+          ctx.lineWidth = LINE.bold;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        /** 振り返りカード（4 状態ごとに内容を切り替え、配置規則は共通） */
+        function drawReviewCard(ctx, c, th) {
+          const revY = GRID * 115; // 460px（既存 ui-layout-result.js と同じ開始高さ）
+
+          if (c.mode === 'stepped') {
+            // 踏みすぎは既存どおり（高さ GRID*32 = 128px、指名の話は一切出さない）
+            const revH = GRID * 32;
+            ctx.fillStyle = UI_COLOR[th.revBg];
+            ctx.fillRect(MARGIN, revY, INNER_W, revH);
+            ctx.strokeStyle = UI_COLOR[th.fg];
+            ctx.lineWidth = LINE.bold;
+            ctx.strokeRect(MARGIN + 0.5, revY + 0.5, INNER_W, revH);
+
+            const slot = { x: MARGIN + GAP.l, y: revY + GAP.l, w: GRID * 24, h: GRID * 24 };
+            drawFakeGemSlot(ctx, slot);
+
+            const hintX = slot.x + slot.w + GAP.l;
+            drawText(ctx, hintX, revY + GRID * 6, 'このラウンドの偽物', 'labelBold', th.sub);
+            c.fakeHint.forEach((line, i) => {
+              drawText(ctx, hintX, revY + GRID * 13 + i * GRID * 5, line, 'body', th.fg);
+            });
+            return;
+          }
+
+          // 指名ありの 3 状態：正解・靴底の欠けを見せる振り返り枠（y=460〜692、下ボタン y=740 と 48px 空く）
+          const revH = GRID * 58; // 232px
+          ctx.fillStyle = UI_COLOR[th.revBg];
+          ctx.fillRect(MARGIN, revY, INNER_W, revH);
+          ctx.strokeStyle = UI_COLOR[th.fg];
+          ctx.lineWidth = LINE.bold;
+          ctx.strokeRect(MARGIN + 0.5, revY + 0.5, INNER_W, revH);
+
+          if (c.mode === 'correct') {
+            drawText(ctx, MARGIN + GAP.l, revY + GRID * 6, '正解の記録（指名＝犯人）', 'labelBold', th.sub);
+
+            // 左：犯人シルエット枠
+            const leftBox = { x: MARGIN + GAP.l, y: revY + GRID * 12, w: GRID * 34, h: GRID * 36 };
+            ctx.fillStyle = UI_COLOR[th.bg];
+            ctx.fillRect(leftBox.x, leftBox.y, leftBox.w, leftBox.h);
+            ctx.strokeStyle = UI_COLOR[th.fg];
+            ctx.lineWidth = LINE.thin;
+            ctx.strokeRect(leftBox.x + 0.5, leftBox.y + 0.5, leftBox.w, leftBox.h);
+            drawMiniPerson(ctx, leftBox.x + leftBox.w / 2, leftBox.y + leftBox.h - 22, 'culprit', th);
+            // 犯人タグ（反転）
+            ctx.fillStyle = UI_COLOR[th.invBg];
+            ctx.fillRect(leftBox.x + GRID * 4, leftBox.y + GRID * 2, GRID * 26, GRID * 6);
+            drawText(
+              ctx,
+              leftBox.x + leftBox.w / 2,
+              leftBox.y + GRID * 5,
+              '犯人（一致）',
+              'labelBold',
+              th.invFg,
+              'center',
+            );
+
+            // 右：靴底の欠けの絵＋解説
+            const rightX = leftBox.x + leftBox.w + GAP.l;
+            const rightW = RIGHT_X - GAP.l - rightX;
+            ctx.fillStyle = UI_COLOR[th.bg];
+            ctx.fillRect(rightX, leftBox.y, rightW, leftBox.h);
+            ctx.strokeStyle = UI_COLOR[th.fg];
+            ctx.lineWidth = LINE.thin;
+            ctx.strokeRect(rightX + 0.5, leftBox.y + 0.5, rightW, leftBox.h);
+            drawChippedSole(ctx, rightX + rightW / 2, leftBox.y + GRID * 16, 1.35, th);
+            drawText(
+              ctx,
+              rightX + rightW / 2,
+              leftBox.y + GRID * 31,
+              '犯人の靴底の欠け',
+              'labelBold',
+              th.fg,
+              'center',
+            );
+
+            drawText(
+              ctx,
+              MARGIN + GAP.l,
+              revY + GRID * 53,
+              '自分の靴と同じ欠けを見抜いた。',
+              'label',
+              th.sub,
+            );
+          } else if (c.mode === 'wrong') {
+            drawText(ctx, MARGIN + GAP.l, revY + GRID * 6, '指名した人と本当の犯人', 'labelBold', th.sub);
+
+            // 左：あなたが指名した人
+            const cardY = revY + GRID * 11;
+            const cardH = GRID * 32;
+            const cardW = GRID * 26;
+            const x1 = MARGIN + GAP.l;
+            ctx.fillStyle = UI_COLOR[th.bg];
+            ctx.fillRect(x1, cardY, cardW, cardH);
+            ctx.strokeStyle = UI_COLOR.mute;
+            ctx.lineWidth = LINE.thin;
+            ctx.strokeRect(x1 + 0.5, cardY + 0.5, cardW, cardH);
+            drawMiniPerson(ctx, x1 + cardW / 2, cardY + cardH - 12, 'other', th);
+            drawText(ctx, x1 + cardW / 2, cardY + GRID * 4, '指名した人', 'label', th.sub, 'center');
+
+            // 中央：本当の犯人（「犯人」の反転印）
+            const x2 = x1 + cardW + GAP.s;
+            ctx.fillStyle = UI_COLOR[th.bg];
+            ctx.fillRect(x2, cardY, cardW, cardH);
+            ctx.strokeStyle = UI_COLOR[th.fg];
+            ctx.lineWidth = LINE.bold;
+            ctx.strokeRect(x2 + 0.5, cardY + 0.5, cardW, cardH);
+            drawMiniPerson(ctx, x2 + cardW / 2, cardY + cardH - 12, 'culprit', th);
+            ctx.fillStyle = UI_COLOR[th.invBg];
+            ctx.fillRect(x2 + GRID * 4, cardY + GRID * 2, cardW - GRID * 8, GRID * 6);
+            drawText(ctx, x2 + cardW / 2, cardY + GRID * 5, '犯人', 'labelBold', th.invFg, 'center');
+
+            // 右：本当の犯人の靴底の欠け
+            const x3 = x2 + cardW + GAP.s;
+            const w3 = RIGHT_X - GAP.l - x3;
+            ctx.fillStyle = UI_COLOR[th.bg];
+            ctx.fillRect(x3, cardY, w3, cardH);
+            ctx.strokeStyle = UI_COLOR[th.fg];
+            ctx.lineWidth = LINE.thin;
+            ctx.strokeRect(x3 + 0.5, cardY + 0.5, w3, cardH);
+            drawChippedSole(ctx, x3 + w3 / 2, cardY + GRID * 14, 1.15, th);
+            drawText(ctx, x3 + w3 / 2, cardY + GRID * 28, '靴底の欠け', 'labelBold', th.fg, 'center');
+
+            drawText(
+              ctx,
+              MARGIN + GAP.l,
+              revY + GRID * 49,
+              '本当の犯人の靴底には丸い欠けがあった。',
+              'label',
+              th.fg,
+            );
+            drawText(ctx, MARGIN + GAP.l, revY + GRID * 54, '次はきっと見分けられる。', 'label', th.sub);
+          } else {
+            // 指名しなかった（時間切れ）
+            drawText(
+              ctx,
+              MARGIN + GAP.l,
+              revY + GRID * 6,
+              '時間切れ（未指名）— 本当の犯人',
+              'labelBold',
+              th.sub,
+            );
+
+            const leftBox = { x: MARGIN + GAP.l, y: revY + GRID * 12, w: GRID * 34, h: GRID * 34 };
+            ctx.fillStyle = UI_COLOR[th.bg];
+            ctx.fillRect(leftBox.x, leftBox.y, leftBox.w, leftBox.h);
+            ctx.strokeStyle = UI_COLOR[th.fg];
+            ctx.lineWidth = LINE.bold;
+            ctx.strokeRect(leftBox.x + 0.5, leftBox.y + 0.5, leftBox.w, leftBox.h);
+            drawMiniPerson(ctx, leftBox.x + leftBox.w / 2, leftBox.y + leftBox.h - 14, 'culprit', th);
+            ctx.fillStyle = UI_COLOR[th.invBg];
+            ctx.fillRect(leftBox.x + GRID * 6, leftBox.y + GRID * 2, GRID * 22, GRID * 6);
+            drawText(
+              ctx,
+              leftBox.x + leftBox.w / 2,
+              leftBox.y + GRID * 5,
+              '犯人',
+              'labelBold',
+              th.invFg,
+              'center',
+            );
+
+            const rightX = leftBox.x + leftBox.w + GAP.l;
+            const rightW = RIGHT_X - GAP.l - rightX;
+            ctx.fillStyle = UI_COLOR[th.bg];
+            ctx.fillRect(rightX, leftBox.y, rightW, leftBox.h);
+            ctx.strokeStyle = UI_COLOR[th.fg];
+            ctx.lineWidth = LINE.thin;
+            ctx.strokeRect(rightX + 0.5, leftBox.y + 0.5, rightW, leftBox.h);
+            drawChippedSole(ctx, rightX + rightW / 2, leftBox.y + GRID * 15, 1.28, th);
+            drawText(
+              ctx,
+              rightX + rightW / 2,
+              leftBox.y + GRID * 30,
+              '犯人の靴底の欠け',
+              'labelBold',
+              th.fg,
+              'center',
+            );
+
+            drawText(
+              ctx,
+              MARGIN + GAP.l,
+              revY + GRID * 52,
+              '迷ったら仮で選んでおくと安心。次は見つかる。',
+              'label',
+              th.sub,
+            );
+          }
+        }
+
+        function renderCase(canvas, c, showRestartButton) {
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = SCREEN.width * dpr;
+          canvas.height = SCREEN.height * dpr;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+
+          const th = themeOf(c.isNext);
+          ctx.fillStyle = UI_COLOR[th.bg];
+          ctx.fillRect(0, 0, SCREEN.width, SCREEN.height);
+
+          // 上段（ui-layout-result.js の buildTop と同じ座標）
+          drawText(ctx, MARGIN, GRID * 14, c.isNext ? '次のラウンドへ' : 'ゲームオーバー', 'label', th.sub);
+          drawText(ctx, MARGIN, GRID * 26, c.heading, 'display', th.fg);
+          drawLine(ctx, MARGIN, GRID * 36, RIGHT_X, GRID * 36, th.fg, 'bold');
+
+          const [cellY, cellH, colR] = [GRID * 42, GRID * 28, MARGIN + HALF_W];
+          ctx.fillStyle = UI_COLOR[th.invBg];
+          ctx.fillRect(MARGIN, cellY, HALF_W, cellH);
+          ctx.strokeStyle = UI_COLOR[th.fg];
+          ctx.lineWidth = LINE.bold;
+          ctx.strokeRect(MARGIN + 0.5, cellY + 0.5, INNER_W, cellH);
+
+          const unitX = MARGIN + GAP.l + String(c.round).length * GRID * 6 + GRID;
+          drawText(ctx, MARGIN + GAP.l, cellY + GRID * 5, 'ラウンド', 'label', th.invFg);
+          drawText(ctx, MARGIN + GAP.l, cellY + GRID * 14, String(c.round), 'title', th.invFg);
+          drawText(ctx, unitX, cellY + GRID * 15, '面', 'bodyBold', th.invFg);
+          drawText(
+            ctx,
+            MARGIN + GAP.l,
+            cellY + GRID * 23,
+            c.isNext ? `次は ${c.round + 1} 面` : '1 面からやり直し',
+            'label',
+            th.invFg,
+          );
+
+          drawText(ctx, colR + GAP.l, cellY + GRID * 5, '点数', 'label', th.sub);
+          drawText(ctx, colR + GAP.l, cellY + GRID * 14, String(c.points), 'title', th.fg);
+          drawText(
+            ctx,
+            colR + GAP.l,
+            cellY + GRID * 23,
+            c.isNext ? '持ち越し' : '持ち越しなし',
+            'label',
+            th.sub,
+          );
+
+          c.reason.forEach((line, i) => {
+            drawText(ctx, MARGIN, GRID * 79 + i * GAP.xl, line, 'body', th.fg);
+          });
+
+          // 拾った本物の行（ui-layout-result.js と同じ座標）
+          const [rowTop, rowMid, rowBot] = [GRID * 95, GRID * 102, GRID * 109];
+          drawLine(ctx, MARGIN, rowTop, RIGHT_X, rowTop, 'mute', 'thin');
+          drawLine(ctx, MARGIN, rowBot, RIGHT_X, rowBot, 'mute', 'thin');
+          drawText(
+            ctx,
+            MARGIN,
+            rowMid,
+            c.isNext ? '拾った本物' : `拾った本物（速さの目安 ${c.itemGoal}）`,
+            'label',
+            th.sub,
+          );
+          drawText(ctx, RIGHT_X, rowMid, `${c.items} / ${c.itemGoal} 個`, 'bodyBold', th.fg, 'right');
+
+          const dRight = RIGHT_X - GRID * 21;
+          for (let i = 0; i < c.itemGoal; i++) {
+            const cx = dRight - PIP_R - (c.itemGoal - 1 - i) * PIP_STEP;
+            if (i < c.items) {
+              drawDiamond(ctx, cx, rowMid, PIP_R, th.fg, th.fg);
+            } else {
+              drawDiamond(ctx, cx, rowMid, PIP_R, null, 'mute');
+            }
+          }
+
+          // 振り返りカード
+          drawReviewCard(ctx, c, th);
+
+          // 下段ボタン（誤タップ防止 0.8 秒のあいだは既存 result.js と同様に非表示）
+          if (showRestartButton) {
+            const [btnY, btnH] = [GRID * 185, GRID * 14];
+            ctx.fillStyle = UI_COLOR[th.invBg];
+            ctx.fillRect(MARGIN, btnY, INNER_W, btnH);
+            drawText(
+              ctx,
+              SCREEN.width / 2,
+              btnY + btnH / 2,
+              c.isNext ? 'タップで次へ' : 'タップでもう一度',
+              'bodyBold',
+              th.invFg,
+              'center',
+            );
+          }
+        }
+
+        const board = document.getElementById('board');
+        const entries = [];
+        for (const c of CASES) {
+          const panel = document.createElement('section');
+          panel.className = 'panel';
+          const head = document.createElement('div');
+          head.className = 'panel-head';
+          const hTitle = document.createElement('div');
+          hTitle.className = 'panel-title';
+          hTitle.textContent = c.title;
+          const hNote = document.createElement('div');
+          hNote.className = 'panel-note';
+          hNote.textContent = c.note;
+          head.append(hTitle, hNote);
+
+          const canvas = document.createElement('canvas');
+          canvas.setAttribute('aria-label', c.title);
+          panel.append(head, canvas);
+          board.appendChild(panel);
+          entries.push({ canvas, c });
+        }
+
+        let showButton = true;
+        let lockTimer = null;
+        const statusEl = document.getElementById('lock-status');
+        const btnLock = document.getElementById('btn-lock');
+
+        function redrawAll() {
+          for (const e of entries) renderCase(e.canvas, e.c, showButton);
+        }
+
+        btnLock.addEventListener('click', () => {
+          if (lockTimer) clearTimeout(lockTimer);
+          showButton = false;
+          statusEl.textContent = '0.8 秒ロック中（ボタン非表示）…';
+          redrawAll();
+          lockTimer = setTimeout(() => {
+            showButton = true;
+            statusEl.textContent = '受付中（0.8 秒経過・ボタン表示）';
+            redrawAll();
+          }, RESTART_LOCK_MS);
+        });
+
+        redrawAll();
+        window.addEventListener('resize', redrawAll);
+      })();
+    </script>
+  </body>
+</html>

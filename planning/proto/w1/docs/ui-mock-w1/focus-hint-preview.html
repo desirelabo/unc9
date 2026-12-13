@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AIS-12 ピントの合い具合ヒント（見本・白黒）</title>
+    <style>
+      /* ui-tokens.js の白黒 5 段のみ。外部通信なし。画面は揺らさない */
+      :root {
+        --ink: #111111;
+        --ink2: #353535;
+        --mute: #6e6e6e;
+        --plate: #e8e8e8;
+        --paper: #ffffff;
+        --line-thin: 1px;
+        --line-bold: 2px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        border-radius: 0;
+        box-shadow: none;
+        text-shadow: none;
+      }
+
+      body {
+        margin: 0;
+        background: var(--plate);
+        color: var(--ink);
+        font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+        font-size: 15px;
+        line-height: 1.4;
+      }
+
+      header {
+        background: var(--paper);
+        border-bottom: var(--line-bold) solid var(--ink);
+        padding: 16px 24px;
+      }
+
+      h1 {
+        margin: 0 0 4px;
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      .lead {
+        margin: 0;
+        font-size: 13px;
+        color: var(--ink2);
+      }
+
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 20px 16px 36px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+      }
+
+      .card {
+        background: var(--paper);
+        border: var(--line-thin) solid var(--ink2);
+      }
+
+      .card-head {
+        padding: 10px 12px;
+        border-bottom: var(--line-thin) solid var(--ink2);
+      }
+
+      .card-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .card-meta {
+        font-size: 13px;
+        color: var(--mute);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stage {
+        background: var(--plate);
+        display: flex;
+        justify-content: center;
+        padding: 8px 0;
+      }
+
+      canvas {
+        display: block;
+      }
+
+      .lab {
+        margin-top: 24px;
+        background: var(--paper);
+        border: var(--line-bold) solid var(--ink);
+        padding: 16px;
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 20px;
+        align-items: center;
+      }
+
+      @media (max-width: 640px) {
+        .lab {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .lab-stage {
+        background: var(--plate);
+        border: var(--line-thin) solid var(--ink2);
+        display: flex;
+        justify-content: center;
+        padding: 8px;
+      }
+
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .controls h2 {
+        margin: 0;
+        font-size: 16px;
+      }
+
+      .ctrl-row {
+        display: grid;
+        grid-template-columns: 120px 1fr 72px;
+        gap: 12px;
+        align-items: center;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .ctrl-row input[type='range'] {
+        width: 100%;
+        accent-color: var(--ink);
+      }
+
+      .toggle-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        font-size: 13px;
+      }
+
+      .readout {
+        padding: 8px 12px;
+        background: var(--plate);
+        border: var(--line-thin) solid var(--ink2);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>AIS-12 ピントの合い具合ヒント（白黒・見本）</h1>
+      <p class="lead">
+        既存のピントリング（ui-layout-hud.js：対数縦軸 0.8〜12m）の横に、band（none / far / near /
+        on）と向き（▲ 遠く / ▼ 近く）を添える。on は黒地白字の反転で一目で判別でき、点滅は最大 1.5Hz（1 秒に 2
+        回以下）・揺れなし。
+      </p>
+    </header>
+
+    <main>
+      <section class="grid" id="grid" aria-label="4 帯の比較"></section>
+
+      <section class="lab" aria-label="インタラクティブ確認">
+        <div class="lab-stage">
+          <canvas id="lab-canvas" width="188" height="211"></canvas>
+        </div>
+        <div class="controls">
+          <h2>動作テスト（focusHint のリアルタイム確認）</h2>
+          <label class="ctrl-row">
+            <span>犯人の距離 dz</span>
+            <input id="in-dz" type="range" min="0.9" max="5.0" step="0.05" value="3.0" />
+            <strong id="out-dz">3.00 m</strong>
+          </label>
+          <label class="ctrl-row">
+            <span>現在の焦点 focus</span>
+            <input id="in-focus" type="range" min="0.8" max="9.0" step="0.05" value="2.1" />
+            <strong id="out-focus">2.10 m</strong>
+          </label>
+          <div class="toggle-row">
+            <label><input id="in-null" type="checkbox" /> 犯人が見えない／5m 超（dz = null）</label>
+            <label><input id="in-pulse" type="checkbox" checked /> 緩やかな点滅（1.5Hz・opacity のみ）</label>
+          </div>
+          <div class="readout" id="lab-out"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        // constants.js / ui-tokens.js と同一の定数
+        const FOCUS = Object.freeze({ min: 0.8, max: 12 });
+        const CLUE = Object.freeze({ range: 5, maxDiopter: 0.06 });
+        const NEAR_MULT = 4;
+        const UI_COLOR = Object.freeze({
+          ink: '#111111',
+          ink2: '#353535',
+          mute: '#6e6e6e',
+          plate: '#e8e8e8',
+          paper: '#ffffff',
+        });
+        const GRID = 4;
+        const GAP = Object.freeze({ s: 8, m: 12, l: 16 });
+        const LINE = Object.freeze({ thin: 1, bold: 2 });
+        const ALPHA = Object.freeze({ half: 0.5, most: 0.75 });
+
+        const CW = 188; // 右列 138px + ヒント帯 50px
+        const CH = 211; // HUD_ZONE.height と同じ高さ
+        const RING_TOP = GRID * 4;
+        const RING_BOT = GRID * 42;
+        const RING_TICKS = [1, 2, 4, 8];
+        const LN_MIN = Math.log(FOCUS.min);
+        const LN_SPAN = Math.log(FOCUS.max) - LN_MIN;
+
+        /** src/core/focus-hint.js と同一の純粋関数 */
+        function focusHint(q) {
+          if (!q || typeof q.dz !== 'number' || !Number.isFinite(q.dz) || q.dz <= 0) {
+            return { band: 'none', direction: 0, error: Number.POSITIVE_INFINITY };
+          }
+          if (typeof q.focus !== 'number' || !Number.isFinite(q.focus) || q.focus <= 0) {
+            return { band: 'none', direction: 0, error: Number.POSITIVE_INFINITY };
+          }
+          const error = Math.abs(1 / q.dz - 1 / q.focus);
+          const band =
+            error <= CLUE.maxDiopter ? 'on' : error <= CLUE.maxDiopter * NEAR_MULT ? 'near' : 'far';
+          const direction = band === 'on' ? 0 : q.dz > q.focus ? 1 : -1;
+          return { band, direction, error };
+        }
+
+        function focusToY(f) {
+          const clamped = Math.max(FOCUS.min, Math.min(FOCUS.max, f));
+          const ratio = (Math.log(clamped) - LN_MIN) / LN_SPAN;
+          return RING_BOT - ratio * (RING_BOT - RING_TOP);
+        }
+
+        /** 三角矢印（dir: 'up' | 'down' | 'right'） */
+        function drawTri(ctx, x, y, size, dir, fill, stroke) {
+          const h = size * 0.8;
+          const half = size / 2;
+          ctx.beginPath();
+          if (dir === 'right') {
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - h, y - half);
+            ctx.lineTo(x - h, y + half);
+          } else if (dir === 'up') {
+            ctx.moveTo(x, y - h / 2);
+            ctx.lineTo(x - half, y + h / 2);
+            ctx.lineTo(x + half, y + h / 2);
+          } else {
+            ctx.moveTo(x, y + h / 2);
+            ctx.lineTo(x - half, y - h / 2);
+            ctx.lineTo(x + half, y - h / 2);
+          }
+          ctx.closePath();
+          if (fill) {
+            ctx.fillStyle = fill;
+            ctx.fill();
+          }
+          if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = LINE.thin;
+            ctx.stroke();
+          }
+        }
+
+        /**
+         * ピントリング＋右側のヒント帯を描く（幅 188 × 高さ 211）。
+         * 左 0..138：既存の ui-layout-hud.js の右列（読み出し＋縦の対数目盛り）
+         * 右 142..184：band に応じたヒント表示（none / far / near / on）
+         */
+        function drawRingWithHint(canvas, { focus, dz, reach = 6.5 }, phase01, pulseEnabled) {
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = CW * dpr;
+          canvas.height = CH * dpr;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+
+          const hint = focusHint({ dz, focus });
+          const isOn = hint.band === 'on';
+          const isNear = hint.band === 'near';
+          const isFar = hint.band === 'far';
+
+          // 背景（操作域 plate）
+          ctx.fillStyle = UI_COLOR.plate;
+          ctx.fillRect(0, 0, CW, CH);
+
+          // 既存 HUD 右列の寸法をそのまま再現
+          const readX = GAP.s;
+          const readW = GRID * 19; // 76px
+          const readY = GRID * 12;
+          const axisX = GRID * 25; // 100px
+          const reachY = focusToY(reach);
+          const focusY = focusToY(focus);
+
+          // 読み出しボックス（on のときは外周に二重枠を付けて一致を強調）
+          ctx.font = '500 13px sans-serif';
+          ctx.fillStyle = UI_COLOR.ink2;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('ピント', readX, GRID * 8);
+
+          ctx.fillStyle = UI_COLOR.ink;
+          ctx.fillRect(readX, readY, readW, GRID * 10);
+          if (isOn) {
+            ctx.strokeStyle = UI_COLOR.paper;
+            ctx.lineWidth = LINE.bold;
+            ctx.strokeRect(readX + 2, readY + 2, readW - 4, GRID * 10 - 4);
+          }
+
+          ctx.font = '700 22px sans-serif';
+          ctx.fillStyle = UI_COLOR.paper;
+          ctx.textAlign = 'right';
+          ctx.fillText(focus.toFixed(1), readX + readW - GRID * 5, readY + GRID * 5);
+          ctx.font = '500 13px sans-serif';
+          ctx.fillText('m', readX + readW - GRID, readY + GRID * 6);
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = UI_COLOR.ink2;
+          ctx.fillText(`上限 ${reach.toFixed(1)}m`, readX, GRID * 26);
+
+          // 読み出し下にも短い日本語ヒント（方向・状態）を添える
+          const subY = GRID * 34;
+          if (isOn) {
+            ctx.fillStyle = UI_COLOR.ink;
+            ctx.fillRect(readX, subY - 10, readW, 24);
+            ctx.font = '700 13px sans-serif';
+            ctx.fillStyle = UI_COLOR.paper;
+            ctx.textAlign = 'center';
+            ctx.fillText('ピント合致', readX + readW / 2, subY + 2);
+          } else if (isNear || isFar) {
+            const dirLabel = hint.direction > 0 ? '遠くへ' : '近くへ';
+            const prefix = isNear ? 'あと少し' : 'もっと';
+            ctx.fillStyle = UI_COLOR.paper;
+            ctx.fillRect(readX, subY - 10, readW, 24);
+            ctx.strokeStyle = isNear ? UI_COLOR.ink : UI_COLOR.mute;
+            ctx.lineWidth = isNear ? LINE.bold : LINE.thin;
+            ctx.strokeRect(readX + 0.5, subY - 9.5, readW - 1, 23);
+            ctx.font = '700 13px sans-serif';
+            ctx.fillStyle = isNear ? UI_COLOR.ink : UI_COLOR.ink2;
+            ctx.textAlign = 'center';
+            ctx.fillText(`${prefix}${dirLabel}`, readX + readW / 2, subY + 2);
+          } else {
+            ctx.font = '500 13px sans-serif';
+            ctx.fillStyle = UI_COLOR.mute;
+            ctx.textAlign = 'left';
+            ctx.fillText('対象なし', readX, subY + 2);
+          }
+
+          // 縦軸（届く上限 reach で太さと濃さを分ける）
+          ctx.strokeStyle = UI_COLOR.mute;
+          ctx.lineWidth = LINE.thin;
+          ctx.beginPath();
+          ctx.moveTo(axisX + 0.5, RING_TOP);
+          ctx.lineTo(axisX + 0.5, reachY);
+          ctx.stroke();
+
+          ctx.strokeStyle = UI_COLOR.ink;
+          ctx.lineWidth = LINE.bold;
+          ctx.beginPath();
+          ctx.moveTo(axisX, reachY);
+          ctx.lineTo(axisX, RING_BOT);
+          ctx.stroke();
+
+          // 上限バー
+          ctx.beginPath();
+          ctx.moveTo(axisX - GRID, reachY);
+          ctx.lineTo(axisX + GAP.m, reachY);
+          ctx.stroke();
+
+          // 目盛り 1m・2m・4m・8m
+          for (const dist of RING_TICKS) {
+            const ty = focusToY(dist);
+            const beyond = dist > reach;
+            ctx.save();
+            ctx.globalAlpha = beyond ? ALPHA.half : 1;
+            ctx.strokeStyle = beyond ? UI_COLOR.mute : UI_COLOR.ink;
+            ctx.lineWidth = LINE.thin;
+            ctx.beginPath();
+            ctx.moveTo(axisX, ty + 0.5);
+            ctx.lineTo(axisX + GAP.s, ty + 0.5);
+            ctx.stroke();
+
+            ctx.font = '700 13px sans-serif';
+            ctx.fillStyle = beyond ? UI_COLOR.mute : UI_COLOR.ink;
+            ctx.textAlign = 'right';
+            ctx.fillText(`${dist}m`, 136, ty);
+            ctx.restore();
+          }
+
+          // 焦点ポインタ（on のときは軸上に反転の帯を敷く）
+          if (isOn) {
+            ctx.fillStyle = UI_COLOR.ink;
+            ctx.fillRect(axisX - 2, focusY - 8, 40, 16);
+            drawTri(ctx, axisX, focusY, GRID * 3, 'right', UI_COLOR.ink, null);
+            ctx.font = '700 13px sans-serif';
+            ctx.fillStyle = UI_COLOR.paper;
+            ctx.textAlign = 'center';
+            ctx.fillText('OK', axisX + 19, focusY + 0.5);
+          } else {
+            drawTri(ctx, axisX, focusY, GRID * 3, 'right', UI_COLOR.ink, null);
+          }
+
+          // 右側の専用ヒント帯（x = 144..184、高さ RING_TOP..RING_BOT）
+          const bandX = 144;
+          const bandW = 38;
+          const bandH = RING_BOT - RING_TOP;
+          const midX = bandX + bandW / 2;
+          const midY = RING_TOP + bandH / 2;
+
+          // 点滅は 1.5Hz（1 秒に 1.5 回 <= 2 回）、opacity のみ（画面は一切揺らさない）
+          const blinkAlpha = pulseEnabled && phase01 < 0.5 ? ALPHA.most : 1;
+
+          ctx.save();
+          if (hint.band === 'none') {
+            ctx.strokeStyle = UI_COLOR.mute;
+            ctx.lineWidth = LINE.thin;
+            ctx.globalAlpha = ALPHA.half;
+            ctx.strokeRect(bandX + 0.5, RING_TOP + 0.5, bandW - 1, bandH - 1);
+            ctx.font = '500 13px sans-serif';
+            ctx.fillStyle = UI_COLOR.mute;
+            ctx.textAlign = 'center';
+            ctx.fillText('—', midX, midY);
+          } else if (hint.band === 'far') {
+            // 大きくずれ：枠は thin・plate 地、二重矢印（▲▲ または ▼▼）で方向を大きく示す
+            ctx.fillStyle = UI_COLOR.paper;
+            ctx.fillRect(bandX, RING_TOP, bandW, bandH);
+            ctx.strokeStyle = UI_COLOR.ink2;
+            ctx.lineWidth = LINE.thin;
+            ctx.strokeRect(bandX + 0.5, RING_TOP + 0.5, bandW - 1, bandH - 1);
+
+            const dir = hint.direction > 0 ? 'up' : 'down';
+            const step = hint.direction > 0 ? -1 : 1;
+            drawTri(ctx, midX, midY - 14 * step, 14, dir, UI_COLOR.ink2, null);
+            drawTri(ctx, midX, midY + 2 * step, 14, dir, UI_COLOR.mute, null);
+            ctx.font = '700 13px sans-serif';
+            ctx.fillStyle = UI_COLOR.ink2;
+            ctx.textAlign = 'center';
+            ctx.fillText(
+              hint.direction > 0 ? '遠く' : '近く',
+              midX,
+              hint.direction > 0 ? RING_TOP + 16 : RING_BOT - 16,
+            );
+          } else if (hint.band === 'near') {
+            // 近い（あと少し）：太枠＋白地に濃い単矢印（1.5Hz で薄れのみ）
+            ctx.fillStyle = UI_COLOR.paper;
+            ctx.fillRect(bandX, RING_TOP, bandW, bandH);
+            ctx.strokeStyle = UI_COLOR.ink;
+            ctx.lineWidth = LINE.bold;
+            ctx.strokeRect(bandX + 0.5, RING_TOP + 0.5, bandW - 1, bandH - 1);
+
+            ctx.globalAlpha = blinkAlpha;
+            const dir = hint.direction > 0 ? 'up' : 'down';
+            drawTri(ctx, midX, midY, 16, dir, UI_COLOR.ink, null);
+            ctx.font = '700 13px sans-serif';
+            ctx.fillStyle = UI_COLOR.ink;
+            ctx.textAlign = 'center';
+            ctx.fillText(hint.direction > 0 ? '少し' : '少し', midX, midY - 26);
+            ctx.fillText(hint.direction > 0 ? '上' : '下', midX, midY + 26);
+          } else {
+            // on（合っている）：全面を黒地白字に反転し、一目でわかる（点滅なし・揺れなし）
+            ctx.fillStyle = UI_COLOR.ink;
+            ctx.fillRect(bandX, RING_TOP, bandW, bandH);
+
+            // 中央に白い横線＋縦書き「合致」
+            ctx.strokeStyle = UI_COLOR.paper;
+            ctx.lineWidth = LINE.bold;
+            ctx.beginPath();
+            ctx.moveTo(bandX + 6, RING_TOP + 16);
+            ctx.lineTo(bandX + bandW - 6, RING_TOP + 16);
+            ctx.moveTo(bandX + 6, RING_BOT - 16);
+            ctx.lineTo(bandX + bandW - 6, RING_BOT - 16);
+            ctx.stroke();
+
+            ctx.font = '700 16px sans-serif';
+            ctx.fillStyle = UI_COLOR.paper;
+            ctx.textAlign = 'center';
+            ctx.fillText('合', midX, midY - 12);
+            ctx.fillText('致', midX, midY + 12);
+          }
+          ctx.restore();
+
+          // 下段の帯名ラベル（検証用）
+          ctx.font = '500 13px sans-serif';
+          ctx.fillStyle = UI_COLOR.ink2;
+          ctx.textAlign = 'center';
+          ctx.fillText(`band: ${hint.band}`, CW / 2, CH - 12);
+        }
+
+        const PRESETS = [
+          { title: '1. none（対象なし）', dz: null, focus: 3.0, note: '犯人が見えない・5m 超' },
+          { title: '2. far（もっと遠く）', dz: 4.0, focus: 1.4, note: '誤差 0.46 D > 0.24 D（▲ 遠くへ）' },
+          {
+            title: '3. near（少し近く）',
+            dz: 2.4,
+            focus: 3.4,
+            note: '誤差 0.12 D（0.06〜0.24 D・▼ 近くへ）',
+          },
+          {
+            title: '4. on（ピント合致）',
+            dz: 3.0,
+            focus: 3.1,
+            note: '誤差 0.01 D <= 0.06 D（黒地白字で反転）',
+          },
+        ];
+
+        const grid = document.getElementById('grid');
+        const cards = [];
+        for (const p of PRESETS) {
+          const card = document.createElement('article');
+          card.className = 'card';
+          const head = document.createElement('div');
+          head.className = 'card-head';
+          const t = document.createElement('div');
+          t.className = 'card-title';
+          t.textContent = p.title;
+          const m = document.createElement('div');
+          m.className = 'card-meta';
+          m.textContent = p.note;
+          head.append(t, m);
+
+          const stage = document.createElement('div');
+          stage.className = 'stage';
+          const canvas = document.createElement('canvas');
+          canvas.style.width = `${CW}px`;
+          canvas.style.height = `${CH}px`;
+          stage.appendChild(canvas);
+
+          card.append(head, stage);
+          grid.appendChild(card);
+          cards.push({ canvas, preset: p });
+        }
+
+        const labCanvas = document.getElementById('lab-canvas');
+        labCanvas.style.width = `${CW}px`;
+        labCanvas.style.height = `${CH}px`;
+        const inDz = document.getElementById('in-dz');
+        const inFocus = document.getElementById('in-focus');
+        const inNull = document.getElementById('in-null');
+        const inPulse = document.getElementById('in-pulse');
+        const outDz = document.getElementById('out-dz');
+        const outFocus = document.getElementById('out-focus');
+        const labOut = document.getElementById('lab-out');
+
+        function renderAll(nowMs) {
+          // 1.5Hz（667ms 周期 <= 1 秒に 2 回）
+          const phase01 = (nowMs % 667) / 667;
+          const pulse = inPulse.checked;
+
+          for (const c of cards) {
+            drawRingWithHint(c.canvas, c.preset, phase01, pulse);
+          }
+
+          const dz = inNull.checked ? null : Number(inDz.value);
+          const focus = Number(inFocus.value);
+          outDz.textContent = dz === null ? 'null' : `${dz.toFixed(2)} m`;
+          outFocus.textContent = `${focus.toFixed(2)} m`;
+          const res = focusHint({ dz, focus });
+          const errStr = Number.isFinite(res.error) ? `${res.error.toFixed(4)} D` : 'Infinity';
+          labOut.textContent = `focusHint({ dz: ${dz === null ? 'null' : dz.toFixed(2)}, focus: ${focus.toFixed(2)} }) => { band: '${res.band}', direction: ${res.direction}, error: ${errStr} }`;
+          drawRingWithHint(labCanvas, { dz, focus }, phase01, pulse);
+        }
+
+        function tick(now) {
+          renderAll(now);
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>

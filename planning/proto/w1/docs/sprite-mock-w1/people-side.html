@@ -1,0 +1,1111 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AIS-14 横向きに歩く人（見本・白黒・8 人×左右 4 コマ＋実寸）</title>
+    <style>
+      /* 白黒灰のみ・外部通信なし・単一ファイル */
+      :root {
+        --bg: #ececec;
+        --paper: #f7f7f7;
+        --card: #e4e4e4;
+        --ink: #141414;
+        --ink2: #3a3a3a;
+        --mute: #666666;
+        --line: #bdbdbd;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 16px 12px 40px;
+      }
+
+      header {
+        border-bottom: 2px solid var(--ink);
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+      }
+
+      h1 {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+
+      .lead {
+        font-size: 12px;
+        color: var(--ink2);
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+        align-items: center;
+      }
+
+      button {
+        appearance: none;
+        background: var(--paper);
+        color: var(--ink);
+        border: 1px solid var(--ink);
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--paper);
+      }
+
+      section {
+        margin-top: 24px;
+      }
+
+      .sec-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+        border-bottom: 1px solid var(--ink2);
+        padding-bottom: 4px;
+        margin-bottom: 12px;
+      }
+
+      .sec-head h2 {
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .sec-note {
+        font-size: 11px;
+        color: var(--mute);
+      }
+
+      .real-box {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        padding: 12px;
+        margin-bottom: 12px;
+        overflow-x: auto;
+      }
+
+      .real-cap {
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        color: var(--ink);
+      }
+
+      .real-box canvas {
+        display: block;
+        background: var(--card);
+        border: 1px solid var(--line);
+      }
+
+      .person-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .person-card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        padding: 10px 12px;
+      }
+
+      .person-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .person-title {
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .person-desc {
+        font-size: 11px;
+        color: var(--ink2);
+      }
+
+      .dir-rows {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 10px;
+      }
+
+      .dir-block {
+        background: var(--card);
+        border: 1px solid var(--line);
+        padding: 6px 8px 8px;
+      }
+
+      .dir-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--ink2);
+        margin-bottom: 4px;
+      }
+
+      .dir-block canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      footer {
+        margin-top: 24px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+        font-size: 11px;
+        color: var(--mute);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>AIS-14 横向きに歩く人（白黒・8 人×左右 4 コマ＋実寸 100px / 40px）</h1>
+        <p class="lead">
+          people-back.html の 8 人（M1〜M4・F1〜F4）を横向きに描き分け。左向きは右向きの鏡像を基本とし、
+          かばんの持ち手側（右持ち＝右向きで手前・左向きで奥／左持ち＝左向きで手前・右向きで奥）を左右で正しく反転させている。
+        </p>
+        <div class="controls">
+          <button id="btn-anim" type="button" aria-pressed="true">実寸の歩行再生：ON</button>
+          <span class="sec-note">4 コマ周期（脚の入れ替わり・重心の上下・腕の添え振り）</span>
+        </div>
+      </header>
+
+      <section aria-labelledby="h-real">
+        <div class="sec-head">
+          <h2 id="h-real">1. 実寸の並び（高さ 100px・40px／右向き・左向き）</h2>
+          <span class="sec-note">ゲーム画面の横断歩行者サイズで 8 人の見分けを確認</span>
+        </div>
+        <div class="real-box">
+          <div class="real-cap">実寸 100px（上段：右向き → ／ 下段：← 左向き）</div>
+          <canvas id="canvas-100" width="960" height="270" aria-label="実寸 100px の 8 人並び"></canvas>
+        </div>
+        <div class="real-box">
+          <div class="real-cap">実寸 40px（上段：右向き → ／ 下段：← 左向き）</div>
+          <canvas id="canvas-40" width="960" height="132" aria-label="実寸 40px の 8 人並び"></canvas>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-sheet">
+        <div class="sec-head">
+          <h2 id="h-sheet">2. 8 人それぞれの横向き 4 コマ（右向き・左向き）</h2>
+          <span class="sec-note"
+            >コマ 1：右脚前 ／ コマ 2：右支え通過 ／ コマ 3：左脚前 ／ コマ 4：左支え通過</span
+          >
+        </div>
+        <div id="person-list" class="person-list"></div>
+      </section>
+
+      <footer>
+        白黒灰の Canvas 2D のみで描画。外部ライブラリ・外部通信なし。腕は体に添えた簡潔なシルエットで構成。
+      </footer>
+    </div>
+
+    <script>
+      (() => {
+        // people-back.html と同じ 8 人（髪型・コート丈・かばん・明暗トーンを対応）
+        const CAST = [
+          {
+            id: 'M1',
+            name: '男性 1：短髪・ジャケット',
+            desc: '刈り上げ短髪／短めスーツ上着／右手ブリーフケース',
+            sex: 'M',
+            headRatio: 7.8,
+            hair: 'shortCrop',
+            coat: 'jacket',
+            pants: 'slim',
+            bag: 'briefcaseR',
+            bagSide: 'R',
+            tone: { coat: '#242424', pants: '#181818', hair: '#121212', skin: '#868686', bag: '#111111' },
+          },
+          {
+            id: 'M2',
+            name: '男性 2：ロングコート',
+            desc: '丸み短髪／ロングコート／背中に大きめリュック',
+            sex: 'M',
+            headRatio: 8.0,
+            hair: 'shortRound',
+            coat: 'longCoat',
+            pants: 'straight',
+            bag: 'backpack',
+            bagSide: 'B',
+            tone: { coat: '#3c3c3c', pants: '#1b1b1b', hair: '#151515', skin: '#888888', bag: '#171717' },
+          },
+          {
+            id: 'M3',
+            name: '男性 3：中丈コート',
+            desc: '癖っ毛短髪／中丈ステンカラー／斜め掛けメッセンジャー（左腰）',
+            sex: 'M',
+            headRatio: 7.6,
+            hair: 'shortWave',
+            coat: 'midCoat',
+            pants: 'straight',
+            bag: 'messenger',
+            bagSide: 'L',
+            tone: { coat: '#2f2f2f', pants: '#1a1a1a', hair: '#141414', skin: '#868686', bag: '#141414' },
+          },
+          {
+            id: 'M4',
+            name: '男性 4：ブルゾン・トート',
+            desc: '襟足やや長め／短丈ブルゾン／左肩トート（明るめ灰）',
+            sex: 'M',
+            headRatio: 7.7,
+            hair: 'mediumBack',
+            coat: 'blouson',
+            pants: 'slim',
+            bag: 'toteL',
+            bagSide: 'L',
+            tone: { coat: '#2a2a2a', pants: '#1e1e1e', hair: '#161616', skin: '#888888', bag: '#585858' },
+          },
+          {
+            id: 'F1',
+            name: '女性 1：ロングヘア・ロングコート',
+            desc: '背中に流れるストレートロング／Aラインロングコート／右肩ショルダー',
+            sex: 'F',
+            headRatio: 7.3,
+            hair: 'longStraight',
+            coat: 'aLineLong',
+            pants: 'slim',
+            bag: 'shoulderR',
+            bagSide: 'R',
+            tone: { coat: '#464646', pants: '#1c1c1c', hair: '#141414', skin: '#909090', bag: '#181818' },
+          },
+          {
+            id: 'F2',
+            name: '女性 2：結び髪・ショート上着',
+            desc: '後ろに揺れるポニーテール／短丈上着／左手提げバッグ',
+            sex: 'F',
+            headRatio: 7.4,
+            hair: 'ponytail',
+            coat: 'shortJacket',
+            pants: 'slim',
+            bag: 'handbagL',
+            bagSide: 'L',
+            tone: { coat: '#2c2c2c', pants: '#202020', hair: '#131313', skin: '#929292', bag: '#141414' },
+          },
+          {
+            id: 'F3',
+            name: '女性 3：膨らみボブ・スカート',
+            desc: '丸みボブ／膝丈スカート＋素足ライン／左肩トート',
+            sex: 'F',
+            headRatio: 7.1,
+            hair: 'bob',
+            coat: 'cardiganSkirt',
+            pants: 'bareLegs',
+            bag: 'toteL',
+            bagSide: 'L',
+            tone: { coat: '#383838', pants: '#8a8a8a', hair: '#161616', skin: '#909090', bag: '#222222' },
+          },
+          {
+            id: 'F4',
+            name: '女性 4：まとめ髪・ワイドパンツ',
+            desc: '頭頂のお団子／中丈トレンチ／太めワイドパンツ＋小リュック',
+            sex: 'F',
+            headRatio: 7.2,
+            hair: 'bun',
+            coat: 'midTrenchF',
+            pants: 'wide',
+            bag: 'miniPack',
+            bagSide: 'B',
+            tone: { coat: '#4c4c4c', pants: '#242424', hair: '#151515', skin: '#909090', bag: '#1c1c1c' },
+          },
+        ];
+
+        /**
+         * 横向き歩行の 4 コマ（進行方向が +x になるローカル座標）。
+         * legR / legL は「右脚」「左脚」の角度 [deg]（正＝前へ振り出し、負＝後ろへ蹴り出し）と膝の曲がり [deg]。
+         * 鏡像（左向き）のときも右脚・左脚の前後関係が自然に入れ替わる。
+         */
+        const WALK_FRAMES = [
+          {
+            label: '1. 右脚前',
+            bob: 0.015,
+            lean: 0.04,
+            legR: { hip: 25, knee: 6, footLift: 0.008 },
+            legL: { hip: -24, knee: 18, footLift: 0.022 },
+            armR: -14,
+            armL: 16,
+          },
+          {
+            label: '2. 右支え',
+            bob: -0.012,
+            lean: 0.03,
+            legR: { hip: 2, knee: 4, footLift: 0 },
+            legL: { hip: -4, knee: 32, footLift: 0.042 },
+            armR: -2,
+            armL: 3,
+          },
+          {
+            label: '3. 左脚前',
+            bob: 0.015,
+            lean: 0.04,
+            legR: { hip: -24, knee: 18, footLift: 0.022 },
+            legL: { hip: 25, knee: 6, footLift: 0.008 },
+            armR: 16,
+            armL: -14,
+          },
+          {
+            label: '4. 左支え',
+            bob: -0.012,
+            lean: 0.03,
+            legR: { hip: -4, knee: 32, footLift: 0.042 },
+            legL: { hip: 2, knee: 4, footLift: 0 },
+            armR: 3,
+            armL: -2,
+          },
+        ];
+
+        const DEG = Math.PI / 180;
+
+        /** person-pose.js と同じ発想の先細り区間描画（輪郭が 40px でも潰れにくい） */
+        function fillTaper(ctx, ax, ay, bx, by, ra, rb) {
+          const dx = bx - ax;
+          const dy = by - ay;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          ctx.beginPath();
+          ctx.moveTo(ax + nx * ra, ay + ny * ra);
+          ctx.lineTo(bx + nx * rb, by + ny * rb);
+          ctx.lineTo(bx - nx * rb, by - ny * rb);
+          ctx.lineTo(ax - nx * ra, ay - ny * ra);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        /** 脚 1 本と横向き靴（ローカル座標：+x が進行方向、y=0 が接地ライン） */
+        function drawSideLeg(ctx, p, H, hipX, hipY, legPose, isFar) {
+          const thighLen = H * 0.245;
+          const shinLen = H * 0.235;
+          const hipRad = legPose.hip * DEG;
+          const shinRad = (legPose.hip - legPose.knee) * DEG;
+
+          const kneeX = hipX + Math.sin(hipRad) * thighLen;
+          const kneeY = hipY + Math.cos(hipRad) * thighLen;
+          const ankleX = kneeX + Math.sin(shinRad) * shinLen;
+          const ankleY = Math.min(-H * 0.045 - legPose.footLift * H, kneeY + Math.cos(shinRad) * shinLen);
+
+          const isWide = p.pants === 'wide';
+          const isBare = p.pants === 'bareLegs';
+          const isSlim = p.pants === 'slim';
+          const rHip = H * (isWide ? 0.068 : isSlim ? 0.048 : 0.055);
+          const rKnee = H * (isWide ? 0.064 : isBare ? 0.032 : isSlim ? 0.037 : 0.045);
+          const rAnkle = H * (isWide ? 0.064 : isBare ? 0.022 : isSlim ? 0.028 : 0.037);
+
+          ctx.save();
+          // 奥側の脚はわずかに暗くして脚の入れ替わりを 40px でも見分けやすくする
+          ctx.fillStyle = isFar && !isBare ? '#101010' : isFar && isBare ? '#6e6e6e' : p.tone.pants;
+          fillTaper(ctx, hipX, hipY, kneeX, kneeY, rHip, rKnee);
+          fillTaper(ctx, kneeX, kneeY, ankleX, ankleY, rKnee, rAnkle);
+
+          // 膝のつなぎ目の丸み
+          ctx.beginPath();
+          ctx.arc(kneeX, kneeY, rKnee, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 横向きの靴（つま先が進行方向 +x へ突き出る）
+          const shoeBack = H * 0.032;
+          const shoeFront = H * 0.088;
+          const shoeH = H * 0.048;
+          const footY = ankleY + shoeH;
+          ctx.fillStyle = isFar ? '#0d0d0d' : '#161616';
+          ctx.beginPath();
+          ctx.moveTo(ankleX - shoeBack, ankleY);
+          ctx.lineTo(ankleX + shoeBack * 0.7, ankleY);
+          ctx.quadraticCurveTo(
+            ankleX + shoeFront * 0.9,
+            ankleY + shoeH * 0.35,
+            ankleX + shoeFront,
+            footY - 1,
+          );
+          ctx.lineTo(ankleX - shoeBack, footY);
+          ctx.closePath();
+          ctx.fill();
+
+          // 靴底の薄いライン（横向きで接地が読める）
+          if (H >= 60) {
+            ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+            ctx.lineWidth = Math.max(0.8, H * 0.008);
+            ctx.beginPath();
+            ctx.moveTo(ankleX - shoeBack, footY - 0.8);
+            ctx.lineTo(ankleX + shoeFront - 1, footY - 1);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        /** 体に添えた簡潔な腕（手首の位置を返して、手提げ・ブリーフケースの接続に使う） */
+        function drawSideArm(ctx, p, H, shX, shY, swingDeg, isFar, holdingBag) {
+          const effSwing = holdingBag ? -5 : swingDeg;
+          const upper = H * 0.16;
+          const fore = H * 0.16;
+          const rad1 = effSwing * DEG;
+          const rad2 = (effSwing + (holdingBag ? 4 : 10)) * DEG;
+          const elX = shX + Math.sin(rad1) * upper;
+          const elY = shY + Math.cos(rad1) * upper;
+          const wrX = elX + Math.sin(rad2) * fore;
+          const wrY = elY + Math.cos(rad2) * fore;
+
+          const rSh = H * (p.sex === 'F' ? 0.032 : 0.038);
+          const rWr = H * (p.sex === 'F' ? 0.022 : 0.027);
+
+          ctx.save();
+          ctx.fillStyle = isFar ? '#161616' : p.tone.coat;
+          fillTaper(ctx, shX, shY, elX, elY, rSh, rSh * 0.85);
+          fillTaper(ctx, elX, elY, wrX, wrY, rSh * 0.85, rWr);
+
+          // 手
+          ctx.fillStyle = isFar ? '#666666' : p.tone.skin;
+          ctx.beginPath();
+          ctx.arc(wrX + H * 0.006, wrY + H * 0.018, H * 0.022, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (!isFar && H >= 60) {
+            ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+            ctx.lineWidth = Math.max(0.7, H * 0.006);
+            ctx.beginPath();
+            ctx.moveTo(shX - rSh * 0.6, shY + H * 0.03);
+            ctx.lineTo(elX - rSh * 0.5, elY);
+            ctx.lineTo(wrX - rWr * 0.5, wrY);
+            ctx.stroke();
+          }
+          ctx.restore();
+          return { x: wrX, y: wrY + H * 0.022 };
+        }
+
+        /** 横向きの胴体・コート・スカート */
+        function drawSideTorso(ctx, p, H, topY, leanX) {
+          const shY = topY + H * 0.185;
+          const waistY = topY + H * (p.sex === 'F' ? 0.37 : 0.39);
+          const hipY = topY + H * 0.49;
+          const kneeY = topY + H * 0.73;
+
+          const frontChest = leanX + H * (p.sex === 'F' ? 0.088 : 0.082);
+          const backSh = leanX - H * (p.sex === 'F' ? 0.068 : 0.078);
+          const frontWaist = leanX + H * (p.sex === 'F' ? 0.062 : 0.074);
+          const backWaist = leanX - H * (p.sex === 'F' ? 0.056 : 0.066);
+
+          let hemY = hipY + H * 0.05;
+          let hemFront = H * 0.085;
+          let hemBack = H * 0.08;
+          if (p.coat === 'longCoat') {
+            hemY = kneeY + H * 0.065;
+            hemFront = H * 0.115;
+            hemBack = H * 0.115;
+          } else if (p.coat === 'aLineLong') {
+            hemY = kneeY + H * 0.075;
+            hemFront = H * 0.125;
+            hemBack = H * 0.135;
+          } else if (p.coat === 'midCoat' || p.coat === 'midTrenchF') {
+            hemY = hipY + H * 0.155;
+            hemFront = H * (p.sex === 'F' ? 0.115 : 0.102);
+            hemBack = H * (p.sex === 'F' ? 0.115 : 0.1);
+          } else if (p.coat === 'blouson' || p.coat === 'shortJacket') {
+            hemY = hipY - H * 0.015;
+            hemFront = H * 0.08;
+            hemBack = H * 0.072;
+          } else if (p.coat === 'cardiganSkirt') {
+            hemY = hipY + H * 0.01;
+            hemFront = H * 0.082;
+            hemBack = H * 0.076;
+          }
+
+          // F3 の膝丈スカートは上着の下に先に描く
+          if (p.coat === 'cardiganSkirt') {
+            const skTop = waistY + H * 0.02;
+            const skBot = kneeY - H * 0.01;
+            ctx.save();
+            ctx.fillStyle = '#202020';
+            ctx.beginPath();
+            ctx.moveTo(backWaist, skTop);
+            ctx.quadraticCurveTo(leanX - H * 0.105, hipY + H * 0.04, leanX - H * 0.125, skBot);
+            ctx.quadraticCurveTo(leanX, skBot + H * 0.018, leanX + H * 0.115, skBot);
+            ctx.quadraticCurveTo(leanX + H * 0.095, hipY + H * 0.04, frontWaist, skTop);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.fillStyle = p.tone.coat;
+          ctx.beginPath();
+          ctx.moveTo(leanX - H * 0.02, shY - H * 0.018);
+          ctx.quadraticCurveTo(frontChest, shY + H * 0.015, frontChest, shY + H * 0.09);
+          ctx.bezierCurveTo(frontChest, waistY - H * 0.03, frontWaist, waistY, leanX + hemFront, hemY);
+          ctx.quadraticCurveTo(leanX, hemY + H * 0.018, leanX - hemBack, hemY);
+          ctx.bezierCurveTo(backWaist, waistY + H * 0.02, backSh, shY + H * 0.08, backSh, shY + H * 0.01);
+          ctx.quadraticCurveTo(leanX - H * 0.055, shY - H * 0.016, leanX - H * 0.02, shY - H * 0.018);
+          ctx.closePath();
+          ctx.fill();
+
+          if (H >= 60) {
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = Math.max(0.7, H * 0.007);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        /** 横向きの頭と髪型（8 人を見分けられる特徴的な輪郭） */
+        function drawSideHeadAndHair(ctx, p, H, topY, leanX) {
+          const headH = H / p.headRatio;
+          const headRx = headH * 0.44;
+          const headRy = headH * 0.5;
+          const hx = leanX + H * 0.018;
+          const hy = topY + headRy;
+
+          ctx.save();
+          // 首
+          ctx.fillStyle = p.tone.skin;
+          ctx.fillRect(hx - headRx * 0.55, hy + headRy * 0.72, headRx * 0.85, headH * 0.48);
+
+          // 横顔シルエット（額→鼻先→顎を簡潔なベジェ曲線で）
+          ctx.fillStyle = p.tone.skin;
+          ctx.beginPath();
+          ctx.moveTo(hx - headRx * 0.9, hy);
+          ctx.bezierCurveTo(
+            hx - headRx * 0.9,
+            hy - headRy * 1.05,
+            hx + headRx * 0.9,
+            hy - headRy * 1.05,
+            hx + headRx * 0.88,
+            hy - headRy * 0.15,
+          );
+          // 鼻のわずかな突き出し（横向きであることが 40px でも伝わる）
+          ctx.lineTo(hx + headRx * 1.12, hy + headRy * 0.12);
+          ctx.lineTo(hx + headRx * 0.86, hy + headRy * 0.28);
+          ctx.quadraticCurveTo(
+            hx + headRx * 0.84,
+            hy + headRy * 0.92,
+            hx + headRx * 0.25,
+            hy + headRy * 0.98,
+          );
+          ctx.quadraticCurveTo(hx - headRx * 0.78, hy + headRy * 0.92, hx - headRx * 0.9, hy);
+          ctx.closePath();
+          ctx.fill();
+
+          // 髪型ごとの横向きシルエット
+          ctx.fillStyle = p.tone.hair;
+          // 頭頂〜後頭部の基本キャップ
+          ctx.beginPath();
+          ctx.moveTo(hx + headRx * 0.86, hy - headRy * 0.34);
+          ctx.bezierCurveTo(
+            hx + headRx * 0.78,
+            hy - headRy * 1.18,
+            hx - headRx * 1.18,
+            hy - headRy * 1.12,
+            hx - headRx * 1.08,
+            hy + headRy * 0.15,
+          );
+          ctx.quadraticCurveTo(
+            hx - headRx * 0.96,
+            hy + headRy * 0.84,
+            hx - headRx * 0.28,
+            hy + headRy * 0.76,
+          );
+          ctx.quadraticCurveTo(hx + headRx * 0.08, hy + headRy * 0.25, hx + headRx * 0.2, hy - headRy * 0.22);
+          ctx.quadraticCurveTo(
+            hx + headRx * 0.56,
+            hy - headRy * 0.28,
+            hx + headRx * 0.86,
+            hy - headRy * 0.34,
+          );
+          ctx.closePath();
+          ctx.fill();
+
+          if (p.hair === 'shortCrop') {
+            // 刈り上げの段差を明るい灰で表現
+            ctx.fillStyle = '#484848';
+            ctx.beginPath();
+            ctx.moveTo(hx - headRx * 0.95, hy + headRy * 0.15);
+            ctx.lineTo(hx - headRx * 0.3, hy + headRy * 0.18);
+            ctx.lineTo(hx - headRx * 0.35, hy + headRy * 0.75);
+            ctx.lineTo(hx - headRx * 0.88, hy + headRy * 0.65);
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.hair === 'shortWave') {
+            // 前髪と後頭部のふくらみ
+            ctx.beginPath();
+            ctx.ellipse(
+              hx + headRx * 0.45,
+              hy - headRy * 0.72,
+              headRx * 0.52,
+              headRy * 0.34,
+              -0.2,
+              0,
+              Math.PI * 2,
+            );
+            ctx.ellipse(
+              hx - headRx * 0.82,
+              hy - headRy * 0.18,
+              headRx * 0.44,
+              headRy * 0.56,
+              0.2,
+              0,
+              Math.PI * 2,
+            );
+            ctx.fill();
+          } else if (p.hair === 'mediumBack') {
+            // 襟足が首元まで伸びる
+            ctx.beginPath();
+            ctx.moveTo(hx - headRx * 1.06, hy);
+            ctx.quadraticCurveTo(
+              hx - headRx * 1.24,
+              hy + headRy * 1.18,
+              hx - headRx * 0.4,
+              hy + headRy * 1.38,
+            );
+            ctx.lineTo(hx - headRx * 0.1, hy + headRy * 0.75);
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.hair === 'longStraight') {
+            // 背中側へ大きく垂れるストレートロング（100px / 40px でも即判別）
+            const hairBot = topY + H * 0.35;
+            ctx.beginPath();
+            ctx.moveTo(hx + headRx * 0.28, hy - headRy * 0.3);
+            ctx.bezierCurveTo(
+              hx - headRx * 0.1,
+              hy + headRy * 1.4,
+              hx - headRx * 0.4,
+              hairBot,
+              hx - headRx * 1.55,
+              hairBot,
+            );
+            ctx.bezierCurveTo(
+              hx - headRx * 1.72,
+              hy + headRy * 1.5,
+              hx - headRx * 1.4,
+              hy + headRy * 0.1,
+              hx - headRx * 0.96,
+              hy - headRy * 0.45,
+            );
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.hair === 'ponytail') {
+            // 後頭部から後ろへ大きく伸びる結び髪
+            ctx.beginPath();
+            ctx.moveTo(hx - headRx * 0.92, hy + headRy * 0.08);
+            ctx.bezierCurveTo(
+              hx - headRx * 1.9,
+              hy + headRy * 0.15,
+              hx - headRx * 2.15,
+              hy + headRy * 1.55,
+              hx - headRx * 1.55,
+              hy + headRy * 2.35,
+            );
+            ctx.bezierCurveTo(
+              hx - headRx * 1.15,
+              hy + headRy * 1.55,
+              hx - headRx * 1.28,
+              hy + headRy * 0.6,
+              hx - headRx * 0.8,
+              hy + headRy * 0.42,
+            );
+            ctx.closePath();
+            ctx.fill();
+            // 結び目の白い点
+            ctx.fillStyle = '#d4d4d4';
+            ctx.fillRect(hx - headRx * 1.1, hy + headRy * 0.12, headRx * 0.24, headRy * 0.3);
+          } else if (p.hair === 'bob') {
+            // 丸く膨らんだボブ
+            ctx.beginPath();
+            ctx.moveTo(hx + headRx * 0.48, hy - headRy * 0.38);
+            ctx.bezierCurveTo(
+              hx + headRx * 0.3,
+              hy + headRy * 1.25,
+              hx - headRx * 1.38,
+              hy + headRy * 1.55,
+              hx - headRx * 1.36,
+              hy + headRy * 0.45,
+            );
+            ctx.bezierCurveTo(
+              hx - headRx * 1.38,
+              hy - headRy * 0.6,
+              hx - headRx * 0.5,
+              hy - headRy * 1.1,
+              hx + headRx * 0.48,
+              hy - headRy * 0.38,
+            );
+            ctx.closePath();
+            ctx.fill();
+          } else if (p.hair === 'bun') {
+            // 頭頂後ろの明確なお団子
+            ctx.beginPath();
+            ctx.arc(hx - headRx * 0.95, hy - headRy * 0.85, headRx * 0.56, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        /** かばん描画（layer: 'back' | 'front' で、左右向きに応じた手前／奥を正確に描き分ける） */
+        function drawSideBag(ctx, p, H, topY, leanX, handPos, layer, facing) {
+          // どの層に描くか判定：
+          // 右向き（facing=1）は右側（R）が手前、左側（L）が奥。左向き（facing=-1）は左側（L）が手前、右側（R）が奥。
+          const isNearSide = (facing === 1 && p.bagSide === 'R') || (facing === -1 && p.bagSide === 'L');
+          const shY = topY + H * 0.19;
+          const waistY = topY + H * 0.38;
+          const hipY = topY + H * 0.49;
+
+          if (p.bag === 'backpack' || p.bag === 'miniPack') {
+            // リュックは常に背中側（背面なので back 層で背中から大きく突き出す）
+            if (layer !== 'back') return;
+            const isMini = p.bag === 'miniPack';
+            const bw = H * (isMini ? 0.085 : 0.115);
+            const bh = H * (isMini ? 0.15 : 0.23);
+            const bx = leanX - H * 0.072 - bw;
+            const by = shY + H * (isMini ? 0.05 : 0.015);
+            ctx.save();
+            ctx.fillStyle = p.tone.bag;
+            ctx.beginPath();
+            ctx.moveTo(bx + bw, by);
+            ctx.quadraticCurveTo(bx - bw * 0.1, by, bx, by + bh * 0.35);
+            ctx.quadraticCurveTo(bx - bw * 0.05, by + bh, bx + bw, by + bh);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = Math.max(0.7, H * 0.007);
+            ctx.stroke();
+            ctx.restore();
+            return;
+          }
+
+          const targetLayer = isNearSide ? 'front' : 'back';
+          if (layer !== targetLayer) return;
+
+          ctx.save();
+          ctx.fillStyle = isNearSide ? p.tone.bag : '#1e1e1e';
+          ctx.strokeStyle = '#111111';
+          ctx.lineWidth = Math.max(0.8, H * 0.008);
+
+          if (p.bag === 'briefcaseR') {
+            // 横向きのブリーフケース（手首の下に四角く下がる）
+            const w = H * 0.19;
+            const h = H * 0.135;
+            const x = handPos.x - w * 0.48;
+            const y = handPos.y + H * 0.02;
+            ctx.beginPath();
+            ctx.moveTo(handPos.x - H * 0.03, y);
+            ctx.quadraticCurveTo(handPos.x, y - H * 0.035, handPos.x + H * 0.03, y);
+            ctx.stroke();
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeRect(x, y, w, h);
+          } else if (p.bag === 'handbagL') {
+            // 手提げバッグ（丸み台形）
+            const w = H * 0.13;
+            const h = H * 0.105;
+            const x = handPos.x - w * 0.5;
+            const y = handPos.y + H * 0.025;
+            ctx.beginPath();
+            ctx.moveTo(handPos.x - H * 0.026, y);
+            ctx.quadraticCurveTo(handPos.x, y - H * 0.04, handPos.x + H * 0.026, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x + w * 0.12, y);
+            ctx.lineTo(x + w * 0.88, y);
+            ctx.lineTo(x + w, y + h);
+            ctx.lineTo(x, y + h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else if (p.bag === 'toteL' || p.bag === 'shoulderR') {
+            // 肩掛けトート／ショルダー（肩から腰の横へ）
+            const isTote = p.bag === 'toteL';
+            const w = H * (isTote ? 0.135 : 0.11);
+            const h = H * (isTote ? 0.145 : 0.105);
+            const offX = isNearSide ? -H * 0.015 : H * 0.035;
+            const bx = leanX + offX - w * 0.5;
+            const by = waistY + H * 0.045;
+            ctx.strokeStyle = '#181818';
+            ctx.lineWidth = Math.max(1, H * 0.011);
+            ctx.beginPath();
+            ctx.moveTo(leanX, shY);
+            ctx.lineTo(bx + w * 0.35, by + 2);
+            ctx.moveTo(leanX + H * 0.015, shY);
+            ctx.lineTo(bx + w * 0.65, by + 2);
+            ctx.stroke();
+            ctx.fillRect(bx, by, w, h);
+            ctx.strokeRect(bx, by, w, h);
+          } else if (p.bag === 'messenger') {
+            // 斜め掛けバッグ（腰の後ろ寄りに掛かる）
+            const w = H * 0.15;
+            const h = H * 0.115;
+            const bx = leanX - H * 0.125;
+            const by = hipY - H * 0.035;
+            ctx.strokeStyle = '#141414';
+            ctx.lineWidth = Math.max(1.1, H * 0.014);
+            ctx.beginPath();
+            ctx.moveTo(leanX + H * 0.04, shY);
+            ctx.lineTo(bx + w * 0.5, by + 2);
+            ctx.stroke();
+            ctx.fillRect(bx, by, w, h);
+            ctx.strokeRect(bx, by, w, h);
+          }
+          ctx.restore();
+        }
+
+        /**
+         * 横向きの 1 人を描く。
+         * facing: 1（右向き →） / -1（左向き ←、右向きの鏡像。かばんの持ち手側だけ左右に応じて手前／奥を切り替え）
+         */
+        function drawSidePerson(ctx, p, frameIdx, cx, groundY, H, facing) {
+          const f = WALK_FRAMES[frameIdx % WALK_FRAMES.length];
+          const topY = -H + f.bob * H;
+          const leanX = f.lean * H;
+          const hipY = topY + H * 0.5;
+          const shY = topY + H * 0.21;
+          const shX = leanX;
+
+          // 右向き（facing=1）では左半身が奥・右半身が手前。左向き（facing=-1）では右半身が奥・左半身が手前。
+          const farLeg = facing === 1 ? f.legL : f.legR;
+          const nearLeg = facing === 1 ? f.legR : f.legL;
+          const farArmSwing = facing === 1 ? f.armL : f.armR;
+          const nearArmSwing = facing === 1 ? f.armR : f.armL;
+          const farHolds =
+            (facing === 1 && p.bag === 'handbagL') || (facing === -1 && p.bag === 'briefcaseR');
+          const nearHolds =
+            (facing === 1 && p.bag === 'briefcaseR') || (facing === -1 && p.bag === 'handbagL');
+
+          ctx.save();
+          ctx.translate(cx, groundY);
+
+          // 足元の薄い接地影
+          ctx.fillStyle = 'rgba(20, 20, 20, 0.18)';
+          ctx.beginPath();
+          ctx.ellipse(0, 1, H * 0.14, Math.max(1.4, H * 0.022), 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 左向きは水平鏡像（+x が常に進行方向になるように描画し、前後層だけ実左右に従う）
+          ctx.scale(facing, 1);
+
+          // 1. 奥側の腕・奥側のかばん・リュック
+          const farHand = drawSideArm(ctx, p, H, shX, shY, farArmSwing, true, farHolds);
+          drawSideBag(ctx, p, H, topY, leanX, farHand, 'back', facing);
+
+          // 2. 奥側の脚 → 手前側の脚
+          drawSideLeg(ctx, p, H, leanX * 0.5, hipY, farLeg, true);
+          drawSideLeg(ctx, p, H, leanX * 0.5, hipY, nearLeg, false);
+
+          // 3. 胴体・コート・頭・髪型
+          drawSideTorso(ctx, p, H, topY, leanX);
+          drawSideHeadAndHair(ctx, p, H, topY, leanX);
+
+          // 4. 手前側の腕 → 手前側のかばん
+          const nearHand = drawSideArm(ctx, p, H, shX, shY, nearArmSwing, false, nearHolds);
+          drawSideBag(ctx, p, H, topY, leanX, nearHand, 'front', facing);
+
+          ctx.restore();
+        }
+
+        /** 4 コマ並びシート（1 人 × 1 方向） */
+        function renderStrip(canvas, p, facing) {
+          const cw = 360;
+          const ch = 166;
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = cw * dpr;
+          canvas.height = ch * dpr;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+
+          ctx.fillStyle = '#e4e4e4';
+          ctx.fillRect(0, 0, cw, ch);
+
+          const groundY = 142;
+          const H = 116;
+          ctx.strokeStyle = '#c4c4c4';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, groundY + 0.5);
+          ctx.lineTo(cw, groundY + 0.5);
+          ctx.stroke();
+
+          const colW = cw / 4;
+          for (let i = 0; i < 4; i++) {
+            const cx = colW * (i + 0.5);
+            if (i > 0) {
+              ctx.strokeStyle = '#d2d2d2';
+              ctx.beginPath();
+              ctx.moveTo(colW * i + 0.5, 0);
+              ctx.lineTo(colW * i + 0.5, ch);
+              ctx.stroke();
+            }
+            drawSidePerson(ctx, p, i, cx, groundY, H, facing);
+            ctx.font = '500 11px sans-serif';
+            ctx.fillStyle = '#4a4a4a';
+            ctx.textAlign = 'center';
+            ctx.fillText(WALK_FRAMES[i].label, cx, 158);
+          }
+        }
+
+        /** 実寸並び（100px / 40px の 8 人 × 左右 2 段） */
+        function renderRealRow(canvas, H, frameIdx) {
+          const cw = 960;
+          const padTop = H >= 80 ? 22 : 16;
+          const rowGap = H >= 80 ? 26 : 16;
+          const ch = padTop + H + rowGap + H + 26;
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = cw * dpr;
+          canvas.height = ch * dpr;
+          canvas.style.width = `${cw}px`;
+          canvas.style.height = `${ch}px`;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+
+          ctx.fillStyle = '#e4e4e4';
+          ctx.fillRect(0, 0, cw, ch);
+
+          const rows = [
+            { facing: 1, label: '→ 右向き', groundY: padTop + H },
+            { facing: -1, label: '← 左向き', groundY: padTop + H + rowGap + H },
+          ];
+          const leftMargin = 78;
+          const stepX = (cw - leftMargin - 16) / CAST.length;
+
+          for (const row of rows) {
+            ctx.strokeStyle = '#bdbdbd';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, row.groundY + 0.5);
+            ctx.lineTo(cw, row.groundY + 0.5);
+            ctx.stroke();
+
+            ctx.font = '700 11px sans-serif';
+            ctx.fillStyle = '#3a3a3a';
+            ctx.textAlign = 'left';
+            ctx.fillText(row.label, 8, row.groundY - H * 0.45);
+
+            CAST.forEach((p, idx) => {
+              const cx = leftMargin + stepX * (idx + 0.5);
+              // 全員少しずつ位相をずらして並べる（歩きの差とシルエットが同時に読める）
+              drawSidePerson(ctx, p, (frameIdx + idx) % 4, cx, row.groundY, H, row.facing);
+              if (row.facing === -1) {
+                ctx.font = '700 11px sans-serif';
+                ctx.fillStyle = '#141414';
+                ctx.textAlign = 'center';
+                ctx.fillText(p.id, cx, row.groundY + 16);
+              }
+            });
+          }
+        }
+
+        // 8 人分のカード DOM を構築
+        const personList = document.getElementById('person-list');
+        const stripEntries = [];
+        for (const p of CAST) {
+          const card = document.createElement('article');
+          card.className = 'person-card';
+
+          const head = document.createElement('div');
+          head.className = 'person-head';
+          const title = document.createElement('div');
+          title.className = 'person-title';
+          title.textContent = `${p.id}　${p.name}`;
+          const desc = document.createElement('div');
+          desc.className = 'person-desc';
+          desc.textContent = p.desc;
+          head.append(title, desc);
+
+          const dirRows = document.createElement('div');
+          dirRows.className = 'dir-rows';
+          for (const [facing, text] of [
+            [1, '右向き（→ 進行）'],
+            [-1, '左向き（← 進行・鏡像／かばんの左右側を反映）'],
+          ]) {
+            const block = document.createElement('div');
+            block.className = 'dir-block';
+            const lbl = document.createElement('div');
+            lbl.className = 'dir-label';
+            lbl.textContent = text;
+            const canvas = document.createElement('canvas');
+            block.append(lbl, canvas);
+            dirRows.appendChild(block);
+            stripEntries.push({ canvas, p, facing });
+          }
+
+          card.append(head, dirRows);
+          personList.appendChild(card);
+        }
+
+        const c100 = document.getElementById('canvas-100');
+        const c40 = document.getElementById('canvas-40');
+        const btnAnim = document.getElementById('btn-anim');
+
+        let frameIdx = 0;
+        let playing = true;
+        let timerId = null;
+
+        function drawStrips() {
+          for (const e of stripEntries) renderStrip(e.canvas, e.p, e.facing);
+        }
+
+        function drawRealRows() {
+          renderRealRow(c100, 100, frameIdx);
+          renderRealRow(c40, 40, frameIdx);
+        }
+
+        function startAnim() {
+          if (timerId !== null) return;
+          timerId = setInterval(() => {
+            frameIdx = (frameIdx + 1) % WALK_FRAMES.length;
+            drawRealRows();
+          }, 260);
+        }
+
+        function stopAnim() {
+          if (timerId !== null) {
+            clearInterval(timerId);
+            timerId = null;
+          }
+        }
+
+        btnAnim.addEventListener('click', () => {
+          playing = !playing;
+          btnAnim.setAttribute('aria-pressed', String(playing));
+          btnAnim.textContent = playing ? '実寸の歩行再生：ON' : '実寸の歩行再生：OFF';
+          if (playing) startAnim();
+          else stopAnim();
+        });
+
+        drawStrips();
+        drawRealRows();
+        startAnim();
+        window.addEventListener('resize', () => {
+          drawStrips();
+          drawRealRows();
+        });
+      })();
+    </script>
+  </body>
+</html>

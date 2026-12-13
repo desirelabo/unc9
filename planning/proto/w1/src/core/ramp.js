@@ -3,7 +3,10 @@
 import { DEFAULT_TUNABLES } from './constants.js';
 import { TUNABLE_RANGES } from './tunables.js';
 
-/** @typedef {import('./types.js').Tunables} Tunables */
+/** @typedef {import('./types.js').Tunables & { designateSeconds?: number }} RampTunables */
+
+/** designateSeconds が TUNABLE_RANGES に未定義の環境用の既定範囲（0〜60） */
+const DESIGNATE_FALLBACK_RANGE = Object.freeze({ min: 0, max: 60 });
 
 /** ラウンドごとの難しさ変化の規則 */
 export const RAMP = Object.freeze({
@@ -18,6 +21,8 @@ export const RAMP = Object.freeze({
   culpritSwayMaxMul: 2, // 横揺れの上限（基準に対する倍率）
   crossRateStep: 0.02, // 1 ラウンドごとに増やす横断歩行者の出現数 [人/s]（基準が 0 のときは出さないまま）
   crossRateMax: 0.15, // 横断歩行者の出現数の上限 [人/s]
+  designateSecondsStep: 2, // 1 ラウンドごとに減らす指名時間 [s]（基準が 0 のときは触らない）
+  designateSecondsMin: 12, // 指名時間の下限 [s]
 });
 
 /**
@@ -32,22 +37,36 @@ function normalizeRound(round) {
 
 /**
  * 値を TUNABLE_RANGES の [min, max] に収め、浮動小数の誤差を抑える
- * @param {keyof Tunables} key
+ * @param {keyof RampTunables} key
  * @param {number} value
  * @returns {number}
  */
 function clampToRange(key, value) {
-  const { min, max } = TUNABLE_RANGES[key];
+  const ranges = /** @type {Record<string, { min: number, max: number }>} */ (TUNABLE_RANGES);
+  const { min, max } = ranges[key] ?? DESIGNATE_FALLBACK_RANGE;
   const clamped = Math.min(max, Math.max(min, value));
   return Number(clamped.toFixed(4));
 }
 
 /**
+ * 指名時間を 1 ラウンドごとに designateSecondsStep ずつ減らす（基準が 0 以下は触らず 0、下限は designateSecondsMin）。
+ * @param {number} baseValue
+ * @param {number} step
+ * @returns {number}
+ */
+function rampedDesignateSeconds(baseValue, step) {
+  if (!Number.isFinite(baseValue) || baseValue <= 0) return 0;
+  const decreased = Math.max(RAMP.designateSecondsMin, baseValue - step * RAMP.designateSecondsStep);
+  const raw = Math.min(baseValue, decreased);
+  return clampToRange('designateSeconds', raw);
+}
+
+/**
  * 基準の調整値 base とラウンド番号 round から、そのラウンド用の新しい Tunables を返す。
  * base は書き換えない。round が 1 のときは base と完全に等しい新しいオブジェクトを返す。
- * @param {Tunables} base
+ * @param {RampTunables} base
  * @param {number} round
- * @returns {Tunables}
+ * @returns {RampTunables}
  */
 export function rampTunables(base, round) {
   const r = normalizeRound(round);
@@ -65,6 +84,10 @@ export function rampTunables(base, round) {
     base.crossRate > 0
       ? Math.max(base.crossRate, Math.min(RAMP.crossRateMax, base.crossRate + step * RAMP.crossRateStep))
       : 0;
+  const designatePatch =
+    typeof base.designateSeconds === 'number'
+      ? { designateSeconds: rampedDesignateSeconds(base.designateSeconds, step) }
+      : {};
   return {
     ...base,
     printStride: clampToRange('printStride', rawStride),
@@ -72,25 +95,57 @@ export function rampTunables(base, round) {
     itemGoal: clampToRange('itemGoal', rawGoal),
     culpritSway: clampToRange('culpritSway', rawSway),
     crossRate: clampToRange('crossRate', rawCross),
+    ...designatePatch,
   };
 }
 
 /**
- * ラウンド番号から、画面に出す 1 行の説明（日本語）を返す。
- * 数値は基準（DEFAULT_TUNABLES）と rampTunables の差から作る。
- * @param {number} round
- * @returns {string}
+ * 基本 4 項目の変化文を集める
+ * @param {RampTunables} base
+ * @param {RampTunables} next
+ * @returns {string[]}
  */
-export function rampSummary(round) {
-  const r = normalizeRound(round);
-  if (r === 1) return '1 面';
-  const next = rampTunables(DEFAULT_TUNABLES, r);
+function coreSummaryParts(base, next) {
   /** @type {string[]} */
   const parts = [];
-  if (next.printStride < DEFAULT_TUNABLES.printStride) parts.push('跡が密になり');
-  if (next.clueSeconds > DEFAULT_TUNABLES.clueSeconds) parts.push(`見抜きに ${next.clueSeconds} 秒`);
-  if (next.itemGoal > DEFAULT_TUNABLES.itemGoal) parts.push(`速くなるまで ${next.itemGoal} 個`);
-  if (parts.length === 0 && next.culpritSway > DEFAULT_TUNABLES.culpritSway) parts.push('犯人の揺れが増す');
-  if (next.crossRate > DEFAULT_TUNABLES.crossRate) parts.push('横切る人が増え');
+  if (next.printStride < base.printStride) parts.push('跡が密になり');
+  if (next.clueSeconds > base.clueSeconds) parts.push(`見抜きに ${next.clueSeconds} 秒`);
+  if (next.itemGoal > base.itemGoal) parts.push(`速くなるまで ${next.itemGoal} 個`);
+  if (parts.length === 0 && next.culpritSway > base.culpritSway) parts.push('犯人の揺れが増す');
+  return parts;
+}
+
+/**
+ * 追加項目（横断歩行者・指名時間）の変化文を集める
+ * @param {RampTunables} base
+ * @param {RampTunables} next
+ * @returns {string[]}
+ */
+function extraSummaryParts(base, next) {
+  /** @type {string[]} */
+  const parts = [];
+  if (next.crossRate > base.crossRate) parts.push('横切る人が増え');
+  if (
+    typeof base.designateSeconds === 'number' &&
+    typeof next.designateSeconds === 'number' &&
+    next.designateSeconds < base.designateSeconds
+  ) {
+    parts.push(`指名の時間が ${next.designateSeconds} 秒に`);
+  }
+  return parts;
+}
+
+/**
+ * ラウンド番号から、画面に出す 1 行の説明（日本語）を返す。
+ * 数値は基準（既定は DEFAULT_TUNABLES）と rampTunables の差から作る。
+ * @param {number} round
+ * @param {RampTunables} [base]
+ * @returns {string}
+ */
+export function rampSummary(round, base = DEFAULT_TUNABLES) {
+  const r = normalizeRound(round);
+  if (r === 1) return '1 面';
+  const next = rampTunables(base, r);
+  const parts = [...coreSummaryParts(base, next), ...extraSummaryParts(base, next)];
   return parts.length > 0 ? `${r} 面：${parts.join('、')}` : `${r} 面`;
 }

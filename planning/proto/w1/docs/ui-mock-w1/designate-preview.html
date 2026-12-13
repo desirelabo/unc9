@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AIS-11 指名モードの見た目（白黒・見本）</title>
+    <style>
+      /* ui-tokens.js の白黒 5 段・線 2 段・余白 4px 基準のみを使用（外部通信なし） */
+      :root {
+        --ink: #111111;
+        --ink2: #353535;
+        --mute: #6e6e6e;
+        --plate: #e8e8e8;
+        --paper: #ffffff;
+        --grid: 4px;
+        --margin: 16px;
+        --line-thin: 1px;
+        --line-bold: 2px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        border-radius: 0;
+        box-shadow: none;
+        text-shadow: none;
+      }
+
+      body {
+        margin: 0;
+        background: var(--plate);
+        color: var(--ink);
+        font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+        font-size: 16px;
+        line-height: 1.4;
+      }
+
+      .page-header {
+        background: var(--paper);
+        border-bottom: var(--line-bold) solid var(--ink);
+        padding: 16px 24px;
+      }
+
+      .page-header h1 {
+        margin: 0 0 4px;
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      .page-header p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--ink2);
+      }
+
+      .board {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        padding: 24px;
+        justify-content: center;
+        align-items: flex-start;
+      }
+
+      .panel {
+        width: 392px;
+        background: var(--paper);
+        border: var(--line-thin) solid var(--ink2);
+      }
+
+      .panel-head {
+        padding: 8px 12px;
+        border-bottom: var(--line-thin) solid var(--ink2);
+        background: var(--paper);
+      }
+
+      .panel-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .panel-note {
+        font-size: 13px;
+        color: var(--mute);
+      }
+
+      canvas {
+        display: block;
+        width: 390px;
+        height: 844px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-header">
+      <h1>AIS-11 指名モードの見た目（390×844・白黒 5 段）</h1>
+      <p>
+        ui-tokens.js の色名（ink / ink2 / mute / plate / paper）と 4px 基準のみを使用。確定ボタン（高さ
+        56px）は操作域 y=633 より上（y=560〜616）に配置。選択枠は四隅の鍵括弧にして顔と靴を隠さない。
+      </p>
+    </header>
+
+    <main id="board" class="board"></main>
+
+    <script>
+      (() => {
+        // ui-tokens.js と同一のトークン名・値（外部通信なしのためシステムゴシックを併用）
+        const SCREEN = Object.freeze({ width: 390, height: 844 });
+        const THUMB_ZONE_TOP = 633;
+        const UI_COLOR = Object.freeze({
+          ink: '#111111',
+          ink2: '#353535',
+          mute: '#6e6e6e',
+          plate: '#e8e8e8',
+          paper: '#ffffff',
+        });
+        const GRID = 4;
+        const MARGIN = 16;
+        const GAP = Object.freeze({ s: 8, m: 12, l: 16, xl: 24 });
+        const LINE = Object.freeze({ thin: 1, bold: 2 });
+        const ALPHA = Object.freeze({ half: 0.5, most: 0.75 });
+        const MOTION = Object.freeze({ urgentSeconds: 10 });
+        const HUD_ZONE = Object.freeze({ top: THUMB_ZONE_TOP, height: SCREEN.height - THUMB_ZONE_TOP });
+
+        const FAMILY = Object.freeze({
+          ui: '"Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif',
+          display: '"Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif',
+        });
+        const TYPE = Object.freeze({
+          display: { size: 40, weight: 700, family: 'display' },
+          title: { size: 28, weight: 700, family: 'display' },
+          value: { size: 24, weight: 700, family: 'display' },
+          body: { size: 16, weight: 500, family: 'ui' },
+          bodyBold: { size: 16, weight: 700, family: 'ui' },
+          label: { size: 13, weight: 500, family: 'ui' },
+          labelBold: { size: 13, weight: 700, family: 'ui' },
+        });
+
+        /** @param {keyof typeof TYPE} name */
+        function fontOf(name) {
+          const t = TYPE[name];
+          return `${t.weight} ${t.size}px ${FAMILY[t.family]}`;
+        }
+
+        /** 6 人の仮配置（奥の 3 人・手前の 3 人。上部の案内帯と y=560 の確定ボタンの間に収まる） */
+        const PEOPLE = [
+          { id: 1, x: 76, footY: 424, h: 148, tone: 'mute', hair: 'short' },
+          { id: 2, x: 195, footY: 416, h: 142, tone: 'ink2', hair: 'long' },
+          { id: 3, x: 314, footY: 424, h: 148, tone: 'mute', hair: 'bun' },
+          { id: 4, x: 88, footY: 532, h: 176, tone: 'ink2', hair: 'short' },
+          { id: 5, x: 198, footY: 538, h: 184, tone: 'ink', hair: 'bob' },
+          { id: 6, x: 306, footY: 530, h: 174, tone: 'ink2', hair: 'long' },
+        ];
+
+        /** 4 状態の定義 */
+        const SCENARIOS = [
+          {
+            title: '1. 指名モードに入った瞬間',
+            note: '残り 30 秒・未選択。案内帯「犯人だと思う人をタップ」',
+            round: 3,
+            secondsLeft: 30,
+            selectedId: null,
+            confirmed: false,
+            banner: '犯人だと思う人をタップ',
+            subNote: '顔や足元の特徴を思い出して 1 人選ぶ',
+          },
+          {
+            title: '2. 1 人を指名した状態',
+            note: '四隅の枠で囲み、y=560 に高さ 56px の「確定」ボタンを表示',
+            round: 3,
+            secondsLeft: 22,
+            selectedId: 5,
+            confirmed: false,
+            banner: 'この人でよければ「確定」',
+            subNote: '別の人をタップすると選び直せる',
+          },
+          {
+            title: '3. 確定した状態',
+            note: '「確定した。あと 14 秒で判定」。ボタンは消え、枠は実線で固定',
+            round: 3,
+            secondsLeft: 14,
+            selectedId: 5,
+            confirmed: true,
+            banner: '確定した。あと 14 秒で判定',
+            subNote: '判定までこのまま待つ',
+          },
+          {
+            title: '4. 残り 10 秒以下（反転）',
+            note: '既存 HUD と同じ規則（10 秒以下でタイマーを ink 地／paper 字に反転）',
+            round: 3,
+            secondsLeft: 8,
+            selectedId: 4,
+            confirmed: false,
+            banner: 'まもなく時間切れ・確定を押す',
+            subNote: '残り 10 秒以下は反転のみ（点滅・揺れなし）',
+          },
+        ];
+
+        /** 駅の通路の簡易背景（白黒 5 段のみ） */
+        function drawCorridorBg(ctx) {
+          ctx.fillStyle = UI_COLOR.plate;
+          ctx.fillRect(0, 0, SCREEN.width, HUD_ZONE.top);
+
+          // 天井・奥の壁・床を白黒 5 段の面と透視線で表現
+          ctx.fillStyle = UI_COLOR.ink2;
+          ctx.fillRect(0, 0, SCREEN.width, 232);
+
+          ctx.fillStyle = UI_COLOR.mute;
+          ctx.fillRect(0, 232, SCREEN.width, 68);
+
+          // 透視の床線（白黒 5 段の thin 線）
+          ctx.save();
+          ctx.strokeStyle = UI_COLOR.mute;
+          ctx.lineWidth = LINE.thin;
+          ctx.globalAlpha = ALPHA.half;
+          for (const bx of [0, 78, 156, 234, 312, 390]) {
+            ctx.beginPath();
+            ctx.moveTo(SCREEN.width / 2, 260);
+            ctx.lineTo(bx, HUD_ZONE.top);
+            ctx.stroke();
+          }
+          for (const fy of [340, 404, 480, 560]) {
+            ctx.beginPath();
+            ctx.moveTo(0, fy);
+            ctx.lineTo(SCREEN.width, fy);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // ゲーム域の上部・下部にわずかな区切り線
+          ctx.strokeStyle = UI_COLOR.ink2;
+          ctx.lineWidth = LINE.thin;
+          ctx.beginPath();
+          ctx.moveTo(0, 300.5);
+          ctx.lineTo(SCREEN.width, 300.5);
+          ctx.stroke();
+        }
+
+        /** 四角と丸で作った仮の人（顔と靴がはっきり見える構成） */
+        function drawPerson(ctx, p, isSelected, hasSelection) {
+          const headR = Math.round(p.h * 0.11);
+          const bodyW = Math.round(p.h * 0.3);
+          const bodyH = Math.round(p.h * 0.42);
+          const legH = Math.round(p.h * 0.34);
+          const legW = Math.round(bodyW * 0.32);
+          const shoeH = Math.max(8, Math.round(p.h * 0.06));
+          const shoeW = Math.round(legW * 1.45);
+
+          const footY = p.footY;
+          const legTopY = footY - legH;
+          const bodyTopY = legTopY - bodyH;
+          const headCy = bodyTopY - headR - 4;
+          const topY = headCy - headR;
+          const halfW = Math.round(bodyW * 0.62);
+
+          ctx.save();
+          // 他の人が指名されているとき、未選択の人は薄くせず、輪郭を保ちながら少しだけ静める
+          if (hasSelection && !isSelected) {
+            ctx.globalAlpha = ALPHA.most;
+          }
+
+          // 接地の影線（影のぼかしは使わず、細い実線のみ）
+          ctx.fillStyle = UI_COLOR.mute;
+          ctx.fillRect(p.x - halfW * 0.7, footY - 1, halfW * 1.4, LINE.bold);
+
+          // 脚（2 本）
+          ctx.fillStyle = UI_COLOR[p.tone];
+          ctx.fillRect(p.x - bodyW * 0.38, legTopY, legW, legH - shoeH);
+          ctx.fillRect(p.x + bodyW * 0.38 - legW, legTopY, legW, legH - shoeH);
+
+          // 靴（足元の識別が隠れないようはっきり描く）
+          ctx.fillStyle = UI_COLOR.ink;
+          ctx.fillRect(p.x - bodyW * 0.44, footY - shoeH, shoeW, shoeH);
+          ctx.fillRect(p.x + bodyW * 0.44 - shoeW, footY - shoeH, shoeW, shoeH);
+          // 靴底の白い縁ライン（靴の存在が読み取れるように）
+          ctx.fillStyle = UI_COLOR.paper;
+          ctx.fillRect(p.x - bodyW * 0.44, footY - 2, shoeW, 2);
+          ctx.fillRect(p.x + bodyW * 0.44 - shoeW, footY - 2, shoeW, 2);
+
+          // 胴体（四角）
+          ctx.fillStyle = UI_COLOR[p.tone];
+          ctx.fillRect(p.x - bodyW / 2, bodyTopY, bodyW, bodyH);
+          ctx.strokeStyle = UI_COLOR.ink;
+          ctx.lineWidth = LINE.thin;
+          ctx.strokeRect(p.x - bodyW / 2 + 0.5, bodyTopY + 0.5, bodyW, bodyH);
+
+          // 顔（丸：paper 地に ink 輪郭で顔の領域が隠れていないことを確認しやすくする）
+          ctx.beginPath();
+          ctx.arc(p.x, headCy, headR, 0, Math.PI * 2);
+          ctx.fillStyle = UI_COLOR.paper;
+          ctx.fill();
+          ctx.strokeStyle = UI_COLOR.ink;
+          ctx.lineWidth = LINE.bold;
+          ctx.stroke();
+
+          // 髪型の差（仮表現）
+          ctx.fillStyle = UI_COLOR.ink;
+          ctx.beginPath();
+          ctx.arc(p.x, headCy - headR * 0.2, headR, Math.PI, Math.PI * 2);
+          ctx.fill();
+          if (p.hair === 'long') {
+            ctx.fillRect(p.x - headR, headCy - 2, 4, headR * 1.9);
+            ctx.fillRect(p.x + headR - 4, headCy - 2, 4, headR * 1.9);
+          } else if (p.hair === 'bun') {
+            ctx.beginPath();
+            ctx.arc(p.x, headCy - headR - 4, 5, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.hair === 'bob') {
+            ctx.fillRect(p.x - headR - 2, headCy - 2, 5, headR * 1.2);
+            ctx.fillRect(p.x + headR - 3, headCy - 2, 5, headR * 1.2);
+          }
+
+          // 顔の目鼻の簡略記号（顔が枠に隠れていない検証用）
+          ctx.fillStyle = UI_COLOR.ink;
+          ctx.fillRect(p.x - 5, headCy + 1, 2, 2);
+          ctx.fillRect(p.x + 3, headCy + 1, 2, 2);
+          ctx.restore();
+
+          // 選択枠の基準矩形（顔・肩・靴の外側に余白 GRID*2 を確保）
+          return {
+            x: Math.round(p.x - halfW - GRID * 2),
+            y: Math.round(topY - GRID * 2),
+            w: Math.round((halfW + GRID * 2) * 2),
+            h: Math.round(footY - topY + GRID * 4),
+          };
+        }
+
+        /**
+         * 選択枠：人の顔や靴を隠さないよう、外周の四隅だけに鍵括弧を描く。
+         * 白い縁取り＋黒い太線で、暗い背景でも明るい床でも視認できる。
+         */
+        function drawSelectionFrame(ctx, box, confirmed) {
+          const arm = GRID * 4; // 16px の角線
+          const corners = [
+            [box.x, box.y, 1, 1],
+            [box.x + box.w, box.y, -1, 1],
+            [box.x, box.y + box.h, 1, -1],
+            [box.x + box.w, box.y + box.h, -1, -1],
+          ];
+
+          // 確定後は細い破線ではなく、左右の縦線だけわずかに足して固定感を示す（顔・靴の高さは避ける）
+          if (confirmed) {
+            ctx.save();
+            ctx.strokeStyle = UI_COLOR.ink;
+            ctx.lineWidth = LINE.thin;
+            ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w, box.h);
+            ctx.restore();
+          }
+
+          // 白い下線（背景と分離）
+          ctx.save();
+          ctx.strokeStyle = UI_COLOR.paper;
+          ctx.lineWidth = LINE.bold * 2;
+          for (const [cx, cy, dx, dy] of corners) {
+            ctx.beginPath();
+            ctx.moveTo(cx + dx * arm, cy);
+            ctx.lineTo(cx, cy);
+            ctx.lineTo(cx, cy + dy * arm);
+            ctx.stroke();
+          }
+
+          // 黒の太線（主の鍵括弧）
+          ctx.strokeStyle = UI_COLOR.ink;
+          ctx.lineWidth = LINE.bold;
+          for (const [cx, cy, dx, dy] of corners) {
+            ctx.beginPath();
+            ctx.moveTo(cx + dx * arm, cy);
+            ctx.lineTo(cx, cy);
+            ctx.lineTo(cx, cy + dy * arm);
+            ctx.stroke();
+          }
+
+          // 頭上の札（顔の上なので隠れない）
+          const tagText = confirmed ? '確定' : '指名中';
+          const tagW = GRID * 16;
+          const tagH = GRID * 6;
+          const tagX = Math.round(box.x + box.w / 2 - tagW / 2);
+          const tagY = box.y - tagH - GRID;
+          ctx.fillStyle = confirmed ? UI_COLOR.ink : UI_COLOR.paper;
+          ctx.fillRect(tagX, tagY, tagW, tagH);
+          ctx.strokeStyle = UI_COLOR.ink;
+          ctx.lineWidth = LINE.bold;
+          ctx.strokeRect(tagX + 0.5, tagY + 0.5, tagW, tagH);
+
+          ctx.font = fontOf('labelBold');
+          ctx.fillStyle = confirmed ? UI_COLOR.paper : UI_COLOR.ink;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tagText, tagX + tagW / 2, tagY + tagH / 2);
+          ctx.restore();
+        }
+
+        /** 上部の案内帯（ゲーム域上部。顔より上に配置） */
+        function drawTopBanner(ctx, sc) {
+          const urgent = sc.secondsLeft <= MOTION.urgentSeconds;
+          const x = MARGIN;
+          const y = MARGIN;
+          const w = SCREEN.width - MARGIN * 2;
+          const h = GRID * 16; // 64px
+
+          ctx.save();
+          ctx.fillStyle = urgent ? UI_COLOR.ink : UI_COLOR.paper;
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = urgent ? UI_COLOR.paper : UI_COLOR.ink;
+          ctx.lineWidth = LINE.bold;
+          ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+
+          ctx.font = fontOf('bodyBold');
+          ctx.fillStyle = urgent ? UI_COLOR.paper : UI_COLOR.ink;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(sc.banner, SCREEN.width / 2, y + GRID * 6);
+
+          ctx.font = fontOf('label');
+          ctx.fillStyle = urgent ? UI_COLOR.plate : UI_COLOR.ink2;
+          ctx.fillText(sc.subNote, SCREEN.width / 2, y + GRID * 12);
+          ctx.restore();
+        }
+
+        /**
+         * 確定ボタン：親指で押せる高さ 56px（48px 以上）、操作域（y >= 633）には置かない。
+         * y = 560〜616（下端は操作域の上端 633 から 17px 上）。
+         */
+        function drawConfirmButton(ctx, sc) {
+          if (sc.selectedId === null || sc.confirmed) return;
+          const x = MARGIN;
+          const y = 560;
+          const w = SCREEN.width - MARGIN * 2;
+          const h = GRID * 14; // 56px (>= 48px)
+
+          ctx.save();
+          // 白い外縁で床と分離し、中身は ink 地・paper 字で押せることを明示
+          ctx.fillStyle = UI_COLOR.paper;
+          ctx.fillRect(x - LINE.bold, y - LINE.bold, w + LINE.bold * 2, h + LINE.bold * 2);
+          ctx.fillStyle = UI_COLOR.ink;
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = UI_COLOR.ink;
+          ctx.lineWidth = LINE.bold;
+          ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+
+          ctx.font = fontOf('bodyBold');
+          ctx.fillStyle = UI_COLOR.paper;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('この人で確定', SCREEN.width / 2, y + h / 2);
+          ctx.restore();
+        }
+
+        /** 下 1/4 の操作域（y = 633〜844）：既存 HUD と同じトークン・反転規則 */
+        function drawDesignateHud(ctx, sc) {
+          const y0 = HUD_ZONE.top;
+          const urgent = sc.secondsLeft <= MOTION.urgentSeconds;
+          const infoL = MARGIN;
+          const infoR = SCREEN.width - MARGIN;
+
+          ctx.save();
+          // 操作域の地と上端の境界線
+          ctx.fillStyle = UI_COLOR.plate;
+          ctx.fillRect(0, y0, SCREEN.width, HUD_ZONE.height);
+          ctx.strokeStyle = UI_COLOR.ink2;
+          ctx.lineWidth = LINE.thin;
+          ctx.beginPath();
+          ctx.moveTo(0, y0 + 0.5);
+          ctx.lineTo(SCREEN.width, y0 + 0.5);
+          ctx.stroke();
+
+          // ラウンド札（既存 ui-layout-hud.js と同じ位置・大きさ）
+          ctx.fillStyle = UI_COLOR.ink;
+          ctx.fillRect(infoL, y0 + GAP.m, GRID * 12, GAP.xl);
+          ctx.font = fontOf('label');
+          ctx.fillStyle = UI_COLOR.paper;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${sc.round} 面`, infoL + GRID * 6, y0 + GAP.xl);
+
+          // モード表示（静）
+          ctx.font = fontOf('labelBold');
+          ctx.fillStyle = UI_COLOR.ink2;
+          ctx.textAlign = 'left';
+          ctx.fillText('指名モード', infoL, y0 + GRID * 15);
+
+          // タイマーブロック（残り 10 秒以下で既存 HUD と同じ反転：ink 地に paper 字）
+          const tW = GRID * 42;
+          const tH = GRID * 14;
+          const tX = infoR - tW;
+          const tY = y0 + GAP.m;
+          if (urgent) {
+            ctx.fillStyle = UI_COLOR.ink;
+            ctx.fillRect(tX, tY, tW, tH);
+          } else {
+            ctx.strokeStyle = UI_COLOR.ink2;
+            ctx.lineWidth = LINE.thin;
+            ctx.strokeRect(tX + 0.5, tY + 0.5, tW, tH);
+          }
+
+          ctx.textAlign = 'right';
+          ctx.font = fontOf('label');
+          ctx.fillStyle = urgent ? UI_COLOR.paper : UI_COLOR.ink2;
+          ctx.fillText(sc.confirmed ? '判定まで あと' : '指名まで あと', infoR - GAP.s, tY + GAP.m);
+
+          ctx.font = fontOf('value');
+          ctx.fillStyle = urgent ? UI_COLOR.paper : UI_COLOR.ink;
+          ctx.fillText(String(sc.secondsLeft), infoR - GRID * 7, tY + GRID * 9.5);
+
+          ctx.font = fontOf('label');
+          ctx.fillStyle = urgent ? UI_COLOR.paper : UI_COLOR.ink2;
+          ctx.fillText('秒', infoR - GAP.s, tY + GRID * 10);
+
+          // 状態行（操作域の中央）
+          const rowY = y0 + GRID * 24;
+          ctx.strokeStyle = UI_COLOR.mute;
+          ctx.lineWidth = LINE.thin;
+          ctx.beginPath();
+          ctx.moveTo(infoL, rowY + 0.5);
+          ctx.lineTo(infoR, rowY + 0.5);
+          ctx.stroke();
+
+          ctx.textAlign = 'left';
+          ctx.font = fontOf('label');
+          ctx.fillStyle = UI_COLOR.ink2;
+          ctx.fillText('いまの状態', infoL, rowY + GRID * 6);
+
+          const statusText = sc.confirmed
+            ? `確定済み（候補 ${sc.selectedId} 番）`
+            : sc.selectedId !== null
+              ? `仮選択中（候補 ${sc.selectedId} 番）`
+              : '未選択（通路の人をタップ）';
+          ctx.font = fontOf('bodyBold');
+          ctx.fillStyle = UI_COLOR.ink;
+          ctx.fillText(statusText, infoL, rowY + GRID * 13);
+
+          // 操作域の最下段ガイド（既存 HUD の HINT_Y と同じ高さ）
+          const hintY = y0 + GRID * 46;
+          ctx.strokeStyle = UI_COLOR.mute;
+          ctx.lineWidth = LINE.thin;
+          ctx.beginPath();
+          ctx.moveTo(infoL, hintY + 0.5);
+          ctx.lineTo(infoR, hintY + 0.5);
+          ctx.stroke();
+
+          ctx.globalAlpha = ALPHA.half;
+          ctx.textAlign = 'center';
+          ctx.font = fontOf('label');
+          ctx.fillStyle = UI_COLOR.ink2;
+          ctx.fillText(
+            'タップ＝人を選ぶ ／ 下の操作域は誤タップ防止で空ける',
+            SCREEN.width / 2,
+            hintY + GAP.m,
+          );
+          ctx.restore();
+        }
+
+        function renderScenario(canvas, sc) {
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = SCREEN.width * dpr;
+          canvas.height = SCREEN.height * dpr;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+
+          drawCorridorBg(ctx);
+
+          const hasSelection = sc.selectedId !== null;
+          let selectedBox = null;
+          for (const p of PEOPLE) {
+            const box = drawPerson(ctx, p, p.id === sc.selectedId, hasSelection);
+            if (p.id === sc.selectedId) selectedBox = box;
+          }
+
+          if (selectedBox) {
+            drawSelectionFrame(ctx, selectedBox, sc.confirmed);
+          }
+
+          drawTopBanner(ctx, sc);
+          drawConfirmButton(ctx, sc);
+          drawDesignateHud(ctx, sc);
+        }
+
+        const board = document.getElementById('board');
+        const entries = [];
+        for (const sc of SCENARIOS) {
+          const panel = document.createElement('section');
+          panel.className = 'panel';
+
+          const head = document.createElement('div');
+          head.className = 'panel-head';
+          const hTitle = document.createElement('div');
+          hTitle.className = 'panel-title';
+          hTitle.textContent = sc.title;
+          const hNote = document.createElement('div');
+          hNote.className = 'panel-note';
+          hNote.textContent = sc.note;
+          head.append(hTitle, hNote);
+
+          const canvas = document.createElement('canvas');
+          canvas.setAttribute('aria-label', sc.title);
+          panel.append(head, canvas);
+          board.appendChild(panel);
+          entries.push({ canvas, sc });
+        }
+
+        function redrawAll() {
+          for (const e of entries) renderScenario(e.canvas, e.sc);
+        }
+
+        redrawAll();
+        window.addEventListener('resize', redrawAll);
+      })();
+    </script>
+  </body>
+</html>

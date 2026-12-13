@@ -93,7 +93,14 @@ describe('rampTunables', () => {
   });
 
   it('(h) 変えない値（crowdCount・stepLimit など）はすべてのラウンドで base のまま', () => {
-    const changed = new Set(['printStride', 'clueSeconds', 'itemGoal', 'culpritSway', 'crossRate']);
+    const changed = new Set([
+      'printStride',
+      'clueSeconds',
+      'itemGoal',
+      'culpritSway',
+      'crossRate',
+      'designateSeconds',
+    ]);
     const unchangedKeys = Object.keys(DEFAULT_TUNABLES).filter((k) => !changed.has(k));
     for (const r of [1, 2, 5, 10, 50]) {
       const t = rampTunables(DEFAULT_TUNABLES, r);
@@ -131,5 +138,48 @@ describe('rampTunables の crossRate（横断歩行者）', () => {
     }
     expect(rampTunables(base, 30).crossRate).toBe(RAMP.crossRateMax);
     expect(rampTunables({ ...base, crossRate: 0.3 }, 5).crossRate).toBe(0.3);
+  });
+});
+
+describe('rampTunables の designateSeconds（指名時間・AIS-15）', () => {
+  it('基準 30 で 1 面＝30、2 面＝28、10 面＝12（下限）、それ以降も下限で止まる', () => {
+    const base = { ...DEFAULT_TUNABLES, designateSeconds: 30 };
+    expect(rampTunables(base, 1).designateSeconds).toBe(30);
+    expect(rampTunables(base, 2).designateSeconds).toBe(28);
+    expect(rampTunables(base, 10).designateSeconds).toBe(RAMP.designateSecondsMin);
+    expect(rampTunables(base, 10).designateSeconds).toBe(12);
+    expect(rampTunables(base, 25).designateSeconds).toBe(12);
+  });
+
+  it('基準 0（指名なし）はどのラウンドでも常に 0 のまま', () => {
+    const base = { ...DEFAULT_TUNABLES, designateSeconds: 0 };
+    for (const r of [1, 2, 10, 50]) {
+      expect(rampTunables(base, r).designateSeconds).toBe(0);
+    }
+  });
+
+  it('範囲（0〜60）に収まり、他の項目は今までと同じで、入力を書き換えない', () => {
+    const base = { ...DEFAULT_TUNABLES, designateSeconds: 30 };
+    const snap = structuredClone(base);
+    const prev = rampTunables(DEFAULT_TUNABLES, 4);
+    const next = rampTunables(base, 4);
+
+    // 入力が不変であること
+    expect(base).toEqual(snap);
+    // 他の項目が今までと同じであること
+    for (const k of Object.keys(DEFAULT_TUNABLES)) {
+      expect(next[k]).toBe(prev[k]);
+    }
+    // 範囲 0〜60 に収まること（上限超過・下限未満の基準値でも安全）
+    expect(rampTunables({ ...DEFAULT_TUNABLES, designateSeconds: 70 }, 2).designateSeconds).toBe(60);
+    expect(rampTunables({ ...DEFAULT_TUNABLES, designateSeconds: 10 }, 5).designateSeconds).toBe(10);
+  });
+
+  it('rampSummary に「指名の時間が N 秒に」が含まれる（基準 0 では含まれない）', () => {
+    const withDesignate = { ...DEFAULT_TUNABLES, designateSeconds: 30 };
+    const withoutDesignate = { ...DEFAULT_TUNABLES, designateSeconds: 0 };
+    expect(rampSummary(2, withDesignate)).toContain('指名の時間が 28 秒に');
+    expect(rampSummary(10, withDesignate)).toContain('指名の時間が 12 秒に');
+    expect(rampSummary(2, withoutDesignate)).not.toContain('指名の時間');
   });
 });
