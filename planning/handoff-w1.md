@@ -1,6 +1,36 @@
-# W1「ピント」引き継ぎメモ（2026-12-13・ライブウンコ９へ）
+# W1「ピント」引き継ぎメモ（2026-12-13・ライブウンコ10へ）
 
-次のスレッドはこのメモから始める。**返答は必ず日本語で書くこと**。
+次のスレッドはこのメモから始める。**返答は必ず日本語で書くこと**（親しみやすく洞察のある同僚として。決めつけず、よい提案は積極的に）。
+
+## ライブウンコ10の最初に確認
+
+- ブランチ：`claude/sleepy-brahmagupta-y7767g`（リモートにある。最新コミット `baa433f` まで push 済み。`git log --oneline -15` で確かめる）。作業フォルダ：`planning/proto/w1`。`node_modules` が無ければ `npm ci`。検査：`npm run verify:quiet`（全項目 ✓ の状態で終えた）。
+- **遊べる版は v21 のまま**（https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY ・スラッグ `be78560f-43f7-43f8-8894-68ddb80bca37`）。**v22（下の新機能すべて）は未公開**。公開は**ユーザーの了解を得てから**。`publish_files` の `mode: replace` は `index.html` と `src` の**全ファイル**（新規ファイルを含む。いま約 120 ファイル）を渡す。
+- 守るルール（ユーザーの言葉）：設計の判断（歩数・指名時間・UI・絵の案）は選択肢と推奨を示して**ユーザーの決定を待つ**。既定（`stepLimit` 5・`roundSeconds` 90・`designateSeconds` 15・`itemGoal` 3）を勝手に変えない。サブエージェントは**ユーザーが言ったときだけ**（`tasks/_protected.json` の保護ファイルに触らせない・git の書き込みをさせない・他者のプロセスを止めさせない・`mcp__claude-code-remote__*` を使わせない・一意な scratch 名・`verify:quiet` で終える。完了後に指揮役が全検査してコミット）。コミットは commitlint（`feat(w1): …`）。末尾に `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` と `Claude-Session: https://claude.ai/code/session_01SF9SRWXhk2qp94LEQos4fY`（空行を 1 行入れる。入れ忘れると警告だが push は通る）。モデル名はメッセージに書かない。PR はユーザーが言うまで作らない。`gh api` のみ。**push の pre-push は作業ツリー全体を検査する**ので、サブエージェントの作業中は落ちる（終わるのを待つ）。md は開けないので文書は読み物ページ（artifact）で渡す。画面揺れ・重い検査（動画など）はしない。スクショは 1 枚ずつ自分で見て、見たもの・見ていないものを正直に報告する。録音音声・外部ライブラリは使わない（決定済み）。
+
+## ライブウンコ９の後半で進んだこと（すべてコミット・push 済み）
+
+- **人の形 5 種×大きさ 3 段**（ユーザー採用：案 3＝濃い墨のシルエット＋白い肩のリム。型はコート／ダウン／リュック／ワンピース／帽子・ロングコート・傘、大きさ 小 0.88・中 1.0・大 1.14）。`person-look.js`（`lookOf`/`sizeIndexOf`：seed と id だけで決める。kind は読まない）・`person-ink.js`・`person-looks*.js`。`palette.js` に `crowdInk`。
+- **自分の足跡**（ユーザー採用：インク版の靴底＋踏みつぶしの飛沫）：`core/prints.js`（純関数）・`render/prints.js`・`sim.js` に `hits`。靴底の跡の見た目は**まだ画面で見ていない**（飛沫だけ確認）。
+- **UI の共通部品**：`ui-parts.js`（`button` の primary／secondary／disabled・`banner`・`scrim`）・`ui-tokens.js`（`TYPE.hero`・`BUTTON`・`BANNER`・`ALPHA.mid`・`MOTION`）。薄い字のコントラストを改善。
+- **指名の輪を人の大きさに合わせた**（`designate.js`）。当たり判定は core の `PERSON_BODY`＋`HIT_SLACK` のまま：大の人の頭・傘が 1.5〜3m で 10〜17px はみ出す（胴体は内側）。core の `personAt` に倍率を掛ける案は**ユーザーの判断待ち**（保護ファイルに触れる）。
+- **3 秒カウントダウン（A1）**：`app/countdown.js`（`main.js` が `update` を 3 秒止める。core の位相・時間は動かない）・`render/ui-layout-countdown.js`・`render/screens.js`（画面の重ね順を集約）。`?count=0` で飛ばせる（`shot`・`golden`・`check-visual`・`fps` は既定で `count=0`）。数字そのものの拡大は無く、枠が広がる動きで代用（`ui-draw.js` に scale が要る）。チュートリアル（最初の 5 秒の案内）はカウント中は出さず「スタート」から出す（SA-8 の質問 5 は未決）。
+- **作り置きの効率化（SA-9 の E1・E4・E5・E6）**：`sprites.js`・`sprite-size.js`・`sprite-tint.js`・`sprite-layout.js`。1 フレームの作成数に上限 3 枚。作成は約 26% 減（見込みの 4〜5 割には届かず）。`tune.test.js` を 5 ファイルに分割（全試験 47→31 秒）。`crowd.test.js` の「1ms 未満」は準備運転後の中央値で判定。
+- **福笑いの顔**（ユーザー採用）：`core/face.js`（`faceOf(seed,id)`・`expressionFor(seed,id,outcome)`。kind は読まない）・`render/face-*.js`・`montage.js`（確定後の取り消し猶予のあいだ、指名した人の顔が neutral で組み上がる小カード。猶予後も確定中は出続ける）・`result-faces.js`（結果の顔：ハズレは指名した人=困った/悲しい、犯人=ニヤリ。当たりは犯人=驚き/ニヤリ。指名なしは犯人のみ）・`motion-pref.js`（`setReduceMotion` を `main.js` が呼ぶ）。
+- **種明かし（ユーザー採用：案 1「人波が割れて顔がズーム」。ゲーム終了時の配置と連動）**：`render/reveal.js`・`reveal-camera.js`・`reveal-state.js`。結果位相では `main.js` が `drawScene` の代わりに `drawReveal` を呼ぶ。0〜0.95s で群衆が避け（描画だけの変位）、指名した人の顔→本物の犯人の顔へズーム、3.35s で結果カード。動きを減らす設定では完成形を即表示。画面（指名なし・時間切れ）で確認し、結果カードの顔が空になる不具合（無限大の経過が 0 に丸められていた）を直した。**未確認**：ハズレ・当たりの実ゲームでの流れ、動画としてのつながり、実機。犯人が画面外・壁の陰のときは頭へ寄れず画面中ほどに顔を出す（位置の連動が効かない）。ズームは scene 全体にかかり、足元のつま先も拡大される。
+- **調査文書**（すべて `docs/`）：`sa9-efficiency-w1.md`・`sa10-refactor-w1.md`・`sa11-perf-w1.md`・`sa7-shape-footprint-w1.md`・`sa8-screen-structure-w1.md`。優先順の読み物ページ（SA-10＋SA-11）：https://claude.ai/artifact/JBn4bueoaa3n8VGY49RPpA 。AI Studio への依頼：AIS-25（種明かしのブレスト。返答は `docs/graphics-mock-w1/reveal-preview.html`、読み物ページ https://claude.ai/artifact/6ui9CaaBMWiFz1LGuGe6ct ）、AIS-26（5 ラウンド全クリまでの流れのチェック。依頼文ページ https://claude.ai/artifact/KAHai16BtGJ44wg3n7hPMp 。**返答はまだ**）。
+
+## ライブウンコ10の最初にやること（ユーザーの判断待ちを先に聞く）
+
+1. **種明かし中の誤タップ**：結果画面でタップすると 0.8 秒後（`canRestart`）から次ラウンド／やり直しが始まる＝種明かし（約 3.4 秒）を見ずに飛ばせる。案 A（推奨）：core の再スタート待ち（`RESTART_LOCK` 0.8 秒）を種明かし分に延ばす。案 B：`input/gestures.js:166` で結果直後のタップを無視。どちらも保護ファイル。「タップでスキップ」を残すか。
+2. **当たり判定を見た目の大きさに合わせるか**（`core/designate.js` の `personAt` に倍率を掛ける案。保護ファイル）。
+3. **v22 を公開してよいか**（新機能の全部。iPhone での確認は未了）。
+4. **SA-10・SA-11 の実施**（読み物ページの「今やる」候補：作り置きの上限 300→600（メモリ増に注意）・顔の組み立てを完成後 1 回に・`constants.js` の注の直し・乱数／clamp／テストの偽 ctx の整理。束ね（vite build）は公開の手順が変わるので要判断）。担当を分けて進めてよいか。
+5. **AIS-25 の案選び**（推奨：案 1 が主、案 2 の総ボケを軽く添える。ユーザーは案 1 を選択済み）。AIS-26 の返答が来たら、5 ラウンド全クリの仕様（全クリ画面・チェックポイント・種明かしの短縮など）を相談。現状コードに**全クリはなく、ラウンドは無限**（`rules.js` の `nextRound`）。
+6. 残り：iPhone での確認（`blur.js` の代用ぼかしほか）、`npm run tune` の再実行（ユーザー「今はやらない」）、効果音の残り（指名・確定・合焦・取り消しの音は未接続）、SA-8 の未解決（案内の帯の統一・`fx.js` の字体・確定ボタンの位置が core にある件）、AIS-23／AIS-24（モンタージュ・カウントの AI Studio 依頼文は未送付。実装は自前で済み、不要かもしれない）。
+7. **ユーザーが次に確認したいこと**：福笑いの顔・種明かし・足跡・人の 5 型の実機での見え方（スマホで v22 を見るまで評価できない）。
+
+## 以前の引き継ぎ（ライブウンコ９の冒頭の内容。古い）
 
 ## 作業の場所（ライブウンコ９の最初に確認）
 
