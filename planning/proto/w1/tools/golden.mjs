@@ -235,7 +235,7 @@ async function main() {
   fs.mkdirSync(out, { recursive: true });
   const { chromium } = require('playwright');
   const server = await serveW1();
-  const url = `http://127.0.0.1:${server.address().port}/index.html?seed=${SEED}`;
+  const url = `http://127.0.0.1:${server.address().port}/index.html?seed=${SEED}&count=0`;
   const browser = await chromium.launch();
   const rows = [];
   try {

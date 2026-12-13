@@ -23,7 +23,15 @@ import { SCREEN } from '../src/core/constants.js';
 import { loadUiFonts } from '../src/render/ui-font.js';
 
 /** UI の描画ファイル（字・色をトークンで書く対象）。新しい UI のファイル（ui-*.js）は自動で対象 */
-const UI_FILES = ['hud.js', 'tutorial.js', 'result.js', 'result-fake.js', 'designate.js', 'ui-parts.js'];
+const UI_FILES = [
+  'hud.js',
+  'tutorial.js',
+  'result.js',
+  'result-fake.js',
+  'designate.js',
+  'ui-parts.js',
+  'ui-layout-countdown.js',
+];
 /** まだトークンに替えていない UI のファイル。替えたらここから外す（U5・U6 で空にする） */
 const LEGACY = [];
 const read = (f) => readFileSync(new URL(`../src/render/${f}`, import.meta.url), 'utf8');
@@ -81,7 +89,7 @@ describe('UI の描画ファイルに直書きが無い', () => {
 
 describe('座標の直書きが無い（designate.js・ui-parts.js）', () => {
   it('x・y・w・h に 0 以外の数字を直書きしない（トークン・定数から引く）', () => {
-    for (const f of ['designate.js', 'ui-parts.js']) {
+    for (const f of ['designate.js', 'ui-parts.js', 'ui-layout-countdown.js']) {
       expect(read(f), `${f} に座標の直書き`).not.toMatch(/\b[xywh]\s*:\s*[1-9]\d*\b/);
     }
   });

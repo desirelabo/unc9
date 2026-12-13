@@ -8,16 +8,13 @@ import { update } from '../core/update.js';
 import { attachGestures } from '../input/gestures.js';
 import { setCanvasFilterSupport } from '../render/blur.js';
 import { drawScene } from '../render/scene.js';
-import { drawResult } from '../render/result.js';
-import { drawHud } from '../render/hud.js';
 import { drawPost } from '../render/post.js';
-import { drawFx } from '../render/fx.js';
-import { drawDesignate } from '../render/designate.js';
-import { drawTutorial } from '../render/tutorial.js';
+import { drawScreens } from '../render/screens.js';
 import { loadUiFonts } from '../render/ui-font.js';
 import { createDebugPanel } from '../debug/panel.js';
 import { createAudio } from '../audio/index.js';
 import { startLoop } from './loop.js';
+import { COUNT_SECONDS, countdownShown, holdsGame, tickCountdown } from './countdown.js';
 
 void loadUiFonts(); // UI の字体（読めるまでは sans-serif）
 const DEV = new URLSearchParams(location.search).get('dev') !== '0';
@@ -62,6 +59,10 @@ let state = startRound(seed, tunables);
 const roundTunables = () => rampTunables(tunables, state.score.round);
 /** @type {import('../core/types.js').Action[]} */
 let queue = [];
+/** 開始前の 3 秒カウントの残り（?count=0 で飛ばす。ラウンドが替わるたびにやり直す） */
+const COUNT_ON = params.get('count') !== '0';
+let countLeft = COUNT_ON ? COUNT_SECONDS : 0;
+let countSeed = state.seed;
 
 attachGestures(
   canvas,
@@ -82,19 +83,24 @@ else document.getElementById('debug-box')?.remove(); // ?dev=0 では空の「�
 
 startLoop({
   step(dt) {
+    countLeft = tickCountdown(countLeft, dt);
+    if (holdsGame(countLeft)) {
+      queue = []; // カウント中の操作は捨てる（時間も位相も動かさない）
+      return;
+    }
     const actions = queue;
     queue = [];
     state = update(state, actions, dt, roundTunables());
     if (DEV) deepFreeze(state); // 描画側が状態を書き換えたら即エラーにする
+    if (state.seed !== countSeed) {
+      countSeed = state.seed; // 次のラウンドが始まった
+      if (COUNT_ON) countLeft = COUNT_SECONDS;
+    }
   },
   render() {
     drawScene(ctx, state, roundTunables());
     drawPost(ctx, reduceMotion ? 0 : state.time);
-    if (state.phase === 'playing') drawFx(ctx, state); // 拾った・踏んだ・減速の手応え（ゲーム域）
-    if (state.phase === 'playing') drawTutorial(ctx, state); // 最初の 5 秒だけの操作案内（T81）
-    if (state.phase === 'playing') drawDesignate(ctx, state, roundTunables());
-    drawHud(ctx, state, roundTunables());
-    if (state.phase === 'result') drawResult(ctx, state, roundTunables());
+    drawScreens(ctx, state, roundTunables(), countdownShown(countLeft));
     audio?.update(state, roundTunables());
   },
 });

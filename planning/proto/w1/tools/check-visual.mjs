@@ -144,7 +144,7 @@ async function measureAllPerf(browser, url) {
 async function check({ t, seed }) {
   const { chromium } = require('playwright');
   const server = await serveW1();
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({ count: '0' }); // 開始カウントは飛ばす
   if (t !== undefined) params.set('t', t);
   if (seed !== undefined) params.set('seed', seed);
   const query = params.toString() ? `?${params.toString()}` : '';

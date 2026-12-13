@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 画面の撮影（作業者の道具）。Playwright で試作を開き、仮想時計で指定の時刻まで進めて #frame を撮る。
 //   node tools/shot.mjs --times 2,6.5 --query 'seed=1&sound=0&dev=0'
-//   引数：--query（URL の ?以降。既定 sound=0&dev=0）、--times（秒のカンマ区切り。既定 2,6.5,30）、
+//   引数：--query（URL の ?以降。既定 sound=0&dev=0&count=0。count=0 は開始カウントを飛ばす）、--times（秒のカンマ区切り。既定 2,6.5,30）、
 //         --out（PNG のパス。既定は scratchpad の shot.png）、--dpr（既定 1）、
 //         --crop x,y,w,h（論理 px。省略時は全体）、--sheet 0（並べず、時刻ごとに別の PNG にする。既定は並べる）、
 //         --root（配るフォルダ。既定は planning/proto/w1）
@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = path.resolve(here, '..');
 const DEFAULT_OUT = '/tmp/claude-0/s/465150359984/scratchpad/shot.png';
-const DEFAULT_QUERY = 'sound=0&dev=0';
+const DEFAULT_QUERY = 'sound=0&dev=0&count=0';
 const DEFAULT_TIMES = '2,6.5,30';
 const TIME_LIMIT_MS = 60000;
 export const VIEWPORT = { width: 1000, height: 900 };
