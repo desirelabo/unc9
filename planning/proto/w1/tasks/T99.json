@@ -1,0 +1,42 @@
+{
+  "id": "T99",
+  "title": "結果画面と最初の案内を新しい UI につなぎ替える",
+  "depends": ["T98", "T97", "T81", "T94"],
+  "owns": [
+    "src/render/result.js",
+    "src/render/result-fake.js",
+    "src/render/tutorial.js",
+    "test/result.test.js",
+    "test/tutorial.test.js",
+    "test/ui-rules.test.js"
+  ],
+  "reads": [
+    "docs/ui-system-w1.md",
+    "docs/ui-mock-w1/recommended.html",
+    "src/render/ui-layout.js",
+    "src/render/ui-draw.js",
+    "src/render/ui-tokens.js",
+    "src/render/item.js",
+    "src/render/sprites.js",
+    "src/core/types.js",
+    "tools/shot.mjs",
+    "CONTRACT.md"
+  ],
+  "goal": "結果画面と最初の 5 秒の案内を、新しい UI（見本 docs/ui-mock-w1/recommended.html）に替える。状態 → 配置（src/render/ui-layout.js の resultLayout・introLayout。AI Studio が作成済み）→ 描画（ui-draw.js の drawItems）につなぐ。旧い自前の描画（白い角丸の札・指の絵・大きな字の直書き）はやめる。偽物の結晶の絵（振り返り）だけは、配置が返す slot 'fake' の場所に、既存の絵（item.js の near の段）で描く",
+  "steps": [
+    "背景：resultLayout(m) は m = { reason, round, points, items, itemGoal, fakeHint } から画面全体の描画リストを返し、その中に { kind: 'slot', name: 'fake', x, y, w: 96, h: 96 } を 1 つ含む。introLayout(time) は経過秒から案内の描画リストを返す（5 秒以降は空）。ui-layout.js の冒頭のコメントとテストを読み、値の意味を確かめる。",
+    "src/render/result.js：drawResult(ctx, state) を、(1) m を作る（reason＝state.score.reason／round＝state.score.round／points＝state.score.points／items＝state.score.items／itemGoal は引数の tunables が無いので、DEFAULT_TUNABLES.itemGoal を使うか、drawResult の第 3 引数に tunables を足す（main.js の呼び出しも直す。main.js は指揮役のファイルなので、足す場合は報告に書き、指揮役が直す）。最小の変更で済む方を選び、報告に書く）／fakeHint＝result-fake.js の FAKE_HINT[mimicKindOf(state.seed)]）、(2) drawItems(ctx, resultLayout(m))、(3) 配置の項目から name 'fake' の slot を探し、result-fake.js の drawFakeIn(ctx, kind, slot) でその場所に偽物の結晶を描く、の 3 段にする。canRestart の判定とやり直しの受付（タップで次へ・もう一度）は今のまま。旧い靴底の絵（drawSoles・SOLES）と、旧い字・位置の定数、旧い lines の関数はすべて削除する（新しい UI は靴底の絵を出さない。文言『その靴底の欠けは自分の靴と同じだった』は残る）。",
+    "src/render/result-fake.js：drawFake を drawFakeIn(ctx, kind, slot)（slot は { x, y, w, h }）に変える。結晶の絵を slot の中心に、大きさ slot.w（96）で描く。見分けの窓を囲む白い丸（drawWindowRing）は slot の大きさに合わせて位置・半径を計算する（今は FAKE_SIZE 110 前提）。見出し『このラウンドの偽物』・要点の文は、配置の側が出すので、ここでは描かない（FAKE_CAPTION_Y などの定数・CAPTION・SMALL の字は削除）。FAKE_HINT（種類ごとの 1 行の要点）は export して result.js から使う。字・色の直書きをなくす（白は UI_COLOR.paper、黒は UI_COLOR.ink）。",
+    "src/render/tutorial.js：drawTutorial(ctx, time) を drawItems(ctx, introLayout(time)) だけにする。旧い札・指の動く絵・定数はすべて削除する。呼び出しの形（main.js）は変えない。",
+    "test/ui-rules.test.js：LEGACY の配列を空にする（'tutorial.js'・'result.js'・'result-fake.js' を外す。T98 で hud.js・focus-ring.js は外れている）。直書きの検査が、これら 3 ファイルにも掛かる。",
+    "テスト：test/result.test.js と test/tutorial.test.js を作り直す（旧い検査のうち、削除した機能・文言のものは削除し、理由を報告に書く）。(a) result：reason ごとに、見出しの文言（見抜いた／顔は見えなかった／取り逃がした／踏みすぎた）が fillText で描かれる。(b) next（spotted・items）と gameover（escaped・stepped）で背景の fillRect の色が違う（paper と ink）。(c) 偽物の結晶が、slot の場所に 1 回描かれる（drawSprite の呼び出しを記録）。(d) canRestart の挙動（結果が出て 0.8 秒たつまで受け付けない）が今のまま。(e) tutorial：time 0 で文字が描かれ、5 秒以降は何も描かない。(f) 字は fontOf の形式。(g) 色の直書き・px sans-serif が、3 ファイルの本文に無い（ui-rules の検査に任せてよい）。",
+    "画面で確かめる：tools/shot.mjs で、(1) 結果の 4 通り（見抜いた・救済・取り逃がし・踏みすぎ）、(2) 最初の案内（--times 2）を撮る。結果の 4 通りは、ページ内で state を手作りして drawResult を呼ぶ（T92〜T94 と同じ方法。state.phase='result'、score.reason を 4 通りに変える。items は救済で 3、ほかは 1）。見本（recommended.html）と同じ構成であること。不合格：文字が重なる・はみ出す・偽物の結晶が slot からずれる・色が付いている・字が 13px 未満・黒地白字／白地黒字の反転が逆。画像は /home/user/unc9-worktrees/_reports/T99/ に置き、並べた 1〜2 枚だけ Read する。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具（セッションの中断やメッセージ送信を含む）は使わない。テストのタイムアウトの値は伸ばさない。動画は作らない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。字・色を直書きしない（ui-tokens.js から）。"
+  ],
+  "done": [
+    "npm run verify:quiet が合格",
+    "テスト (a)〜(g) がある。ui-rules.test.js の LEGACY が空",
+    "画像のパスを報告する。main.js の変更が要るかどうかを報告する。削除した旧い検査と機能の一覧を報告する"
+  ]
+}
