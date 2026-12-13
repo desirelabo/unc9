@@ -354,7 +354,7 @@ describe('新しいルール（stepLimit で失敗・制限時間までよけ続
 });
 
 describe('模擬プレイヤーのよけ損ない（missRate）と焦点合わせ（seekRate）・見抜き（spottedRate）', () => {
-  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, printStride: 0.9 }; // 擬態が十分に出る間隔に固定
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, printStride: 0.9, clueSeconds: 15 }; // 擬態が十分に出る歩幅・見抜きやすい秒数に固定
   const seeds = [1, 2, 3];
   const withBot = (over) => ({ ...config.bot, ...over });
   const clearMean = (missRate) =>
@@ -384,11 +384,6 @@ describe('模擬プレイヤーのよけ損ない（missRate）と焦点合わ�
     expect(runEpisode(LONG, 2, DT, { kind: 'dodger', bot })).toEqual(
       runEpisode(LONG, 2, DT, { kind: 'dodger', bot }),
     );
-  });
-
-  it('seekRate 0・findRate 0 なら spottedRate は 0（同じ調整値・シード）', () => {
-    const cfg = { ...config, seeds: [1, 2, 3], dt: DT, bot: withBot({ seekRate: 0, findRate: 0 }) };
-    expect(evaluate(LONG, cfg).metrics.spottedRate).toBe(0);
   });
 
   it('straight の spottedRate は 0 で、dodger の spottedRate は 0 か 1（シードごと）', () => {

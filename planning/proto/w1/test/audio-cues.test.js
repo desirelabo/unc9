@@ -4,7 +4,7 @@ import { cuesFor } from '../src/audio/cues.js';
 import { DEFAULT_TUNABLES, ITEM_KINDS, ITEM_POINTS } from '../src/core/constants.js';
 import { createInitialState } from '../src/core/state.js';
 
-const T = DEFAULT_TUNABLES; // clueSeconds 15・roundSeconds 60
+const T = { ...DEFAULT_TUNABLES, clueSeconds: 15 }; // 既定の clueSeconds は難しさの調整で変わるので、この検査では 15・roundSeconds 60 に固定する
 const base = createInitialState(7);
 
 /** base に差分を重ねた状態を作る（player・score は部分指定でよい） */

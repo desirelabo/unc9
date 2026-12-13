@@ -2,7 +2,8 @@
 // 速さの計測（作業者の道具）。shot.mjs と同じ配り方で、rAF の fps・p50・p95 を測る。
 //   node tools/fps.mjs --runs 1
 //   引数：--dpr（既定 2）、--cpu（CPU 絞りの倍率。既定 4。1 は絞りなし）、--sec（測る秒。既定 1.5、上限 3）、
-//         --runs（測る回数。既定 2）、--root（配るフォルダ。既定は planning/proto/w1）
+//         --runs（測る回数。既定 2）、--root（配るフォルダ。既定は planning/proto/w1）、
+//         --query（ページの URL の条件。既定 dev=0&sound=0。人数などは t=crowdCount:20 のように足す）
 // 出力：1 回ごとに 1 行、最後に平均の 1 行。ページは通常の時計で開く（仮想時計は使わない）。
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -35,6 +36,7 @@ function parseFpsArgs(argv) {
     sec: parseSec(o.sec),
     runs: Math.floor(positive(o.runs ?? 2, '--runs')),
     root: path.resolve(o.root ?? DEFAULT_ROOT),
+    query: o.query ?? 'dev=0&sound=0',
   };
 }
 
@@ -93,7 +95,7 @@ async function runFps(opts) {
   const server = await startServer(opts.root);
   const browser = await loadChromium().launch();
   try {
-    const url = `${server.url}/index.html?dev=0&sound=0`;
+    const url = `${server.url}/index.html?${opts.query}`;
     const results = [];
     for (let i = 1; i <= opts.runs; i++) {
       const s = await measureOnce(browser, url, opts);
