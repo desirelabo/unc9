@@ -102,10 +102,13 @@ const baseMidiAt = (ctx, t) => {
 const midisInOrder = (ctx) => startTimes(ctx).map((t) => baseMidiAt(ctx, t));
 
 /** 基音の MIDI が expected と 0.1 半音以内（鍵盤の音の揺らぎ ±0.3% を許す） */
-function expectMidis(actual, expected) {
+function expectMidis(actual, expected, tolerance = 0.1) {
   expect(actual).toHaveLength(expected.length);
-  actual.forEach((m, i) => expect(Math.abs(m - expected[i])).toBeLessThan(0.1));
+  actual.forEach((m, i) => expect(Math.abs(m - expected[i])).toBeLessThan(tolerance));
 }
+
+/** ピッチのゆらぎ ±2.5% は ±0.43 半音。これ以内なら許す */
+const JITTER_SEMITONES = 0.45;
 
 describe('見抜いた音（spotted）(a)', () => {
   it('鍵盤の音が 4 つ、0・80・160・240ms に、そのときの和音の使う音で始まる（最後は +12）', () => {
@@ -144,11 +147,12 @@ describe('残り秒（countdown）(c)', () => {
     const five = setup();
     five.sfx.play({ type: 'countdown', sec: 5 }, 0);
     expect(startTimes(five.ctx)).toEqual([0]);
-    expectMidis(midisInOrder(five.ctx), [CHORDS[0].use[0]]);
+    // 実測で基音が低すぎたため、1 オクターブ上げてある（ピッチのゆらぎ ±2.5% を許す）
+    expectMidis(midisInOrder(five.ctx), [CHORDS[0].use[0] + 12], JITTER_SEMITONES);
 
     const three = setup();
     three.sfx.play({ type: 'countdown', sec: 3 }, 0);
-    expectMidis(midisInOrder(three.ctx), [CHORDS[0].use[0] + 7]);
+    expectMidis(midisInOrder(three.ctx), [CHORDS[0].use[0] + 19], JITTER_SEMITONES);
   });
 });
 
@@ -165,6 +169,17 @@ describe('ピントの音（focusTick）(d)', () => {
   });
 });
 
+describe('同じ音のゆらぎ（連打の単調さを和らげる）', () => {
+  it('ピントの音は、同じ種類でも鳴らすたびに高さが変わり、基準から ±2.5% を超えない', () => {
+    const { ctx, sfx } = setup();
+    const cue = { type: 'focusTick', dir: 'near' };
+    for (let i = 0; i < 8; i++) sfx.play(cue, i * 0.2);
+    const freqs = ctx.oscs.map((o) => o.frequency.value);
+    expect(new Set(freqs.map((f) => f.toFixed(3))).size).toBeGreaterThan(1);
+    freqs.forEach((f) => expect(Math.abs(f / 1175 - 1)).toBeLessThanOrEqual(0.0251));
+  });
+});
+
 describe('踏んだ音（stepFake）(e)', () => {
   it('MIDI 74 と 75 の 2 音が 0 に同時に鳴り、周波数が 0.15 秒で 8% 下がる予定が入る', () => {
     const { ctx, sfx } = setup();
@@ -172,10 +187,14 @@ describe('踏んだ音（stepFake）(e)', () => {
     expect(startTimes(ctx)).toEqual([0]);
     for (const m of [74, 75]) {
       const f = mtof(m);
-      const base = ctx.oscs.find((o) => near(o.frequency.value, f));
+      // ピッチのゆらぎ（±2.5%）を許して、基準の周波数に近い発音を探す
+      const base = ctx.oscs.find(
+        (o) => Math.abs(o.frequency.value / f - 1) <= 0.026 && o.frequency.events.length > 0,
+      );
       expect(base).toBeDefined();
+      const ratio = base.frequency.value / f;
       const dropped = base.frequency.events.some(
-        (e) => e.kind === 'ramp' && near(e.v, f * 0.92) && near(e.t, 0.15),
+        (e) => e.kind === 'ramp' && near(e.v, f * ratio * 0.92) && near(e.t, 0.15),
       );
       expect(dropped).toBe(true);
     }

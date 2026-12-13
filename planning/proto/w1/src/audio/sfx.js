@@ -10,7 +10,7 @@ import { keyVoice, mtof } from './music-voices.js';
 /** @typedef {import('./cues.js').Cue} Cue */
 /** @typedef {{ play: (cue: Cue, when: number) => void }} Sfx  効果音の操作（play は出来事を時刻 when に鳴らす。鳴らさない種類や間隔が足りないときは何もしない） */
 /** @typedef {{ chordAt: (when: number) => number, sfxIn: AudioNode, reverbIn: AudioNode }} SfxMusic  効果音が使う楽曲の入口（Music の一部） */
-/** @typedef {{ freq: number, partials: readonly { ratio: number, amp: number }[], peak: number, attack: number, tau: number, t: number, drop?: { to: number, over: number } }} PlainVoice  部分音を並べた音 1 つ */
+/** @typedef {{ freq: number, partials: readonly { ratio: number, amp: number }[], peak: number, attack: number, tau: number, t: number, drop?: { to: number, over: number }, rnd?: () => number }} PlainVoice  部分音を並べた音 1 つ。rnd があれば、音ごとにピッチ ±2.5%・音量 ±1dB の小さなゆらぎを足す（同じ音の連打の単調さと疲れを和らげる） */
 /** @typedef {{ ctx: BaseAudioContext, t: number, use: readonly number[], rnd: () => number, route: (send: number) => AudioNode }} Env  1 回の再生に渡す材料。route は残響の送り量を受け、音をつなぐ入口を返す */
 
 /** 同じ種類の音の最短の間隔 [s]。focusTick だけ短い */
@@ -62,14 +62,16 @@ function envelope(param, { peak, t, attack, tau }) {
  * @param {PlainVoice} v
  */
 function plainVoice(ctx, dest, v) {
+  const pitch = v.rnd ? 1 + (v.rnd() * 2 - 1) * 0.025 : 1;
+  const gain = v.rnd ? 10 ** ((v.rnd() * 2 - 1) / 20) : 1;
   for (const p of v.partials) {
     const osc = ctx.createOscillator();
     osc.type = 'sine';
-    const f0 = v.freq * p.ratio;
+    const f0 = v.freq * p.ratio * pitch;
     osc.frequency.setValueAtTime(f0, v.t);
     if (v.drop) osc.frequency.linearRampToValueAtTime(f0 * v.drop.to, v.t + v.drop.over);
     const g = ctx.createGain();
-    const tEnd = envelope(g.gain, { peak: v.peak * p.amp, t: v.t, attack: v.attack, tau: v.tau });
+    const tEnd = envelope(g.gain, { peak: v.peak * p.amp * gain, t: v.t, attack: v.attack, tau: v.tau });
     osc.connect(g).connect(dest);
     osc.start(v.t);
     osc.stop(tEnd + 0.01);
@@ -98,15 +100,17 @@ function keyPlayer(e, dest) {
  * @type {Record<string, (c: Cue, e: Env) => void>}
  */
 const VOICES = {
-  // ピントを 1/4 ディオプター回した「カチ」。近くへ 1175Hz・遠くへ 988Hz。残響なし
+  // ピントを 1/4 ディオプター回した「カチ」。近くへ 1175Hz・遠くへ 988Hz。残響なし。
+  // 実測で −36 dBFS と小さすぎ・立ち上がり 2.4ms と速すぎたため、ピーク 0.02→0.08（約 −24 dBFS）・立ち上がり 3→6ms に直した（ライブウンコ８）
   focusTick: (c, e) =>
     plainVoice(e.ctx, e.route(0), {
       freq: c.type === 'focusTick' && c.dir === 'near' ? 1175 : 988,
       partials: SINGLE,
-      peak: 0.02,
-      attack: 0.003,
+      peak: 0.08,
+      attack: 0.006,
       tau: 0.03,
       t: e.t,
+      rnd: e.rnd,
     }),
   // 擬態を踏んだ「ぼわん」。半音でぶつかる鈍さは保つ（MIDI 74 と 75 を同時に）。周波数は 0.15 秒で 8% 下がる。
   // 設計の表（sound-proto2-w1.md 8 節）は 69 と 70 だが、500-4k を 50% 以上にするため 74・75 へ上げた（T74 の指揮役の判断）
@@ -120,6 +124,7 @@ const VOICES = {
         attack: 0.008,
         tau: 0.15,
         t: e.t,
+        rnd: e.rnd,
         drop: { to: 0.92, over: 0.15 },
       });
     }
@@ -133,16 +138,17 @@ const VOICES = {
     key(note(e.use, 4), 0.16, SPOTTED_PEAK);
     key(note(e.use, 1) + 12, 0.24, SPOTTED_PEAK);
   },
-  // 残り秒：残り 5 秒以下だけ。使う音の 0 番目。3 秒以下は 7 半音上げて少し強く
+  // 残り秒：残り 5 秒以下だけ。使う音の 0 番目を 1 オクターブ上げる（実測で基音が低く 500Hz〜4kHz の割合が 8% しかなかったため）。3 秒以下は 7 半音上げて少し強く
   countdown: (c, e) => {
     const urgent = c.type === 'countdown' && c.sec <= URGENT_SEC;
     plainVoice(e.ctx, e.route(0), {
-      freq: mtof(note(e.use, 0)) * (urgent ? URGENT_SHIFT : 1),
+      freq: mtof(note(e.use, 0)) * 2 * (urgent ? URGENT_SHIFT : 1),
       partials: COUNTDOWN_PARTIALS,
-      peak: urgent ? 0.075 : 0.05,
+      peak: urgent ? 0.1 : 0.075,
       attack: 0.008,
       tau: 0.08,
       t: e.t,
+      rnd: e.rnd,
     });
   },
   // 成功：使う音を下から 70ms おきに鳴らし、最後（420ms）は 0 番目の +12
