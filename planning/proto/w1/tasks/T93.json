@@ -1,0 +1,26 @@
+{
+  "id": "T93",
+  "title": "足跡の絵を作り直す：近くはウンコの渦（D）、中・遠くは汚れ点つき輪郭（B）",
+  "depends": ["T92"],
+  "owns": ["src/render/print.js", "test/print.test.js"],
+  "reads": [
+    "docs/footprint-candidates/candidates.html",
+    "docs/footprint-candidates/candidates.png",
+    "src/render/trail.js",
+    "src/render/floor.js",
+    "src/render/sprites.js",
+    "CONTRACT.md"
+  ],
+  "goal": "T92 の足跡の絵（楕円に黒い塊で虫のように見える）を、候補図 docs/footprint-candidates/candidates.png の B と D に作り直す。画面上の幅が大きい（近い）足跡は D『ウンコの渦に靴型の輪郭』、小さい（中・遠い）足跡は B『輪郭の線＋汚れの点 2 つ』。どちらも白黒で、床の上に平らに付き、左右交互に奥へ続いて見える",
+  "steps": [
+    "背景：src/render/print.js は T92 で作った足跡の絵（drawPrint と、'print:L'・'print:R' の作り置き）。候補図の描き方は docs/footprint-candidates/candidates.html にある（shoe() が靴型の輪郭、C[1] が B、C[3] が D。参考にして移植してよい。docs は変えない）。形は、爪先が上（奥）で幅が広く、土踏まずがくびれ、踵が丸い靴型。",
+    "実装：print.js の絵を 2 種類にする。(1) 'near'（画面上の足跡の幅が 30px 以上。奥行き約 1.8m 以内）：D。中灰（GRAY.sole 程度）の楕円を縦に 4 つ積んだウンコの渦（下が大きく上が小さい）、頂点の小さな黒い点、その上に靴型の輪郭線（黒、太さは幅の 7%・最小 1px）。(2) 'far'（30px 未満）：B。靴型の輪郭線（太さは幅の 10%・最小 1.2px）と、黒い点 2 つ（踵寄りの大きい点と、爪先寄りの小さい点）。作り置きの種類名は 'print:near:L'・'print:near:R'・'print:far:L'・'print:far:R' の 4 つ。段の境目は幅 30px。",
+    "共通：左右の足は side（-1 左・1 右）で、模様を左右反転し、爪先を外へ ±8 度開く（今のまま）。縦は床の投影の縮み（今の squash の計算のまま）。ぼかさない・回転しない・白黒のみ。古いほど薄い（alpha は今のまま）。drawPrint の引数と戻り値の形、trail.js からの呼び出しは変えない（trail.js は変更しない）。",
+    "テスト（test/print.test.js を直す。ブラウザなし。1 件 1 秒以内）：(a) 幅 30px 以上で 'print:near:*'、未満で 'print:far:*' の絵が使われる（偽の ctx か sprites の呼び出し記録で確かめる。境目 29・30 の両側）。(b) 作り置きの種類名が 4 つだけ。(c) side -1 と 1 で向き（回転）の符号が逆、模様が反転。(d) 奥ほど小さい。(e) alpha が時間とともに下がる。T92 のテストで不要になったものは理由を書いて直す。",
+    "画面で確かめる：T92 と同じ方法（作業フォルダを配り、ページ内で drawTrail を手作りの state で呼ぶ。犯人の前 1.2〜6m に 0.65m ごとの左右交互の form 'print'、x は ±0.12m、間に form 'poop' の結晶を少し混ぜる）で DPR 2 で撮る。足跡が奥へ続く並びと、近い足跡（D）の拡大の 2 枚を撮り、並びの 1 枚だけ Read する。候補図の B・D と同じ見た目であること。不合格：虫や豆に見える・渦が靴型からはみ出して意味不明・近いと遠いの切り替わりで大きさが跳ぶ・色が付いている・床に立って見える。画像は /home/user/unc9-worktrees/_reports/T93/ に置く。",
+    "速さ：`node tools/fps.mjs --runs 2 --sec 3` で変更前後を報告する（足跡は今ゲームには出ないので差は出ないはず）。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具（セッションの中断やメッセージ送信を含む）は使わない。テストのタイムアウトの値は伸ばさない。動画は作らない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで。print.js が長くなるときは print-shape.js など新しいファイルに分けてよい。その場合は owns にないので、指揮役へ報告して判断を仰ぐ）。"
+  ],
+  "done": ["npm run verify:quiet が合格", "テスト (a)〜(e) がある", "画像のパスと、fps を報告する"]
+}
