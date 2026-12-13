@@ -1,24 +1,41 @@
-# W1「ピント」引き継ぎメモ（2026-12-13・ライブウンコ７へ）
+# W1「ピント」引き継ぎメモ（2026-12-13・ライブウンコ８へ）
 
 次のスレッドはこのメモから始める。**返答は必ず日本語で書くこと**。
 
-## 作業の場所（ライブウンコ７の最初に確認）
+## 作業の場所（ライブウンコ８の最初に確認）
 
-- ブランチ：`claude/intelligent-clarke-9xgbld`（リモートにある）。ライブウンコ６の作業はここで行った。`git log --oneline -5` で、最新のコミット（「ライブウンコ６」の引き継ぎ）があることを確かめる。
-- 作業フォルダ：`planning/proto/w1`。`node_modules` が無ければ `npm ci`。リポジトリが shallow なら `git fetch --unshallow origin`。
-- 検査：`npm run verify:quiet`（lint・format・typecheck・deps・knip・dup・test。全部 ✓ の状態でコミットした）。push のときは pre-push で全検査が走る。
-- 遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（**バージョン 16 を公開済み。新ルール**。スラッグ `be78560f-43f7-43f8-8894-68ddb80bca37`、公開時の版 `1797149302-2e36`）。更新は `publish_files`（`mode: replace`）に、`index.html` と `find src -name '*.js'` の全ファイルを `as`（相対パス）と `path`（絶対パス）で渡し、`base_version` に直前の版を指定する。`git push` の `main` は、このブランチと同じ内容（`cee5f85` 以降）。
-- この環境では、自動判定（auto mode）がコミットと push を拒否したことが 2 回あった。拒否されたら、ユーザーに「許可してほしい」と伝えて、作業の最後の呼び出しとして 1 回だけ再試行する。
+- ブランチ：`claude/lucid-carson-dfy210`（リモートにある。ライブウンコ７の作業はここで行った）。`git log --oneline -5` で、最新のコミット「結果画面に指名の正誤を出し、グラフィック改善の外部調査を追加」があることを確かめる。`claude/intelligent-clarke-9xgbld` は古い（ライブウンコ６まで）。
+- 作業フォルダ：`planning/proto/w1`。`node_modules` が無ければ `npm ci`。shallow なら `git fetch --unshallow origin`。
+- 検査：`npm run verify:quiet`。**`test/crowd.test.js` の「1ms 未満」は全体を並列で流すと落ちることがある**（単独では通る。push は 2 回目で通ることが多い）。push のときは pre-push で全検査が走り、作業ツリーの未コミットの変更も含めて検査するので、**サブエージェントの作業中は push が落ちる**（終わってから push する）。
+- 遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（**バージョン 17**：90 秒・指名モード。スラッグ `be78560f-43f7-43f8-8894-68ddb80bca37`、公開時の版 `1797151691-a017`）。**足音・壁の口・ヒント札・結果画面の正誤は、まだ公開していない**（公開するならバージョン 18。ユーザーの了解を得る）。更新は `publish_files`（`mode: replace`）に、`index.html` と `find src -name '*.js'` の全ファイルを `as`（相対パス）と `path`（絶対パス）で渡し、`base_version` に直前の版を指定する。
+- 文書の読み物ページ（md が開けないため作った）：https://claude.ai/artifact/BzzrQPK8PL6WEVbF2xpBmF（案と指示文・引き継ぎメモ・AIS-1〜10。ライブウンコ７の途中の内容。**最新ではない**ので、更新するなら `docs/ideas-w1.md`・`handoff-w1.md`・`aistudio-prompts-w1.md` から作り直す）。
 
-## ライブウンコ７の最初にやること
+## ライブウンコ８の最初にやること
 
-1. **ユーザーに遊んでもらう**（模擬プレイヤーでは測れない）：バージョン 16 は公開済み。次を聞く。(1) 3 回踏むとアウト・3 個拾うと 1.5 倍のルールが分かるか、HUD の「速い ×1.5」の印が見えるか、(2) 3 分ラウンドで、2:30 までに速くなれば追いつけるという筋書きが成り立つか（体感）、(3) 犯人が 0.6m の後ろに張り付いて見抜けない状況が無くなったか、(4) 横断歩行者を出したときの難しさ（`?t=crossRate:0.05` を URL に足す）。
-2. **壁の口と横断者の位置合わせ**（設計の判断が要る）：AIS-10 の `side-opening.js` は、`docs/aistudio-imports/side-opening.js.txt` と `side-opening.test.js.txt` に保管してある（未接続だと `deps` の no-orphans で落ちるため）。つなぐときに `src/render/side-opening.js` と `test/side-opening.test.js` へ戻す。横断者は今、時間のハッシュで好きな奥行きに出る（`src/core/crossing.js`）。口を決まった位置にしか描かないと、口のない壁から人が湧く。**推奨案**：口を一定の間隔（壁ごとに 12〜20m、seed で決める）に置き、横断者は直近の口から出す（`crosserStart` に渡す奥行きを口の位置に丸める）。口は `walls.js` で描く（`sideOpeningShapes` に透視投影の関数を渡す）。ユーザーの了解を得てから実装する。
-3. **横断者の既定値**：`crossRate` の既定は 0（通常プレイでは出ない）。ラウンドが進むと増える（`ramp.js`：基準が正のときだけ）。既定を上げる（例 0.05）なら、`constants.js` の 1 行と、`test/crossing-sim.test.js` の「既定は 0」の 2 件を直す。遊んでもらった感想で決める。
-4. **横断者の見た目と音**：人の絵のまま横にすべるだけ（向き・脚の振りは進行方向に合わせていない）。音（`src/audio/mix.js`）は `state.people` だけを数えるので無音。必要なら直す。
-5. **潰れたウンコの絵**（AIS-9）：`docs/sprite-mock-w1/poop-shapes.html` を画面で見て決める。私の所見：上段（ブリストル 1〜6）のうち 3・4・5 はウンコに見える。下段（踏まれた 3 種）は魚の骨・羽根に見えて、ウンコに見えない。ゲームの `smear.js` は、4 や 5 を平たく潰し、短い 1 本の引きずりを付けるだけの単純な形に直すのが現実的。AI Studio に依頼するか、直接直すか、ユーザーに聞く。
-6. **後ろ姿の人の絵**（AIS-8）：`docs/sprite-mock-w1/people-back.html`。私の所見：髪型・コート丈・かばんで 8 人は見分けられる。腕と脚が硬い。ゲームの人は 100px 前後なので細部は見えず、シルエット・髪型・かばんの差だけを使うのが現実的。採否はユーザー。
-7. **難しさの再調整**：`npm run tune`（約 70 秒）。目標は `tools/tune-targets.json` の clearRate 0.5・spottedRate 0.5（救済廃止で 2 つは同値になるので、0.6/0.4 から変えた）。今の既定（crowdCount 17・printStride 1.3）は、模擬プレイヤーがピントを合わせないとき clear 0.45〜0.5、合わせる（`focusRate` 0.5）と 0.55〜0.7。20 シードの地図はばらつきが大きいので、`--apply` はしていない。
+1. **ユーザーに遊んでもらい（バージョン 18 の公開の了解を得て）感想を聞く**：(1) 残り 30 秒の指名モード（人をタップ→確定→0 秒で判定）が分かるか・気持ちよいか、(2) ピントの合い具合の札（「ピント合致」など）でピントが分かりやすくなったか（指名中も出している。簡単すぎれば指名中だけ消す：`hud-model.js` の 1 か所）、(3) 踏める回数の重さ（下の 3）、(4) 結果画面の正誤の表示、(5) 壁の口と横断者（`?t=crossRate:0.05`）。
+2. **iPhone 実機でピントが成立するか確かめる（最優先）**：`docs/graphics-research-ext-w1.md`。Safari では `ctx.filter`（ぼけの元。`sprites.js`）が効かない可能性がある（Apple のリリースノートに記載がなく、ポリフィルの README は「WebKit は標準で実装していない」と書く。**実機での確認ではない**）。効かなければ iPhone でピントが成立しない。検出して自前のぼかし（縮小→拡大の多段・`shadowBlur`・ボックスブラー）に切り替える。ユーザーが iPhone で見られるか聞く。
+3. **踏める回数**：既定は 3（ユーザーの言葉「3 回でアウト」）。指名ルールでは失敗の大半が踏みすぎ（60 シードの模擬：3 回でクリア約 0.2〜0.28、5 回で 0.40〜0.57）。`?t=stepLimit:5` で試せる。**ユーザーの判断なしに既定を変えない**。
+4. **UI 調査（`docs/ui-research-w1.md`）の提案**：(1) 確定の誤タップ防止（ラベルを「この人で確定」・確定後 1.5 秒の「取り消す」猶予）、(2) 遠い人のタップ判定を画面上で 44px 相当まで広げる、(3) `mute` を `#5f5f5f` 程度に濃くして 4.5:1 に、(4) `prefers-reduced-motion`、(5) 指名枠を二重線に。1・2 は指名モードの手応えに直結。調査は WebFetch が全サイトで繋がらず、検索の要約だけ（日付を確認できた出典は 3 つ）。
+5. **グラフィック提案（`docs/graphics-research-ext-w1.md` の上位 7）**：天井灯の円盤状のボケ・距離霧とハレーション・接地影のぼけ連動・粒状感の改良・群衆の個体差・スプライトの事前温め。
+6. **AI Studio の返答待ち**：AIS-16（最新のアプリ・ゲームから取り込める候補。`docs/ideas-w1.md`）。返ってきたら出典（URL・日付）を確かめ、出典のない候補は採らない。
+7. **未接続の成果物**：`src/core/ramp.js` の指名時間の短縮（ラウンドごとに 2 秒、下限 12 秒）は取り込み済みだが、検査上は問題なく、画面にはつながっている（`rampTunables` は `main.js` から呼ばれる）。見た目の見本 4 本（`docs/ui-mock-w1/designate-preview.html`・`focus-hint-preview.html`・`result-designate-preview.html`、`docs/sprite-mock-w1/people-side.html`）は、**まだ目で 1 枚ずつ見ていない**。`people-side.html`（横向きの人）は未接続（横断者を横向きに描く作業が残る）。
+8. （従来から）潰れたウンコの絵（AIS-9）・後ろ姿の人の絵（AIS-8）の採否・難しさの再調整（`npm run tune`）・足の目盛りに倍率の数字を出すか（保留）。
+
+## ライブウンコ７で進んだこと（2026-12-13）
+
+このスレッドは、ユーザーの明示の指示（「提案のとおりすすめて」など）でサブエージェントを使った。
+
+- **ルール**：1 ラウンドを **90 秒**（`roundSeconds` 90）。本物の出る数 `REAL_ITEM.perSecond` 0.17→0.34（90 秒で約 15 個）。
+- **指名モード**（`src/core/designate.js`・`src/render/designate.js`、調整値 `designateSeconds` 30。0 で従来の「見抜けば即クリア」）：残り 30 秒（60 秒時点）から、人をタップして指名し、「確定」ボタン（`LOCK_BUTTON`）で確定。判定は時間が 0 になった時点（確定しなくても、指名中の人がいれば確定扱い）。指名モードでは見抜きの累計が満ちても途中で終わらない。踏みすぎは従来どおり即失敗。入力は `tapAt`（`gestures.js`）。`state.player.pick`・`locked`。人のタップ判定は胴体の矩形＋余裕 14px。
+- **検証**（`tools/designate-check.mjs`。`STEP_LIMIT`・`ITEM_GOAL`・`CROWD_COUNT` の環境変数で上書き）：従来ルールのクリア 12〜24/40 に対し、指名ルールは 9〜11/40。**失敗の大半は踏みすぎ**（従来は見抜いた時点で終わるので踏む時間が短い）。生き残った人だけで見ると、気づいていれば 9/9〜11/11、当てずっぽうは約 10%。指名そのものは機能している。
+- **足音**：横断者（`state.crossers`）を足音の集計に加えた（`src/audio/mix.js`）。1 人の重みは目の前で 1、4m で 0.5、10m で約 0.14。
+- **壁の横道の口**：`src/render/side-opening.js`（AI Studio の AIS-10）をつなぎ、壁ごとに 12〜20m 間隔（seed で決まる）で描く（`walls.js`）。横断者の出る奥行きは直近の口の中心に丸める（`src/core/crossing.js`）。撮影で口は確認したが、**横断者が口から出る場面は画像で確認できていない**（テストでは一致を確認）。口の見た目は暗い灰色の長方形で奥行き感は弱い。
+- **ピントの合い具合ヒント**：`src/core/focus-hint.js`（AIS-12）を HUD につないだ（`hud-model.js`・`ui-layout-hint.js`）。犯人が見えているとき（壁・人に隠れていない・5m 以内）だけ距離を渡す（見えているかの判定は `tools/tune-vis.mjs` の考え方を `hud-model.js` に約 50 行書き写した。**将来 tune-vis を変えるとずれる。`core/sight.js` に移して共有するのがよい**）。実画面で見たのは「対象なし」「ピント合致」だけ。「遠く」「少し遠く」などは未撮影。点滅はなし。
+- **結果画面の指名の正誤**（`src/render/ui-layout-verdict.js`・`result.js`・`result-fake.js`）：正解・不正解（指名した人と本当の犯人を並べる）・未指名・踏みすぎ（従来）。`designateSeconds` 0 のときは従来表示。`main.js` が `drawResult` に調整値を渡す。撮影で見たのは「未指名」だけ。
+- **ラウンドごとの指名時間**：`ramp.js`（AIS-15）で 1 ラウンドごとに 2 秒短く（下限 12 秒）。`ramp.test.js` (h) の「変えない値」の一覧に `designateSeconds` を加えた。
+- **AI Studio**：AIS-11〜15 の成果物 8 ファイルを、別リポジトリ `desirelabo/aistudio-AIS-11-15`（`main`）から取り込んだ（自動書き換え部分と添付画像は取り込まない）。AI Studio の同期は、同じリポジトリの新ブランチでは成果物が届かなかった（空のブランチだった）ので、別リポジトリに push してもらった。
+- **調査**：`docs/ui-research-w1.md`（SA-6）・`docs/graphics-research-ext-w1.md`（SA-7）。どちらも WebFetch が繋がらず、検索の要約が中心。
+- **サブエージェントの注意**：行数の上限（`test/architecture.test.js`：src の全ファイルが 220 行以内。eslint の `max-lines` は 200）を、担当の作業者が全体のテストを流さないので見落とす。完了後に全体の `verify:quiet` を必ず流す。SA-3 は、ユーザーの決めたルール（`stepLimit` 3）を勝手に 5 に変えた。**指示文に「ユーザーが決めたルール（踏める回数・ラウンドの秒数など）の既定を変えない」を入れる**。
 
 ## ライブウンコ６で決まったルール（ユーザーの言葉）
 
