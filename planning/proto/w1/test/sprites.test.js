@@ -67,27 +67,58 @@ describe('createSpriteCache', () => {
     expect(log.draws).toBe(drawsAfterFirst);
   });
 
-  it('キーが違えば（種類・大きさ・ぼかし）別に作る。大きさは4px刻み、ぼかしは整数に丸める', () => {
+  it('キーが違えば（種類・大きさ・ぼかし）別に作る。大きさは小さい所は4px刻み・大きい所は比率の刻み、ぼかしは丸める', () => {
     const { log, makeCanvas } = fakeFactory();
     const cache = createSpriteCache(makeCanvas);
     cache.get('person', 120, 3);
     cache.get('toe', 120, 3);
-    cache.get('person', 124, 3);
+    cache.get('person', 150, 3);
     cache.get('person', 120, 4);
     expect(log.made).toBe(4);
     expect(cache.get('person', 121, 3.2)).toBe(cache.get('person', 120, 3));
     expect(log.made).toBe(4);
   });
 
+  it('大きい所の大きさは比率の刻み（隣の区画は 8% ほど違う）、小さい所は 4px 刻み、ぼけは 8px 以上で 2px 刻み', () => {
+    const { log, makeCanvas } = fakeFactory();
+    const cache = createSpriteCache(makeCanvas);
+    cache.get('person', 120, 0);
+    cache.get('person', 122, 0); // 120 と同じ区画（119）
+    expect(log.made).toBe(1);
+    cache.get('person', 40, 0);
+    cache.get('person', 42, 0); // 4px 刻みのまま、40 と 44 は別
+    cache.get('person', 44, 0);
+    expect(log.made).toBe(3);
+    cache.get('person', 120, 9); // 8 以上は偶数に丸める（9 → 10、11 と 12 → 12）
+    cache.get('person', 120, 11);
+    cache.get('person', 120, 12);
+    expect(log.made).toBe(5);
+  });
+
+  it('1 フレームの作成数が上限を超えたら、近い既存の絵で代用する（なければ作る）。beginFrame で数え直す', () => {
+    const { log, makeCanvas } = fakeFactory();
+    const cache = createSpriteCache(makeCanvas, 300, 2);
+    const a = cache.get('person', 120, 0);
+    cache.get('person', 40, 0);
+    expect(cache.get('person', 150, 0)).toBe(a); // 上限 2 を超えたので近い 120 の絵
+    expect(cache.pick('person', 150, 0).bucket).toBe(119);
+    expect(log.made).toBe(2);
+    cache.get('toe', 120, 0); // 同じ種類の絵がないので作る
+    expect(log.made).toBe(3);
+    cache.beginFrame();
+    cache.get('person', 150, 0);
+    expect(log.made).toBe(4);
+  });
+
   it('上限（300）を超えると古いものから捨てる', () => {
     const { log, makeCanvas } = fakeFactory();
     const cache = createSpriteCache(makeCanvas);
-    for (let i = 0; i < 301; i++) cache.get('person', 4 + i * 4, 0);
+    for (let i = 0; i < 301; i++) cache.get(`person${i}`, 40, 0);
     expect(log.made).toBe(301);
     expect(cache.size()).toBe(300);
-    cache.get('person', 4 + 300 * 4, 0); // 新しい方は残っている
+    cache.get('person300', 40, 0); // 新しい方は残っている
     expect(log.made).toBe(301);
-    cache.get('person', 4, 0); // 最古は捨てられたので作り直し
+    cache.get('person0', 40, 0); // 最古は捨てられたので作り直し
     expect(log.made).toBe(302);
   });
 
@@ -273,14 +304,14 @@ describe('実画素の上限（MAX_BUCKET = 256）', () => {
     setSpriteDpr(null);
   });
 
-  it('(a) real が 100・256 のときは、bucket・px・f が上限を入れる前と同じ', () => {
+  it('(a) real が 102・256 のときは、bucket・px・f が上限を入れる前と同じ', () => {
     const { sizes, filters } = canvasLog();
     const { ctx, ops } = frameCtx();
     setSpriteDpr(1);
-    drawSprite(ctx, { kind: 'frame-box', size: 100, blur: 4 }, { x: 0, y: 0 });
+    drawSprite(ctx, { kind: 'frame-box', size: 102, blur: 4 }, { x: 0, y: 0 });
     drawSprite(ctx, { kind: 'frame-box', size: 256, blur: 4 }, { x: 0, y: 0 });
-    // 100 のとき bucket 100 → 外形 200 + 余白 2×(ceil(4×3)+2)=28 → 228
-    expect(sizes[0]).toEqual([228, 228]);
+    // 102 のとき bucket 102 → 外形 204 + 余白 2×(ceil(4×3)+2)=28 → 232
+    expect(sizes[0]).toEqual([232, 232]);
     // 256 のとき bucket 256 → 外形 512 + 余白 28 → 540
     expect(sizes[1]).toEqual([540, 540]);
     expect(filters).toEqual(['blur(4px)', 'blur(4px)']);

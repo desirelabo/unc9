@@ -7,7 +7,7 @@ import { LOOKS, lookOf, sizeScaleOf } from './person-look.js';
 import { paintCoat, paintDown, paintPack } from './person-looks.js';
 import { paintDress, paintLongCoat } from './person-looks2.js';
 import { CROUCH_STAGES, JELLY_MIN_PX, bandsOf, crouchOfStage, kindOfStage, poseOf } from './person-pose.js';
-import { drawSpriteSlice, registerPainter, setSpriteDpr, sliceRows } from './sprites.js';
+import { beginSpriteFrame, drawFigureRows, registerPainter, setSpriteDpr, takeSprite } from './sprites.js';
 
 /**
  * 中心線の弧長 z・横位置 x の点を、曲がった床の上で目から見た画面位置に投影する。
@@ -84,12 +84,13 @@ function drawPosed(ctx, fig, at) {
   ctx.rotate(pose.angle);
   ctx.scale(pose.sx * fig.zoom, pose.sy * fig.zoom); // 大きさの倍率は足元を中心に拡大（絵は作り直さない）
   setSpriteDpr(dpr);
+  const taken = takeSprite(ctx, fig); // 絵と寸法は人 1 人に 1 回だけ（帯ごとに探し直さない）
   fig.bands.forEach((band, j) => {
     const top = -b.u + j * h;
     ctx.save();
     ctx.translate(band.dx * width, 0);
     ctx.scale(band.sx, 1);
-    drawSpriteSlice(ctx, fig, { x: 0, y: 0 }, sliceRows(ctx, fig, top, top + h + 1));
+    drawFigureRows(ctx, taken, top, top + h + 1);
     ctx.restore();
   });
   setSpriteDpr(null);
@@ -104,6 +105,7 @@ function drawPosed(ctx, fig, at) {
  * @returns {{ dz: number, draw: (ctx: CanvasRenderingContext2D) => void }[]}
  */
 export function peopleItems(state, tunables) {
+  beginSpriteFrame(); // 1 フレームに新しく作る絵の数を数え直す
   const items = [];
   for (const p of [...state.people, ...(state.crossers ?? [])]) {
     const it = projectOnCourse(state, p.z, p.x);

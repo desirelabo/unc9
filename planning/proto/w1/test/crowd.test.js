@@ -55,11 +55,15 @@ describe('separate（群衆の間隔）', () => {
     expect(people[0].x).toBe(bounds.maxX);
   });
 
-  it('人数 20 で 1 フレーム 1ms 未満', () => {
+  it('人数 20 で 1 フレーム 1ms 未満（準備運転の後、21 回測った中央値）', () => {
     const people = Array.from({ length: 20 }, (_, i) => person(i, 0.1 * (i % 3), 5 + 0.1 * i));
-    const t0 = performance.now();
-    separate(people, 1 / 60, bounds);
-    expect(performance.now() - t0).toBeLessThan(1);
+    for (let i = 0; i < 5; i++) separate(people, 1 / 60, bounds); // 準備運転（最初の数回は JIT の前で遅い）
+    const times = Array.from({ length: 21 }, () => {
+      const t0 = performance.now();
+      separate(people, 1 / 60, bounds);
+      return performance.now() - t0;
+    }).sort((a, b) => a - b);
+    expect(times[10]).toBeLessThan(1);
   });
 });
 
