@@ -4,7 +4,7 @@ import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { applyRuleAction, canRestart, evaluateRound, startRound } from '../src/core/rules.js';
 import { createInitialState } from '../src/core/state.js';
 
-const T = { ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 3 };
+const T = { ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 3, designateSeconds: 0 }; // 指名なし（従来の見抜きルール）の検査。指名は designate.test.js
 /** @param {number} time @param {number} stepped */
 const at = (time, stepped) => {
   const s = createInitialState(1, T);

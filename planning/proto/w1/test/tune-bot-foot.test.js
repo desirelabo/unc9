@@ -8,7 +8,7 @@ import { update } from '../src/core/update.js';
 import { DEFAULT_BOT, createBrain, paceAction, reactFrame } from '../tools/tune-bot.mjs';
 import { runEpisode } from '../tools/tune-lib.mjs';
 
-const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20, stepLimit: 4 }; // 踏める回数は 4 に固定（既定は 1。変更前の値と比べるため）
+const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20, stepLimit: 4, designateSeconds: 0 }; // 踏める回数は 4 に固定（既定は 1。変更前の値と比べるため）
 const DT = 1 / 30;
 const SEEDS = [1, 2, 3, 4, 5];
 
@@ -59,17 +59,13 @@ describe('paceRate 0 は今までと同じ（足の Action を出さない）', 
     // 20 秒では本物が少なく、速くなる条件（3 個）に届きにくい。シード 1・2・3 の踏む数・避ける数・ambiguity が変わった。
     // ライブウンコ７：犯人の速さを、距離が最初の約 4m から制限時間いっぱいかけて縮む計画に沿わせる式に替えた（culprit-speed.js）。
     // 20 秒でも犯人の動きが変わり、シード 1・2・3 の踏む数・避ける数・ambiguity が変わった。
+    // ライブウンコ７：1 ラウンドを 90 秒にし、本物の出る数を 0.17→0.34 に直した（90 秒で約 15 個）。20 秒では本物がさらに多く出る。
     const golden = [
       { spottedRate: 0, clearRate: 0, steppedPerMin: 9, dodgesPerMin: 12, ambiguity: 1.0807560137457044 },
-      { spottedRate: 0, clearRate: 0, steppedPerMin: 6, dodgesPerMin: 12, ambiguity: 2.9202037351443124 },
-      {
-        spottedRate: 0,
-        clearRate: 0,
-        steppedPerMin: 12.371134020618479,
-        dodgesPerMin: 6.1855670103092395,
-        ambiguity: 1.8438735177865613,
-      },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 9, dodgesPerMin: 6, ambiguity: 3.1816638370118846 },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 9, dodgesPerMin: 0, ambiguity: 1.799618320610687 },
     ];
+
     [1, 2, 3].forEach((seed, i) => {
       const m = runEpisode(SHORT, seed, DT, { kind: 'dodger' });
       expect(m.spottedRate).toBe(golden[i].spottedRate);

@@ -4,6 +4,7 @@ import { FOCUS, FOOT, SIDESTEP } from './constants.js';
 import { clampFocus } from './pace.js';
 import { advance } from './sim.js';
 import { applyRuleAction, evaluateRound } from './rules.js';
+import { tapDesignate } from './designate.js';
 
 /**
  * @param {import('./types.js').WorldState} state
@@ -32,6 +33,7 @@ function reduceAction(s, a, t) {
   if (a.type === 'moveTo') return withTarget(s, a.x);
   if (a.type === 'steer') return { ...s, player: { ...s.player, steer: a.dir } };
   if (a.type === 'footTo') return withFootTarget(s, a.offset);
+  if (a.type === 'tapAt') return tapDesignate(s, a, t);
   return applyRuleAction(s, a, t);
 }
 

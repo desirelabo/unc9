@@ -9,7 +9,7 @@ const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', imp
 const DT = 1 / 30;
 
 describe('犯人探し（findRate）', () => {
-  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 4 }; // 踏める回数は 4 に固定（既定は 1）
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 4, designateSeconds: 0 }; // 踏める回数は 4 に固定（既定は 1）
   const seeds = [1, 2, 3];
   const withBot = (over) => ({ ...config.bot, ...over });
 

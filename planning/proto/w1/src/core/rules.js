@@ -1,6 +1,7 @@
 // やり直し・勝敗の判定（純粋関数。引数の状態は書き換えず、新しい状態を返す）。
-// 指名の操作はない。犯人を見抜けば次のラウンドへ。ウンコを stepLimit 回踏めば失敗。時間切れで見抜けなければ失敗（救済はない）。判定は progress.js。
+// 指名モード（designateSeconds > 0）なら、時間が 0 になった時点で指名した人が犯人ならクリア。なければ、犯人を見抜けば次のラウンドへ。ウンコを stepLimit 回踏めば失敗。時間切れで見抜けなければ失敗（救済はない）。判定は progress.js。
 import { generateCourse } from './course-gen.js';
+import { isSpotted } from './designate.js';
 import { carryOver, decideRound } from './progress.js';
 import { createInitialState } from './state.js';
 
@@ -37,7 +38,7 @@ export function canRestart(state) {
 export function evaluateRound(state, tunables) {
   if (state.phase !== 'playing') return state;
   const decision = decideRound({
-    spotted: state.player.clue >= tunables.clueSeconds,
+    spotted: isSpotted(state, tunables),
     stepped: state.player.stepped,
     stepLimit: tunables.stepLimit,
     timeUp: state.time >= tunables.roundSeconds,
@@ -52,7 +53,7 @@ export function evaluateRound(state, tunables) {
  * @returns {import('./types.js').WorldState}
  */
 function finish(state, decision, tunables) {
-  const spotted = state.player.clue >= tunables.clueSeconds;
+  const spotted = isSpotted(state, tunables);
   const caught = decision.result === 'next';
   // 結果が出た時刻を記録する（結果画面の誤タップ防止に使う）
   const score = { ...state.score, caught, spotted, reason: decision.reason, endedAt: state.time };

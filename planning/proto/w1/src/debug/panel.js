@@ -12,6 +12,7 @@ const LABELS = Object.freeze({
   printStride: '犯人の跡の歩幅（m）',
   blurStrength: 'ぼかしの強さ',
   roundSeconds: '1 回の時間（秒）',
+  designateSeconds: '指名の時間（残り秒。0＝指名なし）',
   stepLimit: '踏んでよい回数',
   culpritSway: '犯人の左右の揺れ',
   crowdWidth: '群衆の横の広がり',

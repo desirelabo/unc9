@@ -6,7 +6,7 @@ import { startRound } from '../src/core/rules.js';
 import { update } from '../src/core/update.js';
 import { DEFAULT_BOT, createBrain, focusCulpritAction, reactFrame } from '../tools/tune-bot.mjs';
 
-const T = DEFAULT_TUNABLES;
+const T = { ...DEFAULT_TUNABLES, designateSeconds: 0 }; // 見抜きの累計で判定する従来ルールで測る
 const DT = 1 / 30;
 
 /** 直線コースで、犯人を目の真正面・奥行き dz に置いた状態 */

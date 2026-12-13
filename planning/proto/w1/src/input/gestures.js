@@ -161,9 +161,10 @@ export function attachGestures(canvas, dispatch, getState) {
     const p = press;
     press = null;
     releaseFoot(p, dispatch);
-    // スワイプは動いている間に反映済み。タップだけ、結果画面ならもう一度（指名の操作はない）
+    // スワイプは動いている間に反映済み。タップだけ、結果画面ならもう一度（プレイ中のタップは、指名モードで人・確定ボタンを選ぶ tapAt）
     if (p.moved) return;
     if (getState().phase === 'result') dispatch({ type: 'restart' });
+    else dispatch({ type: 'tapAt', sx: p.sx, sy: p.sy });
   };
 
   /** @param {PointerEvent} e */

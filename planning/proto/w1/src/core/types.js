@@ -52,6 +52,8 @@
  * @property {number} slowUntil  ウンコを踏んだ減速が終わる時刻 [s]（time がこれ未満の間は減速。0＝減速なし）
  * @property {number} pickedAt    最後に本物を拾った時刻 [s]（-1＝まだ）。手応えの表示に使う
  * @property {number} pickedPoints 最後に拾った本物の点数
+ * @property {number} pick       指名した人の id（-1＝まだ）。指名モード（残り designateSeconds 秒）のあいだだけ変えられる
+ * @property {boolean} locked    指名を確定したか（確定したら変えられない）
  * @property {number} steppedAt   最後にウンコを踏んだ時刻 [s]（-1＝まだ）
  */
 
@@ -103,6 +105,7 @@
  *   | { type: 'moveTo', x: number }
  *   | { type: 'steer', dir: -1 | 0 | 1 }
  *   | { type: 'footTo', offset: number }
+ *   | { type: 'tapAt', sx: number, sy: number }
  *   | { type: 'restart' }} Action
  * 入力層は Action を作るだけ。状態は書き換えない。
  */
@@ -114,6 +117,7 @@
  * @property {number} printStride 犯人の跡の歩幅 [m]（歩いた距離ごとに 1 歩ぶんの跡を作る。小さいほど跡が密）
  * @property {number} blurStrength  ぼかしの強さ [px/ディオプター]（1/距離 の差が 1 のときのぼかし量。例：焦点 1m で 2m 先は strength/2 px）
  * @property {number} roundSeconds  制限時間 [s]。これだけよけ続けると犯人に追いつく
+ * @property {number} designateSeconds  残りこの秒数から「犯人を指名する」モードに入る（0＝指名なし＝見抜けば即クリアの従来ルール）。指名して確定した人が犯人なら、時間が 0 になった時点でクリア
  * @property {number} stepLimit     ウンコ（跡）をこの回数踏むと失敗（ライブウンコ５の既定は 1＝踏んだら即アウト）
  * @property {number} culpritSway  犯人が進路の左右に揺れる幅 [m]（大きいほど跡が自分の進路から外れる）
  * @property {number} crowdWidth   群衆が歩く帯の横幅 [m]（狭いほど犯人の近くに人が集まり紛らわしい）
