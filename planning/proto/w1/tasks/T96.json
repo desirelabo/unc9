@@ -1,0 +1,30 @@
+{
+  "id": "T96",
+  "title": "模擬プレイヤーが足の前後（速さ・ピントの届く距離）を使う",
+  "depends": ["T87"],
+  "owns": ["tools/tune-bot.mjs", "test/tune-bot-foot.test.js"],
+  "reads": [
+    "src/core/pace.js",
+    "src/core/foot.js",
+    "src/core/constants.js",
+    "src/core/types.js",
+    "src/core/update.js",
+    "tools/tune-lib.mjs",
+    "tools/tune-targets.json",
+    "test/tune.test.js"
+  ],
+  "goal": "足を前へ出すと速く進み、ピントが遠くまで届く仕組み（pace.js、sim.js に接続済み）ができたが、難しさの自動調整に使う模擬プレイヤー（dodger）は足を動かさない（footOffset 0 のまま）。そのため『速さと見抜きの引き換え』が測定に入っていない。模擬プレイヤーに、足の前後を使う簡単な方針を足す。調整値は bot.paceRate（0〜1。0 なら今までと完全に同じ）",
+  "steps": [
+    "背景：src/core/types.js の Action に { type: 'footTo', offset } がある（足の前後のずれの目標 [m]。FOOT.range ±0.25 の範囲）。tools/tune-bot.mjs の reactFrame が dodger の Action を返す。DEFAULT_BOT に paceRate: 0 を足し、tune-targets.json の bot は変更しない（指揮役が後で決める）。",
+    "方針（paceRate > 0 のときだけ。毎回の反応の機会で、brain.rnd() < paceRate なら使う。paceRate 0 のときは乱数を引かず、Action も増やさない＝今までと同じ結果）：(1) 犯人を目で追っている（brain.tracking）のに、犯人までの奥行き dz が focusReach(0, FOOT.range)（5m）− 0.5 より遠く、かつ自分の進路の 3m 以内によける必要のある跡が無いとき：{ type: 'footTo', offset: FOOT.range }（前へ出して速く・遠くへ）。(2) よける必要のある跡が自分の進路の 1.5m 以内にあるとき：{ type: 'footTo', offset: -FOOT.range }（引いて遅く・余裕を作る）。(3) それ以外：{ type: 'footTo', offset: 0 }（基準に戻す）。この判断を関数 paceAction(state, tracking) に切り出して export する（純粋関数。入力は『知っている物だけの state』と tracking、出力は Action か null）。dodge の Action と同じフレームに入れてよい。焦点を合わせる seekAction との整合：追っている間の焦点は dz に合わせるので、足を前へ出して到達距離が伸びれば合う。",
+    "テスト（test/tune-bot-foot.test.js。新規。tune.test.js は 400 行の上限に近いので触らない。1 件 1 秒以内）：(a) paceRate 0 の reactFrame は、footTo を一度も返さず、同じ seed で今までと同じ Action の列（既存の dodger の結果と一致。DEFAULT_BOT のままの runEpisode の指標が変わらないことを、数個の seed で確かめる）。(b) paceAction：追っていて犯人が 6m 先・近くに跡なし → offset が +range。(c) 追っていて犯人が 3m 先 → 基準（0）。(d) 1.5m 以内によける跡がある → offset が -range。(e) paceRate 1 で runEpisode を 5 seed 実行し、例外なく終わり、指標がすべて有限の数。(f) paceRate 1 の spottedRate の平均が、paceRate 0 のそれ以上（同じ調整値・seed。5 seed）。(f) が成り立たない場合は、方針を直す前に、数値（paceRate 0 と 1 の spottedRate・clearRate・steppedPerMin を seed ごと）を報告して止まる（指揮役が判断する）。",
+    "速さ：npm run tune を実行しない（指揮役が後で行う）。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具（セッションの中断やメッセージ送信を含む）は使わない。テストのタイムアウトの値は伸ばさない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4。tools は 400 行まで）を守る。"
+  ],
+  "done": [
+    "npm run verify:quiet が合格",
+    "テスト (a)〜(f) がある",
+    "paceRate 0 と 1 の指標の比較（5 seed の平均）を報告する"
+  ]
+}
