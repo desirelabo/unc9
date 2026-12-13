@@ -8,6 +8,7 @@ import { update } from '../core/update.js';
 import { attachGestures } from '../input/gestures.js';
 import { setCanvasFilterSupport } from '../render/blur.js';
 import { drawScene } from '../render/scene.js';
+import { drawReveal } from '../render/reveal.js';
 import { drawPost } from '../render/post.js';
 import { setReduceMotion } from '../render/motion-pref.js';
 import { drawScreens } from '../render/screens.js';
@@ -100,7 +101,9 @@ startLoop({
     }
   },
   render() {
-    drawScene(ctx, state, roundTunables());
+    if (state.phase === 'result')
+      drawReveal(ctx, state, roundTunables()); // 結果：終了時の配置から種明かし
+    else drawScene(ctx, state, roundTunables());
     drawPost(ctx, reduceMotion ? 0 : state.time);
     drawScreens(ctx, state, roundTunables(), countdownShown(countLeft));
     audio?.update(state, roundTunables());

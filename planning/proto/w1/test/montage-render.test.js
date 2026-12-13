@@ -137,4 +137,9 @@ describe('kind は犯人の特定にしか使わない', () => {
     expect(src('montage.js')).not.toMatch(/\.kind\b/);
     expect(src('result-faces.js').match(/\bp\.kind\b/g) ?? []).toHaveLength(1);
   });
+
+  it('経過が無限大（種明かしのあと）なら顔は完成済み（0 に戻らない）', () => {
+    expect(faceProgress(Infinity, 0, 1)).toBe(1);
+    expect(faceProgress(Infinity, 1, 2)).toBe(1);
+  });
 });

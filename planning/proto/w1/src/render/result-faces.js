@@ -37,7 +37,8 @@ export function resultElapsed(key, nowMs) {
 export function faceProgress(elapsed, i, n) {
   const stagger = MOTION.montageStagger / MS;
   const span = Math.max(MOTION.montageResult / MS - stagger * (n - 1), Number.EPSILON);
-  return motionProgress((elapsed - stagger * i) / span);
+  const raw = (elapsed - stagger * i) / span;
+  return motionProgress(raw === Infinity ? 1 : raw); // Infinity ＝完成済み（種明かしのあと）
 }
 
 /**

@@ -1,9 +1,10 @@
-// 画面の重ね順を 1 か所にまとめる（main.js はここを呼ぶだけ）。scene・post の上に、fx → 案内 → 指名 → HUD → 結果 → カウントの順。
+// 画面の重ね順を 1 か所にまとめる（main.js はここを呼ぶだけ）。結果の間は、scene の代わりに reveal.js の drawReveal を呼ぶ。scene・post の上に、fx → 案内 → 指名 → HUD → 結果 → カウントの順。
 import { drawFx } from './fx.js';
 import { drawTutorial } from './tutorial.js';
 import { drawDesignate } from './designate.js';
 import { drawHud } from './hud.js';
 import { drawResult } from './result.js';
+import { revealActive, revealPlan } from './reveal.js';
 import { drawItems } from './ui-draw.js';
 import { countdownLayout } from './ui-layout-countdown.js';
 
@@ -20,6 +21,9 @@ export function drawScreens(ctx, state, tunables, countLeft = null) {
   if (playing && countLeft === null) drawTutorial(ctx, state);
   if (playing) drawDesignate(ctx, state, tunables);
   drawHud(ctx, state, tunables);
-  if (state.phase === 'result') drawResult(ctx, state, tunables);
+  // 種明かしの間は結果カードを出さない（reveal.js が画面に顔を出す）。出すときの顔は完成済み（二重に組み立てない）
+  if (state.phase === 'result' && !revealActive(state, tunables)) {
+    drawResult(ctx, state, tunables, revealPlan(state, tunables) ? null : performance.now());
+  }
   if (countLeft !== null) drawItems(ctx, countdownLayout(countLeft));
 }

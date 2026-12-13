@@ -17,7 +17,7 @@ const BUTTON_ITEM_COUNT = 2;
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {Pick<import('../core/types.js').Tunables, 'designateSeconds'>} [tunables] 省略時は既定の調整値（指名の有無の判断に使う）
- * @param {number} [nowMs] 今の時刻 [ms]（顔の組み立ての経過に使う。省略時は performance.now()）
+ * @param {number | null} [nowMs] 今の時刻 [ms]（顔の組み立ての経過に使う。省略時は performance.now()。null なら顔は完成済みで出す＝種明かしのあと二重に組み立てない）
  */
 export function drawResult(ctx, state, tunables = DEFAULT_TUNABLES, nowMs = performance.now()) {
   const kind = mimicKindOf(state.seed);
@@ -46,7 +46,7 @@ export function drawResult(ctx, state, tunables = DEFAULT_TUNABLES, nowMs = perf
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {import('./ui-draw.js').DrawItem[]} items 配置の描画リスト
- * @param {number} nowMs
+ * @param {number | null} nowMs 顔の組み立ての時刻（null なら完成済み）
  */
 function drawFaces(ctx, state, items, nowMs) {
   const slots = items.filter((it) => it.kind === 'slot' && it.name.startsWith('face-'));
@@ -61,7 +61,7 @@ function drawFaces(ctx, state, items, nowMs) {
       culpritId: culpritIdOf(state.people),
       verdict,
       slots,
-      elapsed: resultElapsed(id, nowMs),
+      elapsed: nowMs === null ? Infinity : resultElapsed(id, nowMs),
     }),
   );
 }
@@ -91,7 +91,7 @@ function modelOf(state, fakeKind, tunables) {
  * @param {Pick<import('../core/types.js').Tunables, 'designateSeconds'>} tunables
  * @returns {import('./ui-layout-result.js').Verdict | undefined}
  */
-function verdictOf(state, tunables) {
+export function verdictOf(state, tunables) {
   if (!(tunables.designateSeconds > 0) || state.score.reason === 'stepped') return undefined;
   const culprit = state.people.find((p) => p.kind === 'culprit');
   if (!culprit) return undefined;
