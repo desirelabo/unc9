@@ -61,7 +61,15 @@ export const BUTTON = Object.freeze({ minH: 48, minW: 48 });
 export const BANNER = Object.freeze({ x: MARGIN, y: GRID * 16, w: SCREEN.width - MARGIN * 2, h: GRID * 10 });
 
 /** 動き [ms]。画面は揺らさない。薄れ・数字の数え上げ・1 回の伸び縮みだけ。urgentSeconds 以下でタイマーを反転する */
-export const MOTION = Object.freeze({ fadeIn: 160, fadeOut: 240, countUp: 300, pop: 300, urgentSeconds: 10 });
+export const MOTION = Object.freeze({
+  fadeIn: 160,
+  fadeOut: 240,
+  countUp: 300,
+  pop: 300,
+  urgentSeconds: 10,
+  montageResult: 1600, // 結果画面の顔が組み上がるまで
+  montageStagger: 250, // 2 人目を遅らせる幅
+});
 
 /** 字体の CSS（Google Fonts） */
 export const FONT_CSS_URL =

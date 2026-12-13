@@ -87,27 +87,32 @@ describe('resultLayout', () => {
 describe('resultLayout：指名の正誤（verdict）', () => {
   const texts = (list) => list.filter((it) => it.kind === 'text').map((it) => it.text);
   const slotNames = (list) => list.filter((it) => it.kind === 'slot').map((it) => it.name);
+  const faceSlots = {
+    correct: ['face-culprit'],
+    wrong: ['face-picked', 'face-culprit'],
+    none: ['face-culprit'],
+  };
   const CASES = [
     ['correct', 'spotted', 'paper', ['指名した人が犯人だった。', '犯人（一致）', '犯人の靴底の欠け']],
     ['wrong', 'escaped', 'ink', ['選んだ人とは別の人が犯人だった。', '指名した人', '犯人', '靴底の欠け']],
     ['none', 'escaped', 'ink', ['時間内に指名できなかった。', '犯人', '犯人の靴底の欠け']],
   ];
 
-  it.each(CASES)('%s：犯人の絵と靴底の slot を出し、偽物の slot は出さない', (verdict, reason, bg, words) => {
+  it.each(CASES)('%s：犯人の顔と靴底の slot を出し、偽物の slot は出さない', (verdict, reason, bg, words) => {
     const list = resultLayout({ ...BASE, reason, verdict });
     expect(list[0].fill).toBe(bg);
-    expect(slotNames(list)).toEqual(['sole']);
+    expect(slotNames(list)).toEqual([...faceSlots[verdict], 'sole']);
     for (const w of words) expect(texts(list)).toContain(w);
     expect(texts(list)).not.toContain('このラウンドの偽物');
     expect(texts(list)).toContain(reason === 'spotted' ? 'タップで次へ' : 'タップでもう一度');
     assertScreenValid(list);
   });
 
-  it('wrong：指名した人と犯人の 2 人の絵（頭の円）が並び、犯人にだけ反転の札がある', () => {
+  it('wrong：指名した人と犯人の 2 つの顔の場所が左右に並び、犯人にだけ反転の札がある', () => {
     const list = resultLayout({ ...BASE, reason: 'escaped', verdict: 'wrong' });
-    const heads = list.filter((it) => it.kind === 'circle' && it.r === 10);
-    expect(heads).toHaveLength(2);
-    expect(heads[0].x).toBeLessThan(heads[1].x);
+    const faces = list.filter((it) => it.kind === 'slot' && it.name.startsWith('face-'));
+    expect(faces.map((f) => f.name)).toEqual(['face-picked', 'face-culprit']);
+    expect(faces[0].x).toBeLessThan(faces[1].x);
     expect(list.filter((it) => it.kind === 'text' && it.text === '犯人')).toHaveLength(1);
   });
 

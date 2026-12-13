@@ -7,6 +7,7 @@ import { FAKE_HINT, drawFakeIn, drawSoleIn } from './result-fake.js';
 import { UI_COLOR } from './ui-tokens.js';
 import { resultLayout } from './ui-layout.js';
 import { drawItems } from './ui-draw.js';
+import { culpritIdOf, resultElapsed, resultFaceItems } from './result-faces.js';
 
 /** やり直しのボタンは、配置の描画リストの最後の 2 項目（地の四角と、その上の字）。受付の前はこの 2 つを外す */
 const BUTTON_ITEM_COUNT = 2;
@@ -16,13 +17,15 @@ const BUTTON_ITEM_COUNT = 2;
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {Pick<import('../core/types.js').Tunables, 'designateSeconds'>} [tunables] 省略時は既定の調整値（指名の有無の判断に使う）
+ * @param {number} [nowMs] 今の時刻 [ms]（顔の組み立ての経過に使う。省略時は performance.now()）
  */
-export function drawResult(ctx, state, tunables = DEFAULT_TUNABLES) {
+export function drawResult(ctx, state, tunables = DEFAULT_TUNABLES, nowMs = performance.now()) {
   const kind = mimicKindOf(state.seed);
   const items = resultLayout(modelOf(state, kind, tunables));
   ctx.save();
   ctx.filter = 'none'; // 前の描画の ぼかし を引きずらない
   drawItems(ctx, canRestart(state) ? items : items.slice(0, -BUTTON_ITEM_COUNT));
+  drawFaces(ctx, state, items, nowMs);
   const slot = items.find(isFakeSlot);
   if (slot) drawFakeIn(ctx, kind, slot);
   const sole = items.find((it) => it.kind === 'slot' && it.name === 'sole');
@@ -36,6 +39,31 @@ export function drawResult(ctx, state, tunables = DEFAULT_TUNABLES) {
     );
   }
   ctx.restore();
+}
+
+/**
+ * 指名した人と犯人の顔（配置の face-* の slot に）。verdict が無いときは何も描かない
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ * @param {import('./ui-draw.js').DrawItem[]} items 配置の描画リスト
+ * @param {number} nowMs
+ */
+function drawFaces(ctx, state, items, nowMs) {
+  const slots = items.filter((it) => it.kind === 'slot' && it.name.startsWith('face-'));
+  if (slots.length === 0) return;
+  const id = `${state.seed}:${state.score.round}:${state.score.points}:${state.player.pick}`;
+  const verdict = slots.length === 2 ? 'wrong' : state.player.pick < 0 ? 'none' : 'correct';
+  drawItems(
+    ctx,
+    resultFaceItems({
+      seed: state.seed,
+      pickId: state.player.pick,
+      culpritId: culpritIdOf(state.people),
+      verdict,
+      slots,
+      elapsed: resultElapsed(id, nowMs),
+    }),
+  );
 }
 
 /**

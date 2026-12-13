@@ -1,6 +1,7 @@
 // 指名モードの表示（ゲーム画面の上）：指名した人を囲む枠、「犯人をタップ」の案内、確定ボタン。状態は読むだけで、書き換えない。
 import { PERSON_BODY } from '../core/constants.js';
 import { CANCEL_SECONDS, LOCK_BUTTON, canCancel, inDesignateWindow } from '../core/designate.js';
+import { lockCardItems } from './montage.js';
 import { projectOnCourse } from './people.js';
 import { sizeScaleOf } from './person-look.js';
 import { drawItems } from './ui-draw.js';
@@ -66,7 +67,12 @@ function buttonItems(state) {
 export function designateLayout(state, tunables) {
   if (!inDesignateWindow(state, tunables)) return [];
   const left = Math.max(0, Math.ceil(tunables.roundSeconds - state.time));
-  return [...banner(bannerLabel(state, left)), ...pickFrameItems(state), ...buttonItems(state)];
+  return [
+    ...banner(bannerLabel(state, left)),
+    ...pickFrameItems(state),
+    ...lockCardItems(state),
+    ...buttonItems(state),
+  ];
 }
 
 /**

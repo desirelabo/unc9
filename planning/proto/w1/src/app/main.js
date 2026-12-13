@@ -9,6 +9,7 @@ import { attachGestures } from '../input/gestures.js';
 import { setCanvasFilterSupport } from '../render/blur.js';
 import { drawScene } from '../render/scene.js';
 import { drawPost } from '../render/post.js';
+import { setReduceMotion } from '../render/motion-pref.js';
 import { drawScreens } from '../render/screens.js';
 import { loadUiFonts } from '../render/ui-font.js';
 import { createDebugPanel } from '../debug/panel.js';
@@ -26,6 +27,7 @@ if (params.get('blur') === 'shadow') setCanvasFilterSupport(false); // 確認用
 const reduceMotion =
   params.get('motion') === 'reduced' ||
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+setReduceMotion(reduceMotion); // 顔の組み立てを即完成にする
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('game'));
 const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));

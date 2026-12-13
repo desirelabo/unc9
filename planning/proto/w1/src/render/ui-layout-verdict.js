@@ -1,6 +1,6 @@
 // 結果画面の「指名の正誤」の振り返り（犯人の絵と靴底の欠け）の描画リスト。ui-layout-result.js から分けた（行数の上限のため）。
 import { SCREEN } from '../core/constants.js';
-import { GAP, GRID, MARGIN } from './ui-tokens.js';
+import { GAP, GRID, LINE, MARGIN } from './ui-tokens.js';
 import { rc as box, tx as label } from './ui-parts.js';
 
 /** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
@@ -12,6 +12,8 @@ import { rc as box, tx as label } from './ui-parts.js';
 
 const INNER_W = SCREEN.width - MARGIN * 2;
 const RIGHT_X = SCREEN.width - MARGIN;
+/** 枠の上端から顔の場所までの距離（札・字の分） */
+const FACE_TOP = GRID * 8;
 
 /** 指名の正誤ごとの理由の文（責めない言い方） @type {Readonly<Record<Verdict, string[]>>} */
 const VERDICT_LINES = Object.freeze({
@@ -20,15 +22,15 @@ const VERDICT_LINES = Object.freeze({
   none: ['時間内に指名できなかった。', '本当の犯人はこの人だった。'],
 });
 
-/** 人の簡単な絵（脚・胴・頭）。box の中の cx・足元 bottomY に置く @param {number} cx @param {number} bottomY @param {ColorName} color @returns {DrawItem[]} */
-function personFigure(cx, bottomY, color) {
-  return [
-    box([cx - 10, bottomY - 30], [7, 30], { fill: color }),
-    box([cx + 3, bottomY - 30], [7, 30], { fill: color }),
-    box([cx - 15, bottomY - 60], [30, 30], { fill: color }),
-    { kind: 'circle', x: cx, y: bottomY - 72, r: 10, fill: color },
-  ];
-}
+/** 顔を置く場所（slot）。枠の中の、上の札・字の下から底まで。顔そのものは result-faces.js が描く @param {'face-picked' | 'face-culprit'} name @param {[number, number, number, number]} r 枠の x・y・w・h @returns {DrawItem} */
+const faceSlot = (name, [x, y, w, h]) => ({
+  kind: 'slot',
+  name,
+  x: x + LINE.bold,
+  y: y + FACE_TOP,
+  w: w - LINE.bold * 2,
+  h: h - FACE_TOP - LINE.bold,
+});
 
 /** 反転の札（「犯人」など）。上辺は y @param {[number, number]} at 左上 @param {number} w @param {string} text @param {Theme} th @returns {DrawItem[]} */
 function tag([x, y], w, text, th) {
@@ -49,21 +51,21 @@ export function buildVerdictCard(verdict, th) {
   /** @type {DrawItem[]} */
   const out = [box([MARGIN, revY], [INNER_W, revH], { fill: th.revBg, stroke: th.fg, line: 'bold' })];
   if (verdict === 'wrong') {
-    const [cardY, cardH, cardW] = [revY + GRID * 11, GRID * 32, GRID * 26];
+    const [cardY, cardH, cardW] = [revY + GRID * 11, GRID * 36, GRID * 26];
     const x2 = x0 + cardW + GAP.s;
     const x3 = x2 + cardW + GAP.s;
     const w3 = innerR - x3;
     out.push(
       label(x0, revY + GRID * 6, '指名した人と本当の犯人', { font: 'labelBold', color: th.sub }),
       frame([x0, cardY, cardW, cardH], th, 'mute', 'thin'),
-      ...personFigure(x0 + cardW / 2, cardY + cardH - GAP.m, th.fg),
+      faceSlot('face-picked', [x0, cardY, cardW, cardH]),
       label(x0 + cardW / 2, cardY + GRID * 4, '指名した人', {
         font: 'label',
         color: th.sub,
         align: 'center',
       }),
       frame([x2, cardY, cardW, cardH], th, th.fg, 'bold'),
-      ...personFigure(x2 + cardW / 2, cardY + cardH - GAP.m, th.fg),
+      faceSlot('face-culprit', [x2, cardY, cardW, cardH]),
       ...tag([x2 + GRID * 4, cardY + GRID * 2], cardW - GRID * 8, '犯人', th),
       frame([x3, cardY, w3, cardH], th, th.fg, 'thin'),
       { kind: 'slot', name: 'sole', x: x3, y: cardY + GAP.s, w: w3, h: GRID * 24 },
@@ -72,8 +74,8 @@ export function buildVerdictCard(verdict, th) {
         color: th.fg,
         align: 'center',
       }),
-      label(x0, revY + GRID * 49, '本当の犯人の靴底には丸い欠けがあった。', { font: 'label', color: th.fg }),
-      label(x0, revY + GRID * 54, '次はきっと見分けられる。', { font: 'label', color: th.sub }),
+      label(x0, revY + GRID * 51, '本当の犯人の靴底には丸い欠けがあった。', { font: 'label', color: th.fg }),
+      label(x0, revY + GRID * 55, '次はきっと見分けられる。', { font: 'label', color: th.sub }),
     );
     return out;
   }
@@ -88,7 +90,7 @@ export function buildVerdictCard(verdict, th) {
       color: th.sub,
     }),
     frame([x0, boxY, leftW, boxH], th, th.fg, correct ? 'thin' : 'bold'),
-    ...personFigure(x0 + leftW / 2, boxY + boxH - GRID * 5, th.fg),
+    faceSlot('face-culprit', [x0, boxY, leftW, boxH]),
     ...tag([x0 + GRID * 4, boxY + GRID * 2], leftW - GRID * 8, correct ? '犯人（一致）' : '犯人', th),
     frame([rightX, boxY, rightW, boxH], th, th.fg, 'thin'),
     { kind: 'slot', name: 'sole', x: rightX, y: boxY + GAP.s, w: rightW, h: GRID * 28 },
