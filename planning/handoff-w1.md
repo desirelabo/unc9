@@ -1,17 +1,51 @@
-# W1「ピント」引き継ぎメモ（2026-12-12・ライブウンコ４へ）
+# W1「ピント」引き継ぎメモ（2026-12-13・ライブウンコ５へ）
 
 次のスレッドはこのメモから始める。**返答は必ず日本語で書くこと**。
-作業はこのブランチの最新から始める：`claude/adoring-planck-gji24a`。最初に `git rev-parse --is-shallow-repository` を確かめ、true なら `git fetch --unshallow origin claude/adoring-planck-gji24a`（task.mjs の状態判定が狂うため）。
-遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（変えたファイルだけ files で差し替える）。音の聞き比べ 2 版目：https://claude.ai/artifact/GXPmDwYkmawmkUgPePgsy4
+作業は `claude/adoring-planck-gji24a` の最新から（`main`・`aistudio/w1` も同じ内容に揃えてある）。最初に `git rev-parse --is-shallow-repository` を確かめ、true なら `git fetch --unshallow origin claude/adoring-planck-gji24a`。作業フォルダに `node_modules` が無ければ `cd planning/proto/w1 && npm ci`。
+遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（変えたファイルだけ files で差し替える。**ライブウンコ４では更新していない**。足跡・規則・UI の変更が未反映）。
 
-## ライブウンコ４の最初にやること
+## ライブウンコ５の最初にやること
 
-1. **指揮役のモデル**：取り込み・定型の作業が多い時期は Sonnet、設計の判断（遊びの芯・見た目の方針・約束の変更）だけ Opus（ユーザーの指示）。スキル `w1-director` の 0 節とトークン節約の決まりを読む。作業者は Haiku。
-2. **速さの低下を直す（最優先）**：CPU 4 倍・DPR 2 で約 9fps（以前は約 28fps）。原因は crowdNear（手前を歩く遅い人）が画面いっぱいに大きくぼけて映り、巨大なぼかしの絵を作って描いていること（`t=crowdNear:0` で 22fps、`crowdCount:3` でも 22fps）。案：人の絵の作り置きの大きさに上限を設け（例 256px）、それより大きい人は縮めた絵を引き伸ばして置く（ぼけているので見た目はほぼ同じ）。sprites.js・people.js。計測は `node tools/fps.mjs`（3 秒以内）。
-3. **ユーザーの判断待ち（前スレッドの最後の質問）**：`planning/focus-footprints-w1.md` の検証。(1) 案 1「足跡を追う」（犯人の左右交互の足跡を床に出し、ウンコは足跡の脇、ピントは足跡の先の犯人を見抜くためだけ）で進めるか。(2) 見抜けなかったら失敗（取り逃がし）にするか（今はピントが勝ち負けに効かない）。(3) **偽物の見分けの手がかり（湯気・ハエ・曇り）が、足の位置 1.25m を過ぎるまで描かれない不具合**（crystal.js の levelOf：近距離の絵は 48px 以上＝奥行き約 1.17m 以内）を先に直すか。
-4. 共通の道具（T90）：`tools/shot.mjs`（撮影、並べた 1 枚・1 倍）、`tools/fps.mjs`（3 秒以内）、`npm run verify:quiet`（失敗だけ）。作業者にはこれを使わせる。
+1. **進行中の Haiku 作業の確認**：T95（潰れたウンコの描き直し。とげをやめる）、T96（模擬プレイヤーが足の前後を使う）。`node tools/task.mjs status` で状態を見て、報告が来ていれば受け入れ確認 → `finish`。T96 の取り込み後に `npm run tune` を回し、`paceRate` を `tune-targets.json` の bot に入れて難しさ（clear 0.6・spotted 0.4 の目標）を取り直す。
+2. **AI Studio に投げる作業**（運用は下の「AI Studio の運用」）：U1（UI の見本 3 案。プロンプトは `docs/ui-system-w1.md` の 6 節）と AIS-5（ラウンドごとの難しさ。`docs/aistudio-prompts-w1.md` の末尾）。結果が来たら、取り込み → 検査 → 画面確認。
+3. **UI の再構築**：`docs/ui-system-w1.md`（診断・原則・構造・トークン・実装ルール・作業 U1〜U7 と分担）。U2（あなたが案と字体を選ぶ）→ U3（私がトークン・字体読み込み・`ui-rules.test.js`）→ U4（AI Studio：配置の純粋関数）→ U5・U6（Haiku：HUD と、案内・結果画面）→ U7（総点検）。
+4. **HUD にまだ出ていないもの**：拾った数（N/3）・ラウンド番号・足の位置（速さの目安）。ピントのリングの上限（足の位置で 2.5〜9m）の表示。UI の再構築（3）で一緒に入れる。
+5. **遊べる版の更新**（変えたファイルだけ files で差し替え）。更新前に `tools/shot.mjs` で結果画面・プレイ中を確認する。
 
-## 0. ライブウンコ３で進んだこと（2026-12-12）
+## ライブウンコ４で進んだこと（2026-12-12〜13）
+
+- **速さ（T91）**：絵の作り置きの大きさに上限 256px（`sprites.js` の `MAX_BUCKET`）。CPU 4 倍・DPR2 で約 12→24〜28fps。人数ごとの fps：11〜18 人は変わらず、20 人から下がる（28 人で約 18）。`tools/fps.mjs` に `--query`（例 `dev=0&sound=0&t=crowdCount:20`）を追加。
+- **手がかりの距離（AIS-1）**：湯気・ハエ・曇りを、奥行き約 2.5m（画面上 22px）から描く（`crystal.js` の `levelOf`）。以前は足の位置（1.25m）より手前でしか見えず、踏む前に読めなかった。
+- **跡の仕組み（AIS-2・T92〜T94）**：犯人の跡を、歩いた距離ごと（歩幅 `printStride`、既定 1.3m）に作る（`footprints.js`・`culprit-trail.js`）。形は 'poop'（結晶＝そのままの形）と 'smear'（だれかに踏まれて潰れたウンコ）。**どちらも踏んだらアウト**。靴型の足跡は不要（ユーザーが「自分の足の図柄」と誤解して承認していた。取りやめ）。旧 `trailInterval`・`trailJitter`・`trailBurst` は廃止。
+- **足の前後（AIS-3）**：足を前へ出すと速く（0.6〜1.4 倍）、ピントの届く距離が 2.5〜9m に変わる（`pace.js`、`sim.js`・`update.js` に接続）。犯人は実際の速さに合わせず、基準の速さで歩く人に追いつくように歩く（遅いと逃げられ、速いと追いつく）。
+- **規則（AIS-4）**：見抜けばすぐ次のラウンドへ。踏みすぎ（4 回）はゲームオーバー（救済しない）。時間切れで見抜けなくても、本物を `itemGoal`（既定 3）個以上拾っていれば次へ。足りなければ取り逃がし。点数は次へ進むときだけ持ち越し。`Score` に `items`・`reason`・`round` を追加。結果画面の文言を 4 つに分けた（見抜いた／救済／取り逃がし／踏みすぎ）。結果画面の振り返りは `result-fake.js` に分離。
+- **難しさ**：既定値を `crowdCount` 17（fps に影響しない範囲）・`clueSeconds` 24・`printStride` 1.3 に（模擬プレイヤー別シード 40 個で clear 約 0.55・spotted 約 0.4）。**模擬プレイヤーは足を動かさないので、速さとピントの引き換えは測定に入っていない**（T96 で対応中）。初期の焦点は足の位置の届く距離（5m）に丸められる。
+- **UI**：診断と、ルール（トークン・部品・実装の決まり・分担）を `docs/ui-system-w1.md` にまとめた。まだ実装していない。
+- **AI Studio の運用**：後述。調査の結果、AI Studio は実際に Node・ESLint・Vitest を実行して検証している。
+
+## AI Studio の運用（重要）
+
+- AI Studio（Gemini 4 Neon）は GitHub に **Push できない**。Sync は接続先が `main` のみで、ブランチを選べない。**「Push changes to GitHub」は押さない**（`planning/` が無いワークスペースから `main` に同期すると壊すおそれ。一度、`package.json`・`vite.config.js` の変更が溜まって止めた）。ブランチ `aistudio/w1` は作ってあるが、今は使えない。
+- 運用：**ファイルの全文を回答に書かせ、ユーザーが添付（または貼付）で渡す** → 私が取り込む。プロンプトは `docs/aistudio-prompts-w1.md`（AIS-1〜5）と `docs/ui-system-w1.md` の 6 節。指示には「Push しない・ワークスペースの `package.json`・`vite.config.js` を変更しない・検証用の取得は再利用（`git pull`）・テストは対象だけ・1 タスクずつ」を入れる。
+- **分担の原則**：AI Studio＝見た目の探索（HTML の見本）と、自己完結した新規ファイル（純粋関数＋テスト）。画面を撮れないので見た目の判定は私が行う。Haiku＝既存ファイルの書き換え・撮影・fps・検査の調整。指揮役＝保護ファイルの変更・トークンの値の決定・見た目の最終判定。
+- 取り込みの注意：AI Studio のテストは添付されないことがある（その場合は私が書く）。コードは読んで確かめる（`footprints.js` の連続制限のアルゴリズムは正しかった）。コミットのスコープは `w1`（`AIS-1` などは commitlint で拒否される）。
+
+## 注意（ライブウンコ４で分かったこと）
+
+- `git push` は pre-push で全検査（lint・format・typecheck・deps・knip・dup・test）が走る。途中の不整合な状態（名前変更だけなど）のコミットは push できないので、まとめて整合させてから push する。`.md`・`.json`・`.html`（docs 配下）は prettier が検査する。
+- ファイルの行数の上限：`src` は 220 行（architecture.test）、`test` は 400 行（eslint）。`sim.js`・`tune.test.js` は残りが少ない。新しい検査は新しいファイルに置く。
+- `task.mjs start` は最後にコミットした状態から作業フォルダを作る。**型や定義の変更は、コミットしてから `start` する**。
+- 作業者（Haiku）への指示には「自分以外のプロセスを止めない・セッションの道具を使わない」を必ず入れる。
+- 作業者は報告に推測を混ぜる。画像は 1 枚だけ読み、見た目の判定は指揮役が行う。
+- 難しさの目標は `tune-targets.json`（clearRate 0.6・spottedRate 0.4）。`npm run tune` は約 70 秒。
+
+## 保留（ユーザーの判断待ち）
+
+- UI の案と字体（U2。AI Studio の U1 の結果が出てから）。
+- 潰れたウンコの絵の最終判断（T95 の結果を見て）。
+- 「自分の靴」の絵に、候補図（`docs/footprint-candidates/`）の B・D のような図柄を取り入れるか（任意）。
+
+## ライブウンコ３で進んだこと（2026-12-12）
 
 - 速さ：仕上げの重ねを作り置き 1 枚にした（T69）。CPU 4 倍・DPR2 で 22→39〜45fps。FPS の計測は最大 3 秒（ユーザーの指示）。
 - 群衆の壁際の張り付きを解消（T70。端 0.15m 以内 12.7%→3.4%）。難しさの既定値は据え置き（別シード 40 個で clear 0.625・spotted 0.375）。

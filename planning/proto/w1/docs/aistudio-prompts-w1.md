@@ -163,3 +163,52 @@ export function printsBetween(prevZ, nextZ, culpritX, seed, options)
 ```
 
 私の接続作業：`Score` に `items`（拾った本物の数）を足し、`rules.js` の `evaluateRound`・`finish`・`startRound` を `decideRound` と `carryOver` につなぐ（点数の持ち越し、ラウンド番号の表示、結果画面の文言）。その後、`npm run tune` で見抜き率・クリア率を再調整する。
+
+---
+
+## AIS-5　ラウンドが進むごとの難しさ（純粋関数）
+
+**返し方（現在の運用）**：AI Studio は GitHub へ Push しない。ファイルの全文を回答に書く（添付で渡してよい）。ワークスペースの package.json・vite.config.js は変更しない。検証用の取得フォルダは毎回消さず `git pull` で再利用し、テストは対象だけ実行する。
+
+読むファイル：`src/core/constants.js`（`DEFAULT_TUNABLES`）、`src/core/tunables.js`（`TUNABLE_RANGES` など、調整値の範囲）、`src/core/types.js`（`Tunables`）。
+
+```
+あなたは JavaScript（ES モジュール、JSDoc 型つき）で、ゲームの純粋関数を 1 ファイル書きます。
+接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、
+src/core/constants.js の DEFAULT_TUNABLES、src/core/tunables.js の調整値の範囲、src/core/types.js の Tunables を読んでから始めてください。
+
+【背景】
+ゲームは「ラウンド」を重ねて進む。見抜けば（または本物を集めれば）次のラウンドへ進む。ラウンドが進むほど少しずつ難しくする。
+難しさは調整値（Tunables）の一部を、ラウンド番号（1 から）に応じて変えることで作る。ラウンド 1 は基準の値そのまま。
+
+【作ってほしいもの】新規ファイル src/core/ramp.js と test/ramp.test.js
+export const RAMP = Object.freeze({ ... })：次の 4 つの変化の規則。
+- printStride（犯人の跡の歩幅 [m]。小さいほど跡が密で難しい）：1 ラウンドごとに 0.08 ずつ減る。下限 0.7。
+- clueSeconds（見抜きに必要な秒数。大きいほど難しい）：1 ラウンドごとに 1.5 ずつ増える。上限 34。
+- itemGoal（見抜けなかった時に次へ進むのに必要な本物の数）：2 ラウンドごとに 1 つ増える（ラウンド 1・2 は基準、3・4 は +1、5・6 は +2 ...）。上限 6。
+- culpritSway（犯人の横の揺れ [m]。大きいほど読みにくい）：1 ラウンドごとに 0.1 ずつ増える。上限は基準の 2 倍。
+export function rampTunables(base, round)：
+- base（Tunables）とラウンド番号 round（1 以上の整数。1 未満・NaN・小数は 1 とみなし、小数は切り捨て）から、新しい Tunables を返す。
+- 変えるのは上の 4 つだけ。他の値は base のまま。base は書き換えない（新しいオブジェクトを返す）。
+- round が 1 なら、返す値の中身は base と完全に等しい（toEqual で一致）。
+- 変えた値は、src/core/tunables.js の調整値の範囲（min・max）に収める。範囲は import して使う（値を直書きしない）。
+- 規則の数値（0.08・0.7 など）は RAMP に置き、関数の中に直書きしない。
+export function rampSummary(round)：ラウンド番号から、画面に出す 1 行の説明（日本語）を返す。例：「3 面：跡が密になり、見抜きに 27 秒」。ラウンド 1 は「1 面」だけ。数値は基準（DEFAULT_TUNABLES）と rampTunables の差から作る。
+
+【テスト（vitest。1 件 1 秒以内）】
+(a) ラウンド 1 は base と完全に一致し、base は変わらない。
+(b) ラウンドが進むほど printStride は単調に減り、下限 0.7 で止まる。
+(c) clueSeconds は単調に増え、上限 34 で止まる。
+(d) itemGoal はラウンド 1・2 が基準、3・4 が +1、5・6 が +2、上限 6 で止まる。
+(e) culpritSway は単調に増え、基準の 2 倍で止まる。
+(f) 変えた値がすべて調整値の範囲内（ラウンド 1〜100）。
+(g) round が 0・-3・NaN・2.7 のとき、1・1・1・2 として扱う。
+(h) 変えない値（crowdCount・stepLimit など）はすべてのラウンドで base のまま。
+(i) rampSummary(1) は「1 面」、rampSummary(3) に「3 面」が含まれる。
+
+【返してほしいもの】2 ファイルの全文と、設計メモ（日本語 5 行以内）。
+
+【約束】日本語コメント。ESLint：complexity 10・max-depth 3・max-params 4・関数 60 行・ファイル 200 行。外部ライブラリなし。名前・戻り値の形は上のとおり（私が update.js へつなぐため）。
+```
+
+私の接続作業：`update.js` の先頭で `rampTunables(tunables, state.score.round)` を使い、ラウンドごとの調整値で世界を進める。結果画面・HUD に `rampSummary` を出す。その後、`npm run tune` で 1〜6 面の clear 率を確かめる。

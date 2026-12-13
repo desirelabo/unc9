@@ -4,15 +4,17 @@
 // 犯人探し：見えている犯人が CLUE.range 以内にいれば、findRate ÷（犯人の周りで見えている紛らわしい人の数）の確率で見つけ、
 // 見失う（人に隠れる）まで焦点を合わせ続ける。人が多いほど紛れて見つけにくい（群衆の人数＝見抜きの難しさ）。
 // 乱数は createBrain が作る rnd だけを使う（同じシードなら同じ結果）。
-import { CLUE, FOOTPRINT, REAL_ITEM, SIDESTEP } from '../src/core/constants.js';
+import { CLUE, FOOT, FOOTPRINT, REAL_ITEM, SIDESTEP } from '../src/core/constants.js';
 import { footDepth } from '../src/core/foot.js';
+import { focusReach } from '../src/core/pace.js';
 import { toCamera } from '../src/core/course.js';
 import { createRng } from '../src/core/state.js';
 import { ITEM_SEEN, viewOf } from './tune-vis.mjs';
 
 /**
  * 'dodger' の既定（tune-targets.json の bot で上書きする）。missRate：よけ損なう確率、seekRate：焦点を跡の遠くに合わせる確率、
- * findRate：紛らわしい人がいないときに、見て回る1回（LOOK_SEC）で犯人を見つける確率（0 なら犯人を探さない）
+ * findRate：紛らわしい人がいないときに、見て回る1回（LOOK_SEC）で犯人を見つける確率（0 なら犯人を探さない）。
+ * paceRate：反応の機会ごとに、足の前後を使う判断（paceAction）をする確率（0 なら使わない＝今までと同じ結果）
  */
 export const DEFAULT_BOT = Object.freeze({
   lookAhead: 2,
@@ -21,7 +23,14 @@ export const DEFAULT_BOT = Object.freeze({
   seekRate: 0,
   readRate: 0.5,
   findRate: 0,
+  paceRate: 0,
 });
+/** 足の方針：追っている犯人が、基準のピントの届く距離（focusReach(0)）よりこれだけ手前より遠ければ前へ出す [m] */
+const PACE_MARGIN = 0.5;
+/** 足の方針：前へ出すのは、足の点から先この距離までによける跡がないときだけ [m] */
+const PACE_CLEAR_AHEAD = 3;
+/** 足の方針：この距離以内によける跡があれば引いて遅くする [m] */
+const PACE_NEAR = 1.5;
 /** 犯人と紛らわしい人の範囲（犯人から見た奥行き zMin〜zMax・横 ±x [m]）。指標の ambiguityWindow と同じ考え方 */
 const LOOKALIKE = Object.freeze({ zMin: -1, zMax: 2.5, x: 1.4 });
 /** 乱数の流れを模擬プレイヤーごとに分けるための値（犯人や群衆の乱数と混ぜない） */
@@ -305,6 +314,31 @@ function reaction(state, bot, rnd, tracking) {
 }
 
 /**
+ * 足の前後の方針（paceRate で使うときだけ呼ぶ）。追っている犯人が届く距離の手前より遠く、3m 以内に進路の跡がなければ、
+ * 前へ出す（速く・遠くへ）。1.5m 以内によける跡があれば引く（遅く・余裕を作る）。それ以外は基準（0）に戻す。
+ * 追っていなければ犯人は見ないので、跡だけで判断する。
+ * @param {import('../src/core/types.js').WorldState} state 知っている物だけを持つ状態
+ * @param {boolean} tracking 犯人を目で追っているか
+ * @returns {import('../src/core/types.js').Action}
+ */
+export function paceAction(state, tracking) {
+  const culprit = tracking ? state.people.find((p) => p.kind === 'culprit') : undefined;
+  const far =
+    culprit !== undefined && depthOf(state, culprit.z, culprit.x) > focusReach(0, FOOT.range) - PACE_MARGIN;
+  const x = state.player.targetX;
+  if (far && laneClear(state, x, PACE_CLEAR_AHEAD)) return { type: 'footTo', offset: FOOT.range };
+  if (!laneClear(state, x, PACE_NEAR)) return { type: 'footTo', offset: -FOOT.range };
+  return { type: 'footTo', offset: 0 };
+}
+
+/**
+ * 足の方針を今の機会で使うか。paceRate が 0 のときは乱数を引かない（今までと同じ乱数の並びを保つ）。
+ * @param {typeof DEFAULT_BOT} bot
+ * @param {ReturnType<typeof createBrain>} brain
+ */
+const paceOn = (bot, brain) => bot.paceRate > 0 && brain.rnd() < bot.paceRate;
+
+/**
  * 1フレームぶんの模擬プレイヤーの Action。機会でなければ空。よけた時刻と反応の機会の時刻は brain に記録する。
  * 見た物の記録は LOOK_SEC ごとに更新する（dodger のときだけ）。
  * @param {import('../src/core/types.js').WorldState} state
@@ -317,9 +351,12 @@ export function reactFrame(state, kind, bot, brain) {
   if (kind !== 'dodger') return [];
   perceive(state, bot, brain);
   if (brain.last !== undefined && state.time - brain.last < bot.reactionSec) return [];
-  const r = reaction(knownState(state, brain), bot, brain.rnd, brain.tracking);
-  if (!r) return [];
+  const known = knownState(state, brain);
+  const r = reaction(known, bot, brain.rnd, brain.tracking);
+  const pace = paceOn(bot, brain) ? paceAction(known, brain.tracking) : null;
+  const actions = [...(r ? r.actions : []), ...(pace ? [pace] : [])];
+  if (actions.length === 0) return [];
   brain.last = state.time;
-  if (r.dodged) brain.sidestepTimes.push(state.time);
-  return r.actions;
+  if (r?.dodged) brain.sidestepTimes.push(state.time);
+  return actions;
 }
