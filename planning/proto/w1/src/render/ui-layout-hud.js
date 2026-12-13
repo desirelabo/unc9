@@ -16,10 +16,10 @@ import { GAP, GRID, HUD_COLUMNS, HUD_ZONE, MARGIN, MOTION } from './ui-tokens.js
  * @property {number} round       ラウンド番号（1 から）
  * @property {number} secondsLeft 残り秒（小数。表示は切り上げの整数）
  * @property {number} stepsLeft   失敗までの残り回数
- * @property {number} stepLimit   踏める回数の上限（4）
+ * @property {number} stepLimit   踏める回数の上限（既定 1：踏んだら即アウト）
  * @property {number} points      点数
  * @property {number} items       このラウンドで拾った本物の数
- * @property {number} itemGoal    次へ進む目標（3）
+ * @property {number} itemGoal    歩く速さが上がる目安の数（既定 3）
  * @property {number} clue        見抜きの進み（0〜1）
  * @property {number} footOffset  足の前後（-1〜+1。1 で最も前へ出している）
  * @property {number} focus       今の焦点 [m]（0.8〜12）

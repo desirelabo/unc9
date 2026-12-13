@@ -82,7 +82,7 @@ export function rampSummary(round) {
   const parts = [];
   if (next.printStride < DEFAULT_TUNABLES.printStride) parts.push('跡が密になり');
   if (next.clueSeconds > DEFAULT_TUNABLES.clueSeconds) parts.push(`見抜きに ${next.clueSeconds} 秒`);
-  if (next.itemGoal > DEFAULT_TUNABLES.itemGoal) parts.push(`目標 ${next.itemGoal} 個`);
+  if (next.itemGoal > DEFAULT_TUNABLES.itemGoal) parts.push(`速くなるまで ${next.itemGoal} 個`);
   if (parts.length === 0 && next.culpritSway > DEFAULT_TUNABLES.culpritSway) parts.push('犯人の揺れが増す');
   return parts.length > 0 ? `${r} 面：${parts.join('、')}` : `${r} 面`;
 }

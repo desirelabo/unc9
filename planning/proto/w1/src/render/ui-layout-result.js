@@ -8,7 +8,7 @@ import { GAP, GRID, MARGIN } from './ui-tokens.js';
 /** @typedef {import('./ui-draw.js').FontName} FontName */
 /** @typedef {import('./ui-draw.js').LineName} LineName */
 /** @typedef {import('./ui-draw.js').AlphaName} AlphaName */
-/** @typedef {'spotted' | 'items' | 'escaped' | 'stepped'} ResultReason */
+/** @typedef {'spotted' | 'escaped' | 'stepped'} ResultReason */
 
 /**
  * 結果画面の入力状態
@@ -17,14 +17,13 @@ import { GAP, GRID, MARGIN } from './ui-tokens.js';
  * @property {number} round        ラウンド番号（1 から）
  * @property {number} points       点数
  * @property {number} items        このラウンドで拾った本物の数
- * @property {number} itemGoal     次へ進む目標（3）
+ * @property {number} itemGoal     歩く速さが上がる目安の数（既定 3）
  * @property {string} fakeHint     このラウンドの偽物の見分けの要点（1 行）
  */
 
 /** @type {Readonly<Record<ResultReason, string>>} */
 const HEADINGS = Object.freeze({
   spotted: '見抜いた',
-  items: '見抜けなかった', // 「顔」の字が Dela Gothic One に無いため使わない
   escaped: '取り逃がした',
   stepped: '踏みすぎた',
 });
@@ -69,10 +68,9 @@ function themeOf(isNext) {
       });
 }
 
-/** 理由の文（最大 2 行）を返す @param {ResultReason} reason @param {number} items @returns {string[]} */
-function reasonLines(reason, items) {
+/** 理由の文（最大 2 行）を返す @param {ResultReason} reason @returns {string[]} */
+function reasonLines(reason) {
   if (reason === 'spotted') return ['その靴底の欠けは', '自分の靴と同じだった。'];
-  if (reason === 'items') return [`でも、${items} 個拾ったので先へ進める。`];
   if (reason === 'escaped') return ['犯人にピントが届かず、', '人波の中で見失った。'];
   return ['踏みすぎた。', 'ウンコを踏んだ回数が上限に達した。'];
 }
@@ -90,10 +88,9 @@ function splitHint(text) {
 function buildTop(m, isNext, th) {
   const round = Math.max(1, Math.floor(Number.isFinite(m.round) ? m.round : 1));
   const points = Math.max(0, Math.round(Number.isFinite(m.points) ? m.points : 0));
-  const items = Math.max(0, Math.round(Number.isFinite(m.items) ? m.items : 0));
   const [cellY, cellH, colR] = [GRID * 42, GRID * 28, MARGIN + HALF_W];
   const unitX = MARGIN + GAP.l + String(round).length * GRID * 6 + GRID;
-  const lines = reasonLines(m.reason, items);
+  const lines = reasonLines(m.reason);
 
   /** @type {DrawItem[]} */
   const out = [
@@ -135,7 +132,7 @@ function buildBottom(m, isNext, th) {
   const out = [
     rule([MARGIN, rowTop], [RIGHT_X, rowTop], 'mute', { line: 'thin' }),
     rule([MARGIN, rowBot], [RIGHT_X, rowBot], 'mute', { line: 'thin' }),
-    label(MARGIN, rowMid, isNext ? '拾った本物' : `拾った本物（目標 ${goal}）`, {
+    label(MARGIN, rowMid, isNext ? '拾った本物' : `拾った本物（速さの目安 ${goal}）`, {
       font: 'label',
       color: th.sub,
     }),
@@ -171,7 +168,7 @@ function buildBottom(m, isNext, th) {
 
 /** 結果画面（390×844px）の描画リストを返す @param {ResultModel} m @returns {DrawItem[]} */
 export function resultLayout(m) {
-  const isNext = m.reason === 'spotted' || m.reason === 'items';
+  const isNext = m.reason === 'spotted';
   const th = themeOf(isNext);
   return [
     box([0, 0], [SCREEN.width, SCREEN.height], { fill: th.bg }),

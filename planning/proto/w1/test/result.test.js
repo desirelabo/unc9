@@ -47,7 +47,7 @@ function recordingCtx() {
 /** 結果画面の状態。引数の状態は書き換えない。endedAt と time でやり直しの受付を変えられる。seed でこのラウンドの偽物の種類を選ぶ */
 function resultState({ reason, items = 1, points = 0, round = 1, time = 0, endedAt = 0, seed = 1 }) {
   const base = startRound(seed, DEFAULT_TUNABLES);
-  const caught = reason === 'spotted' || reason === 'items';
+  const caught = reason === 'spotted';
   const score = {
     ...base.score,
     caught,
@@ -69,10 +69,9 @@ const KINDS = [
   ['acorn', 3],
 ];
 
-/** 結果の 4 通り（見出しの文言）。救済は拾った数が 3 */
+/** 結果の 3 通り（見出しの文言）。本物の数では救済しない（ライブウンコ５の新ルール） */
 const RESULTS = [
   ['見抜いた', { reason: 'spotted' }, '見抜いた'],
-  ['救済', { reason: 'items', items: 3 }, '見抜けなかった'],
   ['取り逃がし', { reason: 'escaped' }, '取り逃がした'],
   ['踏みすぎ', { reason: 'stepped' }, '踏みすぎた'],
 ];
@@ -89,10 +88,7 @@ describe('(a) 結果の見出し', () => {
 });
 
 describe('(b) 次へ進む結果と、ゲームオーバーの地の色', () => {
-  it.each([
-    ['見抜いた', { reason: 'spotted' }],
-    ['救済', { reason: 'items', items: 3 }],
-  ])('%s は白地（paper）に黒い字（ink）', (_name, result) => {
+  it.each([['見抜いた', { reason: 'spotted' }]])('%s は白地（paper）に黒い字（ink）', (_name, result) => {
     const { ctx, rects, texts } = recordingCtx();
     drawResult(ctx, resultState(result));
     expect(backgroundOf(rects).color).toBe(UI_COLOR.paper);

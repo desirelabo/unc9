@@ -8,7 +8,7 @@ import { clampTunable, formatTunables, TUNABLE_KEYS, TUNABLE_RANGES } from '../c
 /** 調整値の日本語の名前（パネルの表示用。書き出す文字列の名前は英字のまま） */
 const LABELS = Object.freeze({
   crowdCount: '人の数',
-  itemGoal: '次へ進むのに必要な本物の数',
+  itemGoal: '速くなるのに必要な本物の数',
   printStride: '犯人の跡の歩幅（m）',
   blurStrength: 'ぼかしの強さ',
   roundSeconds: '1 回の時間（秒）',

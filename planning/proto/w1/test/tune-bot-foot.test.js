@@ -8,7 +8,7 @@ import { update } from '../src/core/update.js';
 import { DEFAULT_BOT, createBrain, paceAction, reactFrame } from '../tools/tune-bot.mjs';
 import { runEpisode } from '../tools/tune-lib.mjs';
 
-const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20 };
+const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20, stepLimit: 4 }; // 踏める回数は 4 に固定（既定は 1。変更前の値と比べるため）
 const DT = 1 / 30;
 const SEEDS = [1, 2, 3, 4, 5];
 
@@ -52,11 +52,12 @@ describe('paceRate 0 は今までと同じ（足の Action を出さない）', 
     }
   });
 
-  it('既定の結果（指標）は今までの値と同じ（シード 1〜3・制限時間 20 秒）', () => {
-    // 変更前に取った値（paceRate を足す前の dodger）
+  it('既定の結果（指標）は今の値と同じ（シード 1〜3・制限時間 20 秒・踏める回数 4）', () => {
+    // ライブウンコ５（本物を拾うと歩く速さ 1.5 倍）の値。変更前（paceRate を足す前）は、シード 2 が clearRate 1・ambiguity 3.3514…。
+    // 速さの倍率で、シード 2 だけ変わった（ほかのシードは変わらない）
     const golden = [
       { spottedRate: 0, clearRate: 0, steppedPerMin: 9, dodgesPerMin: 3, ambiguity: 1.5620689655172413 },
-      { spottedRate: 0, clearRate: 1, steppedPerMin: 6, dodgesPerMin: 12, ambiguity: 3.3514431239388793 },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 9, dodgesPerMin: 12, ambiguity: 3.2717770034843205 },
       { spottedRate: 0, clearRate: 0, steppedPerMin: 6, dodgesPerMin: 3, ambiguity: 1.6131528046421664 },
     ];
     [1, 2, 3].forEach((seed, i) => {

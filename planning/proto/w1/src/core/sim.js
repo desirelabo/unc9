@@ -1,7 +1,7 @@
 // 【T5 担当】群衆の移動・跡の生成・踏んだ判定（純粋関数）。
 // 引数の状態は書き換えず、新しい状態を返す。
 import { advanceAlong, toCamera } from './course.js';
-import { CATCH_GAP, CLUE, ITEM_KINDS, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
+import { BOOST, CATCH_GAP, CLUE, ITEM_KINDS, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
 import { FOCUS, FOOT, FOOTPRINT } from './constants.js';
 import { clampFocus, speedFactor } from './pace.js';
 import { bodyPose } from './body.js';
@@ -37,8 +37,11 @@ export function advance(state, dt, tunables) {
   const people = separate(moved, dt, { minX: SIDESTEP.minX, maxX: SIDESTEP.maxX });
   const born = culpritTrail(state, people, dt, tunables);
   const rnd = createRng(state.seed ^ Math.floor(time * 1000));
-  // 足を前へ出すほど速い（speedFactor）。踏んだあとの減速（playerSpeed）と掛け合わせる
-  const speed = playerSpeed(state.player.slowUntil, time) * speedFactor(state.player.footOffset, FOOT.range);
+  // 足を前へ出すほど速い（speedFactor）。踏んだあとの減速（playerSpeed）と掛け合わせる。
+  // 本物を itemGoal 個拾ったラウンドは、残りの間ずっと速い（BOOST）
+  const boost = state.score.items >= tunables.itemGoal ? BOOST.factor : 1;
+  const speed =
+    playerSpeed(state.player.slowUntil, time) * speedFactor(state.player.footOffset, FOOT.range) * boost;
   // 足の前後（footOffset）は footTarget へ滑らかに近づく。踏む判定の点はこの足の位置にある
   const walked = {
     ...state.player,

@@ -73,8 +73,8 @@
  * @property {boolean | null} caught  結果（true＝次のラウンドへ進める、false＝ゲームオーバー、null＝プレイ中）
  * @property {boolean | null} spotted 犯人の靴底の欠けを見抜いたか（player.clue >= clueSeconds。null＝プレイ中）
  * @property {number} points  本物の物体を拾って得た点数
- * @property {number} items  このラウンドで本物の物体を拾った数（見抜けなかった時に次へ進む条件に使う）
- * @property {'spotted' | 'items' | 'escaped' | 'stepped' | null} reason  終わった理由（見抜いた／本物が足りて救済／取り逃がし／踏みすぎ。null＝プレイ中）
+ * @property {number} items  このラウンドで本物の物体を拾った数（itemGoal 個以上で歩く速さが BOOST.factor 倍になる）
+ * @property {'spotted' | 'escaped' | 'stepped' | null} reason  終わった理由（見抜いた／取り逃がし（時間切れ）／踏みすぎ。null＝プレイ中）
  * @property {number} round  ラウンド番号（1 から。次へ進むたびに増える）
  * @property {number} endedAt  結果が出た時刻 [s]（-1＝プレイ中）。結果画面の誤タップ防止に使う
  */
@@ -105,11 +105,11 @@
 /**
  * @typedef {object} Tunables  デバッグ用スライダーで変えられる値
  * @property {number} crowdCount
- * @property {number} itemGoal 見抜けなかった時、次のラウンドへ進むのに必要な本物の数
+ * @property {number} itemGoal このラウンドで本物をこの数だけ拾うと、歩く速さが BOOST.factor 倍になる（救済はしない）
  * @property {number} printStride 犯人の跡の歩幅 [m]（歩いた距離ごとに 1 歩ぶんの跡を作る。小さいほど跡が密）
  * @property {number} blurStrength  ぼかしの強さ [px/ディオプター]（1/距離 の差が 1 のときのぼかし量。例：焦点 1m で 2m 先は strength/2 px）
  * @property {number} roundSeconds  制限時間 [s]。これだけよけ続けると犯人に追いつく
- * @property {number} stepLimit     この回数跡を踏むと失敗
+ * @property {number} stepLimit     ウンコ（跡）をこの回数踏むと失敗（ライブウンコ５の既定は 1＝踏んだら即アウト）
  * @property {number} culpritSway  犯人が進路の左右に揺れる幅 [m]（大きいほど跡が自分の進路から外れる）
  * @property {number} crowdWidth   群衆が歩く帯の横幅 [m]（狭いほど犯人の近くに人が集まり紛らわしい）
  * @property {number} curviness  ホームの曲がり具合（0＝まっすぐ、1＝半径 10〜15m・30〜45° のカーブ）

@@ -23,12 +23,12 @@ describe('勝敗（evaluateRound）', () => {
     expect(s.score.caught).toBe(false);
     expect(s.score.reason).toBe('escaped');
   });
-  it('制限時間に達して見抜けなくても、本物を itemGoal 個拾っていれば次へ進める', () => {
-    const base = at(60, 2);
-    const rich = { ...base, score: { ...base.score, items: T.itemGoal } };
+  it('本物をいくら拾っても、見抜けなければ時間切れで失敗（救済はない）', () => {
+    const base = at(60, 0);
+    const rich = { ...base, score: { ...base.score, items: T.itemGoal + 5 } };
     const s = evaluateRound(rich, T);
-    expect(s.score.caught).toBe(true);
-    expect(s.score.reason).toBe('items');
+    expect(s.score.caught).toBe(false);
+    expect(s.score.reason).toBe('escaped');
   });
   it('見抜いたら、時間の途中でもすぐ終わって次へ進める', () => {
     const base = at(10, 0);

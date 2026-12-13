@@ -52,7 +52,6 @@ function assertScreenValid(list) {
 describe('resultLayout', () => {
   it.each([
     ['spotted', '見抜いた', 'paper', 'タップで次へ'],
-    ['items', '見抜けなかった', 'paper', 'タップで次へ'],
     ['escaped', '取り逃がした', 'ink', 'タップでもう一度'],
     ['stepped', '踏みすぎた', 'ink', 'タップでもう一度'],
   ])('(g) reason=%s で見出し=%s、背景=%s、slot fake 96×96', (reason, heading, bg, cta) => {
@@ -68,7 +67,7 @@ describe('resultLayout', () => {
 
   it('(h) すべての項目が画面（390×844）内に収まり、12 字超の fakeHint は 12 字ごとに分かれる（最大 3 行）', () => {
     const longHint = '近づくと表面の角に薄い湯気と小さなハエが寄ってくる';
-    for (const reason of ['spotted', 'items', 'escaped', 'stepped']) {
+    for (const reason of ['spotted', 'escaped', 'stepped']) {
       const list = resultLayout({ ...BASE, reason, fakeHint: longHint });
       assertScreenValid(list);
       expect(list.some((it) => it.kind === 'text' && it.text === longHint.slice(0, 12))).toBe(true);

@@ -1,40 +1,38 @@
-// ラウンド終了後の分岐（progress.js）：優先順位・既定の目標数・不正な数値・点数の持ち越し。
+// ラウンド終了後の分岐（progress.js）：優先順位・踏みすぎの失敗・見抜き・時間切れ・不正な数値・点数の持ち越し。
 import { describe, expect, it } from 'vitest';
-import { ITEM_GOAL, carryOver, decideRound } from '../src/core/progress.js';
+import { carryOver, decideRound } from '../src/core/progress.js';
 
-const base = { spotted: false, stepped: 0, stepLimit: 4, timeUp: false, items: 0, itemGoal: 3 };
+const base = { spotted: false, stepped: 0, stepLimit: 1, timeUp: false };
 const decide = (over) => decideRound({ ...base, ...over });
 
 describe('decideRound', () => {
-  it('既定の目標は 3 個', () => {
-    expect(ITEM_GOAL).toBe(3);
+  it('ウンコを踏んだら（stepLimit 1）、見抜いていても gameover', () => {
+    const gameover = { result: 'gameover', reason: 'stepped' };
+    expect(decide({ stepped: 1 })).toEqual(gameover);
+    expect(decide({ spotted: true, stepped: 1 })).toEqual(gameover);
+    expect(decide({ timeUp: true, stepped: 2 })).toEqual(gameover);
   });
 
-  it('踏みすぎは、見抜きや本物の数より優先して gameover', () => {
-    const gameover = { result: 'gameover', reason: 'stepped' };
-    expect(decide({ spotted: true, stepped: 4 })).toEqual(gameover);
-    expect(decide({ timeUp: true, stepped: 5, items: 99 })).toEqual(gameover);
+  it('踏める回数の上限が大きいとき、上限未満なら続く', () => {
+    expect(decide({ stepLimit: 4, stepped: 3 })).toEqual({ result: 'playing', reason: null });
+    expect(decide({ stepLimit: 4, stepped: 4 })).toEqual({ result: 'gameover', reason: 'stepped' });
   });
 
   it('見抜けば next（時間切れでなくても）', () => {
-    expect(decide({ spotted: true, stepped: 3 })).toEqual({ result: 'next', reason: 'spotted' });
+    expect(decide({ spotted: true })).toEqual({ result: 'next', reason: 'spotted' });
     expect(decide({ spotted: true, timeUp: true })).toEqual({ result: 'next', reason: 'spotted' });
   });
 
-  it('時間切れで見抜けなければ、本物が目標数以上なら next、未満なら gameover', () => {
-    expect(decide({ timeUp: true, items: 3 })).toEqual({ result: 'next', reason: 'items' });
-    expect(decide({ timeUp: true, items: 2 })).toEqual({ result: 'gameover', reason: 'escaped' });
+  it('時間切れで見抜けなければ gameover（本物の数による救済はない）', () => {
+    expect(decide({ timeUp: true })).toEqual({ result: 'gameover', reason: 'escaped' });
   });
 
-  it('終わっていなければ playing。目標数の省略は 3 個', () => {
-    expect(decide({ items: 5 })).toEqual({ result: 'playing', reason: null });
-    const noGoal = { ...base, timeUp: true, itemGoal: undefined };
-    expect(decideRound({ ...noGoal, items: 3 }).result).toBe('next');
-    expect(decideRound({ ...noGoal, items: 2 }).result).toBe('gameover');
+  it('見抜けず時間内なら playing', () => {
+    expect(decide({})).toEqual({ result: 'playing', reason: null });
   });
 
-  it('NaN・負の数は 0 として扱い、入力を書き換えない', () => {
-    const input = { ...base, timeUp: true, stepped: -2, items: Number.NaN };
+  it('入力を書き換えない。踏んだ数が NaN なら 0 として扱う', () => {
+    const input = { ...base, timeUp: true, stepped: Number.NaN };
     const copy = { ...input };
     expect(decideRound(input)).toEqual({ result: 'gameover', reason: 'escaped' });
     expect(input).toEqual(copy);

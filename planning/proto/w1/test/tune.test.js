@@ -19,7 +19,7 @@ import {
 import { visiblePeople } from '../tools/tune-vis.mjs';
 
 const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', import.meta.url), 'utf8'));
-const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20 };
+const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20, stepLimit: 4 }; // 踏める回数は 4 に固定（既定は 1。変更前の値と比べるため）
 const DT = 1 / 30;
 
 describe('シードと床の物の指標（tune-targets.json）', () => {
@@ -84,7 +84,7 @@ describe('runEpisode', () => {
 });
 
 describe('dodger', () => {
-  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60 };
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 4 }; // 踏める回数は 4 に固定（既定は 1）
   const seeds = [1, 2, 3];
 
   it('同じ調整値とシードで、straight より踏む回数が少ない', () => {
@@ -304,7 +304,7 @@ describe('visEvery（隠れ判定を間引く）', () => {
 
 describe('新しいルール（stepLimit で失敗・制限時間までよけ続けると成功）', () => {
   // 立ち止まり（bodyChaos）を切り、踏む回数の前提を元に戻す
-  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, bodyChaos: 0 };
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, bodyChaos: 0, stepLimit: 4 };
   const seeds = [1, 2, 3];
 
   it('tune-targets.json は難しさのつまみ 2 つ（人数・跡の間隔）だけを調整し、目標は clearRate と spottedRate だけ', () => {
@@ -354,7 +354,7 @@ describe('新しいルール（stepLimit で失敗・制限時間までよけ続
 });
 
 describe('模擬プレイヤーのよけ損ない（missRate）と焦点合わせ（seekRate）・見抜き（spottedRate）', () => {
-  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, printStride: 0.9, clueSeconds: 15 }; // 擬態が十分に出る歩幅・見抜きやすい秒数に固定
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, printStride: 0.9, clueSeconds: 15, stepLimit: 4 }; // 擬態が十分に出る歩幅・見抜きやすい秒数に固定
   const seeds = [1, 2, 3];
   const withBot = (over) => ({ ...config.bot, ...over });
   const clearMean = (missRate) =>

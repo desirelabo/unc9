@@ -27,7 +27,7 @@ export const DEFAULT_TUNABLES = Object.freeze({
   printStride: 1.3,
   blurStrength: 5,
   roundSeconds: 60,
-  stepLimit: 4,
+  stepLimit: 1,
   culpritSway: 1.45,
   crowdWidth: 2.6,
   clueSeconds: 24,
@@ -116,3 +116,9 @@ export const REAL_ITEM = Object.freeze({ perSecond: 0.5, aheadMin: 8, aheadMax: 
 
 /** ウンコを踏んだときの減速：速さ [m/s]・続く時間 [s]・元の速さに戻るまでの時間 [s] */
 export const SLOW = Object.freeze({ speed: 0.6, seconds: 2.5, recover: 1.5 });
+
+/**
+ * 本物を itemGoal 個（調整値）拾ったあと、そのラウンドの残りは歩く速さを factor 倍にする（ライブウンコ５の新ルール）。
+ * 犯人の速さは基準の速さ（PLAYER_SPEED）のまま。速くなったプレイヤーが犯人に追いつける。
+ */
+export const BOOST = Object.freeze({ factor: 1.5 });
