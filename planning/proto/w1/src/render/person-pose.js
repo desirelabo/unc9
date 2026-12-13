@@ -1,9 +1,8 @@
-// 人の姿勢（純粋な計算）と、脚の描画。姿勢は body.js の bodyPose を、peopleFps のコマ落としで読むだけ。
+// 人の姿勢（純粋な計算）と、人の形の寸法。姿勢は body.js の bodyPose を、peopleFps のコマ落としで読むだけ。
 // 群衆と犯人は同じ規則で動く（kind は見ない）。かがみの段階ごとに絵を 1 種類ずつ作り置きする。
 
 import { PERSON_BODY } from '../core/constants.js';
 import { bodyPose } from '../core/body.js';
-import { GRAY } from './floor.js';
 
 /** かがみの段階の数（0〜1 を 5 段階に丸める）。絵の種類（kind）も同じ数だけ作る */
 export const CROUCH_STAGES = 5;
@@ -41,10 +40,10 @@ export function stageOf(crouch) {
 export const crouchOfStage = (stage) => stage / (CROUCH_STAGES - 1);
 
 /**
- * 段階に対応する絵の種類（sprites の kind）
- * @param {number} stage
+ * 型と段階に対応する絵の種類（sprites の kind）。例 person-l2-c3
+ * @param {number} stage @param {number} [look] 型（0〜4）
  */
-export const kindOfStage = (stage) => `person-c${stage}`;
+export const kindOfStage = (stage, look = 0) => `person-l${look}-c${stage}`;
 
 /**
  * 傾き（−1〜1、右が正）を回転角 [rad] にする
@@ -113,47 +112,6 @@ function legOf(s, x, hipY, len) {
     knee: { x: s * (x + bend), y: hipY / 2 },
     foot: { x: s * x, y: 0 },
   };
-}
-
-/**
- * 先細りの区間（太さ ra から rb へ）を塗る
- * @param {CanvasRenderingContext2D} ctx
- * @param {{ x: number, y: number }} a
- * @param {{ x: number, y: number }} b
- * @param {{ from: number, to: number }} r 両端の半径（from は a 側、to は b 側）
- */
-function taper(ctx, a, b, r) {
-  const { from: ra, to: rb } = r;
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len;
-  const ny = dx / len;
-  ctx.beginPath();
-  ctx.moveTo(a.x + nx * ra, a.y + ny * ra);
-  ctx.lineTo(b.x + nx * rb, b.y + ny * rb);
-  ctx.lineTo(b.x - nx * rb, b.y - ny * rb);
-  ctx.lineTo(a.x - nx * ra, a.y - ny * ra);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-}
-
-/**
- * 脚（2 本、各 2 区間の先細り）を描く。胴体より先に描き、胴体の下から出るように見せる。
- * @param {CanvasRenderingContext2D} ctx
- * @param {ReturnType<typeof figureLayout>} L
- * @param {number} lineWidth
- */
-export function paintLegs(ctx, L, lineWidth) {
-  ctx.fillStyle = GRAY.crowd;
-  ctx.strokeStyle = GRAY.crowdLine;
-  ctx.lineWidth = lineWidth;
-  const r = L.hw;
-  for (const leg of L.legs) {
-    taper(ctx, leg.hip, leg.knee, { from: r * 0.2, to: r * 0.16 });
-    taper(ctx, leg.knee, leg.foot, { from: r * 0.16, to: r * 0.11 });
-  }
 }
 
 /** 絵を横に分ける帯の数（上から数える。いちばん下の帯が足元） */

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { LUMA_BANDS, THEME, tone } from '../src/render/palette.js';
 
-/** 指揮役が決めた 10 系統の帯（organic-materials-w1.md の 2.5 の表に合わせた値。ceiling と sole は表に無く、現行 GRAY を中心に決めた） */
+/** 指揮役が決めた 10 系統＋墨の人 crowdInkの帯（organic-materials-w1.md の 2.5 の表に合わせた値。ceiling と sole は表に無く、現行 GRAY を中心に決めた） */
 const EXPECTED = {
   floor: { min: 205, max: 225 },
   floorEdge: { min: 160, max: 185 },
@@ -10,6 +10,7 @@ const EXPECTED = {
   ceiling: { min: 185, max: 205 },
   light: { min: 235, max: 250 },
   crowd: { min: 120, max: 150 },
+  crowdInk: { min: 16, max: 48 },
   mimicBright: { min: 200, max: 245 },
   mimicDark: { min: 50, max: 110 },
   trail: { min: 40, max: 70 },
@@ -17,7 +18,7 @@ const EXPECTED = {
 };
 
 describe('LUMA_BANDS（明度の帯）', () => {
-  it('10 系統がそろう', () => {
+  it('11 系統がそろう', () => {
     expect(Object.keys(LUMA_BANDS).sort()).toEqual(Object.keys(EXPECTED).sort());
   });
 

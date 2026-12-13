@@ -13,6 +13,7 @@ export const LUMA_BANDS = Object.freeze({
   ceiling: Object.freeze({ min: 185, max: 205 }),
   light: Object.freeze({ min: 235, max: 250 }),
   crowd: Object.freeze({ min: 120, max: 150 }),
+  crowdInk: Object.freeze({ min: 16, max: 48 }), // 濃い墨の人（白い肩のリムで浮かせる）。crowd の帯は変えない
   mimicBright: Object.freeze({ min: 200, max: 245 }),
   mimicDark: Object.freeze({ min: 50, max: 110 }),
   trail: Object.freeze({ min: 40, max: 70 }),
