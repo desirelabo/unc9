@@ -13,9 +13,9 @@ export const TUNABLE_RANGES = Object.freeze({
   blurStrength: { min: 0, max: 16, step: 0.5 },
   roundSeconds: { min: 20, max: 120, step: 5 },
   stepLimit: { min: 1, max: 10, step: 1 },
-  culpritSway: { min: 0, max: 1.5, step: 0.05 },
+  culpritSway: { min: 0, max: 3, step: 0.05 }, // ラウンドが進むと増える（ramp.js）ので広めに
   crowdWidth: { min: 0.8, max: 5, step: 0.1 },
-  clueSeconds: { min: 2, max: 30, step: 1 },
+  clueSeconds: { min: 2, max: 40, step: 1 }, // ラウンドが進むと増える（ramp.js の上限 34）
   curviness: { min: 0, max: 1, step: 0.1 },
   crowdWander: { min: 0, max: 1.5, step: 0.05 },
   bodyChaos: { min: 0, max: 1.5, step: 0.05 },
