@@ -1,0 +1,110 @@
+// UI のルール（docs/ui-system-w1.md）：トークンの値の決まりと、UI の描画ファイルに直書きが無いこと。
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  ALPHA,
+  FAMILY,
+  GAP,
+  GRID,
+  HUD_COLUMNS,
+  HUD_ZONE,
+  LINE,
+  LINE_HEIGHT,
+  MARGIN,
+  MIN_FONT_PX,
+  MOTION,
+  TYPE,
+  UI_COLOR,
+  fontOf,
+} from '../src/render/ui-tokens.js';
+import { SCREEN } from '../src/core/constants.js';
+import { loadUiFonts } from '../src/render/ui-font.js';
+
+/** UI の描画ファイル（字・色をトークンで書く対象）。新しい UI のファイル（ui-*.js）は自動で対象 */
+const UI_FILES = ['hud.js', 'focus-ring.js', 'tutorial.js', 'result.js', 'result-fake.js'];
+/** まだトークンに替えていない UI のファイル。替えたらここから外す（U5・U6 で空にする） */
+const LEGACY = ['hud.js', 'focus-ring.js', 'tutorial.js', 'result.js', 'result-fake.js'];
+const read = (f) => readFileSync(new URL(`../src/render/${f}`, import.meta.url), 'utf8');
+
+describe('トークンの値', () => {
+  it('色は白黒の 5 段（rgb の 3 つが同じ）', () => {
+    expect(Object.keys(UI_COLOR).sort()).toEqual(['ink', 'ink2', 'mute', 'paper', 'plate']);
+    for (const v of Object.values(UI_COLOR)) expect(v).toMatch(/^#([0-9a-f]{2})\1\1$/i);
+  });
+
+  it('間隔・余白は GRID（4px）の倍数', () => {
+    for (const v of [MARGIN, ...Object.values(GAP)]) expect(v % GRID).toBe(0);
+  });
+
+  it('線は 1px と 2px だけ。透明度は 2 段だけ', () => {
+    expect(Object.values(LINE)).toEqual([1, 2]);
+    expect(Object.values(ALPHA)).toEqual([0.5, 0.75]);
+  });
+
+  it('字は 13px 以上で、字体は 2 つだけ。fontOf が Canvas の font 文字列を返す', () => {
+    expect(Object.keys(FAMILY).sort()).toEqual(['display', 'ui']);
+    for (const t of Object.values(TYPE)) {
+      expect(t.size).toBeGreaterThanOrEqual(MIN_FONT_PX);
+      expect(Object.keys(FAMILY)).toContain(t.family);
+    }
+    expect(fontOf('body')).toBe('500 16px "Zen Kaku Gothic New", sans-serif');
+    expect(fontOf('display')).toBe('400 40px "Dela Gothic One", sans-serif');
+    expect(LINE_HEIGHT).toBeGreaterThan(1);
+  });
+
+  it('動きの値は正の数。操作域の列は左右の余白を除いた幅（358）にちょうど収まり、画面の下 1/4 にある', () => {
+    for (const v of Object.values(MOTION)) expect(v).toBeGreaterThan(0);
+    const { info, foot, ring } = HUD_COLUMNS;
+    expect(info.x).toBe(MARGIN);
+    expect(foot.x).toBe(info.x + info.w);
+    expect(ring.x).toBe(foot.x + foot.w);
+    expect(ring.x + ring.w).toBe(SCREEN.width - MARGIN);
+    expect(HUD_ZONE.top + HUD_ZONE.height).toBe(SCREEN.height);
+  });
+});
+
+describe('UI の描画ファイルに直書きが無い', () => {
+  it('LEGACY は UI_FILES の中にある（外し忘れの防止）', () => {
+    for (const f of LEGACY) expect(UI_FILES).toContain(f);
+  });
+
+  it('トークンに替えたファイルには、字（px sans-serif）・色（#rrggbb）の直書きが無い', () => {
+    for (const f of UI_FILES.filter((x) => !LEGACY.includes(x))) {
+      const src = read(f);
+      expect(src, `${f} に字の直書き`).not.toMatch(/\d+px\s+(sans-serif|serif|monospace)/);
+      expect(src, `${f} に色の直書き`).not.toMatch(/#[0-9a-fA-F]{6}\b/);
+    }
+  });
+});
+
+describe('loadUiFonts', () => {
+  /** 偽の document：link を記録し、fonts.load の呼び出しを数える */
+  const fakeDoc = (load) => {
+    const links = [];
+    return {
+      links,
+      doc: {
+        head: { appendChild: (el) => links.push(el) },
+        createElement: () => ({}),
+        fonts: { load },
+      },
+    };
+  };
+
+  it('字体の CSS を足し、3 つの字体の読み込みを始め、全部読めれば true', async () => {
+    const calls = [];
+    const { doc, links } = fakeDoc((face) => (calls.push(face), Promise.resolve([])));
+    expect(await loadUiFonts(doc)).toBe(true);
+    expect(links[0].href).toContain('fonts.googleapis.com');
+    expect(calls).toHaveLength(3);
+  });
+
+  it('読み込みに失敗しても例外にせず false（sans-serif のまま）', async () => {
+    const { doc } = fakeDoc(() => Promise.reject(new Error('offline')));
+    expect(await loadUiFonts(doc)).toBe(false);
+  });
+
+  it('document が使えない環境では false', async () => {
+    expect(await loadUiFonts({})).toBe(false);
+  });
+});

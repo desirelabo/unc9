@@ -178,3 +178,32 @@ desirelabo/unc9 の main ブランチの planning/proto/w1/docs/ui-system-w1.md 
 - 公開されている HUD の指針（[Unity](https://unity.com/blog/video-game-ui-ux-basics)・[Made Good Designs](https://madegooddesigns.com/game-ui-design/)・[Pluralsight](https://www.pluralsight.com/resources/blog/software-development/designing-a-hud-that-works-for-your-game)）に共通する要点：常に出す要素は絞る（注意を奪うため）、緊急度の高い順に強いコントラストと安定した位置を与える、安全域と固定位置を先に決める、HUD は気づかれないほど自然がよい。ルール 1・2（世界の一部・重要度 3 段階）はこれに沿っている。
 - 字体：Google Fonts の日本語の表示用・本文用は SIL OFL で商用可（[Zen Antique](https://fonts.google.com/specimen/Zen%2BAntique/about)、[Dela Gothic One](https://fontsource.org/fonts/dela-gothic-one/about)、[DotGothic16](https://fonts.googleblog.com/2021/10/say-hello-to-our-big-new-japanese.html)）。実際に使えるかは、読み込みを試して確かめる。
 - このリポジトリの既存の整理：`screen-review-w1.md`（画面の診断）、`design-review-w1.md`（D1「HUD を世界の中の物にする」）、`design-refs-w1.md` の 5 節（縦画面の HUD の参考）。これらの方針（情報を世界の中へ、親指で触る部品は右下、字は大きく）を、この文書に統合した。
+
+## 8. 決定と、実装の構成（2026-12-13）
+
+**決定**：見本 `docs/ui-mock-w1/recommended.html`（AI Studio の B 案を土台に、C 案の足の目盛り。見出しと数字だけ Dela Gothic One、ほかは Zen Kaku Gothic New）で進める。
+
+### 8.1 構成（3 層）
+
+| 層       | ファイル                                | 役割                                                                               | 担当            |
+| -------- | --------------------------------------- | ---------------------------------------------------------------------------------- | --------------- |
+| トークン | `src/render/ui-tokens.js`・`ui-font.js` | 値と字体の読み込み。**実装済み（U3）**                                             | 指揮役          |
+| 配置     | `src/render/ui-layout.js`               | 状態から「描画リスト」を作る純粋関数（`hudLayout`・`resultLayout`・`introLayout`） | AI Studio（U4） |
+| 描画     | `src/render/ui-draw.js`                 | 描画リストを Canvas に描く（`drawItems`）                                          | Haiku（T97）    |
+| 組み立て | `hud.js`・`result.js`・`tutorial.js`    | 状態 → 配置 → 描画をつなぐ薄い層                                                   | Haiku（U5・U6） |
+
+### 8.2 描画リスト（DrawItem）の形
+
+配置と描画のあいだの約束。座標はすべて画面の座標（390×844px、左上が原点、単位は px）。色・字・線・透明度は、**トークンの名前**で指定する（値を持たない）。
+
+| kind      | 項目                                                               | 意味                                                                                                                                                                            |
+| --------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`    | `x`・`y`・`text`・`font`・`color`・`align?`・`baseline?`・`alpha?` | 文字。`font` は `TYPE` のキー（display・title・value・body・bodyBold・label・labelBold）。`align` は left（既定）・center・right。`baseline` は alphabetic（既定）・middle・top |
+| `rect`    | `x`・`y`・`w`・`h`・`fill?`・`stroke?`・`line?`・`alpha?`          | 四角（角なし）。`fill`・`stroke` は `UI_COLOR` のキー。`line` は thin・bold                                                                                                     |
+| `circle`  | `x`・`y`（中心）・`r`・`fill?`・`stroke?`・`line?`・`alpha?`       | 丸                                                                                                                                                                              |
+| `line`    | `x1`・`y1`・`x2`・`y2`・`color`・`line`・`alpha?`                  | 線                                                                                                                                                                              |
+| `tri`     | `x`・`y`（先端）・`size`・`dir`・`fill`・`alpha?`                  | 三角（ピントの指標）。dir は right・left・up・down                                                                                                                              |
+| `diamond` | `x`・`y`（中心）・`r`・`fill?`・`stroke?`・`line?`・`alpha?`       | 菱形（拾った数の印）                                                                                                                                                            |
+| `slot`    | `name`・`x`・`y`・`w`・`h`                                         | 別の描画（偽物の結晶の絵）を置く場所。`drawItems` は描かず、呼び出し側が使う                                                                                                    |
+
+`alpha` は `ALPHA` のキー（half・most）。省略は不透明。
