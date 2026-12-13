@@ -8,6 +8,8 @@ import { project } from './perspective.js';
 export const LOCK_BUTTON = Object.freeze({ x: 85, y: THUMB_ZONE_TOP - 64, w: 220, h: 52 });
 /** 人をタップしたとみなす余裕 [px]（細い胴体でも当てやすいように） */
 const HIT_SLACK = 14;
+/** タップ判定の最小の大きさの半分 [px]（幅・高さとも 44px。遠い人でも指で押せるように） */
+const HIT_MIN_HALF = 22;
 
 /**
  * 今、指名できるか（プレイ中・指名モードの時間帯・未確定）。
@@ -45,7 +47,7 @@ export function isSpotted(state, t) {
 }
 
 /**
- * 画面の点（sx, sy）にいる人のうち、いちばん手前の人の id（いなければ -1）。胴体の矩形（足元から PERSON_BODY.height）で測る。
+ * 画面の点（sx, sy）にいる人のうち、いちばん手前の人の id（いなければ -1）。胴体の矩形（足元から PERSON_BODY.height）に余裕を足し、最小 44px 四方に広げた判定で測る。
  * @param {Readonly<import('./types.js').WorldState>} state
  * @param {number} sx
  * @param {number} sy
@@ -58,11 +60,11 @@ export function personAt(state, sx, sy) {
     const c = toCamera(state.course, { s: state.player.z, x: state.player.x }, p.z, p.x);
     const s = project(c.x, c.dz);
     if (!s) continue;
-    const halfW = PERSON_BODY.halfWidth * s.scale + HIT_SLACK;
-    const inside =
-      Math.abs(sx - s.sx) <= halfW &&
-      sy <= s.sy + HIT_SLACK &&
-      sy >= s.sy - PERSON_BODY.height * s.scale - HIT_SLACK;
+    const bodyH = PERSON_BODY.height * s.scale;
+    // 余裕を足した判定が最小の大きさより小さければ、胴体の中心はそのまま最小の大きさに広げる
+    const halfW = Math.max(PERSON_BODY.halfWidth * s.scale + HIT_SLACK, HIT_MIN_HALF);
+    const halfH = Math.max(bodyH / 2 + HIT_SLACK, HIT_MIN_HALF);
+    const inside = Math.abs(sx - s.sx) <= halfW && Math.abs(sy - (s.sy - bodyH / 2)) <= halfH;
     if (inside && c.dz < bestDz) {
       best = p.id;
       bestDz = c.dz;

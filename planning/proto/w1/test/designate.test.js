@@ -59,4 +59,53 @@ describe('指名モード', () => {
     expect(s.phase).toBe('playing');
     expect(isSpotted(s, T)).toBe(false);
   });
+
+  describe('タップ判定の最小の大きさ', () => {
+    const base = at(65);
+    const mk = (id, z, x = 0) => ({ ...base.people[0], id, z: base.player.z + z, x: base.player.x + x });
+    const withPeople = (...people) => ({ ...base, people });
+    const centerOf = (s, p) => {
+      const it = projectOnCourse(s, p.z, p.x);
+      return { sx: it.s.sx, sy: it.s.sy - (330 * it.s.scale) / 2, scale: it.s.scale };
+    };
+
+    it('遠い人は、胴体の中心から横に 20px でも当たり、30px では当たらない', () => {
+      const far = mk(7, 60);
+      const s = withPeople(far);
+      const c = centerOf(s, far);
+      expect(42 * c.scale + 14).toBeLessThan(20);
+      expect(personAt(s, c.sx + 20, c.sy)).toBe(7);
+      expect(personAt(s, c.sx - 20, c.sy)).toBe(7);
+      expect(personAt(s, c.sx, c.sy + 20)).toBe(7);
+      expect(personAt(s, c.sx + 30, c.sy)).toBe(-1);
+      expect(personAt(s, c.sx, c.sy + 30)).toBe(-1);
+    });
+
+    it('近い人の判定は今までと同じ（胴体 + 余裕 14px）', () => {
+      const near = mk(3, 2);
+      const s = withPeople(near);
+      const it = projectOnCourse(s, near.z, near.x);
+      const halfW = 42 * it.s.scale + 14;
+      const midY = it.s.sy - (330 * it.s.scale) / 2;
+      expect(halfW).toBeGreaterThan(22);
+      expect(personAt(s, it.s.sx + halfW - 1, midY)).toBe(3);
+      expect(personAt(s, it.s.sx + halfW + 1, midY)).toBe(-1);
+      expect(personAt(s, it.s.sx, it.s.sy + 13)).toBe(3);
+      expect(personAt(s, it.s.sx, it.s.sy + 15)).toBe(-1);
+    });
+
+    it('判定が重なったら、いちばん手前の人を選ぶ', () => {
+      const far = mk(1, 60);
+      const nearer = mk(2, 55, 0.3);
+      const s = withPeople(far, nearer);
+      const a = centerOf(s, far);
+      const b = centerOf(s, nearer);
+      const sx = (a.sx + b.sx) / 2;
+      const sy = (a.sy + b.sy) / 2;
+      expect(Math.abs(sx - a.sx)).toBeLessThan(22);
+      expect(Math.abs(sx - b.sx)).toBeLessThan(22);
+      expect(personAt(s, sx, sy)).toBe(2);
+      expect(personAt(withPeople(nearer, far), sx, sy)).toBe(2);
+    });
+  });
 });

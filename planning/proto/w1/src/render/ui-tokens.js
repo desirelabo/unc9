@@ -6,7 +6,7 @@ import { SCREEN, THUMB_ZONE_TOP } from '../core/constants.js';
 export const UI_COLOR = Object.freeze({
   ink: '#111111', // 主の文字・線
   ink2: '#353535', // 副の文字・塗り
-  mute: '#6e6e6e', // 静の文字
+  mute: '#5f5f5f', // 静の文字（plate #e8e8e8 上で 5.2:1、paper 上で 6.4:1。どちらも 4.5:1 以上）
   plate: '#e8e8e8', // 操作域の地
   paper: '#ffffff', // 結果画面の地・反転の文字
 });

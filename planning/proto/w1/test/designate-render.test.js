@@ -1,0 +1,44 @@
+// 指名モードの描画：確定ボタンのラベル・枠の二重線・静の文字色のコントラスト
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_TUNABLES } from '../src/core/constants.js';
+import { startRound } from '../src/core/rules.js';
+import { designateLayout } from '../src/render/designate.js';
+import { UI_COLOR } from '../src/render/ui-tokens.js';
+
+const T = { ...DEFAULT_TUNABLES, roundSeconds: 90, designateSeconds: 30, stepLimit: 3, crowdCount: 6 };
+const withPick = (pick) => {
+  const s = startRound(3, T);
+  return { ...s, time: 65, player: { ...s.player, pick } };
+};
+/** 相対輝度（WCAG） */
+const lum = (hex) => {
+  const ch = (i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5);
+};
+const contrast = (a, b) => {
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+};
+
+describe('指名モードの描画', () => {
+  it('確定ボタンのラベルは「この人で確定」', () => {
+    const items = designateLayout(withPick(1), T);
+    expect(items.some((i) => i.kind === 'text' && i.text === 'この人で確定')).toBe(true);
+  });
+
+  it('指名した人の枠は、黒の太線と白の細線の 2 本', () => {
+    const frames = designateLayout(withPick(1), T).filter((i) => i.kind === 'rect' && i.stroke && !i.fill);
+    const bold = frames.filter((i) => i.stroke === 'ink' && i.line === 'bold' && i.h > 60);
+    const thin = frames.filter((i) => i.stroke === 'paper' && i.line === 'thin');
+    expect(bold).toHaveLength(1);
+    expect(thin).toHaveLength(1);
+  });
+
+  it('静の文字色は、操作域の地・結果画面の地の上でコントラスト比 4.5 以上', () => {
+    expect(contrast(UI_COLOR.mute, UI_COLOR.plate)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(UI_COLOR.mute, UI_COLOR.paper)).toBeGreaterThanOrEqual(4.5);
+  });
+});

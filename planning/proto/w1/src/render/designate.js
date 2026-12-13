@@ -12,7 +12,7 @@ import { drawItems } from './ui-draw.js';
  * @param {import('../core/types.js').Tunables} tunables
  * @returns {DrawItem[]}
  */
-function designateLayout(state, tunables) {
+export function designateLayout(state, tunables) {
   if (!inDesignateWindow(state, tunables)) return [];
   const { pick, locked } = state.player;
   const left = Math.max(0, Math.ceil(tunables.roundSeconds - state.time));
@@ -21,7 +21,7 @@ function designateLayout(state, tunables) {
   const label = locked
     ? `確定した。あと ${left} 秒で判定`
     : pick >= 0
-      ? '合っていれば「確定」'
+      ? '合っていれば「この人で確定」'
       : '犯人だと思う人をタップ';
   out.push({ kind: 'rect', x: 40, y: 64, w: 310, h: 40, fill: 'ink' });
   out.push({
@@ -39,15 +39,11 @@ function designateLayout(state, tunables) {
   if (it) {
     const hw = PERSON_BODY.halfWidth * it.s.scale + 6;
     const h = PERSON_BODY.height * it.s.scale + 12;
-    out.push({
-      kind: 'rect',
-      x: it.s.sx - hw,
-      y: it.s.sy - h + 6,
-      w: hw * 2,
-      h,
-      stroke: 'ink',
-      line: 'bold',
-    });
+    const x0 = it.s.sx - hw;
+    const y0 = it.s.sy - h + 6;
+    // 二重線：黒の太線（内側、位置・大きさは従来どおり）の外に白の細線を 2px 離して重ね、明るい背景でも消えないようにする
+    out.push({ kind: 'rect', x: x0 - 2, y: y0 - 2, w: hw * 2 + 4, h: h + 4, stroke: 'paper', line: 'thin' });
+    out.push({ kind: 'rect', x: x0, y: y0, w: hw * 2, h, stroke: 'ink', line: 'bold' });
   }
   if (!locked) {
     const { x, y, w, h } = LOCK_BUTTON;
@@ -57,7 +53,7 @@ function designateLayout(state, tunables) {
       kind: 'text',
       x: x + w / 2,
       y: y + h / 2,
-      text: '確定',
+      text: 'この人で確定',
       font: 'bodyBold',
       color: ready ? 'paper' : 'ink2',
       align: 'center',
