@@ -21,9 +21,9 @@ import { SCREEN } from '../src/core/constants.js';
 import { loadUiFonts } from '../src/render/ui-font.js';
 
 /** UI の描画ファイル（字・色をトークンで書く対象）。新しい UI のファイル（ui-*.js）は自動で対象 */
-const UI_FILES = ['hud.js', 'focus-ring.js', 'tutorial.js', 'result.js', 'result-fake.js'];
+const UI_FILES = ['hud.js', 'tutorial.js', 'result.js', 'result-fake.js'];
 /** まだトークンに替えていない UI のファイル。替えたらここから外す（U5・U6 で空にする） */
-const LEGACY = ['hud.js', 'focus-ring.js', 'tutorial.js', 'result.js', 'result-fake.js'];
+const LEGACY = ['tutorial.js', 'result.js', 'result-fake.js'];
 const read = (f) => readFileSync(new URL(`../src/render/${f}`, import.meta.url), 'utf8');
 
 describe('トークンの値', () => {
