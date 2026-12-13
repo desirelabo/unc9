@@ -11,7 +11,7 @@
     "x": 1.4
   },
   "visEvery": 30,
-  "tunables": ["crowdCount", "trailInterval"],
+  "tunables": ["crowdCount", "printStride"],
   "bot": {
     "lookAhead": 2,
     "reactionSec": 0.6,

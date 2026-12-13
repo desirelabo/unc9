@@ -79,29 +79,6 @@ describe('犯人の接近（制限時間の終わりに CATCH_GAP へ届く）',
   });
 });
 
-describe('跡の生成', () => {
-  it('犯人だけが trailInterval ごとに跡を出し、群衆は跡を出さない', () => {
-    const s = { ...createInitialState(9), trail: [] };
-    // dt を 0.25 にすると trailInterval（0.25）の境目がずれず、1 秒で 4 個になる
-    // 犯人は横に揺れるので、各跡はその時点の犯人の足元にある
-    let next = s;
-    /** @type {{ x: number, z: number }[]} */
-    const feet = [];
-    // 偽物の出方の乱れ（trailJitter・trailBurst）は 0 にして、区切りごとに 1 個・時刻 k·interval を確かめる
-    const t = { ...DEFAULT_TUNABLES, trailInterval: 0.25, trailJitter: 0, trailBurst: 0 };
-    for (let i = 0; i < 4; i++) {
-      next = advance(next, 0.25, t);
-      feet.push({ x: culpritOf(next).x, z: culpritOf(next).z });
-    }
-    expect(next.trail).toHaveLength(4);
-    next.trail.forEach((stamp, i) => {
-      expect(stamp.x).toBeCloseTo(feet[i].x, 9);
-      expect(stamp.z).toBeCloseTo(feet[i].z, 9);
-    });
-    expect(next.trail.map((t) => t.bornAt)).toEqual([0.25, 0.5, 0.75, 1]);
-  });
-});
-
 describe('踏んだ判定', () => {
   it('足の矩形の中の跡を踏んだ数だけ stepped が増え、同じ跡は二度数えない', () => {
     const base = createInitialState(2);

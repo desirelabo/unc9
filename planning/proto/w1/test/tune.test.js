@@ -185,7 +185,7 @@ describe('searchAsync', () => {
 
 describe('--apply', () => {
   const real = new URL('../src/core/constants.js', import.meta.url).pathname;
-  const best = { ...DEFAULT_TUNABLES, crowdCount: 7, trailInterval: 0.75, blurStrength: 4 };
+  const best = { ...DEFAULT_TUNABLES, crowdCount: 7, printStride: 0.75, blurStrength: 4 };
 
   it('一時ファイルの DEFAULT_TUNABLES の部分だけを書き換える', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tune-'));
@@ -308,7 +308,7 @@ describe('新しいルール（stepLimit で失敗・制限時間までよけ続
   const seeds = [1, 2, 3];
 
   it('tune-targets.json は難しさのつまみ 2 つ（人数・跡の間隔）だけを調整し、目標は clearRate と spottedRate だけ', () => {
-    expect(config.tunables).toEqual(['crowdCount', 'trailInterval']);
+    expect(config.tunables).toEqual(['crowdCount', 'printStride']);
     const goals = Object.keys(config.metrics).filter((k) => config.metrics[k].weight > 0);
     expect(goals.sort()).toEqual(['clearRate', 'spottedRate']);
     expect(config.metrics.clearRate.target).toBeGreaterThan(0);
@@ -324,7 +324,7 @@ describe('新しいルール（stepLimit で失敗・制限時間までよけ続
   });
 
   it('dodger は stepLimit に達したところで止まり、進んだ時間で per-minute を割る', () => {
-    const tight = { ...LONG, stepLimit: 1, trailInterval: 0.3 }; // 確実に踏むよう跡を密にする
+    const tight = { ...LONG, stepLimit: 1, printStride: 0.3 }; // 確実に踏むよう跡を密にする
     const { state } = simulate(tight, 1, DT, { kind: 'dodger' });
     expect(state.phase).toBe('result');
     expect(state.time).toBeLessThan(tight.roundSeconds);
@@ -354,7 +354,7 @@ describe('新しいルール（stepLimit で失敗・制限時間までよけ続
 });
 
 describe('模擬プレイヤーのよけ損ない（missRate）と焦点合わせ（seekRate）・見抜き（spottedRate）', () => {
-  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, trailInterval: 0.9 }; // 擬態が十分に出る間隔に固定
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, printStride: 0.9 }; // 擬態が十分に出る間隔に固定
   const seeds = [1, 2, 3];
   const withBot = (over) => ({ ...config.bot, ...over });
   const clearMean = (missRate) =>

@@ -21,9 +21,9 @@ describe('調整値', () => {
     expect(parseTunables(formatTunables(DEFAULT_TUNABLES))).toEqual(DEFAULT_TUNABLES);
   });
   it('不正な項目は無視し、範囲外は収める', () => {
-    const t = parseTunables('crowdCount:99,foo:1,trailInterval:abc,blurStrength:1.13');
+    const t = parseTunables('crowdCount:99,foo:1,printStride:abc,blurStrength:1.13');
     expect(t.crowdCount).toBe(30);
-    expect(t.trailInterval).toBe(DEFAULT_TUNABLES.trailInterval);
+    expect(t.printStride).toBe(DEFAULT_TUNABLES.printStride);
     expect(t.blurStrength).toBe(1);
   });
   it('空や null なら既定値', () => {
