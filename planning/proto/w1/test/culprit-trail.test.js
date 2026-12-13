@@ -18,7 +18,7 @@ describe('跡の生成（犯人が歩いた距離ごと）', () => {
     // 古い跡は後ろへ消えるので、残りは歩いた距離から決まる個数以下
     expect(marks.length).toBeLessThanOrEqual(Math.floor(walked / 0.65) + 1);
     for (const stamp of marks) {
-      expect(['poop', 'print']).toContain(stamp.form);
+      expect(['poop', 'smear']).toContain(stamp.form);
       expect(stamp.z / 0.65).toBeCloseTo(Math.round(stamp.z / 0.65), 6);
     }
   });

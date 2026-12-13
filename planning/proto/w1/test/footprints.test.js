@@ -40,7 +40,7 @@ describe('printsBetween', () => {
 
   it('x の範囲：足跡は犯人の左右 ± (halfGap + jitterX)、ウンコは犯人の中心付近 ± poopJitterX', () => {
     for (const p of printsBetween(0, 200, 1.5, 2)) {
-      if (p.form === 'print') {
+      if (p.form === 'smear') {
         expect(Math.abs(p.x - 1.5 - p.side * DEFAULTS.halfGap)).toBeLessThanOrEqual(DEFAULTS.jitterX + 1e-9);
       } else expect(Math.abs(p.x - 1.5)).toBeLessThanOrEqual(DEFAULTS.poopJitterX + 1e-9);
     }
@@ -55,7 +55,7 @@ describe('printsBetween', () => {
   it('歩幅などは options で変えられ、足りない値は既定値で埋まる', () => {
     expect(printsBetween(0, 10, 0, 1, { stride: 2 }).map((p) => p.z)).toEqual([2, 4, 6, 8, 10]);
     expect(
-      printsBetween(0, 10, 0, 1, { poopRate: 1 }).every((p) => p.form === 'poop' || p.form === 'print'),
+      printsBetween(0, 10, 0, 1, { poopRate: 1 }).every((p) => p.form === 'poop' || p.form === 'smear'),
     ).toBe(true);
   });
 });

@@ -1,8 +1,8 @@
-// 犯人の歩いた距離ごとに 1 歩ぶんの跡（ウンコ 'poop'／ウンコを踏んだ足跡 'print'）を作る純粋関数。
+// 犯人の歩いた距離ごとに 1 歩ぶんの跡（ウンコそのもの 'poop'／だれかに踏まれて潰れたウンコ 'smear'）を作る純粋関数。
 // フレームの刻みに依存しないよう、歩幅 stride の整数倍の位置（k × stride）だけで判定し、状態を持たない。
 
 /**
- * @typedef {'poop' | 'print'} FootprintForm
+ * @typedef {'poop' | 'smear'} FootprintForm
  * @typedef {{ x: number, z: number, side: -1 | 1, form: FootprintForm }} Footprint
  * @typedef {{ stride: number, halfGap: number, jitterX: number, poopJitterX: number, poopRate: number }} FootprintOptions
  */
@@ -16,9 +16,9 @@ export const DEFAULTS = Object.freeze({
   poopRate: 0.4,
 });
 
-/** 乱数の塩（形・足跡の横ぶれ・ウンコの横ぶれで別系列を使う） */
+/** 乱数の塩（形・潰れたウンコの横ぶれ・ウンコの横ぶれで別系列を使う） */
 const SALT_FORM = 1;
-const SALT_PRINT_X = 2;
+const SALT_SMEAR_X = 2;
 const SALT_POOP_X = 3;
 /** 同じ形が 4 回連続しない判定で、過去へさかのぼる上限（交互の 3 連が見つからない極端な設定用） */
 const MAX_LOOKBACK = 128;
@@ -34,7 +34,7 @@ function hash01(seed, k, salt) {
 }
 
 /** @param {FootprintForm} form @returns {FootprintForm} */
-const flipForm = (form) => (form === 'poop' ? 'print' : 'poop');
+const flipForm = (form) => (form === 'poop' ? 'smear' : 'poop');
 
 /**
  * 連続制限を掛ける前の、区切り k 単独の形
@@ -42,7 +42,7 @@ const flipForm = (form) => (form === 'poop' ? 'print' : 'poop');
  * @returns {FootprintForm}
  */
 function rawFormAt(seed, k, poopRate) {
-  return hash01(seed, k, SALT_FORM) < poopRate ? 'poop' : 'print';
+  return hash01(seed, k, SALT_FORM) < poopRate ? 'poop' : 'smear';
 }
 
 /**
@@ -114,10 +114,10 @@ function printAt(k, culpritX, seed, cfg) {
   /** @type {-1 | 1} */
   const side = k % 2 === 0 ? -1 : 1;
   const form = formAt(seed, k, cfg.poopRate);
-  const jitter = form === 'print' ? cfg.jitterX : cfg.poopJitterX;
-  const salt = form === 'print' ? SALT_PRINT_X : SALT_POOP_X;
+  const jitter = form === 'smear' ? cfg.jitterX : cfg.poopJitterX;
+  const salt = form === 'smear' ? SALT_SMEAR_X : SALT_POOP_X;
   const offset = (hash01(seed, k, salt) * 2 - 1) * jitter;
-  const baseX = form === 'print' ? culpritX + side * cfg.halfGap : culpritX;
+  const baseX = form === 'smear' ? culpritX + side * cfg.halfGap : culpritX;
   return { x: baseX + offset, z: k * cfg.stride, side, form };
 }
 

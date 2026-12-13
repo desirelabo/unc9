@@ -29,8 +29,8 @@
  * @property {number} bornAt  生成時刻 [s]
  * @property {ItemKind} [kind]  見た目の種類（省略時は mimicKindOf(seed)＝そのラウンドの擬態の種類）
  * @property {boolean} [fake]   true＝ウンコの擬態（踏むと減速と失敗）、false＝本物（拾うと点数）。省略時は true
- * @property {'poop' | 'print'} [form]  犯人の跡の形。'poop'＝ウンコそのもの、'print'＝ウンコを踏んだ足跡（どちらも踏んだらアウトで判定は同じ。見た目だけが違う。省略時は 'poop'）
- * @property {-1 | 1} [side]  'print' の足の左右（-1＝左足、1＝右足）
+ * @property {'poop' | 'smear'} [form]  犯人の跡の形。'poop'＝ウンコそのもの、'smear'＝だれかに踏まれて潰れたウンコ（どちらも踏んだらアウトで判定は同じ。見た目だけが違う。省略時は 'poop'）
+ * @property {-1 | 1} [side]  'smear' の潰れ方の向き（-1＝左へ、1＝右へ引きずる）
  */
 
 /**

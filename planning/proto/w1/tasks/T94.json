@@ -1,0 +1,33 @@
+{
+  "id": "T94",
+  "title": "犯人の足型をやめ、踏まれて潰れたウンコの絵に置き換える",
+  "depends": ["T93"],
+  "owns": [
+    "src/render/print.js",
+    "src/render/smear.js",
+    "src/render/trail.js",
+    "test/print.test.js",
+    "test/smear.test.js"
+  ],
+  "reads": [
+    "src/core/types.js",
+    "src/core/footprints.js",
+    "src/render/item.js",
+    "src/render/crystal.js",
+    "src/render/floor.js",
+    "src/render/sprites.js",
+    "CONTRACT.md"
+  ],
+  "goal": "ユーザーの指示『足跡は自分の足の図柄だと思って承認した。犯人の足型は不要。だれかに踏まれたウンコか、そのままの形はあってよい』。犯人の跡のうち form が 'smear' のものを、靴型の足跡ではなく『だれかに踏まれて床に潰れたウンコ』として描く（'poop'＝そのままの結晶の形は今のまま）。types.js・footprints.js は指揮役が 'print' → 'smear' に変更済み。靴の形・靴底の溝・輪郭の足型は一切描かない",
+  "steps": [
+    "背景：src/render/print.js（T93 で作った足跡の絵。drawPrint と 'print:near:*'・'print:far:*' の作り置き）を、src/render/smear.js（新規）の drawSmear に置き換え、print.js と test/print.test.js は git rm で削除する。trail.js は form === 'smear' のとき drawSmear を呼ぶ（'poop'・省略時は今までどおり drawItem の結晶）。drawSmear の引数は { s: { sx, sy, scale }, side, alpha } とし、side（-1 は左へ・1 は右へ）は潰れて引きずられた向き。",
+    "絵：床に平たく潰れた、黒っぽいウンコ。(1) 不規則な輪郭の広い塊（横 0.4m ×奥行き 0.3m 程度。丸い塊を 2〜3 個重ねた形）で、色は GRAY.trail〜GRAY.black（濃い灰〜黒）。(2) side の向きへ引きずった筋（細長いしぶきが 2〜3 本、先が細くなる）。(3) 周りに飛び散った小さな点（4〜6 個、大きさはばらばら）。(4) 塊の上にテカりの白い小さな弧 1 つ。(5) 渦の名残の細い線（巻き 1 回）を塊の中に薄く。靴の形・靴底の溝・足の輪郭は描かない。白黒のみ。ぼかさない・回転しない。",
+    "大きさ：床に平らに付くので、画面上では奥ほど小さく、縦は床の縮み（今の print.js の squash の計算を移して使う。横は CAMERA.lateralScale × scale、縦は横 × (floorScale / lateralScale) × scale）。近い・遠いの 2 段（画面上の幅 30px 以上が near で、飛び散りと渦の名残まで描く。未満は far で塊と筋だけ）。作り置きは 'smear:near:L'・'smear:near:R'・'smear:far:L'・'smear:far:R' の 4 つ（side で左右反転）。古いほど薄い（alpha は今のまま）。drawSmear は trail.js から alpha を受け取る。",
+    "テスト（test/smear.test.js。ブラウザなし。1 件 1 秒以内）：(a) form 'smear' で drawSmear が呼ばれ drawItem は呼ばれず、'poop'・省略では drawItem が呼ばれる（偽の ctx と呼び出しの記録で確かめる）。(b) 幅 29 と 30 で near/far が切り替わる。(c) 奥ほど小さい。(d) side -1 と 1 で左右反転。(e) 作り置きの種類名が 4 つだけ。(f) 描く色がすべて白黒。(g) 靴の形の描き方（roundRect や靴底の溝）が呼ばれない。",
+    "画面で確かめる：T93 と同じ方法（作業フォルダを配り、ページ内で drawTrail を手作りの state で呼ぶ。犯人の前 1.2〜6m に 0.65m ごとに、form 'smear' と form 'poop'（結晶）を交互に混ぜて並べる。x は犯人の中心の ±0.15m）で DPR 2 で撮る。並びの 1 枚と、近い smear の拡大 1 枚を撮り、並びの 1 枚だけ Read する。不合格：靴型・足型に見える・黒い丸だけで潰れたウンコに見えない・結晶より主張が強すぎて目立ちすぎる・床に立って見える・色が付いている。画像は /home/user/unc9-worktrees/_reports/T94/ に置く。",
+    "速さ：`node tools/fps.mjs --runs 2 --sec 3` で変更前後を報告する。",
+    "自分が起動したもの以外のプロセスを止めない。セッションやサブエージェントを作る道具（セッションの中断やメッセージ送信を含む）は使わない。テストのタイムアウトの値は伸ばさない。動画は作らない。",
+    "すべて日本語のコメント。ESLint の制限（complexity 10・max-depth 3・max-params 4・src は 220 行まで）を守る。白黒のみ。画面全体を揺らさない。"
+  ],
+  "done": ["npm run verify:quiet が合格", "テスト (a)〜(g) がある", "画像のパスと、fps を報告する"]
+}
