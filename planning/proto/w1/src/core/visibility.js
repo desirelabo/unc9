@@ -12,13 +12,14 @@ const HIDDEN_RATIO = 0.6;
  * 人の胴体の画面上の長方形。画面の手前すぎると null。
  * @param {number} x カメラ基準の横位置 [m]
  * @param {number} dz 目からの前方距離 [m]
+ * @param {number} [zoom] 人の大きさの倍率（小・中・大。省略時は 1）
  * @returns {Rect | null}
  */
-export function bodyRect(x, dz) {
+export function bodyRect(x, dz, zoom = 1) {
   const f = project(x, dz);
   if (!f) return null;
-  const w = PERSON_BODY.halfWidth * f.scale;
-  const h = PERSON_BODY.height * f.scale;
+  const w = PERSON_BODY.halfWidth * f.scale * zoom;
+  const h = PERSON_BODY.height * f.scale * zoom;
   return { l: f.sx - w, r: f.sx + w, t: f.sy - h, b: f.sy };
 }
 
@@ -42,4 +43,21 @@ export function overlap(a, b) {
  */
 export function isHidden(covered, rect) {
   return covered >= HIDDEN_RATIO * rectArea(rect);
+}
+
+/**
+ * 手前の人に隠れている人の id。手前から順に調べ、隠れていない手前の人だけが覆う（隠れた人は後ろの人を覆わない）。
+ * @param {{ id: number, dz: number, rect: Rect }[]} items 人ごとの前方距離と胴体の長方形
+ * @returns {Set<number>}
+ */
+export function hiddenIds(items) {
+  const hidden = new Set();
+  /** @type {Rect[]} */
+  const clear = [];
+  for (const it of [...items].sort((a, b) => a.dz - b.dz)) {
+    const covered = clear.reduce((sum, r) => sum + overlap(it.rect, r), 0);
+    if (isHidden(covered, it.rect)) hidden.add(it.id);
+    else clear.push(it.rect);
+  }
+  return hidden;
 }

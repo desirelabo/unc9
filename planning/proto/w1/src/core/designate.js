@@ -1,9 +1,10 @@
 // 指名モード（残り designateSeconds 秒から）：画面の人をタップして犯人を指名し、「確定」ボタンで確定する。判定は時間が 0 になった時点。
 // 純粋関数だけ。状態は書き換えず、新しい状態を返す。designateSeconds が 0 なら指名はなく、見抜きの累計（clue）で即クリアする従来のルール。
-import { PERSON_BODY, THUMB_ZONE_TOP } from './constants.js';
+import { THUMB_ZONE_TOP } from './constants.js';
 import { toCamera } from './course.js';
 import { sizeScaleOf } from './person-size.js';
 import { project } from './perspective.js';
+import { bodyRect, hiddenIds } from './visibility.js';
 
 /** 確定ボタンの位置（画面の座標。ゲーム画面の下端・操作域の上）。描画と当たり判定で共通 */
 export const LOCK_BUTTON = Object.freeze({ x: 85, y: THUMB_ZONE_TOP - 64, w: 220, h: 52 });
@@ -60,32 +61,50 @@ export function isSpotted(state, t) {
 }
 
 /**
- * 画面の点（sx, sy）にいる人のうち、いちばん手前の人の id（いなければ -1）。胴体の矩形（足元から PERSON_BODY.height）に余裕を足し、最小 44px 四方に広げた判定で測る。
+ * 画面の点（sx, sy）にいる人の id（いなければ -1）。手前の人に隠れた人（visibility.js の hiddenIds）は選べず、他の人を隠すこともない。
+ * まず胴体の矩形（足元から PERSON_BODY.height・人の大きさの倍率つき）に点が入る人のうち最手前、なければ余裕（HIT_SLACK）を足し最小 44px 四方に広げた判定に入る最手前。
  * @param {Readonly<import('./types.js').WorldState>} state
  * @param {number} sx
  * @param {number} sy
  * @returns {number}
  */
 export function personAt(state, sx, sy) {
-  let best = -1;
-  let bestDz = Infinity;
-  for (const p of state.people) {
-    const c = toCamera(state.course, { s: state.player.z, x: state.player.x }, p.z, p.x);
-    const s = project(c.x, c.dz);
-    if (!s) continue;
-    // 人の大きさ（小・中・大）は描画と同じ倍率で掛ける（大きい人の頭・傘まで当たる）
-    const k = s.scale * sizeScaleOf(state.seed, p.id);
-    const bodyH = PERSON_BODY.height * k;
-    // 余裕を足した判定が最小の大きさより小さければ、胴体の中心はそのまま最小の大きさに広げる
-    const halfW = Math.max(PERSON_BODY.halfWidth * k + HIT_SLACK, HIT_MIN_HALF);
-    const halfH = Math.max(bodyH / 2 + HIT_SLACK, HIT_MIN_HALF);
-    const inside = Math.abs(sx - s.sx) <= halfW && Math.abs(sy - (s.sy - bodyH / 2)) <= halfH;
-    if (inside && c.dz < bestDz) {
-      best = p.id;
-      bestDz = c.dz;
-    }
+  const seen = visiblePeople(state);
+  const hidden = hiddenIds(seen);
+  let body = { id: -1, dz: Infinity };
+  let hit = { id: -1, dz: Infinity };
+  for (const p of seen) {
+    if (hidden.has(p.id)) continue;
+    if (inBody(p.rect, sx, sy) && p.dz < body.dz) body = p;
+    if (inHit(p, sx, sy) && p.dz < hit.dz) hit = p;
   }
-  return best;
+  return body.id >= 0 ? body.id : hit.id;
+}
+
+/** 画面に映る人（前方距離・胴体の長方形・投影つき） @param {Readonly<import('./types.js').WorldState>} state */
+function visiblePeople(state) {
+  const eye = { s: state.player.z, x: state.player.x };
+  const seen = [];
+  for (const p of state.people) {
+    const c = toCamera(state.course, eye, p.z, p.x);
+    const s = project(c.x, c.dz);
+    const rect = s && bodyRect(c.x, c.dz, sizeScaleOf(state.seed, p.id));
+    if (s && rect) seen.push({ id: p.id, dz: c.dz, rect, s });
+  }
+  return seen;
+}
+
+/** 点が胴体の長方形に入るか @param {import('./visibility.js').Rect} r @param {number} sx @param {number} sy */
+const inBody = (r, sx, sy) => sx >= r.l && sx <= r.r && sy >= r.t && sy <= r.b;
+
+/**
+ * 余裕（HIT_SLACK）を足し、最小 44px 四方に広げた判定に点が入るか。
+ * @param {{ rect: import('./visibility.js').Rect, s: { sx: number } }} p @param {number} sx @param {number} sy
+ */
+function inHit({ rect, s }, sx, sy) {
+  const halfW = Math.max((rect.r - rect.l) / 2 + HIT_SLACK, HIT_MIN_HALF);
+  const halfH = Math.max((rect.b - rect.t) / 2 + HIT_SLACK, HIT_MIN_HALF);
+  return Math.abs(sx - s.sx) <= halfW && Math.abs(sy - (rect.t + rect.b) / 2) <= halfH;
 }
 
 /**
