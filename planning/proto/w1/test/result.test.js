@@ -9,6 +9,7 @@ import { drawResult } from '../src/render/result.js';
 import { drawSprite } from '../src/render/sprites.js';
 import { resultLayout } from '../src/render/ui-layout.js';
 import { TYPE, UI_COLOR, fontOf } from '../src/render/ui-tokens.js';
+import { plainCtx } from './helpers/fake-ctx.js';
 
 // 描画の登録（CSS Paint API）はブラウザ専用なので、テストでは読み込みを空にする
 vi.mock('../src/render/trail.js', () => ({}));
@@ -18,32 +19,11 @@ vi.mock('../src/render/sprites.js', () => ({ drawSprite: vi.fn(), registerPainte
 function recordingCtx() {
   const texts = [];
   const rects = [];
-  const noop = () => {};
-  const ctx = {
-    fillStyle: '',
-    strokeStyle: '',
-    lineWidth: 1,
-    font: '',
-    textAlign: '',
-    textBaseline: '',
-    globalAlpha: 1,
-    save: noop,
-    restore: noop,
-    beginPath: noop,
-    closePath: noop,
-    translate: noop,
-    scale: noop,
-    quadraticCurveTo: noop,
-    moveTo: noop,
-    lineTo: noop,
-    fill: noop,
-    stroke: noop,
-    arc: noop,
-    strokeRect: noop,
-    fillRect: (x, y, w, h) => rects.push({ x, y, w, h, color: ctx.fillStyle }),
+  const ctx = plainCtx((c) => ({
+    fillRect: (x, y, w, h) => rects.push({ x, y, w, h, color: c.fillStyle }),
     fillText: (text, x, y) =>
-      texts.push({ text, x, y, font: ctx.font, color: ctx.fillStyle, alpha: ctx.globalAlpha }),
-  };
+      texts.push({ text, x, y, font: c.font, color: c.fillStyle, alpha: c.globalAlpha }),
+  }));
   return { ctx, texts, rects };
 }
 
@@ -132,16 +112,16 @@ describe('(c) 偽物の結晶は slot の場所に 1 回描かれる', () => {
   });
 });
 
-describe('(d) やり直しの受付（結果が出て 0.8 秒たつまでは出さない）', () => {
+describe('(d) やり直しの受付（結果が出て 3.85 秒（種明かし＋カード）たつまでは出さない）', () => {
   it('0.5 秒後は「タップで」の字が出ない', () => {
     const { ctx, texts } = recordingCtx();
     drawResult(ctx, resultState({ reason: 'escaped', endedAt: 10, time: 10.5 }), OFF);
     expect(texts.some((t) => t.text.startsWith('タップで'))).toBe(false);
   });
 
-  it('0.9 秒後は「タップでもう一度」が出る', () => {
+  it('3.9 秒後は「タップでもう一度」が出る', () => {
     const { ctx, texts } = recordingCtx();
-    drawResult(ctx, resultState({ reason: 'escaped', endedAt: 10, time: 10.9 }), OFF);
+    drawResult(ctx, resultState({ reason: 'escaped', endedAt: 10, time: 13.9 }), OFF);
     expect(texts.map((t) => t.text)).toContain('タップでもう一度');
   });
 
