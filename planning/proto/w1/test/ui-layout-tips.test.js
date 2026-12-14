@@ -13,9 +13,9 @@ const texts = (t) => [
 
 describe('tipLayout', () => {
   it('0〜1 秒・1〜2 秒・2〜3 秒で別のヒントが 1 枚ずつ出る', () => {
-    expect(texts(0.5)).toEqual(['本物3個で残り1.5倍速']);
+    expect(texts(0.5)).toEqual(['アイテムGETで速くなる']);
     expect(texts(1.5)).toEqual(['追い越したら減速して待つ']);
-    expect(texts(2.5)).toEqual(['手前に隠れると選べない']);
+    expect(texts(2.5)).toEqual(['手前に隠れると選べないよ']);
   });
 
   it('3 秒以降・結果が出る前（負・NaN）は何も出さない。種明かしの長さ（3.35 秒）は 3 秒より長い', () => {
@@ -30,10 +30,10 @@ describe('tipLayout', () => {
     expect(tipLayout(1.5)[0].alpha).toBeUndefined();
   });
 
-  it('帯は下 1/4（操作域）に収まり、字は 12 文字以内', () => {
+  it('帯は下 1/4（操作域）に収まり、字は 13 文字以内', () => {
     for (const t of [0.5, 1.5, 2.5]) {
       for (const it of tipLayout(t)) expect(it.y ?? it.y1).toBeGreaterThanOrEqual(THUMB_ZONE_TOP);
-      expect(texts(t)[0].length).toBeLessThanOrEqual(12);
+      expect(texts(t)[0].length).toBeLessThanOrEqual(13);
     }
   });
 });

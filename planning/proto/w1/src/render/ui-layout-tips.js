@@ -9,9 +9,9 @@ import { GRID, MARGIN } from './ui-tokens.js';
 const TIP = Object.freeze({ seconds: 1, fadeIn: 0.15 });
 const BAND = Object.freeze({ y: GRID * 166, h: GRID * 28 });
 const TIPS = Object.freeze([
-  { icon: 'boost', text: '本物3個で残り1.5倍速' },
+  { icon: 'boost', text: 'アイテムGETで速くなる' },
   { icon: 'brake', text: '追い越したら減速して待つ' },
-  { icon: 'hidden', text: '手前に隠れると選べない' },
+  { icon: 'hidden', text: '手前に隠れると選べないよ' },
 ]);
 
 /** 左の小さな絵（紙色の線と図形だけ） @param {string} icon @param {number} cx @param {number} cy @returns {DrawItem[]} */
