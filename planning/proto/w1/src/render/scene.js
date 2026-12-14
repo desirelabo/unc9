@@ -1,8 +1,8 @@
-// 一人称の場面。床 → 踏む範囲 → 足跡（床の物）→ 壁と人（奥から手前へ一列に）→ つま先の順に重ねる。
+// 一人称の場面。床 → 踏む範囲 → 足跡（床の物）→ 壁と人（奥から手前へ一列に）→ つま先 → 踏んだ直後の強調の順に重ねる。
 // 壁と人を同じ列で並べるので、曲がり角の手前の壁が、角の向こうの人を隠す。床はコースの曲がりに合わせて描く。
 import { drawCourseFloor } from './course-floor.js';
 import { peopleItems } from './people.js';
-import { drawPrints } from './prints.js';
+import { drawPrints, drawSplatBurst } from './prints.js';
 import { drawStepZone } from './step-zone.js';
 import { drawToes } from './toes.js';
 import { drawTrail } from './trail.js';
@@ -28,6 +28,7 @@ export function drawScene(ctx, state, tunables) {
     ...posterItems(state),
   ]);
   drawToes(ctx, state, tunables);
+  drawSplatBurst(ctx, state); // 踏んだ直後は、靴の手前にも出す（靴の下に隠れて見えなくならないように）
   ctx.filter = 'none';
 }
 

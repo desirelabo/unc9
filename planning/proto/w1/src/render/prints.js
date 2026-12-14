@@ -6,8 +6,11 @@ import { GRAY } from './floor.js';
 import { projectOnCourse } from './people.js';
 
 const INK = '#1a1a1a';
-/** 靴の幅 [m]（足跡の大きさの基準）。踏みつぶしは 0.9 倍の単位で描く */
-const SHOE_M = 0.3;
+/** 靴底の跡の単位（幅 1）の実寸 [m]（靴底の長さ＝単位の 1.7 倍＝靴の長さ 0.27m） */
+const SOLE_M = 0.16;
+/** 踏みつぶしの単位の実寸 [m]（塊は靴 2 つ分より大きい）／踏んだ直後に靴の手前へ重ねて強調する時間 [s] */
+const SPLAT_M = 0.45;
+const BURST_SECONDS = 0.6;
 /** 踏みつぶしが薄れきるまでの時間 [s] */
 const SPLAT_FADE = 8;
 /** 靴底の輪郭（単位：幅 1、長さ約 1.7。原点は中心、+x が外側の足の側）。折れ点を滑らかな曲線でつなぐ */
@@ -156,6 +159,25 @@ function paintSplat(ctx, seed) {
 }
 
 /**
+ * 1 つの足跡を床の上の形で描く。床の透視と同じ縦の縮み（縦 / 横 = 床の縦の縮尺 ÷ 横の縮尺 × 1/dz）にする。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {import('../core/types.js').PrintMark} p
+ * @param {{ s: { sx: number, sy: number, scale: number } }} it
+ * @param {number} grow 大きさの倍率
+ */
+function paintMark(ctx, p, it, grow = 1) {
+  const splat = p.form === 'splat';
+  const unit = CAMERA.lateralScale * (splat ? SPLAT_M : SOLE_M) * it.s.scale * grow;
+  const squash = (CAMERA.floorScale / CAMERA.lateralScale) * it.s.scale;
+  ctx.translate(it.s.sx, it.s.sy);
+  ctx.scale(1, squash);
+  ctx.rotate(p.side * 0.07);
+  ctx.scale(unit * p.side, unit);
+  if (splat) paintSplat(ctx, p.z);
+  else paintSole(ctx, p.level, p.z * 7 + p.x);
+}
+
+/**
  * 足跡を、奥から手前の順に描く（手前ほど後。ウンコの跡の上、人・壁の下）。
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state
@@ -169,17 +191,29 @@ export function drawPrints(ctx, state) {
   items.sort((a, b) => b.it.dz - a.it.dz);
   for (const { p, it } of items) {
     const age = Math.max(0, state.time - p.bornAt);
-    const alpha = p.form === 'splat' ? 0.95 - 0.4 * Math.min(1, age / SPLAT_FADE) : 0.45 + 0.5 * p.level;
-    const unit = CAMERA.lateralScale * SHOE_M * it.s.scale * (p.form === 'splat' ? 1.5 : 1);
-    const squash = Math.min(0.62, 0.22 + 0.4 / Math.max(it.dz, 0.5)); // 奥ほど縦に潰す
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(it.s.sx, it.s.sy);
-    ctx.scale(1, squash);
-    ctx.rotate(p.side * 0.07);
-    ctx.scale(unit * p.side, unit);
-    if (p.form === 'splat') paintSplat(ctx, p.z);
-    else paintSole(ctx, p.level, p.z * 7 + p.x);
+    ctx.globalAlpha = p.form === 'splat' ? 0.95 - 0.4 * Math.min(1, age / SPLAT_FADE) : 0.45 + 0.5 * p.level;
+    paintMark(ctx, p, it);
+    ctx.restore();
+  }
+}
+
+/**
+ * 踏んだ直後の踏みつぶしを、靴（つま先）の手前に重ねて描く。靴の下に隠れて「べちゃっ」が見えない問題への対応。
+ * 最初の 0.12 秒で 0.8→1.35 倍に広がり、BURST_SECONDS かけて薄れる（画面は揺らさない）。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ */
+export function drawSplatBurst(ctx, state) {
+  for (const p of state.prints ?? []) {
+    const age = state.time - p.bornAt;
+    if (p.form !== 'splat' || age < 0 || age >= BURST_SECONDS) continue;
+    const it = projectOnCourse(state, p.z, p.x);
+    if (!it) continue;
+    const open = Math.min(1, age / 0.12);
+    ctx.save();
+    ctx.globalAlpha = 0.92 * Math.sqrt(1 - age / BURST_SECONDS);
+    paintMark(ctx, p, it, 0.8 + 0.55 * (1 - (1 - open) * (1 - open)));
     ctx.restore();
   }
 }

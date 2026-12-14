@@ -70,7 +70,14 @@ export function advance(state, dt, tunables) {
     people: keepCulpritAhead(recycleBehind(people, player.z, rnd, tunables.crowdWidth), player.z),
     ...crossingPatch(state, time, player.z, tunables),
     trail: [...trail, ...items].filter((t) => t.z > player.z - BEHIND_LIMIT),
-    prints: stepPrints(state.prints ?? [], { hits, prevZ: state.player.z, z: player.z, x: player.x, time }),
+    prints: stepPrints(state.prints ?? [], {
+      hits,
+      prevZ: state.player.z,
+      z: player.z,
+      x: player.x,
+      time,
+      foot: player.footOffset,
+    }),
     score: { ...state.score, points: state.score.points + gained, items: state.score.items + real.length },
   };
 }

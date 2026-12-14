@@ -50,4 +50,17 @@ describe('自分の足跡（core/prints.js）', () => {
     const old = [{ x: 0, z: 1, side: 1, bornAt: 0, form: 'sole', level: 1 }];
     expect(move(old, 10, 10.1)).toEqual([]);
   });
+
+  it('足を前へ出していると、靴底の跡もその分（footOffset）前に付く', () => {
+    const at = (foot) =>
+      stepPrints([{ x: 0, z: 1, side: 1, bornAt: 0, form: 'splat', level: 1 }], {
+        hits: [],
+        prevZ: 0.5,
+        z: 1.5,
+        x: 0,
+        time: 1,
+        foot,
+      }).find((p) => p.form === 'sole');
+    expect(at(0.2).z - at(0).z).toBeCloseTo(0.2, 9);
+  });
 });
