@@ -2,7 +2,6 @@
 // 座標は画面座標（390×844px、左上原点）。色・字・線・透明度は ui-tokens.js のトークン名で指定する。
 import { BRAKE, SCREEN } from '../core/constants.js';
 import { GAP, GRID, HUD_COLUMNS, HUD_ZONE, MARGIN, MOTION } from './ui-tokens.js';
-import { buildHintTag } from './ui-layout-hint.js';
 import { PIP_R, PIP_STEP, ln, rc, tx } from './ui-parts.js';
 
 /** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
@@ -22,7 +21,6 @@ import { PIP_R, PIP_STEP, ln, rc, tx } from './ui-parts.js';
  * @property {number} clue        見抜きの進み（0〜1）
  * @property {number} footOffset  足の前後（-1〜+1。1 で最も前へ出している）
  * @property {number} speedLevel 速さレバー（BRAKE.min〜1）
- * @property {{ behind: boolean, dist: number }} [hint] 犯人が後ろにいるか（省略時は何も足さない）
  */
 
 /** 操作域内の縦座標と寸法（オフセット・高さは GRID=4px の倍数。足印 14×6 は仕様どおり） */
@@ -180,7 +178,6 @@ export function hudLayout(m) {
     ...buildBoostMark(m.boosted, infoL),
     ...buildFootColumn(m.footOffset),
     ...buildRingColumn(m.speedLevel),
-    ...buildHintTag(m.hint),
     ln([MARGIN, HINT_Y], [SCREEN.width - MARGIN, HINT_Y], 'mute', { line: 'thin' }),
     tx(SCREEN.width / 2, HINT_Y + GAP.m, 'なぞる＝足 ／ リング＝速さ', HINT_TEXT),
   ];

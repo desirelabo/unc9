@@ -147,33 +147,13 @@ describe('(h) 速くなったか（boosted）', () => {
   });
 });
 
-describe('(i) 犯人が後ろにいる札（追い越したあと）', () => {
-  /** 犯人を自分から dz m 先（負なら後ろ）に置いた状態 */
-  function scene(dz) {
-    const base = createInitialState(1, DEFAULT_TUNABLES);
-    const culprit = {
-      ...base.people.find((p) => p.kind === 'culprit'),
-      z: base.player.z + dz,
-      x: base.player.x,
-    };
-    return { ...base, people: [culprit] };
-  }
-  const hint = (st) => buildHudModel(st, DEFAULT_TUNABLES).hint;
-
-  it('前にいれば behind: false、後ろにいれば behind: true と距離', () => {
-    expect(hint(scene(5))).toEqual({ behind: false, dist: 0 });
-    const back = hint(scene(-2.5));
-    expect(back.behind).toBe(true);
-    expect(back.dist).toBeCloseTo(2.5, 9);
-  });
-
-  it('状態を書き換えず、ほかの HUD の項目は hint を除いて変わらない', () => {
-    const st = scene(3);
+describe('(i) HUD の項目', () => {
+  it('状態を書き換えず、犯人の位置を漏らす項目（hint）は持たない', () => {
+    const st = createInitialState(1, DEFAULT_TUNABLES);
     const before = JSON.stringify(st);
-    const rest = { ...buildHudModel(st, DEFAULT_TUNABLES) };
-    delete rest.hint;
+    const model = buildHudModel(st, DEFAULT_TUNABLES);
     expect(JSON.stringify(st)).toBe(before);
-    expect(Object.keys(rest).sort()).toEqual(
+    expect(Object.keys(model).sort()).toEqual(
       [
         'round',
         'secondsLeft',

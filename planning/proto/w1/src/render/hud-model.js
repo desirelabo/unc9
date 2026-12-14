@@ -33,17 +33,6 @@ function footRatio(footOffset) {
 }
 
 /**
- * 犯人が自分より後ろにいるか（追い越したあと）と、その距離。ゆっくり歩けば抜き返される、という合図に使う。状態は読むだけ。
- * @param {Readonly<import('../core/types.js').WorldState>} state
- * @returns {{ behind: boolean, dist: number }}
- */
-function hintOf(state) {
-  const culprit = state.people.find((p) => p.kind === 'culprit');
-  const gap = culprit ? state.player.z - culprit.z : 0;
-  return { behind: gap > 0, dist: Math.max(gap, 0) };
-}
-
-/**
  * プレイ中 HUD の入力を作る。hudLayout の m に渡す値（残り秒は小数のまま。切り上げは配置の層）。
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {import('../core/types.js').Tunables} tunables
@@ -63,6 +52,5 @@ export function buildHudModel(state, tunables) {
     clue: clueRatio(player.clue, tunables.clueSeconds),
     footOffset: footRatio(player.footOffset),
     speedLevel: player.speedLevel,
-    hint: hintOf(state),
   };
 }

@@ -163,20 +163,3 @@ describe('hudLayout：ピント・緊急反転・見抜きゲージ', () => {
     expect(gaugeOf(1).fillW).toBe(gaugeOf(1).frameW);
   });
 });
-
-describe('hudLayout：犯人が後ろにいる札（hint）', () => {
-  const texts = (list) => list.filter((it) => it.kind === 'text').map((it) => it.text);
-
-  it('hint なし・前にいるときは札を出さない', () => {
-    const none = hudLayout(BASE);
-    expect(hudLayout({ ...BASE, hint: { behind: false, dist: 0 } })).toHaveLength(none.length);
-  });
-
-  it('後ろにいるときは黒地白字で「後ろ ○m」と下向きの矢印', () => {
-    const list = hudLayout({ ...BASE, hint: { behind: true, dist: 2.34 } });
-    expect(texts(list)).toContain('後ろ 2.3m');
-    expect(list.find((it) => it.kind === 'text' && it.text === '後ろ 2.3m')?.color).toBe('paper');
-    expect(list.filter((it) => it.kind === 'tri' && it.dir === 'down')).toHaveLength(1);
-    assertHudValid(list);
-  });
-});
