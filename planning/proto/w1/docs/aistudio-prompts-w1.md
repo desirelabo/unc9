@@ -584,3 +584,30 @@ export function openingVisible(opening, playerZ, nearLimit, farLimit)
 ```
 
 私の接続作業：推奨の 1 組を `render/` の種明かし（`reveal-camera.js` の時間割）に重ね、`test/` で時間割と文言の長さを確かめる。
+
+## AIS-30　旧ルール（見抜きの累計 clue・指名なしモード）とピント状態の撤去設計（検討と手順書。コードは書かない）
+
+用途：ピントを速さレバーに替えたあと、旧ルール（指名なしで、焦点が犯人に合っている秒数を貯めて見抜く clue）がゲームの外側に残っている。効果の高い順にリファクタリングの手順書を AI Studio に作らせ、保護ファイル（私だけが編集）の変更を私が、それ以外を Haiku が担当する分担表にする。
+
+```
+【背景】歩くだけの白黒ゲーム W1「ピント」（JS・ESM・外部ライブラリなし・純粋関数の core と描画 render の層構造）。プレイヤーは速さレバー（0.1〜1）で歩く速さを変え、前を歩く犯人を見つけて、残り 15 秒の指名時間に画面の人をタップして確定する。ピント操作は廃止済みで、ピント（player.focus）は sim が近い人に自動で合わせる“ぼかしの見た目だけ”の値。コードは書かせない。設計メモと手順書だけを頼む。
+
+【現状（コードの事実）】
+- 旧ルール「見抜きの累計」：player.clue が、犯人が目から 5m 以内で焦点とのずれ |1/犯人の距離−1/焦点| ≤ 0.06 の間だけ増える（sim.js の clueGain）。designateSeconds が 0（指名なし）のときだけ、clue ≥ clueSeconds（既定 24、ラウンドごと +1.5、上限 34）で見抜き（designate.js の isSpotted）。既定は designateSeconds 15 なので、通常のプレイでは clue は勝敗に関わらない。ただし HUD の「見抜き 0〜100%」ゲージ（hud-model.js の clue、ui-layout-hud.js）、音楽の緊張度（audio/music-plan.js）、効果音 spotted（audio/cues.js が clue ≥ clueSeconds で鳴らす）が clue を読んでいる。
+- 関連定数：CLUE {range 5, maxDiopter 0.06}、clueSeconds、RAMP.clueSecondsStep/Max（ramp.js。ラウンド案内文「見抜きに N 秒」も作る）、tunables.js の clueSeconds・designateSeconds（min 0＝指名なし）、デバッグパネルの項目。FOCUS {min 0.8, max 12}（自動ピントの範囲として生きている）、PACE.reach*・focusReach・clampFocus（pace.js。ピント操作時代の遺物）、focus-hint.js は削除済み。
+- 層と制約：core は render を読まない。src の各ファイルは 219 行以下、test は 400 行以下。保護ファイル（私だけが編集）：src/core/{types,constants,perspective,state,update,foot,body,tunables,sim}.js と src/app/main.js ほか。それ以外は Haiku（小さなモデル）に任せる。Haiku には範囲の明確な機械的作業だけを渡したい。
+- テストは約 950 件、npm run verify:quiet（lint・format・型・依存・未使用・重複・テスト）が緑であること。
+
+【頼みたいもの】
+1. 撤去すべきものの一覧（clue・clueGain・CLUE・clueSeconds・designateSeconds 0 の分岐・HUD の見抜きゲージ・spotted 音・音楽の clue 項・RAMP の clue 項・デバッグ項目・focus と FOCUS の扱い）。それぞれ「撤去 / 残す / 別の意味に置き換える」を、理由つきで判定する。特に次を決める：
+   a. HUD の見抜きゲージが無くなると、左列（ラウンドタグ・タイマー・残り回数・点数・見抜き）に空きができる。何で埋めるか（案を 3 つ。白黒、ゲームを説明しすぎない、犯人の位置を漏らさない）。
+   b. 音楽の緊張度は clue の代わりに何を使うか（例：残り時間の割合、犯人との距離は犯人が分かってしまうので不可）。
+   c. spotted 効果音は、指名時間の確定／時間切れの判定時に鳴らす形に移せるか。
+2. 撤去の順序（依存が逆流しない順）。各ステップを「保護ファイルの変更（私）」と「それ以外（Haiku）」に分け、ステップごとに「変更するファイル」「消えるテスト・書き換えるテスト」「確認コマンド」を書く。途中のステップでも verify:quiet が緑になる順にする。
+3. 効果の大きい順の追加リファクタリング候補の提案（上位 5 件）：重複、行数が 219 行ちょうどで余裕のないファイル（wall-posters・toes・smear・prints・fx・music-voices）の分割方針、テストの重複（FakeCtx 等はすでに test/helpers に統合済み）、命名（focusTick が速さレバーの音）など。根拠（何行減る・何が読みやすくなる）を添える。
+4. Haiku に渡すタスク指示書の雛形を、ステップごとに 1 つずつ（対象ファイル・禁止ファイル・完了条件・報告形式）。
+
+【返してほしいもの】日本語の設計メモ（表と手順書。800 行以内の単一 HTML でもよい：白黒灰のみ・外部ライブラリなし・揺れ点滅なし）。推奨の最小の手順（3 ステップ以内）を最後に。約束：コードは書かない。確定している事実を変えた前提で考えない。
+```
+
+私の接続作業：手順書の「保護ファイル」側を私が行い、「それ以外」を Haiku に渡す。
