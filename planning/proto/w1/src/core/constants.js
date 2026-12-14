@@ -26,7 +26,7 @@ export const DEFAULT_TUNABLES = Object.freeze({
   itemGoal: 3,
   printStride: 1.3,
   blurStrength: 5,
-  roundSeconds: 90,
+  roundSeconds: 60,
   designateSeconds: 15,
   stepLimit: 5,
   culpritSway: 1.45,
