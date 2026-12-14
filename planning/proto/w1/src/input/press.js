@@ -1,5 +1,5 @@
-// 【T65 担当】押しの扱いのうち、領域（ゲーム画面／操作域）・足の前後・焦点の計算と W/S キー。DOM の出来事は受け取らず、数値と Action だけを扱う。
-import { FOCUS, FOOT, THUMB_ZONE_TOP } from '../core/constants.js';
+// 【T65 担当】押しの扱いのうち、領域（ゲーム画面／操作域）・足の前後・速さレバーの計算と W/S キー。DOM の出来事は受け取らず、数値と Action だけを扱う。
+import { BRAKE, FOOT, THUMB_ZONE_TOP } from '../core/constants.js';
 import { clamp } from '../core/math.js';
 
 /** ゲーム画面の縦ドラッグで足が動く速さ：300px で 1m（75px で 0.25m） */
@@ -15,15 +15,14 @@ function regionOf(sy) {
 }
 
 /**
- * 縦に dyPx 動かしたあとの焦点距離 [m]。対数に比例して動く（上へ動かすと遠くなる）。感度（e 倍になる移動量）を引数で渡す。
- * @param {number} focus 今の焦点距離 [m]
+ * 縦に dyPx 動かしたあとの速さレバー（BRAKE.min〜1）。上へ動かすと速く、下へ動かすと遅くなる。
+ * @param {number} level 今のレバー
  * @param {number} dyPx 縦の動き [px]（下が正）
- * @param {number} pxPerEfold 焦点距離が e 倍になる移動量 [px]
- * @returns {number} FOCUS の範囲に収めた焦点距離 [m]
+ * @returns {number}
  */
-export function focusScaled(focus, dyPx, pxPerEfold) {
-  const next = focus * Math.exp(-dyPx / pxPerEfold);
-  return clamp(next, FOCUS.min, FOCUS.max);
+export function leverScaled(level, dyPx) {
+  const span = 1 - BRAKE.min;
+  return BRAKE.min + clamp((level - BRAKE.min) / span - dyPx / BRAKE.fullPx, 0, 1) * span;
 }
 
 /**
@@ -39,7 +38,7 @@ function footOffsetAfterDrag(startOffset, startY, y) {
 
 /**
  * @typedef {object} Press  押している間の記録（downX・downY は CSS px、sx・sy は 390×844 の座標）
- * @property {number} id @property {number} downX @property {number} downY @property {number} lastY 直前に焦点へ反映した y
+ * @property {number} id @property {number} downX @property {number} downY @property {number} lastY 直前にレバーへ反映した y
  * @property {boolean} moved タップの距離を超えて動いたか @property {'side' | 'focus' | null} axis 最初に動いた向きの軸
  * @property {number} startX 押したときの目標の横位置 [m] @property {number} sx @property {number} sy
  * @property {'game' | 'control'} region 押し始めの領域（指を離すまで変えない）

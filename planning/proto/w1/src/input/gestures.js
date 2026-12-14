@@ -1,10 +1,8 @@
 // 【T4 担当・T65 で領域の分け方を追加】スワイプ・ホイール・タップを Action に変換する。
 // 状態は getState() で読むだけ。変えるのは dispatch で Action を渡すことだけ（core が反映する）。
-import { FOCUS, SCREEN } from '../core/constants.js';
-import { attachFootKeys, axisOf, footDragAction, releaseFoot, focusScaled, startPress } from './press.js';
+import { SCREEN } from '../core/constants.js';
+import { attachFootKeys, axisOf, footDragAction, releaseFoot, leverScaled, startPress } from './press.js';
 
-/** 縦に 140px 動かすと焦点距離が e 倍（約 2.7 倍）になる。全範囲 0.8〜12m が約 380px に収まる。ホイール・↑↓キーで使う */
-const PX_PER_EFOLD = 140;
 /** これより動いて離したらタップではなくスワイプ */
 const TAP_PX = 10;
 /** ホイールが行単位（Firefox など）のときの 1 行の px */
@@ -18,25 +16,13 @@ export const DRAG_PX_PER_M = 70;
 const KEY_DRAG_PX = 40;
 
 /**
- * 縦に dyPx 動かしたあとの焦点距離 [m]。距離の対数に比例して動く（近くは細かく、遠くは大きく動く。上へ動かすと遠くなる）。
- * ホイール・↑↓キーの感度（140px で e 倍）。
- * @param {number} focus 今の焦点距離 [m]
- * @param {number} dyPx 縦の動き [px]（下が正）
- * @returns {number} 新しい焦点距離 [m]（FOCUS の範囲内）
- */
-export function focusAfterDrag(focus, dyPx) {
-  return focusScaled(focus, dyPx, PX_PER_EFOLD);
-}
-
-/**
- * 縦に dyPx 動かしたときの setFocus の Action。
+ * 縦に dyPx 動かしたときの speedTo の Action。
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {number} dyPx
- * @param {number} [pxPerEfold] 焦点距離が e 倍になる移動量 [px]（省略時は 140px）
  * @returns {import('../core/types.js').Action}
  */
-function focusAction(state, dyPx, pxPerEfold = PX_PER_EFOLD) {
-  return { type: 'setFocus', focus: focusScaled(state.player.focus, dyPx, pxPerEfold) };
+function leverAction(state, dyPx) {
+  return { type: 'speedTo', level: leverScaled(state.player.speedLevel, dyPx) };
 }
 
 /**
@@ -65,7 +51,7 @@ export function toScreenPoint(clientX, clientY, rect) {
 }
 
 /**
- * 矢印キーを Action に変える。← → は押している間の向き（steer）、↑ ↓ は焦点。
+ * 矢印キーを Action に変える。← → は押している間の向き（steer）、↑ ↓ は速さレバー。
  * 向きは最後に押した横キーが決め、離して今の向きのキーなら、もう一方が押されていればその向き、なければ 0。ぼけたら 0。
  * @param {EventTarget} target
  * @param {(a: import('../core/types.js').Action) => void} dispatch
@@ -88,7 +74,7 @@ export function attachKeys(target, dispatch, getState) {
   /** @param {Event} e */
   const onDown = (e) => {
     const { key, repeat } = /** @type {KeyboardEvent} */ (e);
-    if (verticals[key] !== undefined) return dispatch(focusAction(getState(), verticals[key]));
+    if (verticals[key] !== undefined) return dispatch(leverAction(getState(), verticals[key]));
     if (sides[key] === undefined || repeat) return;
     held.add(key);
     steer(sides[key]);
@@ -113,7 +99,7 @@ export function attachKeys(target, dispatch, getState) {
 
 /**
  * スワイプ・タップを Action に変える。横に動かしている間は、指の動いた量だけ立ち位置が追従する（moveTo）。
- * 縦は押し始めの領域で決まる：ゲーム画面（上 3/4）なら足の前後（footTo）、操作域（下 1/4）ならピント（setFocus）。
+ * 縦は押し始めの領域で決まる：ゲーム画面（上 3/4）なら足の前後（footTo）、操作域（下 1/4）なら速さレバー（speedTo）。
  * @param {HTMLCanvasElement} canvas
  * @param {(a: import('../core/types.js').Action) => void} dispatch
  * @param {() => Readonly<import('../core/types.js').WorldState>} getState
@@ -125,7 +111,7 @@ export function attachGestures(canvas, dispatch, getState) {
   /** @param {WheelEvent} e */
   const onWheel = (e) => {
     const px = e.deltaMode === 1 ? e.deltaY * LINE_PX : e.deltaY;
-    if (px !== 0) dispatch(focusAction(getState(), px));
+    if (px !== 0) dispatch(leverAction(getState(), px));
   };
 
   /** @param {PointerEvent} e */
@@ -152,7 +138,7 @@ export function attachGestures(canvas, dispatch, getState) {
     }
     const stepY = e.clientY - press.lastY;
     press.lastY = e.clientY;
-    if (stepY !== 0) dispatch(focusAction(getState(), stepY, FOCUS.ringPxPerEfold));
+    if (stepY !== 0) dispatch(leverAction(getState(), stepY));
   };
 
   /** @param {PointerEvent} e */

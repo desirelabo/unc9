@@ -1,9 +1,7 @@
 // 状態（WorldState）と調整値（Tunables）から、プレイ中 HUD の入力（HudModel）を作る純粋関数。
 // 描画の層（ui-layout-hud.js の hudLayout）へ渡す値だけを決める。状態は読むだけで、書き換えない。
 import { FOOT } from '../core/constants.js';
-import { focusHint } from '../core/focus-hint.js';
 import { clamp, clueRatio } from '../core/math.js';
-import { visibleCulpritDz } from '../core/visibility.js';
 
 /** 点数の数え上がり：拾ってから、表示の数字が前の値から今の値へ数え上がる時間 [s] */
 const COUNT_SECONDS = 0.4;
@@ -35,14 +33,14 @@ function footRatio(footOffset) {
 }
 
 /**
- * ピントの合い具合ヒント（band・direction）。見えている犯人の距離（core/visibility.js の visibleCulpritDz）だけを focusHint に渡し、
- * 見えない・遠いときは dz を null にして none にする。状態は読むだけで書き換えない。
+ * 犯人が自分より後ろにいるか（追い越したあと）と、その距離。ゆっくり歩けば抜き返される、という合図に使う。状態は読むだけ。
  * @param {Readonly<import('../core/types.js').WorldState>} state
- * @returns {{ band: import('../core/focus-hint.js').FocusBand, direction: import('../core/focus-hint.js').FocusDirection }}
+ * @returns {{ behind: boolean, dist: number }}
  */
 function hintOf(state) {
-  const { band, direction } = focusHint({ dz: visibleCulpritDz(state), focus: state.player.focus });
-  return { band, direction };
+  const culprit = state.people.find((p) => p.kind === 'culprit');
+  const gap = culprit ? state.player.z - culprit.z : 0;
+  return { behind: gap > 0, dist: Math.max(gap, 0) };
 }
 
 /**
@@ -64,7 +62,7 @@ export function buildHudModel(state, tunables) {
     boosted: score.items >= tunables.itemGoal,
     clue: clueRatio(player.clue, tunables.clueSeconds),
     footOffset: footRatio(player.footOffset),
-    focus: player.focus,
+    speedLevel: player.speedLevel,
     hint: hintOf(state),
   };
 }

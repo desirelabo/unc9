@@ -63,6 +63,7 @@ export function createInitialState(seed, tunables = DEFAULT_TUNABLES, course = S
       x: 0,
       z: 0,
       focus: INITIAL_FOCUS,
+      speedLevel: 1,
       stepped: 0,
       targetX: 0,
       vx: 0,

@@ -9,7 +9,7 @@ import { bodyRect, isHidden, overlap, rectArea } from '../src/core/visibility.js
 /** これより奥の人は見えていない扱い [m] */
 const MAX_DEPTH = 14;
 /** 床の物が見えている奥行き [m]（目からの距離）。カメラの手前の限界 0.5m より近い物は見えない */
-export const ITEM_SEEN = Object.freeze({ near: 0.5, far: 6 });
+const ITEM_SEEN = Object.freeze({ near: 0.5, far: 6 });
 /** 床の物 1 つの画面上の半分の大きさ [px]（scale 倍）。item.js の絵（幅 56px・高さ約 34px の 1 倍）に合わせる */
 const ITEM_BODY = Object.freeze({ halfWidth: 24, halfHeight: 14 });
 /** 物の面積の割合以上が手前の人の下半身に覆われたら隠れている */

@@ -31,28 +31,34 @@ describe('変化がないとき', () => {
   });
 });
 
-describe('focusTick（ピントが 1/4 ディオプターの境目を越えたとき）', () => {
-  it('近い側へ境目を 1 つ越えると near を 1 回', () => {
-    const prev = withState({ player: { focus: 2 } }); // 0.5 ディオプター
-    const next = withState({ player: { focus: 1.2 } }); // 約 0.83 ディオプター（境目 0.75 と 1.0 の間）
+describe('focusTick（速さレバーが 0.1 の境目を越えたとき。音の名前はピント時代のまま）', () => {
+  it('遅い側へ境目を 1 つ越えると near を 1 回', () => {
+    const prev = withState({ player: { speedLevel: 0.75 } });
+    const next = withState({ player: { speedLevel: 0.65 } });
     expect(cuesFor(prev, next, T)).toEqual([{ type: 'focusTick', dir: 'near' }]);
   });
 
-  it('遠い側へ境目を 1 つ越えると far を 1 回', () => {
-    const prev = withState({ player: { focus: 1.2 } });
-    const next = withState({ player: { focus: 2 } });
+  it('速い側へ境目を 1 つ越えると far を 1 回', () => {
+    const prev = withState({ player: { speedLevel: 0.65 } });
+    const next = withState({ player: { speedLevel: 0.75 } });
     expect(cuesFor(prev, next, T)).toEqual([{ type: 'focusTick', dir: 'far' }]);
   });
 
-  it('同じ 1/4 の区間の中で動いたときは鳴らさない', () => {
-    const prev = withState({ player: { focus: 2 } });
-    const next = withState({ player: { focus: 1.9 } });
+  it('同じ区間の中で動いたときは鳴らさない', () => {
+    const prev = withState({ player: { speedLevel: 0.75 } });
+    const next = withState({ player: { speedLevel: 0.72 } });
+    expect(cuesFor(prev, next, T)).toEqual([]);
+  });
+
+  it('自動ピントが動いても鳴らさない（鳴るのはレバーだけ）', () => {
+    const prev = withState({ player: { focus: 4 } });
+    const next = withState({ player: { focus: 1 } });
     expect(cuesFor(prev, next, T)).toEqual([]);
   });
 
   it('1 フレームで複数の境目を越えたら、越えた数だけ鳴らす', () => {
-    const prev = withState({ player: { focus: 4 } }); // 0.25 ディオプター
-    const next = withState({ player: { focus: 1 } }); // 1 ディオプター（境目 3 つ分）
+    const prev = withState({ player: { speedLevel: 1 } });
+    const next = withState({ player: { speedLevel: 0.7 } });
     const cues = cuesFor(prev, next, T);
     expect(cues).toHaveLength(3);
     expect(cues.every((c) => c.type === 'focusTick' && c.dir === 'near')).toBe(true);
@@ -201,8 +207,8 @@ describe('restart（時刻が戻ったとき）', () => {
 
 describe('1 フレームに複数の変化があるとき', () => {
   it('変化した項目それぞれの出来事が、すべて含まれる', () => {
-    const prev = withState({ player: { focus: 4, stepped: 0, clue: 14.9 }, time: 0 });
-    const next = withState({ player: { focus: 1, stepped: 1, clue: 15.2 }, time: 1 });
+    const prev = withState({ player: { speedLevel: 1, stepped: 0, clue: 14.9 }, time: 0 });
+    const next = withState({ player: { speedLevel: 0.5, stepped: 1, clue: 15.2 }, time: 1 });
     const types = cuesFor(prev, next, T).map((c) => c.type);
     expect(types).toEqual(expect.arrayContaining(['focusTick', 'stepFake', 'spotted']));
   });

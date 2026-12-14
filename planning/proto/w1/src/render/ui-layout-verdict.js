@@ -111,6 +111,6 @@ export function buildVerdictCard(verdict, th) {
 export function reasonLines(reason, verdict) {
   if (verdict && reason !== 'stepped') return [...VERDICT_LINES[verdict]];
   if (reason === 'spotted') return ['その靴底の欠けは', '自分の靴と同じだった。'];
-  if (reason === 'escaped') return ['犯人にピントが届かず、', '人波の中で見失った。'];
+  if (reason === 'escaped') return ['犯人を指名できないまま、', '人波の中で見失った。'];
   return ['踏みすぎた。', 'ウンコを踏んだ回数が上限に達した。'];
 }

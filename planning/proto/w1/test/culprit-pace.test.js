@@ -30,15 +30,14 @@ describe('足の前後と速さ・犯人', () => {
     expect(Math.abs(run(0, T.roundSeconds).gap - CATCH_GAP)).toBeLessThanOrEqual(0.2);
   });
 
-  it('ずっとゆっくりだと犯人は遠ざかり、速いと目の前まで追いつく（犯人は目の前 CATCH_GAP より手前に来ない）', () => {
+  it('ずっとゆっくりだと犯人は遠ざかり、ずっと速いと犯人を追い越す（追い越した犯人は後ろに残る）', () => {
     expect(run(-FOOT.range, T.roundSeconds).gap).toBeGreaterThan(10);
-    expect(run(FOOT.range, T.roundSeconds).gap).toBeCloseTo(CATCH_GAP, 5);
+    expect(run(FOOT.range, T.roundSeconds).gap).toBeLessThan(0);
   });
 
-  it('ピントの届く距離は足で決まり、足を引くと焦点が縮む（足 -range で 2.5m、+range で 9m）', () => {
-    expect(run(-FOOT.range, 1).focus).toBeCloseTo(2.5, 5);
-    expect(run(0, 1).focus).toBeCloseTo(5, 5);
-    expect(run(FOOT.range, 1).focus).toBeCloseTo(9, 5);
-    expect(run(-FOOT.range, 1, FOCUS.min).focus).toBe(FOCUS.min);
+  it('ピントは自動：いちばん近い前の人に合い、FOCUS の範囲に収まる', () => {
+    const f = run(0, 1).focus;
+    expect(f).toBeGreaterThanOrEqual(FOCUS.min);
+    expect(f).toBeLessThanOrEqual(FOCUS.max);
   });
 });

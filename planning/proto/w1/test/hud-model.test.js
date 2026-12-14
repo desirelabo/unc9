@@ -124,10 +124,10 @@ describe('(f) 点数の数え上がり（countUp）：拾ってから 0.4 秒で
   });
 });
 
-describe('(g) ラウンド・拾った数・ピントの入力', () => {
-  it('round は score.round、items は score.items、focus は player.focus、itemGoal は tunables.itemGoal', () => {
-    const state = withState({ player: { focus: 3 }, score: { round: 4, items: 2 } });
-    expect(buildHudModel(state, DEFAULT_TUNABLES)).toMatchObject({ round: 4, items: 2, focus: 3 });
+describe('(g) ラウンド・拾った数・速さレバーの入力', () => {
+  it('round は score.round、items は score.items、speedLevel は player.speedLevel、itemGoal は tunables.itemGoal', () => {
+    const state = withState({ player: { speedLevel: 0.6 }, score: { round: 4, items: 2 } });
+    expect(buildHudModel(state, DEFAULT_TUNABLES)).toMatchObject({ round: 4, items: 2, speedLevel: 0.6 });
   });
 });
 
@@ -147,44 +147,28 @@ describe('(h) 速くなったか（boosted）', () => {
   });
 });
 
-describe('(i) ピントの合い具合ヒント（見えている犯人だけ距離を渡す）', () => {
-  /** 犯人 1 人（目の前 dz m・横 0）と、必要なら手前に壁になる人を置いた状態 */
-  function scene({ dz, focus, blockers = [] }) {
+describe('(i) 犯人が後ろにいる札（追い越したあと）', () => {
+  /** 犯人を自分から dz m 先（負なら後ろ）に置いた状態 */
+  function scene(dz) {
     const base = createInitialState(1, DEFAULT_TUNABLES);
     const culprit = {
       ...base.people.find((p) => p.kind === 'culprit'),
       z: base.player.z + dz,
       x: base.player.x,
     };
-    const crowd = blockers.map((b, i) => ({
-      ...base.people.find((p) => p.kind === 'crowd'),
-      id: 900 + i,
-      z: base.player.z + b.dz,
-      x: base.player.x + (b.x ?? 0),
-    }));
-    return { ...base, people: [culprit, ...crowd], player: { ...base.player, focus } };
+    return { ...base, people: [culprit] };
   }
   const hint = (st) => buildHudModel(st, DEFAULT_TUNABLES).hint;
 
-  it('見えている犯人：ピントが合えば on、少しずれれば near、大きくずれれば far（向きつき）', () => {
-    expect(hint(scene({ dz: 3, focus: 3.1 }))).toEqual({ band: 'on', direction: 0 });
-    expect(hint(scene({ dz: 2.4, focus: 3.4 }))).toEqual({ band: 'near', direction: -1 });
-    expect(hint(scene({ dz: 4, focus: 1.4 }))).toEqual({ band: 'far', direction: 1 });
-  });
-
-  it('CLUE.range より遠い犯人は none', () => {
-    expect(hint(scene({ dz: 6, focus: 6 }))).toEqual({ band: 'none', direction: 0 });
-  });
-
-  it('他の人に隠れた犯人は、焦点が合っていても none（距離を漏らさない）', () => {
-    const open = scene({ dz: 4, focus: 4 });
-    expect(hint(open).band).toBe('on');
-    const hidden = scene({ dz: 4, focus: 4, blockers: [{ dz: 2 }, { dz: 2.2 }] });
-    expect(hint(hidden)).toEqual({ band: 'none', direction: 0 });
+  it('前にいれば behind: false、後ろにいれば behind: true と距離', () => {
+    expect(hint(scene(5))).toEqual({ behind: false, dist: 0 });
+    const back = hint(scene(-2.5));
+    expect(back.behind).toBe(true);
+    expect(back.dist).toBeCloseTo(2.5, 9);
   });
 
   it('状態を書き換えず、ほかの HUD の項目は hint を除いて変わらない', () => {
-    const st = scene({ dz: 3, focus: 3 });
+    const st = scene(3);
     const before = JSON.stringify(st);
     const rest = { ...buildHudModel(st, DEFAULT_TUNABLES) };
     delete rest.hint;
@@ -201,7 +185,7 @@ describe('(i) ピントの合い具合ヒント（見えている犯人だけ距
         'boosted',
         'clue',
         'footOffset',
-        'focus',
+        'speedLevel',
       ].sort(),
     );
   });

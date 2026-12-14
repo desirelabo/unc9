@@ -1,4 +1,4 @@
-// ピントの合い具合の札（HUD の右の列）の描画リスト。ui-layout-hud.js から分けた（行数の上限のため）。
+// 犯人が後ろにいるときの札（HUD の右の列）の描画リスト。ui-layout-hud.js から分けた（行数の上限のため）。
 import { GAP, GRID, HUD_COLUMNS, HUD_ZONE } from './ui-tokens.js';
 import { rc, tx } from './ui-parts.js';
 
@@ -7,43 +7,20 @@ import { rc, tx } from './ui-parts.js';
 const Y0 = HUD_ZONE.top;
 
 /**
- * 右の列：ピントの合い具合の札（読み出しと「上限」の下。縦軸の目盛りの字に重ならない左側）。
- * none は薄い枠、far は細枠と二重の矢印、near は太枠と矢印 1 つ、on は黒地白字の反転。点滅・揺れはなし。
- * @param {{ band: 'none' | 'far' | 'near' | 'on', direction: -1 | 0 | 1 } | undefined} hint
+ * 右の列：犯人を追い越したあとの札。「犯人は後ろ ○m」と、ゆっくり歩けば抜き返されることを黒地白字で伝える。前にいるときは何も出さない。
+ * @param {{ behind: boolean, dist: number } | undefined} hint
  * @returns {DrawItem[]}
  */
 export function buildHintTag(hint) {
-  if (hint === undefined) return [];
+  if (hint === undefined || !hint.behind) return [];
   const [x, y, w, h] = [HUD_COLUMNS.ring.x + GAP.s, Y0 + GRID * 31, GRID * 19, GRID * 8];
-  const [cy, tx0] = [y + h / 2, x + GRID * 3];
-  const up = hint.direction >= 0;
-  /** @type {'up' | 'down'} */
-  const dir = up ? 'up' : 'down';
-  const word = up ? '遠く' : '近く';
-  if (hint.band === 'on') {
-    return [
-      rc([x, y], [w, h], { fill: 'ink' }),
-      rc([x + 2, y + 2], [w - 4, h - 4], { stroke: 'paper', line: 'thin' }),
-      tx(x + w / 2, cy, 'ピント合致', { font: 'labelBold', color: 'paper', align: 'center' }),
-    ];
-  }
-  if (hint.band === 'near') {
-    return [
-      rc([x, y], [w, h], { fill: 'paper', stroke: 'ink', line: 'bold' }),
-      { kind: 'tri', x: tx0, y: cy, size: GRID * 4, dir, fill: 'ink' },
-      tx(x + GRID * 6, cy, `少し${word}`, { font: 'labelBold', color: 'ink', align: 'left' }),
-    ];
-  }
-  if (hint.band === 'far') {
-    return [
-      rc([x, y], [w, h], { fill: 'paper', stroke: 'ink2', line: 'thin' }),
-      { kind: 'tri', x: tx0 - GRID, y: cy - (up ? GRID : -GRID) * 0.5, size: GRID * 3, dir, fill: 'ink2' },
-      { kind: 'tri', x: tx0 + GRID, y: cy + (up ? GRID : -GRID) * 0.5, size: GRID * 3, dir, fill: 'mute' },
-      tx(x + GRID * 8, cy, word, { font: 'label', color: 'ink2', align: 'left' }),
-    ];
-  }
   return [
-    rc([x, y], [w, h], { stroke: 'mute', line: 'thin', alpha: 'half' }),
-    tx(x + w / 2, cy, '対象なし', { font: 'label', color: 'mute', align: 'center' }), // 字は alpha を掛けない（4.5:1 を保つ）,
+    rc([x, y], [w, h], { fill: 'ink' }),
+    { kind: 'tri', x: x + GRID * 3, y: y + h / 2, size: GRID * 3, dir: 'down', fill: 'paper' },
+    tx(x + GRID * 6, y + h / 2, `後ろ ${hint.dist.toFixed(1)}m`, {
+      font: 'labelBold',
+      color: 'paper',
+      align: 'left',
+    }),
   ];
 }

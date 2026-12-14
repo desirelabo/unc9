@@ -1,7 +1,6 @@
 // hudLayout（プレイ中の操作域の配置計算）のテスト（AIS-6 / U4）
 import { describe, expect, it } from 'vitest';
-import { FOCUS, FOOT, SCREEN } from '../src/core/constants.js';
-import { focusReach } from '../src/core/pace.js';
+import { BRAKE, SCREEN } from '../src/core/constants.js';
 import { hudLayout } from '../src/render/ui-layout.js';
 import { ALPHA, HUD_ZONE, LINE, TYPE, UI_COLOR } from '../src/render/ui-tokens.js';
 
@@ -15,7 +14,7 @@ const BASE = Object.freeze({
   itemGoal: 3,
   clue: 0.5,
   footOffset: 0,
-  focus: 5.0,
+  speedLevel: 1,
 });
 
 const COLOR_KEYS = Object.keys(UI_COLOR);
@@ -71,8 +70,8 @@ describe('hudLayout：基本構造と部品', () => {
       fill: 'plate',
     });
     assertHudValid(items);
-    assertHudValid(hudLayout({ ...BASE, secondsLeft: 8.4, footOffset: 1, focus: 12, clue: 1 }));
-    assertHudValid(hudLayout({ ...BASE, secondsLeft: 0, footOffset: -1, focus: 0.8, clue: 0 }));
+    assertHudValid(hudLayout({ ...BASE, secondsLeft: 8.4, footOffset: 1, speedLevel: 1, clue: 1 }));
+    assertHudValid(hudLayout({ ...BASE, secondsLeft: 0, footOffset: -1, speedLevel: 0.1, clue: 0 }));
   });
 
   it('(b) 失敗の丸が stepLimit 個（塗り stepsLeft 個）、拾った数の菱形が itemGoal 個（塗り items 個）', () => {
@@ -107,24 +106,17 @@ describe('hudLayout：基本構造と部品', () => {
 });
 
 describe('hudLayout：ピント・緊急反転・見抜きゲージ', () => {
-  it('(d) 焦点 12m・0.8m・対数の中点で tri の y が上端・下端・中央、reach より遠い目盛りは mute の字', () => {
-    const triOf = (focus) => hudLayout({ ...BASE, focus }).find((it) => it.kind === 'tri');
-    const [far, near, mid] = [triOf(FOCUS.max), triOf(FOCUS.min), triOf(Math.sqrt(FOCUS.min * FOCUS.max))];
-    expect(far.dir).toBe('right');
-    expect(far.y).toBeLessThan(mid.y);
-    expect(mid.y).toBeLessThan(near.y);
-    expect(mid.y).toBeCloseTo((far.y + near.y) / 2, 5);
-
-    for (const footOffset of [-1, 0, 1]) {
-      const reach = focusReach(footOffset * FOOT.range, FOOT.range);
-      const list = hudLayout({ ...BASE, footOffset });
-      for (const dist of [1, 2, 4, 8]) {
-        const tick = list.find((it) => it.kind === 'text' && it.text === `${dist}m`);
-        expect(tick.alpha).toBeUndefined(); // 字は alpha なし。遠い目盛りは色（mute）で区別する
-        expect(tick.color).toBe(dist > reach ? 'mute' : 'ink');
-      }
-      expect(list.some((it) => it.kind === 'text' && it.text === `上限 ${reach.toFixed(1)}m`)).toBe(true);
-    }
+  it('(d) 速さレバー 100%・BRAKE.min・中点で tri の y が上端・下端・中央（直線）、読み出しは % で出る', () => {
+    const triOf = (speedLevel) => hudLayout({ ...BASE, speedLevel }).find((it) => it.kind === 'tri');
+    const [top, bottom, mid] = [triOf(1), triOf(BRAKE.min), triOf((1 + BRAKE.min) / 2)];
+    expect(top.dir).toBe('right');
+    expect(top.y).toBeLessThan(mid.y);
+    expect(mid.y).toBeLessThan(bottom.y);
+    expect(mid.y).toBeCloseTo((top.y + bottom.y) / 2, 5);
+    expect(bottom.y - top.y).toBeCloseTo(BRAKE.fullPx, 5); // 指でなぞる距離とリングの長さが同じ
+    const list = hudLayout({ ...BASE, speedLevel: 0.6 });
+    expect(list.some((it) => it.kind === 'text' && it.text === '60')).toBe(true);
+    expect(list.some((it) => it.kind === 'text' && it.text === '速さ')).toBe(true);
   });
 
   it('(e) secondsLeft が 10 以下でタイマーが反転（ink 地に paper 字）、11 以上は反転なし', () => {
@@ -172,47 +164,19 @@ describe('hudLayout：ピント・緊急反転・見抜きゲージ', () => {
   });
 });
 
-describe('hudLayout：ピントの合い具合の札（hint）', () => {
-  const withHint = (band, direction) => hudLayout({ ...BASE, hint: { band, direction } });
+describe('hudLayout：犯人が後ろにいる札（hint）', () => {
   const texts = (list) => list.filter((it) => it.kind === 'text').map((it) => it.text);
 
-  it('hint なしなら項目は従来のまま（札の項目が増えない）', () => {
-    expect(hudLayout(BASE).length).toBeLessThan(withHint('none', 0).length);
-    expect(texts(hudLayout(BASE))).not.toContain('対象なし');
+  it('hint なし・前にいるときは札を出さない', () => {
+    const none = hudLayout(BASE);
+    expect(hudLayout({ ...BASE, hint: { behind: false, dist: 0 } })).toHaveLength(none.length);
   });
 
-  it('none は薄い枠と「対象なし」、矢印なし', () => {
-    const list = withHint('none', 0);
-    expect(texts(list)).toContain('対象なし');
-    expect(list.filter((it) => it.kind === 'tri' && it.dir !== 'right')).toHaveLength(0);
-    assertHudValid(list);
-  });
-
-  it('far は矢印 2 つ（向きは direction）と「遠く／近く」', () => {
-    const up = withHint('far', 1);
-    expect(up.filter((it) => it.kind === 'tri' && it.dir === 'up')).toHaveLength(2);
-    expect(texts(up)).toContain('遠く');
-    const down = withHint('far', -1);
-    expect(down.filter((it) => it.kind === 'tri' && it.dir === 'down')).toHaveLength(2);
-    expect(texts(down)).toContain('近く');
-    assertHudValid(up);
-    assertHudValid(down);
-  });
-
-  it('near は太枠と矢印 1 つと「少し遠く／少し近く」', () => {
-    const up = withHint('near', 1);
-    expect(up.filter((it) => it.kind === 'tri' && it.dir === 'up')).toHaveLength(1);
-    expect(up.some((it) => it.kind === 'rect' && it.line === 'bold' && it.stroke === 'ink')).toBe(true);
-    expect(texts(up)).toContain('少し遠く');
-    expect(texts(withHint('near', -1))).toContain('少し近く');
-    assertHudValid(up);
-  });
-
-  it('on は黒地白字の反転「ピント合致」で、矢印はない', () => {
-    const list = withHint('on', 0);
-    expect(list.some((it) => it.kind === 'rect' && it.fill === 'ink' && it.h === 32)).toBe(true);
-    expect(list.find((it) => it.kind === 'text' && it.text === 'ピント合致')?.color).toBe('paper');
-    expect(list.filter((it) => it.kind === 'tri' && it.dir !== 'right')).toHaveLength(0);
+  it('後ろにいるときは黒地白字で「後ろ ○m」と下向きの矢印', () => {
+    const list = hudLayout({ ...BASE, hint: { behind: true, dist: 2.34 } });
+    expect(texts(list)).toContain('後ろ 2.3m');
+    expect(list.find((it) => it.kind === 'text' && it.text === '後ろ 2.3m')?.color).toBe('paper');
+    expect(list.filter((it) => it.kind === 'tri' && it.dir === 'down')).toHaveLength(1);
     assertHudValid(list);
   });
 });

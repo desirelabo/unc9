@@ -1,12 +1,11 @@
 // 人が bodyPose に従って立ち止まる（core/sim.js の moveCrowd）を確かめる
 import { describe, expect, it } from 'vitest';
 import { bodyPose } from '../src/core/body.js';
-import { CATCH_GAP, CORRIDOR, DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
+import { CORRIDOR, DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
 import { advance } from '../src/core/sim.js';
 import { createInitialState } from '../src/core/state.js';
 
 const DT = 1 / 30;
-const culpritOf = (s) => s.people.find((p) => p.kind === 'culprit');
 const SEED = 7;
 /** 振る舞いを最大にした調整値（止まり・かがみ・傾きが起きる） */
 const FULL = { ...DEFAULT_TUNABLES, bodyChaos: 1 };
@@ -94,19 +93,4 @@ describe('人が bodyPose に従って立ち止まる（moveCrowd の stop）', 
     }
     expect(s.time).toBeCloseTo(60, 6);
   });
-});
-
-describe('犯人は目の前（CATCH_GAP）より手前に来ない（止まったあとに近づきすぎない）', () => {
-  // 振る舞いを最大（bodyChaos 1.5）にし、プレイヤーは止まったまま 60 秒。人数は 8 人（時間を抑えるため）
-  const MAX = { ...DEFAULT_TUNABLES, bodyChaos: 1.5, crowdCount: 8 };
-  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-    it(`seed ${seed}：どの時刻でも、犯人の z − player.z は CATCH_GAP − 0.01 以上`, () => {
-      let s = createInitialState(seed, MAX);
-      for (let i = 0; i < Math.round(60 / DT); i++) {
-        s = advance(s, DT, MAX);
-        const gap = culpritOf(s).z - s.player.z;
-        expect(gap).toBeGreaterThanOrEqual(CATCH_GAP - 0.01);
-      }
-    });
-  }
 });

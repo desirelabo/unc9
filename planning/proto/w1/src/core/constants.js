@@ -87,7 +87,10 @@ export const CATCH_GAP = 1.8;
 
 /** 焦点距離の範囲 [m]。ringPxPerEfold：操作域（下 1/4）の縦ドラッグで焦点距離が e 倍になる移動量 [px]。
  * 約 60px で e 倍にすると、全範囲 0.8〜12m が操作域の目盛り（約 163px）とちょうど同じ長さになり、▶ が指と同じだけ動く。ホイール・↑↓キーは従来どおり gestures.js の 140px */
-export const FOCUS = Object.freeze({ min: 0.8, max: 12, ringPxPerEfold: 60 });
+export const FOCUS = Object.freeze({ min: 0.8, max: 12 });
+
+/** 速さレバー（旧ピントのリング）。min は下げられる速さの下限（基準速さに対する倍率）。0.1 ならほぼ止まる（0.3 だと抜き返しを待つ時間が 25 秒を超えることがあった）。fullPx は下端〜上端を指でなぞる距離 [px]（HUD のリングの長さ） */
+export const BRAKE = Object.freeze({ min: 0.1, fullPx: 152 });
 
 /** 見抜き：犯人が目からこの距離以内 [m] で、焦点とのずれ |1/犯人の距離 − 1/焦点| がこの値以下 [ディオプター] のあいだ player.clue が増える。
  * ぼけの強さ（blurStrength）に左右されないよう、ぼけ量ではなくディオプターで判定する */

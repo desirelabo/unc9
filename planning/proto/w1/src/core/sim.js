@@ -1,9 +1,9 @@
 // 【T5 担当】群衆の移動・跡の生成・踏んだ判定（純粋関数）。
 // 引数の状態は書き換えず、新しい状態を返す。
 import { advanceAlong, toCamera } from './course.js';
-import { BOOST, CATCH_GAP, CLUE, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
+import { BOOST, CLUE, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
 import { FOCUS, FOOT, FOOTPRINT } from './constants.js';
-import { clampFocus, speedFactor } from './pace.js';
+import { speedFactor } from './pace.js';
 import { bodyPose } from './body.js';
 import { separate } from './crowd.js';
 import { footDepth, footStep } from './foot.js';
@@ -44,8 +44,9 @@ export function advance(state, dt, tunables) {
   // 足を前へ出すほど速い（speedFactor）。踏んだあとの減速（playerSpeed）と掛け合わせる。
   // 本物を itemGoal 個拾ったラウンドは、残りの間ずっと速い（BOOST）
   const boost = state.score.items >= tunables.itemGoal ? BOOST.factor : 1;
-  const speed =
-    playerSpeed(state.player.slowUntil, time) * speedFactor(state.player.footOffset, FOOT.range) * boost;
+  // 速さレバー（speedLevel）は踏んだあとの減速と重ねず、遅いほうを採る（ブレーキは常に最優先）
+  const slow = Math.min(playerSpeed(state.player.slowUntil, time), state.player.speedLevel);
+  const speed = slow * speedFactor(state.player.footOffset, FOOT.range) * boost;
   // 足の前後（footOffset）は footTarget へ滑らかに近づく。踏む判定の点はこの足の位置にある
   const walked = {
     ...state.player,
@@ -53,8 +54,7 @@ export function advance(state, dt, tunables) {
     z: advanceAlong(state.course, state.player.z, state.player.x, speed * dt),
     footOffset: footStep(state.player, dt),
   };
-  // ピントは足の位置で届く距離が決まる（ゆっくりだと遠くへ合わない）
-  walked.focus = clampFocus(walked.focus, walked.footOffset, FOOT.range, FOCUS.min);
+  walked.focus = autoFocus(state.people, walked.z);
   const { trail, fake, real, hits } = stepOnTrail(state.course, [...state.trail, ...born], walked);
   const left = Math.max(tunables.roundSeconds - time, 0) / Math.max(tunables.roundSeconds, dt);
   const items = rnd() < REAL_ITEM.perSecond * left * dt ? [dropItem(walked, people, time, rnd)] : [];
@@ -67,7 +67,7 @@ export function advance(state, dt, tunables) {
     ...state,
     time,
     player: { ...player, clue: player.clue + clueGain(state.course, people, player, dt) },
-    people: keepCulpritAhead(recycleBehind(people, player.z, rnd, tunables.crowdWidth), player.z),
+    people: recycleBehind(people, player.z, rnd, tunables.crowdWidth),
     ...crossingPatch(state, time, player.z, tunables),
     trail: [...trail, ...items].filter((t) => t.z > player.z - BEHIND_LIMIT),
     prints: stepPrints(state.prints ?? [], {
@@ -136,7 +136,7 @@ function moveCrowd(people, dt, state, tunables) {
 
 /**
  * 犯人が目から CLUE.range m 以内にいて、焦点とのずれが CLUE.maxDiopter 以下なら dt を返す（移動後の位置で判定）。
- * 壁や手前の人に隠れていても判定は変わらない（仕様）。HUD のヒント（hud-model.js の visibleCulpritDz）は隠れた犯人を表示しないので、両者は意図してずれている。
+ * 壁や手前の人に隠れていても判定は変わらない（仕様）。HUD の札は犯人が後ろにいるときだけ出る。
  * @param {import('./types.js').Course} course
  * @param {import('./types.js').Person[]} people 移動後の人
  * @param {{ x: number, z: number, focus: number }} player 移動後のプレイヤー
@@ -174,13 +174,15 @@ function stepOnTrail(course, trail, player) {
 }
 
 /**
- * 犯人の z を、目（playerZ）＋CATCH_GAP より手前に来させない。止まっていても、近づかれたら前へ押される。
+ * ピントは自動：いちばん近い前の人に合わせる（見た目のぼかし専用。操作はしない）。
  * @param {import('./types.js').Person[]} people
- * @param {number} playerZ 移動後のプレイヤーの足元
- * @returns {import('./types.js').Person[]}
+ * @param {number} playerZ
+ * @returns {number} 焦点距離 [m]（FOCUS の範囲内）
  */
-function keepCulpritAhead(people, playerZ) {
-  return people.map((p) => (p.kind === 'culprit' ? { ...p, z: Math.max(p.z, playerZ + CATCH_GAP) } : p));
+function autoFocus(people, playerZ) {
+  let near = /** @type {number} */ (FOCUS.max);
+  for (const p of people) if (p.z - playerZ >= FOCUS.min) near = Math.min(near, p.z - playerZ);
+  return near;
 }
 
 /**

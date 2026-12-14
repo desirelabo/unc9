@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachGestures, DRAG_PX_PER_M } from '../src/input/gestures.js';
 import { attachFootKeys, FOOT_DRAG_PX_PER_M } from '../src/input/press.js';
-import { FOCUS, FOOT, THUMB_ZONE_TOP } from '../src/core/constants.js';
+import { BRAKE, FOOT, THUMB_ZONE_TOP } from '../src/core/constants.js';
 import { fakePointerCanvas, pointer } from './helpers/fake-dom.js';
 
 /** 偽のキーイベント。repeat は長押しの繰り返し */
@@ -21,14 +21,14 @@ describe('足の前後（ゲーム画面の縦ドラッグ）と焦点（操作�
     const detach = attachGestures(
       canvas,
       (a) => sent.push(a),
-      () => ({ phase: 'playing', player: { focus: 2, targetX: 0.3, footTarget: 0 } }),
+      () => ({ phase: 'playing', player: { speedLevel: 0.5, targetX: 0.3, footTarget: 0 } }),
     );
     return { canvas, sent, detach };
   }
   afterEach(() => vi.unstubAllGlobals());
 
   const footSent = (sent) => sent.filter((a) => a.type === 'footTo');
-  const focusSent = (sent) => sent.filter((a) => a.type === 'setFocus');
+  const speedSent = (sent) => sent.filter((a) => a.type === 'speedTo');
 
   it('(a) ゲーム画面で上へ 75px ドラッグすると、足を前へ 0.25m（footTo 0.25）送る', () => {
     const { canvas, sent, detach } = setup();
@@ -36,7 +36,7 @@ describe('足の前後（ゲーム画面の縦ドラッグ）と焦点（操作�
     canvas.dispatchEvent(pointer('pointerdown', 100, y0));
     move(canvas, 100, y0 - 75);
     expect(footSent(sent).at(-1).offset).toBeCloseTo(0.25, 9);
-    expect(focusSent(sent)).toHaveLength(0);
+    expect(speedSent(sent)).toHaveLength(0);
     detach();
   });
 
@@ -66,21 +66,21 @@ describe('足の前後（ゲーム画面の縦ドラッグ）と焦点（操作�
     detach();
   });
 
-  it('(c) 操作域（下 1/4）で上へ FOCUS.ringPxPerEfold px ドラッグすると、焦点が e 倍（setFocus）になる', () => {
+  it('(c) 操作域（下 1/4）で上へ BRAKE.fullPx の半分ドラッグすると、速さレバーが 0.5→0.95（speedTo）になる', () => {
     const { canvas, sent, detach } = setup();
     const y0 = THUMB_ZONE_TOP + 100;
     canvas.dispatchEvent(pointer('pointerdown', 100, y0));
-    move(canvas, 100, y0 - FOCUS.ringPxPerEfold);
-    expect(focusSent(sent).at(-1).focus).toBeCloseTo(2 * Math.E, 9);
+    move(canvas, 100, y0 - BRAKE.fullPx / 2);
+    expect(speedSent(sent).at(-1).level).toBeCloseTo(0.95, 9);
     expect(footSent(sent)).toHaveLength(0);
     detach();
   });
 
-  it('(d) ゲーム画面の縦ドラッグでは焦点は変わらない', () => {
+  it('(d) ゲーム画面の縦ドラッグでは速さレバーは変わらない', () => {
     const { canvas, sent, detach } = setup();
     canvas.dispatchEvent(pointer('pointerdown', 100, 500));
     move(canvas, 100, 300);
-    expect(focusSent(sent)).toHaveLength(0);
+    expect(speedSent(sent)).toHaveLength(0);
     detach();
   });
 
@@ -111,7 +111,7 @@ describe('足の前後（ゲーム画面の縦ドラッグ）と焦点（操作�
     const detach = attachGestures(
       canvas,
       (a) => sent.push(a),
-      () => ({ phase: 'playing', player: { focus: 2, targetX: 0, footTarget: 0.1 } }),
+      () => ({ phase: 'playing', player: { speedLevel: 0.5, targetX: 0, footTarget: 0.1 } }),
     );
     canvas.dispatchEvent(pointer('pointerdown', 100, 500));
     move(canvas, 100, 500 - FOOT_DRAG_PX_PER_M / 2);

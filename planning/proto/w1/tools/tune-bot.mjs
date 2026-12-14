@@ -9,7 +9,7 @@ import { footDepth } from '../src/core/foot.js';
 import { focusReach } from '../src/core/pace.js';
 import { toCamera } from '../src/core/course.js';
 import { createRng } from '../src/core/state.js';
-import { ITEM_SEEN, viewOf } from './tune-vis.mjs';
+import { viewOf } from './tune-vis.mjs';
 
 /**
  * 'dodger' の既定（tune-targets.json の bot で上書きする）。missRate：よけ損なう確率、seekRate：焦点を跡の遠くに合わせる確率、
@@ -175,33 +175,6 @@ function perceive(state, bot, brain) {
 }
 
 /**
- * 追っている犯人に焦点が合っていなければ（ずれが CLUE.maxDiopter の半分を超えたら）合わせ直す Action（なければ null）。
- * @param {import('../src/core/types.js').WorldState} s
- * @param {boolean} tracking
- */
-function trackAction(s, tracking) {
-  const culprit = tracking ? s.people.find((p) => p.kind === 'culprit') : undefined;
-  if (!culprit) return null;
-  const dz = depthOf(s, culprit.z, culprit.x);
-  if (dz <= 0 || Math.abs(1 / dz - 1 / s.player.focus) <= CLUE.maxDiopter / 2) return null;
-  return { type: 'setFocus', focus: dz };
-}
-
-/**
- * 見えている犯人が CLUE.range 以内にいて、焦点が CLUE.maxDiopter の半分より外れていれば、犯人の距離へ合わせる Action（なければ null）。
- * 犯人が見えていない（最後の見直しで人に隠れていた）ときは、位置を知らないので合わせない。
- * @param {import('../src/core/types.js').WorldState} s
- * @param {Set<number>} seenPeople
- */
-export function focusCulpritAction(s, seenPeople) {
-  const culprit = s.people.find((p) => p.kind === 'culprit');
-  if (!culprit || !seenPeople.has(culprit.id)) return null;
-  const dz = depthOf(s, culprit.z, culprit.x);
-  if (dz <= 0 || dz > CLUE.range || Math.abs(1 / dz - 1 / s.player.focus) <= CLUE.maxDiopter / 2) return null;
-  return { type: 'setFocus', focus: dz };
-}
-
-/**
  * 模擬プレイヤーが知っている状態（覚えている床の物だけを trail に入れたもの）。
  * @param {import('../src/core/types.js').WorldState} state
  * @param {ReturnType<typeof createBrain>} brain
@@ -277,18 +250,6 @@ function dodgeAction(s, lookAhead) {
 }
 
 /**
- * 知っている跡のうち一番遠いものまでの距離に焦点を合わせる Action（なければ null）。
- * @param {import('../src/core/types.js').WorldState} s
- */
-function seekAction(s) {
-  const eye = s.player.z;
-  const far = s.trail
-    .filter((t) => isFake(t) && within(t.z - eye, ITEM_SEEN.near, ITEM_SEEN.far))
-    .sort((a, b) => b.z - a.z)[0];
-  return far ? { type: 'setFocus', focus: far.z - eye } : null;
-}
-
-/**
  * 焦点が合っている（焦点とのずれが CLUE.maxDiopter 以下の）本物のうち一番近いものへ、readRate の確率で寄る Action。
  * 寄る先の段に、先 lookAhead m の間ウンコがないときだけ寄る（踏みに行かない）。
  * @param {import('../src/core/types.js').WorldState} state
@@ -310,27 +271,21 @@ function itemAction(state, bot, rnd) {
 
 /**
  * 反応の機会の1回ぶん（反応時間は呼び出し側で確かめ済み）。機会でなければ null。
- * 進路に跡があればよける（機会のたびに乱数を2つ引く）。なければ、追っている犯人に焦点を合わせ直す。
- * それも要らなければ見分けのつく本物へ寄る（1つ引く）。
+ * 進路に跡があればよける（機会のたびに乱数を2つ引く）。なければ、見分けのつく本物へ寄る（1つ引く）。
  * @param {import('../src/core/types.js').WorldState} state 知っている物だけを持つ状態
  * @param {typeof DEFAULT_BOT} bot
  * @param {() => number} rnd
- * @param {boolean} tracking 犯人を目で追っているか
  * @returns {{ actions: import('../src/core/types.js').Action[], dodged: boolean } | null}
  */
-function reaction(state, bot, rnd, tracking) {
+function reaction(state, bot, rnd) {
   const dodge = dodgeAction(state, bot.lookAhead);
   if (!dodge) {
-    const track = trackAction(state, tracking);
-    if (track) return { actions: [track], dodged: false };
     const pick = itemAction(state, bot, rnd);
     return pick ? { actions: [pick], dodged: false } : null;
   }
-  const seekRoll = rnd();
-  const missRoll = rnd();
-  const seek = seekRoll < bot.seekRate ? seekAction(state) : null;
-  const missed = missRoll < bot.missRate;
-  return { actions: [...(seek ? [seek] : []), ...(missed ? [] : [dodge])], dodged: !missed };
+  rnd(); // 旧 seekRate の乱数（ピント廃止後は使わないが、乱数の並びを保つ）
+  const missed = rnd() < bot.missRate;
+  return { actions: missed ? [] : [dodge], dodged: !missed };
 }
 
 /**
@@ -367,10 +322,8 @@ const paceOn = (bot, brain) => bot.paceRate > 0 && brain.rnd() < bot.paceRate;
  * @returns {import('../src/core/types.js').Action[]}
  */
 function extraActions(known, state, bot, brain) {
-  const focus =
-    bot.focusRate > 0 && brain.rnd() < bot.focusRate ? focusCulpritAction(state, brain.seenPeople) : null;
   const pace = paceOn(bot, brain) ? paceAction(known, brain.tracking) : null;
-  return [...(focus ? [focus] : []), ...(pace ? [pace] : [])];
+  return pace ? [pace] : [];
 }
 
 /**
@@ -387,7 +340,7 @@ export function reactFrame(state, kind, bot, brain) {
   perceive(state, bot, brain);
   if (brain.last !== undefined && state.time - brain.last < bot.reactionSec) return [];
   const known = knownState(state, brain);
-  const r = reaction(known, bot, brain.rnd, brain.tracking);
+  const r = reaction(known, bot, brain.rnd);
   const actions = [...(r ? r.actions : []), ...extraActions(known, state, bot, brain)];
   if (actions.length === 0) return [];
   brain.last = state.time;

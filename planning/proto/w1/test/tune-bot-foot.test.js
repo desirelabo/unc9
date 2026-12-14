@@ -66,10 +66,12 @@ describe('paceRate 0 は今までと同じ（足の Action を出さない）', 
     // 旧値：[{ steppedPerMin: 9, dodgesPerMin: 12, ambiguity: 1.0807560137457044 }, { 9, 6, 3.1816638370118846 }, { 9, 0, 1.799618320610687 }]
     // ライブウンコ10：犯人を AIS-27 案 C（開始 14m・早歩き→ゆっくり。20 秒では開始距離を 20/60 に縮める）に替えたため、シード 1〜3 を取り直した。
     // 直前の値：[{ 0, 12, 1.6878… }, { 6, 15, 2.3983… }, { 0, 3, 1.7631… }]（steppedPerMin, dodgesPerMin, ambiguity）
+    // ライブウンコ11：ピントを速さレバーに替えた（犯人を前へ押し戻す処理もなくした）。模擬プレイヤーはピントを動かさず、指名もまだしないので
+    // clearRate・spottedRate は 0 のまま。踏む数・避ける数・ambiguity を取り直した。
     const golden = [
-      { spottedRate: 0, clearRate: 0, steppedPerMin: 3, dodgesPerMin: 12, ambiguity: 2.312937062937063 },
-      { spottedRate: 0, clearRate: 0, steppedPerMin: 0, dodgesPerMin: 15, ambiguity: 1.9253472222222223 },
-      { spottedRate: 0, clearRate: 0, steppedPerMin: 3, dodgesPerMin: 9, ambiguity: 1.941747572815534 },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 3, dodgesPerMin: 12, ambiguity: 2.3776223776223775 },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 3, dodgesPerMin: 15, ambiguity: 1.8836805555555556 },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 6, dodgesPerMin: 9, ambiguity: 1.7048543689320388 },
     ];
 
     [1, 2, 3].forEach((seed, i) => {

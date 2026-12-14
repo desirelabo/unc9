@@ -52,7 +52,7 @@ describe('(e-1) drawTutorial：時刻 0〜5 秒のあいだだけ描く', () => 
     const { ctx, texts } = recordingCtx();
     drawTutorial(ctx, playingAt(0));
     expect(texts.map((t) => t.text)).toEqual(
-      expect.arrayContaining(['画面をなぞる → 足を動かす', 'リングを上下に → ピントを合わせる']),
+      expect.arrayContaining(['画面をなぞる → 足を動かす', 'リングを上下に → 速さを変える']),
     );
   });
 

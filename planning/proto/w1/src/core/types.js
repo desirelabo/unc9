@@ -51,7 +51,8 @@
  * @typedef {object} Player
  * @property {number} x
  * @property {number} z        プレイヤーの足元の位置（世界座標）
- * @property {number} focus    焦点距離 [m]（目からの距離）
+ * @property {number} focus    焦点距離 [m]（目からの距離）。プレイヤーは操作せず、sim が近い人に自動で合わせる
+ * @property {number} speedLevel 速さレバー（BRAKE.min〜1）。下げるほどゆっくり歩く
  * @property {number} stepped  跡を踏んだ回数
  * @property {number} targetX  横に向かっている位置 [m]。指のドラッグ（moveTo）が決め、キーを押している間（steer）は動き続ける
  * @property {number} vx       横の速さ [m/s]（右が正）。x は targetX へ、加速と減速をつけて滑らかに近づく
@@ -111,8 +112,7 @@
  */
 
 /**
- * @typedef {{ type: 'setFocus', focus: number }
- *   | { type: 'nudgeFocus', delta: number }
+ * @typedef {{ type: 'speedTo', level: number }
  *   | { type: 'sidestep', dir: -1 | 1 }
  *   | { type: 'moveTo', x: number }
  *   | { type: 'steer', dir: -1 | 0 | 1 }

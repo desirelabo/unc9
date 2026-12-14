@@ -1,7 +1,6 @@
 // プレイ中の操作域（下 1/4）の描画リストを作る純粋関数（docs/ui-system-w1.md の 2.1・8.2）。
 // 座標は画面座標（390×844px、左上原点）。色・字・線・透明度は ui-tokens.js のトークン名で指定する。
-import { FOCUS, FOOT, SCREEN } from '../core/constants.js';
-import { focusReach } from '../core/pace.js';
+import { BRAKE, SCREEN } from '../core/constants.js';
 import { GAP, GRID, HUD_COLUMNS, HUD_ZONE, MARGIN, MOTION } from './ui-tokens.js';
 import { buildHintTag } from './ui-layout-hint.js';
 import { PIP_R, PIP_STEP, ln, rc, tx } from './ui-parts.js';
@@ -22,27 +21,24 @@ import { PIP_R, PIP_STEP, ln, rc, tx } from './ui-parts.js';
  * @property {boolean} boosted    速くなっているか（items >= itemGoal。残りのラウンドは歩く速さ 1.5 倍）
  * @property {number} clue        見抜きの進み（0〜1）
  * @property {number} footOffset  足の前後（-1〜+1。1 で最も前へ出している）
- * @property {number} focus       今の焦点 [m]（0.8〜12）
- * @property {{ band: 'none' | 'far' | 'near' | 'on', direction: -1 | 0 | 1 }} [hint] ピントの合い具合（省略時は何も足さない。direction 1＝焦点を遠くへ）
+ * @property {number} speedLevel 速さレバー（BRAKE.min〜1）
+ * @property {{ behind: boolean, dist: number }} [hint] 犯人が後ろにいるか（省略時は何も足さない）
  */
 
 /** 操作域内の縦座標と寸法（オフセット・高さは GRID=4px の倍数。足印 14×6 は仕様どおり） */
 const Y0 = HUD_ZONE.top;
 const FOOT_RAIL = Object.freeze({ top: Y0 + GRID * 7, h: GRID * 32, ticks: 8, barW: 14, barH: 6 });
 const RING = Object.freeze({ top: Y0 + GRID * 4, bot: Y0 + GRID * 42, tri: GRID * 3 });
-const RING_TICKS = Object.freeze([1, 2, 4, 8]);
+const RING_TICKS = Object.freeze([0.25, 0.5, 0.75, 1]);
 const HINT_Y = Y0 + GRID * 46;
 // 操作の説明は薄くしたい場所だが、字は alpha を掛けず mute（plate 上で 5.2:1）で読める濃さにする
 const HINT_TEXT = /** @type {const} */ ({ font: 'label', color: 'mute', align: 'center' });
-const LN_MIN = Math.log(FOCUS.min);
-const LN_SPAN = Math.log(FOCUS.max) - LN_MIN;
-
 /** @param {number} v @param {number} lo @param {number} hi @param {number} fb @returns {number} */
 const clampN = (v, lo, hi, fb) => Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : fb));
 
-/** 焦点距離 f [m] をリング縦軸の y 座標（上端=12m、下端=0.8m、対数比例）に変換する @param {number} f @returns {number} */
-function focusToY(f) {
-  const ratio = (Math.log(clampN(f, FOCUS.min, FOCUS.max, FOCUS.min)) - LN_MIN) / LN_SPAN;
+/** 速さレバー lv（BRAKE.min〜1）をリング縦軸の y 座標（上端=100%、下端=BRAKE.min、直線）に変換する @param {number} lv @returns {number} */
+function levelToY(lv) {
+  const ratio = (clampN(lv, BRAKE.min, 1, 1) - BRAKE.min) / (1 - BRAKE.min);
   return RING.bot - ratio * (RING.bot - RING.top);
 }
 
@@ -144,45 +140,31 @@ function buildFootColumn(footOffset) {
   return out;
 }
 
-/** 右の列：ピントの読み出しと対数縦軸（0.8〜12m、届く上限で線と濃さを分ける） @param {number} focus @param {number} footOffset @returns {DrawItem[]} */
-function buildRingColumn(focus, footOffset) {
+/** 右の列：速さレバーの読み出しと縦軸（上へ動かすと速く、下へ動かすと遅い） @param {number} level @returns {DrawItem[]} */
+function buildRingColumn(level) {
   const { x, w } = HUD_COLUMNS.ring;
-  const off = clampN(footOffset, -1, 1, 0);
-  const fVal = clampN(focus, FOCUS.min, FOCUS.max, FOCUS.min);
-  const reach = focusReach(off * FOOT.range, FOOT.range);
-  const [readX, readW, readY, axisX, reachY] = [
-    x + GAP.s,
-    GRID * 19,
-    Y0 + GRID * 12,
-    x + GRID * 25,
-    focusToY(reach),
-  ];
+  const lv = clampN(level, BRAKE.min, 1, 1);
+  const [readX, readW, readY, axisX] = [x + GAP.s, GRID * 19, Y0 + GRID * 12, x + GRID * 25];
   /** @type {DrawItem[]} */
   const out = [
-    tx(readX, Y0 + GRID * 8, 'ピント', { font: 'label', color: 'ink2' }),
+    tx(readX, Y0 + GRID * 8, '速さ', { font: 'label', color: 'ink2' }),
     rc([readX, readY], [readW, GRID * 10], { fill: 'ink' }),
-    tx(readX + readW - GRID * 5, readY + GRID * 5, fVal.toFixed(1), {
+    tx(readX + readW - GRID * 5, readY + GRID * 5, String(Math.round(lv * 100)), {
       font: 'value',
       color: 'paper',
       align: 'right',
     }),
-    tx(readX + readW - GRID, readY + GRID * 6, 'm', { font: 'label', color: 'paper', align: 'right' }),
-    tx(readX, Y0 + GRID * 26, `上限 ${reach.toFixed(1)}m`, { font: 'label', color: 'ink2' }),
-    ln([axisX, RING.top], [axisX, reachY], 'mute', { line: 'thin' }),
-    ln([axisX, reachY], [axisX, RING.bot], 'ink', { line: 'bold' }),
-    ln([axisX - GRID, reachY], [axisX + GAP.m, reachY], 'ink', { line: 'bold' }),
+    tx(readX + readW - GRID, readY + GRID * 6, '%', { font: 'label', color: 'paper', align: 'right' }),
+    ln([axisX, RING.top], [axisX, RING.bot], 'ink', { line: 'bold' }),
   ];
-  for (const dist of RING_TICKS) {
-    const ty = focusToY(dist);
-    const beyond = dist > reach;
-    const col = beyond ? 'mute' : 'ink';
-    const aOpt = beyond ? /** @type {const} */ ({ alpha: 'half' }) : {};
+  for (const t of RING_TICKS) {
+    const ty = levelToY(t);
     out.push(
-      ln([axisX, ty], [axisX + GAP.s, ty], col, { line: 'thin', ...aOpt }),
-      tx(x + w, ty, `${dist}m`, { font: 'labelBold', color: col, align: 'right' }), // 字は alpha なし（mute で 4.5:1 以上）
+      ln([axisX, ty], [axisX + GAP.s, ty], 'ink', { line: 'thin' }),
+      tx(x + w, ty, `${Math.round(t * 100)}`, { font: 'labelBold', color: 'ink', align: 'right' }),
     );
   }
-  out.push({ kind: 'tri', x: axisX, y: focusToY(fVal), size: RING.tri, dir: 'right', fill: 'ink' });
+  out.push({ kind: 'tri', x: axisX, y: levelToY(lv), size: RING.tri, dir: 'right', fill: 'ink' });
   return out;
 }
 
@@ -197,9 +179,9 @@ export function hudLayout(m) {
     ...buildInfoBody(m, infoL, infoR),
     ...buildBoostMark(m.boosted, infoL),
     ...buildFootColumn(m.footOffset),
-    ...buildRingColumn(m.focus, m.footOffset),
+    ...buildRingColumn(m.speedLevel),
     ...buildHintTag(m.hint),
     ln([MARGIN, HINT_Y], [SCREEN.width - MARGIN, HINT_Y], 'mute', { line: 'thin' }),
-    tx(SCREEN.width / 2, HINT_Y + GAP.m, 'なぞる＝足 ／ リング＝ピント', HINT_TEXT),
+    tx(SCREEN.width / 2, HINT_Y + GAP.m, 'なぞる＝足 ／ リング＝速さ', HINT_TEXT),
   ];
 }

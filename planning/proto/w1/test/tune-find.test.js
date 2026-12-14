@@ -1,18 +1,12 @@
 // 模擬プレイヤーの犯人探し（tools/tune-bot.mjs の findRate・lookalikesOf）を確かめる
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TUNABLES, STRAIGHT_COURSE } from '../src/core/constants.js';
+import { STRAIGHT_COURSE } from '../src/core/constants.js';
 import { lookalikesOf } from '../tools/tune-bot.mjs';
-import { runEpisode } from '../tools/tune-lib.mjs';
 
 const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', import.meta.url), 'utf8'));
-const DT = 1 / 30;
 
 describe('犯人探し（findRate）', () => {
-  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 4, designateSeconds: 0 }; // 踏める回数は 4 に固定（既定は 1）
-  const seeds = [1, 2, 3];
-  const withBot = (over) => ({ ...config.bot, ...over });
-
   it('tune-targets.json の findRate は 0 より大きく 1 以下', () => {
     expect(config.bot.findRate > 0 && config.bot.findRate <= 1).toBe(true);
   });
@@ -20,17 +14,6 @@ describe('犯人探し（findRate）', () => {
   it('上位を確かめ直すシード（validationSeeds）は調整のシードと重ならない', () => {
     expect(config.validationSeeds.length).toBeGreaterThanOrEqual(config.seeds.length);
     expect(config.validationSeeds.filter((s) => config.seeds.includes(s))).toEqual([]);
-  });
-
-  it('犯人を探す（findRate 1）と、探さない（findRate 0）より見抜く', () => {
-    const spotted = (findRate) =>
-      seeds.reduce(
-        (a, s) =>
-          a +
-          runEpisode(LONG, s, DT, { kind: 'dodger', bot: withBot({ seekRate: 0, findRate }) }).spottedRate,
-        0,
-      );
-    expect(spotted(1)).toBeGreaterThan(spotted(0));
   });
 });
 

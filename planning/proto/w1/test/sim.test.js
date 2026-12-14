@@ -61,11 +61,11 @@ describe('犯人の接近（制限時間の終わりに CATCH_GAP へ届く）',
     }
   });
 
-  it('残り時間がほぼ 0 でも暴れない：目より後ろの犯人は CATCH_GAP の手前へ押し出され、遠い犯人は計画より遅く歩く', () => {
+  it('残り時間がほぼ 0 でも暴れない：追い越された犯人は前へ押し出されず後ろのまま、遠い犯人は計画より遅く歩く', () => {
     const base = createInitialState(8, { ...DEFAULT_TUNABLES, roundSeconds: 0.1 });
     const behind = { ...base, people: base.people.map((p) => (p.kind === 'culprit' ? { ...p, z: -1 } : p)) };
     const fast = advance(behind, 0.01, { ...DEFAULT_TUNABLES, roundSeconds: 0.1 });
-    expect(culpritOf(fast).z - fast.player.z).toBeCloseTo(CATCH_GAP, 9);
+    expect(culpritOf(fast).z - fast.player.z).toBeLessThan(0);
 
     const far = { ...base, people: base.people.map((p) => (p.kind === 'culprit' ? { ...p, z: 50 } : p)) };
     const stopped = advance(far, 0.01, { ...DEFAULT_TUNABLES, roundSeconds: 0.01 });
@@ -112,7 +112,7 @@ describe('踏んだ判定', () => {
   });
 });
 
-describe('見抜きの累計（犯人の足元にピントを合わせ続ける）', () => {
+describe('見抜きの累計（犯人の足元にピントが自動で合う）', () => {
   // テスト内の調整値は固定する（DEFAULT_TUNABLES の数値に依存しない）
   const T = { ...DEFAULT_TUNABLES, crowdCount: 1, blurStrength: 5, roundSeconds: 60 };
   const dt = 0.1;
@@ -132,9 +132,9 @@ describe('見抜きの累計（犯人の足元にピントを合わせ続ける�
     expect(next.player.clue).toBeCloseTo(dt, 9);
   });
 
-  it('焦点を犯人から大きく外すと clue は増えない', () => {
-    const next = advance(withCulprit(3, 0.8), dt, T);
-    expect(next.player.clue).toBe(0);
+  it('ピントは自動：いちばん近い前の人（ここでは犯人）に合う', () => {
+    const next = advance(withCulprit(3, 12), dt, T);
+    expect(next.player.focus).toBeCloseTo(3, 0);
   });
 
   it('犯人が CLUE.range より遠いと clue は増えない', () => {

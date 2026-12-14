@@ -180,7 +180,7 @@ export function introLayout(time) {
   const tOpt = time < INTRO.fade ? {} : { alpha: /** @type {const} */ ('most') };
   const rows = [
     { y: GRID * 115, text: '画面をなぞる → 足を動かす' },
-    { y: GRID * 129, text: 'リングを上下に → ピントを合わせる' },
+    { y: GRID * 129, text: 'リングを上下に → 速さを変える' },
   ];
   const [lineL, lineR] = [GRID * 9, SCREEN.width - GRID * 9];
   /** @type {DrawItem[]} */

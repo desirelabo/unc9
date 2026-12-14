@@ -1,14 +1,14 @@
-// スワイプの向きの判定（classifyDrag）、焦点の動き（focusAfterDrag）、横の追従、キー操作を確かめる
+// スワイプの向きの判定（classifyDrag）、速さレバーの動き（leverScaled）、横の追従、キー操作を確かめる
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   attachGestures,
   attachKeys,
   DRAG_PX_PER_M,
   classifyDrag,
-  focusAfterDrag,
   toScreenPoint,
 } from '../src/input/gestures.js';
-import { FOCUS, THUMB_ZONE_TOP } from '../src/core/constants.js';
+import { leverScaled } from '../src/input/press.js';
+import { BRAKE, THUMB_ZONE_TOP } from '../src/core/constants.js';
 import { fakePointerCanvas, pointer } from './helpers/fake-dom.js';
 
 describe('classifyDrag（押して離すまでの動きの分類）', () => {
@@ -31,27 +31,19 @@ describe('classifyDrag（押して離すまでの動きの分類）', () => {
   });
 });
 
-describe('focusAfterDrag（縦の動きを焦点の変化に変える。1/距離 の比例）', () => {
-  it('同じ 40px でも、焦点 1m 付近の変化は焦点 8m 付近の変化より小さい（上下どちらも）', () => {
-    const nearUp = Math.abs(focusAfterDrag(1, -40) - 1);
-    const farUp = Math.abs(focusAfterDrag(8, -40) - 8);
-    const nearDown = Math.abs(focusAfterDrag(1, 40) - 1);
-    const farDown = Math.abs(focusAfterDrag(8, 40) - 8);
-    expect(nearUp).toBeLessThan(farUp);
-    expect(nearDown).toBeLessThan(farDown);
+describe('leverScaled（縦の動きを速さレバーの変化に変える）', () => {
+  it('上へ動かす（dy が負）と速く、下へ動かすと遅くなる。全長 BRAKE.fullPx で端から端', () => {
+    expect(leverScaled(0.6, -40)).toBeGreaterThan(0.6);
+    expect(leverScaled(0.6, 40)).toBeLessThan(0.6);
+    expect(leverScaled(BRAKE.min, -BRAKE.fullPx)).toBeCloseTo(1);
+    expect(leverScaled(1, BRAKE.fullPx)).toBeCloseTo(BRAKE.min);
   });
-  it('上へ動かす（dy が負）と遠くなり、下へ動かすと近くなる', () => {
-    expect(focusAfterDrag(2, -40)).toBeGreaterThan(2);
-    expect(focusAfterDrag(2, 40)).toBeLessThan(2);
+  it('動かさなければ変わらない', () => {
+    expect(leverScaled(0.7, 0)).toBeCloseTo(0.7);
   });
-  it('動かさなければ焦点は変わらない', () => {
-    expect(focusAfterDrag(3, 0)).toBeCloseTo(3);
-  });
-  it('大きく動かしても FOCUS の範囲を超えない', () => {
-    expect(focusAfterDrag(2, -100000)).toBeCloseTo(FOCUS.max);
-    expect(focusAfterDrag(2, 100000)).toBeCloseTo(FOCUS.min);
-    expect(focusAfterDrag(FOCUS.max, -1)).toBeLessThanOrEqual(FOCUS.max + 1e-9);
-    expect(focusAfterDrag(FOCUS.min, 1)).toBeGreaterThanOrEqual(FOCUS.min - 1e-9);
+  it('大きく動かしても BRAKE.min〜1 を超えない', () => {
+    expect(leverScaled(0.6, -100000)).toBe(1);
+    expect(leverScaled(0.6, 100000)).toBeCloseTo(BRAKE.min);
   });
 });
 
@@ -63,7 +55,7 @@ describe('attachKeys（矢印キー）', () => {
   function setup() {
     const target = new EventTarget();
     const sent = [];
-    const state = { player: { focus: 2 } };
+    const state = { player: { speedLevel: 0.6 } };
     const detach = attachKeys(
       target,
       (a) => sent.push(a),
@@ -72,18 +64,18 @@ describe('attachKeys（矢印キー）', () => {
     return { target, sent, detach };
   }
 
-  it('↑ ↓ で焦点を focusAfterDrag どおりに setFocus し、← → では sidestep を送らない', () => {
+  it('↑ ↓ で速さレバーを leverScaled どおりに speedTo し、← → では sidestep を送らない', () => {
     const { target, sent, detach } = setup();
     for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a']) {
       target.dispatchEvent(key('keydown', k));
     }
     expect(sent.some((a) => a.type === 'sidestep')).toBe(false);
-    const focusSent = sent.filter((a) => a.type === 'setFocus');
-    expect(focusSent).toHaveLength(2);
-    expect(focusSent[0].focus).toBeCloseTo(focusAfterDrag(2, -40));
-    expect(focusSent[0].focus).toBeGreaterThan(2);
-    expect(focusSent[1].focus).toBeCloseTo(focusAfterDrag(2, 40));
-    expect(focusSent[1].focus).toBeLessThan(2);
+    const lv = sent.filter((a) => a.type === 'speedTo');
+    expect(lv).toHaveLength(2);
+    expect(lv[0].level).toBeCloseTo(leverScaled(0.6, -40));
+    expect(lv[0].level).toBeGreaterThan(0.6);
+    expect(lv[1].level).toBeCloseTo(leverScaled(0.6, 40));
+    expect(lv[1].level).toBeLessThan(0.6);
     detach();
   });
 
@@ -162,7 +154,7 @@ describe('attachGestures（横の追従・軸の固定）', () => {
     const detach = attachGestures(
       canvas,
       (a) => sent.push(a),
-      () => ({ phase: 'playing', player: { focus: 2, targetX: 0.3 } }),
+      () => ({ phase: 'playing', player: { speedLevel: 0.6, targetX: 0.3 } }),
     );
     return { canvas, sent, detach };
   }
@@ -202,7 +194,7 @@ describe('attachGestures（横の追従・軸の固定）', () => {
     moveTo(canvas, 100, THUMB_ZONE_TOP + 112);
     moveTo(canvas, 160, THUMB_ZONE_TOP + 112);
     expect(sent.some((a) => a.type === 'moveTo')).toBe(false);
-    expect(sent.every((a) => a.type === 'setFocus')).toBe(true);
+    expect(sent.every((a) => a.type === 'speedTo')).toBe(true);
     detach();
   });
 

@@ -22,7 +22,7 @@ import { ITEM_KINDS, ITEM_POINTS, SIDESTEP } from '../core/constants.js';
  */
 
 /** ピントの「カチ」を鳴らす間隔（ディオプター）。1/4 ごとに 1 回 */
-const FOCUS_STEP_DIOPTER = 0.25;
+const LEVER_STEP = 0.1;
 
 /** 残り秒数の表示を始める秒数（残り 10 秒から 1 秒ごと） */
 const COUNTDOWN_FROM = 10;
@@ -31,23 +31,23 @@ const COUNTDOWN_FROM = 10;
 const MAX_PICKS_PER_FRAME = 4;
 
 /**
- * ピントの位置を、1/4 ディオプターごとの境目の番号に直す。番号が変わったら境目を越えた。
- * @param {number} focus 焦点距離 [m]
+ * 速さレバーの位置を、0.1 ごとの境目の番号に直す。番号が変わったら境目を越えた。
+ * @param {number} level 速さレバー（0〜1）
  * @returns {number}
  */
-function focusBin(focus) {
-  return Math.floor(1 / focus / FOCUS_STEP_DIOPTER);
+function leverBin(level) {
+  return Math.floor(level / LEVER_STEP + 1e-9);
 }
 
 /**
- * 焦点が境目を越えた数だけ focusTick。近づく向きなら near、遠ざかる向きなら far。
+ * レバーが境目を越えた数だけ focusTick（音の名前はピント時代のまま）。遅くする向きなら near、速くする向きなら far。
  * @param {WorldState} prev
  * @param {WorldState} next
  * @returns {Cue[]}
  */
 function focusCues(prev, next) {
-  const crossings = Math.abs(focusBin(next.player.focus) - focusBin(prev.player.focus));
-  const dir = next.player.focus < prev.player.focus ? 'near' : 'far';
+  const crossings = Math.abs(leverBin(next.player.speedLevel) - leverBin(prev.player.speedLevel));
+  const dir = next.player.speedLevel < prev.player.speedLevel ? 'near' : 'far';
   return Array.from({ length: crossings }, () => /** @type {Cue} */ ({ type: 'focusTick', dir }));
 }
 

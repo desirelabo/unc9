@@ -1,7 +1,6 @@
 // 1フレーム分の状態更新を組み立てる（core 層の入口）。指揮役だけが変更する。
 // 流れ：入力の Action を反映 → 世界を進める（sim）→ 勝敗を判定（rules）
-import { FOCUS, FOOT, SIDESTEP } from './constants.js';
-import { clampFocus } from './pace.js';
+import { BRAKE, FOOT, SIDESTEP } from './constants.js';
 import { advance } from './sim.js';
 import { applyRuleAction, evaluateRound } from './rules.js';
 import { tapDesignate } from './designate.js';
@@ -27,8 +26,7 @@ export function update(state, actions, dt, tunables) {
  * @param {import('./types.js').Tunables} t
  */
 function reduceAction(s, a, t) {
-  if (a.type === 'setFocus') return withFocus(s, a.focus);
-  if (a.type === 'nudgeFocus') return withFocus(s, s.player.focus + a.delta);
+  if (a.type === 'speedTo') return withSpeedLevel(s, a.level);
   if (a.type === 'sidestep') return withTarget(s, s.player.targetX + a.dir * SIDESTEP.step);
   if (a.type === 'moveTo') return withTarget(s, a.x);
   if (a.type === 'steer') return { ...s, player: { ...s.player, steer: a.dir } };
@@ -44,15 +42,11 @@ function withTarget(s, x) {
   return { ...s, player: { ...s.player, targetX } };
 }
 
-/** @param {import('./types.js').WorldState} s @param {number} f */
-function withFocus(s, f) {
-  const focus = clampFocus(
-    Math.min(FOCUS.max, Math.max(FOCUS.min, f)),
-    s.player.footOffset,
-    FOOT.range,
-    FOCUS.min,
-  );
-  return { ...s, player: { ...s.player, focus } };
+/** 速さレバーの行き先（BRAKE.min〜1 に収める）。実際の速さは sim.advance が掛ける
+ * @param {import('./types.js').WorldState} s @param {number} level */
+function withSpeedLevel(s, level) {
+  const speedLevel = Number.isFinite(level) ? Math.min(1, Math.max(BRAKE.min, level)) : s.player.speedLevel;
+  return { ...s, player: { ...s.player, speedLevel } };
 }
 
 /** 足の前後の行き先を決めるだけ（±FOOT.range に収める）。実際の動きは sim.advance が foot.js の footStep で行う

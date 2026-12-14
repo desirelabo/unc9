@@ -1,6 +1,6 @@
 // 共通の約束事（型・座標系・状態の扱い）が守られていることを確認する
 import { describe, expect, it } from 'vitest';
-import { CAMERA, DEFAULT_TUNABLES, FOCUS, FOOT, SIDESTEP, THUMB_ZONE_TOP } from '../src/core/constants.js';
+import { BRAKE, CAMERA, DEFAULT_TUNABLES, FOOT, SIDESTEP, THUMB_ZONE_TOP } from '../src/core/constants.js';
 import { bodyPose } from '../src/core/body.js';
 import { footDepth, footStep } from '../src/core/foot.js';
 import { depthAtScreenY, project } from '../src/core/perspective.js';
@@ -45,15 +45,15 @@ describe('初期状態', () => {
 describe('状態の更新（update）', () => {
   it('凍結した状態を渡しても例外にならない（引数を書き換えない）', () => {
     const s = deepFreeze(createInitialState(1));
-    expect(() => update(s, [{ type: 'nudgeFocus', delta: 1 }], 1 / 60, DEFAULT_TUNABLES)).not.toThrow();
+    expect(() => update(s, [{ type: 'speedTo', level: 0.5 }], 1 / 60, DEFAULT_TUNABLES)).not.toThrow();
   });
-  it('焦点は範囲内に収まる', () => {
+  it('速さレバーは BRAKE.min〜1 に収まる', () => {
     const s = createInitialState(1);
-    // 上限は足の位置で決まる（足が基準なら 5m、前へ出すと 9m まで）。FOCUS.max は足を最も前へ出したときの上限
-    const far = { ...s, player: { ...s.player, footOffset: FOOT.range } };
-    expect(update(s, [{ type: 'setFocus', focus: 999 }], 0, DEFAULT_TUNABLES).player.focus).toBe(5);
-    expect(update(far, [{ type: 'setFocus', focus: 999 }], 0, DEFAULT_TUNABLES).player.focus).toBe(9);
-    expect(update(s, [{ type: 'setFocus', focus: -5 }], 0, DEFAULT_TUNABLES).player.focus).toBe(FOCUS.min);
+    expect(update(s, [{ type: 'speedTo', level: 999 }], 0, DEFAULT_TUNABLES).player.speedLevel).toBe(1);
+    expect(update(s, [{ type: 'speedTo', level: -5 }], 0, DEFAULT_TUNABLES).player.speedLevel).toBe(
+      BRAKE.min,
+    );
+    expect(update(s, [{ type: 'speedTo', level: 0.6 }], 0, DEFAULT_TUNABLES).player.speedLevel).toBe(0.6);
   });
   it('結果画面では世界は止まり、時刻だけが進む（やり直しの受付に使う）', () => {
     const s = { ...createInitialState(1), phase: /** @type {const} */ ('result') };
