@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
+import { wallsAt } from '../src/core/course.js';
 import { startRound } from '../src/core/rules.js';
 import { deepFreeze } from '../src/core/state.js';
 import { setReduceMotion } from '../src/render/motion-pref.js';
@@ -124,7 +125,11 @@ describe('revealState（避ける配置）', () => {
       if (p.id === c.id || !projectOnCourse(s, p.z, p.x)) return;
       const [before, after] = [sx(s, p) - sx(s, c), sx(out, q) - sx(out, c)];
       expect(Math.abs(after)).toBeGreaterThanOrEqual(Math.abs(before) - 1e-9);
-      if (q.x !== p.x) {
+      // 壁の手前で押し戻された人は、向きが逆になりうるので数えない
+      const w = wallsAt(s.course, p.z);
+      const clamped = q.x >= w.right - 0.35 - 1e-9 || q.x <= (w.left ?? -Infinity) + 0.35 + 1e-9;
+      // 画面でほぼ同じ位置（1px 未満）の人は、向きを番号の偶奇で決めるので、向きの確認から外す
+      if (q.x !== p.x && !clamped && Math.abs(before) >= 1) {
         moved++;
         expect(Math.sign(q.x - p.x)).toBe(Math.sign(before) || Math.sign(q.x - p.x));
       }

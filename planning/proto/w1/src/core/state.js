@@ -1,9 +1,8 @@
 // 初期状態の生成と、乱数（シード固定で再現できる）。
+import { startGapFor } from './culprit-speed.js';
 import { DEFAULT_TUNABLES, ITEM_KINDS, LANE_CENTER_X, STRAIGHT_COURSE } from './constants.js';
 
-/** 犯人は 3〜5m 先から歩き始める（群衆より手前寄りにいて、跡の先として見つけられる距離） */
-const CULPRIT_START_Z = 3;
-/** 焦点の初期値 [m]。犯人の出発位置（3〜5m）から外し、何もしなくても見抜けてしまうのを防ぐ */
+/** 焦点の初期値 [m]。犯人の出発位置から外し、何もしなくても見抜けてしまうのを防ぐ */
 const INITIAL_FOCUS = 8;
 
 /**
@@ -23,7 +22,7 @@ export function createRng(seed) {
 }
 
 /**
- * 人の最初の奥行きと速さ。犯人は CULPRIT_START_Z 付近（実際の速さは sim が決める）。
+ * 人の最初の奥行きと速さ。犯人は startGapFor 付近（実際の速さは sim が決める）。
  * 群衆のうち crowdNear の割合は、プレイヤー（1 m/s）より遅く歩く人で、手前（1.8〜4.5m）から始まる。
  * プレイヤーが追いついて目の前を通り過ぎるので、足元の床の物に人が被さる（難しさのつまみ）。
  * @param {() => number} rnd
@@ -31,7 +30,8 @@ export function createRng(seed) {
  * @param {boolean} culprit
  */
 function crowdStart(rnd, tunables, culprit) {
-  if (culprit) return { z: CULPRIT_START_Z + rnd() * 2, speed: 1 };
+  // 犯人は、制限時間に合わせた開始距離（60 秒で 14m）の ±1m 先から歩き始める（culprit-speed.js の計画に合わせる）
+  if (culprit) return { z: startGapFor(tunables.roundSeconds) - 1 + rnd() * 2, speed: 1 };
   // crowdNear が 0 のときは乱数を引かない（以前と同じ並びになる）
   const slow = (tunables.crowdNear ?? 0) > 0 && rnd() < tunables.crowdNear;
   return slow

@@ -47,7 +47,7 @@ describe('犯人の接近（制限時間の終わりに CATCH_GAP へ届く）',
     expect(Math.abs(gap - CATCH_GAP)).toBeLessThanOrEqual(0.2);
   });
 
-  it('途中で犯人は後ろへ抜けず、置き直されず、距離は少しずつ縮む', () => {
+  it('途中で犯人は後ろへ抜けず、置き直されず、距離は急には変わらない（前半は 14m ほどを保ち、後半に縮む）', () => {
     let s = createInitialState(7);
     const id = culpritOf(s).id;
     let prevGap = culpritOf(s).z - s.player.z;
@@ -56,12 +56,12 @@ describe('犯人の接近（制限時間の終わりに CATCH_GAP へ届く）',
       const gap = culpritOf(s).z - s.player.z;
       expect(culpritOf(s).id).toBe(id);
       expect(gap).toBeGreaterThan(CATCH_GAP - 1e-6);
-      expect(gap).toBeLessThanOrEqual(prevGap + 1e-9);
+      expect(Math.abs(gap - prevGap)).toBeLessThan(0.05);
       prevGap = gap;
     }
   });
 
-  it('残り時間がほぼ 0 でも暴れない：目より後ろの犯人は CATCH_GAP の手前へ押し出され、遠い犯人は止まる', () => {
+  it('残り時間がほぼ 0 でも暴れない：目より後ろの犯人は CATCH_GAP の手前へ押し出され、遠い犯人は計画より遅く歩く', () => {
     const base = createInitialState(8, { ...DEFAULT_TUNABLES, roundSeconds: 0.1 });
     const behind = { ...base, people: base.people.map((p) => (p.kind === 'culprit' ? { ...p, z: -1 } : p)) };
     const fast = advance(behind, 0.01, { ...DEFAULT_TUNABLES, roundSeconds: 0.1 });
@@ -69,7 +69,9 @@ describe('犯人の接近（制限時間の終わりに CATCH_GAP へ届く）',
 
     const far = { ...base, people: base.people.map((p) => (p.kind === 'culprit' ? { ...p, z: 50 } : p)) };
     const stopped = advance(far, 0.01, { ...DEFAULT_TUNABLES, roundSeconds: 0.01 });
-    expect(culpritOf(stopped).z).toBeCloseTo(50, 9);
+    // 計画（早歩き 1.15）より 0.5 遅い速さまで。基準の速さ（1.0）で歩くより遅く、後ろへは戻らない
+    expect(culpritOf(stopped).z - 50).toBeGreaterThanOrEqual(0);
+    expect(culpritOf(stopped).z - 50).toBeLessThan(0.01);
   });
 
   it('犯人は遠ざかっても前方へ置き直されない（群衆だけが置き直し対象）', () => {
