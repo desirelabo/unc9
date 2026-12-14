@@ -11,6 +11,7 @@ import { revealState } from './reveal-state.js';
 import { drawScene } from './scene.js';
 import { drawItems } from './ui-draw.js';
 import { rc as box, scrim, tx as label } from './ui-parts.js';
+import { tipLayout } from './ui-layout-tips.js';
 import { GRID } from './ui-tokens.js';
 
 /** 顔の半径は頭の円の半径の何倍か（髪が頭の円を覆うくらい） */
@@ -136,7 +137,19 @@ export function drawReveal(ctx, state, tunables) {
     const head = heads.get(f.id);
     if (head && f.started) drawFace(ctx, parted, { head, view }, f);
   }
+  drawTips(ctx, state, t);
   drawVeil(ctx, state, t);
+}
+
+/**
+ * 1 面の結果の種明かし（動きを減らす設定でない）のあいだだけ、下帯にヒントを 1 秒ごとに 1 枚出す（2 面以降は出さない）。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Readonly<import('../core/types.js').WorldState>} state @param {number} t
+ */
+function drawTips(ctx, state, t) {
+  if (reduceMotion() || state.score.round !== 1) return;
+  const items = tipLayout(t);
+  if (items.length > 0) drawItems(ctx, items);
 }
 
 /**
