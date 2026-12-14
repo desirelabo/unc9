@@ -3,6 +3,7 @@
 // 各物は itemSpin 秒で一周して回る（コマは物ごとの位相でずれる）。潰れたウンコは平らなので回らない。
 import { mimicKindOf } from '../core/state.js';
 import { drawItem, phaseOf, spinFrame } from './item.js';
+import { dropOffset } from './item-arc.js';
 import { projectOnCourse } from './people.js';
 import { drawSmear } from './smear.js';
 
@@ -38,7 +39,10 @@ function collect(state, tunables) {
     const kind = t.kind ?? seedKind;
     const fake = t.fake ?? true;
     const frame = spinFrame(state.time, tunables.itemSpin, phaseOf(t));
-    const view = { ...it, kind, fake, alpha, frame };
+    // 本物は落とした瞬間（bornAt から 0.3 秒）だけ、足元へ上から小さく落ちる
+    const d = fake ? { dx: 0, dy: 0 } : dropOffset(state.time - t.bornAt, 56 * it.s.scale);
+    const s = { ...it.s, sx: it.s.sx + d.dx, sy: it.s.sy + d.dy };
+    const view = { ...it, s, kind, fake, alpha, frame };
     out.push({ dz: it.dz, draw: (ctx) => drawItem(ctx, view) });
   }
   return out.sort((a, b) => b.dz - a.dz);

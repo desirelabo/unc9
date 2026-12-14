@@ -7,11 +7,11 @@ import {
   FOOT,
   ITEM_KINDS,
   ITEM_POINTS,
-  REAL_ITEM,
   SIDESTEP,
   SLOW,
 } from '../src/core/constants.js';
 import { toCamera } from '../src/core/course.js';
+import { DROP_RANGE } from '../src/core/item-drop.js';
 import { advance } from '../src/core/sim.js';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
 
@@ -297,7 +297,7 @@ describe('本物とウンコの踏み分け（T49）', () => {
     expect(advance(after, 0.5, T).player.z - after.player.z).toBeCloseTo(1.0 * 0.5, 9);
   });
 
-  it('同じシードなら本物の配置は同じになり、別のシードでは違う（配置は前方 aheadMin〜aheadMax m、横は SIDESTEP の範囲）', () => {
+  it('同じシードなら本物の配置は同じになり、別のシードでは違う（配置は前方 DROP_RANGE m）', () => {
     /** 本物が置かれた順の一覧（置いた時の位置を含む）。置いた瞬間の前方の距離と横位置も確かめる */
     const placements = (seed) => {
       const seen = [];
@@ -307,10 +307,9 @@ describe('本物とウンコの踏み分け（T49）', () => {
         for (const t of next.trail) {
           if (t.fake !== false || s.trail.includes(t)) continue;
           const ahead = t.z - next.player.z;
-          expect(ahead).toBeGreaterThanOrEqual(REAL_ITEM.aheadMin - 1e-9);
-          expect(ahead).toBeLessThanOrEqual(REAL_ITEM.aheadMax + 1e-9);
-          expect(t.x).toBeGreaterThanOrEqual(SIDESTEP.minX);
-          expect(t.x).toBeLessThanOrEqual(SIDESTEP.maxX);
+          // 人の足元（DROP_RANGE 6〜14m）に出る。落とし主の性質は item-drop.test.js
+          expect(ahead).toBeGreaterThanOrEqual(DROP_RANGE.min - 1e-9);
+          expect(ahead).toBeLessThanOrEqual(DROP_RANGE.max + 1e-9);
           expect(ITEM_KINDS).toContain(t.kind);
           seen.push(`${t.bornAt}:${t.x}:${t.z}:${t.kind}`);
         }

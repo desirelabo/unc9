@@ -1,7 +1,7 @@
 // 【T5 担当】群衆の移動・跡の生成・踏んだ判定（純粋関数）。
 // 引数の状態は書き換えず、新しい状態を返す。
 import { advanceAlong, toCamera } from './course.js';
-import { BOOST, CATCH_GAP, CLUE, ITEM_KINDS, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
+import { BOOST, CATCH_GAP, CLUE, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
 import { FOCUS, FOOT, FOOTPRINT } from './constants.js';
 import { clampFocus, speedFactor } from './pace.js';
 import { bodyPose } from './body.js';
@@ -13,6 +13,7 @@ import { culpritPace } from './culprit-speed.js';
 import { stepPrints } from './prints.js';
 import { createRng, crowdX } from './state.js';
 import { crossingPatch } from './crossing.js';
+import { dropItem } from './item-drop.js';
 /** プレイヤーの前進速度 [m/s]（減速していないときの速さ） */
 const PLAYER_SPEED = 1.0;
 /** 犯人の速さの上限（プレイヤーの速さの何倍まで） */
@@ -56,7 +57,7 @@ export function advance(state, dt, tunables) {
   walked.focus = clampFocus(walked.focus, walked.footOffset, FOOT.range, FOCUS.min);
   const { trail, fake, real, hits } = stepOnTrail(state.course, [...state.trail, ...born], walked);
   const left = Math.max(tunables.roundSeconds - time, 0) / Math.max(tunables.roundSeconds, dt);
-  const items = rnd() < REAL_ITEM.perSecond * left * dt ? [realItemAt(walked, time, rnd)] : [];
+  const items = rnd() < REAL_ITEM.perSecond * left * dt ? [dropItem(walked, people, time, rnd)] : [];
   const gained = real.reduce((sum, t) => sum + (t.kind ? ITEM_POINTS[t.kind] : 0), 0);
   const picked = real.length > 0 ? { pickedAt: time, pickedPoints: gained } : {};
   const stepped =
@@ -78,13 +79,6 @@ export function advance(state, dt, tunables) {
 function playerSpeed(slowUntil, time) {
   if (slowUntil <= 0 || time >= slowUntil + SLOW.recover) return PLAYER_SPEED;
   return SLOW.speed + Math.min(Math.max(time - slowUntil, 0) / SLOW.recover, 1) * (PLAYER_SPEED - SLOW.speed);
-}
-
-/** 前方 aheadMin〜aheadMax m・横は SIDESTEP の範囲に、本物を 1 個作る。 @param {{ z: number }} player @param {number} time @param {() => number} rnd */
-function realItemAt(player, time, rnd) {
-  const x = SIDESTEP.minX + rnd() * (SIDESTEP.maxX - SIDESTEP.minX);
-  const z = player.z + REAL_ITEM.aheadMin + rnd() * (REAL_ITEM.aheadMax - REAL_ITEM.aheadMin);
-  return { x, z, bornAt: time, kind: ITEM_KINDS[Math.floor(rnd() * ITEM_KINDS.length)], fake: false };
 }
 
 /**

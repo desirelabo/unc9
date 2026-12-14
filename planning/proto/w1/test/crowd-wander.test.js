@@ -8,7 +8,8 @@ describe('群衆のふらつき（crowdWander）', () => {
   // 人同士が近づかないよう、奥行きを 4m ずつ離し、速さをプレイヤーと同じにした群衆（置き直しも起きない）
   const spread = (wander, seed = 5) => {
     // 立ち止まり（bodyChaos）を切り、横の動きだけを見る（止まりは body-sim.test.js）
-    const t = { ...DEFAULT_TUNABLES, crowdCount: 3, crowdWander: wander, bodyChaos: 0 };
+    const t = { ...DEFAULT_TUNABLES, crowdCount: 3, crowdWander: wander, bodyChaos: 0, itemGoal: 1e9 };
+    // 本物は人の足元に出る＝群衆の道に落ちて拾うと加速して置き直しが起き、横位置が変わる。拾っても加速しないようにする
     const base = createInitialState(seed, t);
     // 犯人は押し合いが起きないよう遠くに置く
     const people = base.people.map((p, i) =>
