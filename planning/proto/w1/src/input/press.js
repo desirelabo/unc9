@@ -39,7 +39,7 @@ function footOffsetAfterDrag(startOffset, startY, y) {
 /**
  * @typedef {object} Press  押している間の記録（downX・downY は CSS px、sx・sy は 390×844 の座標）
  * @property {number} id @property {number} downX @property {number} downY @property {number} lastY 直前にレバーへ反映した y
- * @property {boolean} moved タップの距離を超えて動いたか @property {'side' | 'focus' | null} axis 最初に動いた向きの軸
+ * @property {boolean} moved タップの距離を超えて動いたか @property {'side' | 'focus' | null} axis 最初に動いた向きの軸（'focus' は縦。名前は焦点時代の名残）
  * @property {number} startX 押したときの目標の横位置 [m] @property {number} sx @property {number} sy
  * @property {'game' | 'control'} region 押し始めの領域（指を離すまで変えない）
  * @property {number} footStart 押したときの足の前後の行き先 [m] @property {boolean} footed 足の前後を動かしたか（離したとき 0 へ戻す）

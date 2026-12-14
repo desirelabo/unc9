@@ -66,7 +66,7 @@ const PICK_REAL = Object.freeze({
  * @type {Readonly<{ focusTick: Patch, sidestep: Patch, pickReal: typeof PICK_REAL, stepFake: Patch, spotted: Patch, countdown: Patch, caught: Patch, failed: Patch }>}
  */
 export const PATCHES = Object.freeze({
-  // 焦点を 1/4 ディオプター回したときの小さな「カチ」。2〜4kHz の短いクリック
+  // 速さレバーが 0.1 の境目を越えたときの小さな「カチ」（名前 focusTick は速さレバーの音）。2〜4kHz の短いクリック
   focusTick: {
     wave: 'sine',
     freq: 900,

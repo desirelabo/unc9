@@ -22,13 +22,13 @@
 | `src/input/gestures.js`      | `attachGestures(canvas, dispatch, getState) → detach()`                                                     | T4   |
 | `src/core/sim.js`            | `advance(state, dt, tunables) → WorldState`                                                                 | T5   |
 | `src/core/rules.js`          | `applyRuleAction(state, action, tunables) → WorldState`、`evaluateRound(state, tunables) → WorldState`      | T6   |
-| `src/render/result.js`       | `drawResult(ctx, state) → void`                                                                             | T6   |
+| `src/render/result.js`       | `drawResult(ctx, state, tunables?, nowMs?) → void`                                                          | T6   |
 | `src/debug/panel.js`         | `createDebugPanel(container, initial, onChange) → detach()`                                                 | T7   |
 | `src/core/course.js`         | `toWorld(course, s, x) → { X, Y }`、`toCamera(course, eye, s, x) → { x, dz }`、`headingAt(course, s) → rad` | C1   |
 | `src/core/course-gen.js`     | `generateCourse(seed, curviness) → Course`（まっすぐなホームと、90°・45° で折れる連絡通路）                 | C2   |
-| `src/render/course-floor.js` | `drawCourseFloor(ctx, state) → void`（床・ホーム端・壁・天井照明）                                          | C3   |
+| `src/render/course-floor.js` | `drawCourseFloor(ctx, state, blurStrength?) → void`（床・ホーム端・壁・天井照明）                           | C3   |
 | `src/render/post.js`         | `drawPost(ctx, time) → void`（周辺減光・粒状感）                                                            | G3   |
-| `tools/tune-lib.mjs`         | `runEpisode(tunables, seed, dt) → metrics`、`scoreOf(metrics, targets) → number`                            | T9   |
+| `tools/tune-lib.mjs`         | `runEpisode(tunables, seed, dt, player?) → metrics`、`scoreOf(metrics, targets) → number`                   | T9   |
 | `src/audio/cues.js`          | `cuesFor(prev, next, tunables) → Cue[]`（前と今の状態の差から鳴らす出来事。純粋関数）                       | T53  |
 | `src/audio/synth.js`         | `renderPatch(patch, sampleRate, seed) → Float32Array`（音色の数値表 `PATCHES` から波形。純粋関数）          | T54  |
 | `src/audio/mix.js`           | `mixFor(state, tunables) → Mix`（焦点に連動する 3 帯のローパスなど、続けて変わる値。純粋関数）              | T55  |
@@ -46,10 +46,10 @@
 
 ## ルール（指揮役が管理）
 
-- 指名の操作はない。制限時間（`roundSeconds`）までよけ続けると、近づいてきた犯人に自動で追いつく（成功）。
-- 跡を `stepLimit` 回踏むと失敗。結果は `state.score.caught`（true / false / プレイ中は null）。
-- 見抜き：犯人が目から `CLUE.range` m 以内で、焦点とのずれ |1/距離 − 1/焦点| が `CLUE.maxDiopter` 以下のあいだ `player.clue` が増える（sim）。終了時に `clue >= clueSeconds` なら `score.spotted = true`。成功＋見抜きで真相（跡は前の自分のもの）を見せる。
-- 犯人は制限時間の終わりに目の前 `CATCH_GAP` m まで近づくよう、sim が速さを決める。
+- 指名（`designateSeconds` > 0）：残り `designateSeconds` 秒から、画面の人をタップして指名し、「確定」で決める（確定後 `CANCEL_SECONDS` 秒のあいだは取り消せる）。時間が 0 になった時点で、指名した人（`player.pick`）が犯人なら成功。手前の人に隠れた人（`visibility.js` の `hiddenIds`）は指名できない。`designateSeconds` が 0 なら指名はなく、見抜きの累計で成功する（上の見抜き）。
+- 跡を `stepLimit` 回踏むと失敗。時間切れまで成功していなければ失敗（救済なし）。結果は `state.score.caught`（true / false / プレイ中は null）。
+- 見抜き：犯人が目から `CLUE.range` m 以内で、焦点とのずれ |1/距離 − 1/焦点| が `CLUE.maxDiopter` 以下のあいだ `player.clue` が増える（sim）。焦点は sim が近い人に自動で合わせ、プレイヤーは操作しない。`designateSeconds` が 0 のときだけ、`clue >= clueSeconds` で `score.spotted = true`（即成功）。成功＋見抜きで真相（跡は前の自分のもの）を見せる。
+- 犯人は制限時間の終わりに目の前 `CATCH_GAP` m まで近づくよう、sim が速さを決める。追い越した犯人は前へ押し戻さず、後ろに残す（置き直さない）。
 - 床の物（`TrailStamp`）：犯人が残す跡はウンコの擬態物（`fake: true`、種類は `mimicKindOf(seed)` で 1 ラウンド 1 種類）。本物（`fake: false`）は sim が前方に散らす。踏む＝拾う。本物は `score.points` に `ITEM_POINTS` を足す。ウンコは `stepped` +1 と減速（`player.slowUntil`、`SLOW`）。`kind`・`fake` の省略時は擬態の種類・ウンコとみなす。
 
 ## 音（audio 層）の約束

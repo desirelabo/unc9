@@ -16,7 +16,6 @@
     "lookAhead": 2,
     "reactionSec": 0.6,
     "missRate": 0.2,
-    "seekRate": 0.05,
     "readRate": 0.5,
     "findRate": 0.03
   },

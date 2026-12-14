@@ -15,6 +15,23 @@ const ITEM_BODY = Object.freeze({ halfWidth: 24, halfHeight: 14 });
 /** 物の面積の割合以上が手前の人の下半身に覆われたら隠れている */
 const ITEM_HIDDEN_RATIO = 0.5;
 
+/** @param {number} v @param {number} lo @param {number} hi */
+export const within = (v, lo, hi) => v >= lo && v <= hi;
+
+/**
+ * 基準の点 anchor の周りの窓 win（奥行き zMin〜zMax・横 ±x）に、見えている人（seen の id）が何人いるか（anchor 自身を含む）。
+ * 犯人の紛らわしさ（tune-bot）と、最新の擬態の紛らわしさ（tune-lib）で同じ数え方を使う。
+ * @param {Array<{ id: number, z: number, x: number }>} people
+ * @param {Set<number>} seen 隠れていない人の id
+ * @param {{ z: number, x: number }} anchor
+ * @param {{ zMin: number, zMax: number, x: number }} win
+ */
+export function countNear(people, seen, anchor, win) {
+  return people.filter(
+    (p) => seen.has(p.id) && within(p.z - anchor.z, win.zMin, win.zMax) && Math.abs(p.x - anchor.x) <= win.x,
+  ).length;
+}
+
 /** 長方形の下半分（胴体の下半身。手前の人が床の物を覆う部分） */
 function lowerHalf(rect) {
   return { l: rect.l, r: rect.r, t: (rect.t + rect.b) / 2, b: rect.b };

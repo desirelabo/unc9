@@ -7,14 +7,11 @@ import { startRound } from '../src/core/rules.js';
 import { TUNABLE_KEYS, TUNABLE_RANGES, clampTunable, formatTunables } from '../src/core/tunables.js';
 import { update } from '../src/core/update.js';
 import { DEFAULT_BOT, createBrain, depthOf, isFake, reactFrame } from './tune-bot.mjs';
-import { viewOf } from './tune-vis.mjs';
+import { countNear, viewOf, within } from './tune-vis.mjs';
 
 const MAX_ROUND_SECONDS = 120;
 /** 上位何件を山登りの出発点にするか */
 const CLIMB_STARTS = 3;
-
-/** @param {number} v @param {number} lo @param {number} hi */
-const within = (v, lo, hi) => v >= lo && v <= hi;
 
 /** 紛らわしさを数える範囲の既定値（最新の跡の点から。人同士の間隔の規則 CROWD_GAP に合わせる） */
 const AMBIGUITY_DEFAULT = Object.freeze({ zMin: -1, zMax: 2.5, x: 1.4 });
@@ -31,14 +28,7 @@ export function ambiguityWindowOf(targets) {
 function visibilityOf(s, win) {
   const view = viewOf(s);
   const latest = s.trail.filter(isFake).at(-1);
-  const ambiguity = latest
-    ? s.people.filter(
-        (p) =>
-          view.seen.has(p.id) &&
-          within(p.z - latest.z, win.zMin, win.zMax) &&
-          Math.abs(p.x - latest.x) <= win.x,
-      ).length
-    : null;
+  const ambiguity = latest ? countNear(s.people, view.seen, latest, win) : null;
   const culprit = s.people.find((p) => p.kind === 'culprit');
   return {
     ambiguity,

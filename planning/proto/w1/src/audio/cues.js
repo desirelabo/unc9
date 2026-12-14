@@ -21,7 +21,7 @@ import { ITEM_KINDS, ITEM_POINTS, SIDESTEP } from '../core/constants.js';
  *   | { type: 'restart' }} Cue
  */
 
-/** ピントの「カチ」を鳴らす間隔（ディオプター）。1/4 ごとに 1 回 */
+/** 速さレバーの「カチ」を鳴らす間隔（レバーの値）。0.1 ごとに 1 回 */
 const LEVER_STEP = 0.1;
 
 /** 残り秒数の表示を始める秒数（残り 10 秒から 1 秒ごと） */

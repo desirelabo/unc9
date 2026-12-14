@@ -1,4 +1,4 @@
-// 【T74 担当】効果音（ピント・踏んだ・見抜いた・残り秒・成功・失敗）。拾う音と同じ木の鍵盤の音（music-voices の keyVoice）で、
+// 【T74 担当】効果音（速さレバーの「カチ」・踏んだ・見抜いた・残り秒・成功・失敗）。拾う音と同じ木の鍵盤の音（music-voices の keyVoice）で、
 // そのときの和音の使う音（music-plan の CHORDS）から高さを選ぶ。数値は planning/sound-proto2-w1.md 8 節のとおり。
 // よける（sidestep）・ゆっくり減速（slowStart）・やり直し（restart）は鳴らさない。拾う（pickReal）は楽曲（music.js）が鳴らす。
 // 経路：音 →（直接）music.sfxIn、（残響の送り）music.reverbIn。圧縮はしない。乱数は core の createRng（シード付き）。
@@ -26,7 +26,7 @@ const COUNTDOWN_MAX_SEC = 5;
 const URGENT_SEC = 3;
 const URGENT_SHIFT = 2 ** (7 / 12);
 
-/** 部分音：ピントの「カチ」（1 つ）・踏んだ音（基音と 2 倍音 0.6）・残り秒（基音と 2.76 倍音 0.3） */
+/** 部分音：速さレバーの「カチ」（1 つ）・踏んだ音（基音と 2 倍音 0.6）・残り秒（基音と 2.76 倍音 0.3） */
 const SINGLE = Object.freeze([{ ratio: 1, amp: 1 }]);
 const BELL = Object.freeze([
   { ratio: 1, amp: 1 },
@@ -100,7 +100,7 @@ function keyPlayer(e, dest) {
  * @type {Record<string, (c: Cue, e: Env) => void>}
  */
 const VOICES = {
-  // ピントを 1/4 ディオプター回した「カチ」。近くへ 1175Hz・遠くへ 988Hz。残響なし。
+  // 速さレバーが境目を越えた「カチ」。近くへ 1175Hz・遠くへ 988Hz。残響なし。
   // 実測で −36 dBFS と小さすぎ・立ち上がり 2.4ms と速すぎたため、ピーク 0.02→0.08（約 −24 dBFS）・立ち上がり 3→6ms に直した（ライブウンコ８）
   focusTick: (c, e) =>
     plainVoice(e.ctx, e.route(0), {

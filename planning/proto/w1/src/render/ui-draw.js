@@ -148,7 +148,7 @@ function triPoints(item) {
 }
 
 /**
- * 三角形を塗る（ピントの指標）
+ * 三角形を塗る（速さリングの指標＝レバーの位置）
  * @param {CanvasRenderingContext2D} ctx
  * @param {Extract<DrawItem, { kind: 'tri' }>} item
  * @returns {void}

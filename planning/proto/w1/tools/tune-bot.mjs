@@ -1,35 +1,31 @@
 // 模擬プレイヤー（dodger）の判断。人の遊び方を模す：近い擬態物（ウンコ）は進路から外れてよけ、
 // 本物は進路が安全なときだけ寄る。判断は「見えている物」だけで行う（人に隠れた物は知らない）。
-// 一度見えた物は、隠れてから ITEM_MEMORY_SEC 秒のあいだは覚えている。焦点は、よけている機会に限って跡の遠くへ合わせることがある。
+// 一度見えた物は、隠れてから ITEM_MEMORY_SEC 秒のあいだは覚えている。
 // 犯人探し：見えている犯人が CLUE.range 以内にいれば、findRate ÷（犯人の周りで見えている紛らわしい人の数）の確率で見つけ、
-// 見失う（人に隠れる）まで焦点を合わせ続ける。人が多いほど紛れて見つけにくい（群衆の人数＝見抜きの難しさ）。
+// 見失う（人に隠れる）まで追い続ける。人が多いほど紛れて見つけにくい（群衆の人数＝見抜きの難しさ）。
 // 乱数は createBrain が作る rnd だけを使う（同じシードなら同じ結果）。
 import { CLUE, FOOT, FOOTPRINT, REAL_ITEM, SIDESTEP } from '../src/core/constants.js';
 import { footDepth } from '../src/core/foot.js';
-import { focusReach } from '../src/core/pace.js';
 import { toCamera } from '../src/core/course.js';
 import { createRng } from '../src/core/state.js';
-import { viewOf } from './tune-vis.mjs';
+import { countNear, viewOf, within } from './tune-vis.mjs';
 
 /**
- * 'dodger' の既定（tune-targets.json の bot で上書きする）。missRate：よけ損なう確率、seekRate：焦点を跡の遠くに合わせる確率、
+ * 'dodger' の既定（tune-targets.json の bot で上書きする）。missRate：よけ損なう確率、
+ * readRate：寄せる判断（itemAction）をする確率、
  * findRate：紛らわしい人がいないときに、見て回る1回（LOOK_SEC）で犯人を見つける確率（0 なら犯人を探さない）。
  * paceRate：反応の機会ごとに、足の前後を使う判断（paceAction）をする確率（0 なら使わない＝今までと同じ結果）
- * focusRate：反応の機会ごとに、見えている犯人（CLUE.range 以内）の距離へ焦点を合わせ直す確率（0 なら使わない＝今までと同じ結果。
- * 人は見えた人にピントを合わせにいく。毎回ではなく不完全にする）
  */
 export const DEFAULT_BOT = Object.freeze({
   lookAhead: 2,
   reactionSec: 0.6,
   missRate: 0,
-  seekRate: 0,
   readRate: 0.5,
   findRate: 0,
   paceRate: 0,
-  focusRate: 0,
 });
-/** 足の方針：追っている犯人が、基準のピントの届く距離（focusReach(0)）よりこれだけ手前より遠ければ前へ出す [m] */
-const PACE_MARGIN = 0.5;
+/** 足の方針：追っている犯人がこの距離 [m] より遠ければ前へ出す（旧ピントの届く距離 5m の手前 0.5m） */
+const PACE_FAR = 4.5;
 /** 足の方針：前へ出すのは、足の点から先この距離までによける跡がないときだけ [m] */
 const PACE_CLEAR_AHEAD = 3;
 /** 足の方針：この距離以内によける跡があれば引いて遅くする [m] */
@@ -50,9 +46,6 @@ const MIN_AHEAD = 0.5;
 const FOOT_BACK = FOOTPRINT.depthHalf;
 /** よける先を探す段数の上限（1段は SIDESTEP.step） */
 const LANE_SEARCH = 6;
-
-/** @param {number} v @param {number} lo @param {number} hi */
-const within = (v, lo, hi) => v >= lo && v <= hi;
 
 /**
  * 足（目の前 footDepth m）の矩形の手前の縁（FOOT_BACK）から先 ahead m までの、目から見た奥行きの範囲 [m]。
@@ -131,12 +124,7 @@ export function lookalikesOf(state, seen) {
   if (!culprit || !seen.has(culprit.id)) return 0;
   const dz = depthOf(state, culprit.z, culprit.x);
   if (dz <= 0 || dz > CLUE.range) return 0;
-  return state.people.filter(
-    (p) =>
-      seen.has(p.id) &&
-      within(p.z - culprit.z, LOOKALIKE.zMin, LOOKALIKE.zMax) &&
-      Math.abs(p.x - culprit.x) <= LOOKALIKE.x,
-  ).length;
+  return countNear(state.people, seen, culprit, LOOKALIKE);
 }
 
 /**
@@ -189,15 +177,26 @@ function knownState(state, brain) {
 }
 
 /**
- * 横位置 x の進路に、足の点の少し手前から先 ahead m（足の点から測る）までのウンコがないか（知っている物だけで判断）。
+ * 横位置 x の進路（足の点の少し手前から先 ahead m、足の点から測る）にあるウンコかどうかの判定を返す。
+ * @param {import('../src/core/types.js').WorldState} state
+ * @param {number} x [m]
+ * @param {number} ahead [m]
+ * @returns {(t: import('../src/core/types.js').TrailStamp) => boolean}
+ */
+const inLane = (state, x, ahead) => {
+  const { z } = state.player;
+  const [lo, hi] = footWindow(state.player, ahead);
+  return (t) => isFake(t) && within(t.z - z, lo, hi) && Math.abs(t.x - x) < LANE_HALF;
+};
+
+/**
+ * 横位置 x の進路に、ウンコがないか（知っている物だけで判断）。
  * @param {import('../src/core/types.js').WorldState} state
  * @param {number} x [m]
  * @param {number} ahead [m]
  */
 function laneClear(state, x, ahead) {
-  const { z } = state.player;
-  const [lo, hi] = footWindow(state.player, ahead);
-  return !state.trail.some((t) => isFake(t) && within(t.z - z, lo, hi) && Math.abs(t.x - x) < LANE_HALF);
+  return !state.trail.some(inLane(state, x, ahead));
 }
 
 /**
@@ -241,11 +240,7 @@ function dodgeDir(state, trailX, lookAhead) {
  * @param {number} lookAhead
  */
 function dodgeAction(s, lookAhead) {
-  const { z, targetX } = s.player;
-  const [lo, hi] = footWindow(s.player, lookAhead);
-  const ahead = s.trail
-    .filter((t) => isFake(t) && within(t.z - z, lo, hi) && Math.abs(t.x - targetX) < LANE_HALF)
-    .sort((a, b) => a.z - b.z)[0];
+  const ahead = s.trail.filter(inLane(s, s.player.targetX, lookAhead)).sort((a, b) => a.z - b.z)[0];
   return ahead ? { type: 'sidestep', dir: dodgeDir(s, ahead.x, lookAhead) } : null;
 }
 
@@ -283,13 +278,14 @@ function reaction(state, bot, rnd) {
     const pick = itemAction(state, bot, rnd);
     return pick ? { actions: [pick], dodged: false } : null;
   }
-  rnd(); // 旧 seekRate の乱数（ピント廃止後は使わないが、乱数の並びを保つ）
+  // 旧 seekRate の乱数を引く空の1回。消すと乱数の並びが変わり、tune のゴールデン値が変わるので残す
+  rnd();
   const missed = rnd() < bot.missRate;
   return { actions: missed ? [] : [dodge], dodged: !missed };
 }
 
 /**
- * 足の前後の方針（paceRate で使うときだけ呼ぶ）。追っている犯人が届く距離の手前より遠く、3m 以内に進路の跡がなければ、
+ * 足の前後の方針（paceRate で使うときだけ呼ぶ）。追っている犯人が PACE_FAR より遠く、3m 以内に進路の跡がなければ、
  * 前へ出す（速く・遠くへ）。1.5m 以内によける跡があれば引く（遅く・余裕を作る）。それ以外は基準（0）に戻す。
  * 追っていなければ犯人は見ないので、跡だけで判断する。
  * @param {import('../src/core/types.js').WorldState} state 知っている物だけを持つ状態
@@ -298,8 +294,7 @@ function reaction(state, bot, rnd) {
  */
 export function paceAction(state, tracking) {
   const culprit = tracking ? state.people.find((p) => p.kind === 'culprit') : undefined;
-  const far =
-    culprit !== undefined && depthOf(state, culprit.z, culprit.x) > focusReach(0, FOOT.range) - PACE_MARGIN;
+  const far = culprit !== undefined && depthOf(state, culprit.z, culprit.x) > PACE_FAR;
   const x = state.player.targetX;
   if (far && laneClear(state, x, PACE_CLEAR_AHEAD)) return { type: 'footTo', offset: FOOT.range };
   if (!laneClear(state, x, PACE_NEAR)) return { type: 'footTo', offset: -FOOT.range };
@@ -314,14 +309,13 @@ export function paceAction(state, tracking) {
 const paceOn = (bot, brain) => bot.paceRate > 0 && brain.rnd() < bot.paceRate;
 
 /**
- * 反応とは別の、犯人へ焦点を合わせる Action と足の Action（それぞれ focusRate・paceRate の確率。0 なら乱数を引かず空）。
+ * 反応とは別の、足の Action（paceRate の確率。0 なら乱数を引かず空）。
  * @param {import('../src/core/types.js').WorldState} known 知っている物だけを持つ状態
- * @param {import('../src/core/types.js').WorldState} state
  * @param {typeof DEFAULT_BOT} bot
  * @param {ReturnType<typeof createBrain>} brain
  * @returns {import('../src/core/types.js').Action[]}
  */
-function extraActions(known, state, bot, brain) {
+function extraActions(known, bot, brain) {
   const pace = paceOn(bot, brain) ? paceAction(known, brain.tracking) : null;
   return pace ? [pace] : [];
 }
@@ -341,7 +335,7 @@ export function reactFrame(state, kind, bot, brain) {
   if (brain.last !== undefined && state.time - brain.last < bot.reactionSec) return [];
   const known = knownState(state, brain);
   const r = reaction(known, bot, brain.rnd);
-  const actions = [...(r ? r.actions : []), ...extraActions(known, state, bot, brain)];
+  const actions = [...(r ? r.actions : []), ...extraActions(known, bot, brain)];
   if (actions.length === 0) return [];
   brain.last = state.time;
   if (r?.dodged) brain.sidestepTimes.push(state.time);

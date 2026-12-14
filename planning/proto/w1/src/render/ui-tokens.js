@@ -30,7 +30,7 @@ export const TYPE = Object.freeze({
   hero: { size: 96, weight: 400, family: 'display' }, // 特大（カウントの数字）
   display: { size: 40, weight: 400, family: 'display' }, // 結果の見出し
   title: { size: 28, weight: 400, family: 'display' }, // 結果の数字（点数・ラウンド）
-  value: { size: 24, weight: 400, family: 'display' }, // タイマー・ピントの数字
+  value: { size: 24, weight: 400, family: 'display' }, // タイマー・残り秒の数字
   body: { size: 16, weight: 500, family: 'ui' }, // 説明・案内
   bodyBold: { size: 16, weight: 700, family: 'ui' },
   label: { size: 13, weight: 500, family: 'ui' }, // ラベル・目盛り
@@ -79,7 +79,7 @@ export const FONT_CSS_URL =
 export const HUD_ZONE = Object.freeze({ top: THUMB_ZONE_TOP, height: SCREEN.height - THUMB_ZONE_TOP });
 
 /**
- * 操作域の 3 つの縦の列（左：情報、中：足の位置、右：ピントのリング）。x と幅 [px]。左右の余白は MARGIN。
+ * 操作域の 3 つの縦の列（左：情報、中：足の位置、右：速さのリング）。x と幅 [px]。左右の余白は MARGIN。
  * 左 184 ＋ 中 36 ＋ 右 138 ＝ 358（画面の幅 390 − 余白 16×2）
  */
 export const HUD_COLUMNS = Object.freeze({

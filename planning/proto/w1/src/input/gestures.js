@@ -26,7 +26,7 @@ function leverAction(state, dyPx) {
 }
 
 /**
- * 押してから離すまでの動き（dx, dy）の分類。DOM は使わない。
+ * 押してから離すまでの動き（dx, dy）の分類。DOM は使わない。'focus' は縦の動き（名前は焦点時代の名残。縦は領域で足の前後かレバーになる）。
  * @param {number} dx
  * @param {number} dy
  * @returns {'focus' | 'left' | 'right' | 'tap'}

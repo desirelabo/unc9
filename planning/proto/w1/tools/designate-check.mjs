@@ -1,6 +1,6 @@
 // 指名モードの検証（模擬プレイヤー）。同じシード・同じ調整値で、従来ルール（見抜きの累計が満ちたら即クリア）と
 // 指名ルール（残り designateSeconds 秒から指名して、時間 0 で判定）のクリア率を比べる。
-//   node tools/designate-check.mjs [seed 数=40] [focusRate=0.5]
+//   node tools/designate-check.mjs [seed 数=40]
 // 環境変数 STEP_LIMIT・ITEM_GOAL・CROWD_COUNT・DESIGNATE_SECONDS で、既定の調整値を上書きできる（未指定なら既定のまま）。
 // 指名の方針：手がかり（clue）が noticeRatio × clueSeconds に達していたら犯人を指名（気づいた）。
 // 達していなければ、見えている人から当てずっぽうに指名する。
@@ -14,9 +14,8 @@ import { viewOf } from './tune-vis.mjs';
 
 const tg = JSON.parse(readFileSync(new URL('./tune-targets.json', import.meta.url), 'utf8'));
 const N = Number(process.argv[2] ?? 40);
-const focusRate = Number(process.argv[3] ?? 0.5);
 const DT = 1 / 30;
-const bot = { ...DEFAULT_BOT, ...tg.bot, focusRate };
+const bot = { ...DEFAULT_BOT, ...tg.bot };
 
 /** 指名する人の id。気づいていれば犯人、そうでなければ見えている人から当てずっぽう（いなければ -1） */
 function choose(s, noticed, rnd) {
@@ -66,7 +65,7 @@ for (const [env, key] of [
   if (process.env[env] !== undefined) base[key] = Number(process.env[env]);
 }
 console.log(`stepLimit ${base.stepLimit}・itemGoal ${base.itemGoal}・crowdCount ${base.crowdCount}`);
-console.log(`シード ${N} 件・focusRate ${focusRate}・roundSeconds ${base.roundSeconds}`);
+console.log(`シード ${N} 件・roundSeconds ${base.roundSeconds}`);
 run('従来（見抜き満了で即クリア）', { ...base, designateSeconds: 0 }, 1);
 run('指名・気づき 25% で当てる', base, 0.25);
 run('指名・気づき 50% で当てる', base, 0.5);

@@ -31,7 +31,7 @@
 
 ```
 入力（pointer / wheel）──► Action ──► core/update.js ──► 新しい WorldState ──► render
-                                     │  1. Action を反映（焦点・指名）
+                                     │  1. Action を反映（速さ・足・よけ・指名）
                                      │  2. sim.advance（移動・跡）
                                      │  3. rules.evaluateRound（勝敗）
 ```

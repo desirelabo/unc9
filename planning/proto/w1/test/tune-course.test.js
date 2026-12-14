@@ -97,7 +97,7 @@ describe('模擬プレイヤーの判断（tools/tune-bot.mjs）：ウンコを�
     people,
     trail,
   });
-  const bot = { lookAhead: 2, reactionSec: 0.6, missRate: 0, seekRate: 0, readRate: 1 };
+  const bot = { lookAhead: 2, reactionSec: 0.6, missRate: 0, readRate: 1 };
   const brainFor = () => createBrain(1);
 
   it('本物へ寄る先の段に、先のウンコがあるときは寄らない（空いているときは寄る）', () => {
@@ -166,7 +166,7 @@ describe('模擬プレイヤーは見えた物だけで判断し、一度見え�
     people: [hider],
     trail: [fake(1.2, 0)],
   });
-  const bot = { lookAhead: 2, reactionSec: 0.6, missRate: 0, seekRate: 0, readRate: 1 };
+  const bot = { lookAhead: 2, reactionSec: 0.6, missRate: 0, readRate: 1 };
 
   it('人に隠れているウンコは、見えたことがなければよけない', () => {
     expect(reactFrame(hiddenState(5), 'dodger', bot, createBrain(1))).toEqual([]);
