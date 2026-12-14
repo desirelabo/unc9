@@ -51,22 +51,6 @@ describe('足の位置で踏む（目の前 FOOT.ahead m の床）', () => {
     expect(advance(at(1.0), 0, T).player.stepped).toBe(0);
     expect(advance(at(FOOT.ahead + FOOT.range), 0, T).player.stepped).toBe(1);
   });
-
-  it('(e) 見抜き（clue）の増え方は footOffset によらず同じ', () => {
-    const dt = 0.1;
-    const culpritAt = (footOffset) => {
-      const b = base();
-      return {
-        ...b,
-        people: [{ id: 0, kind: 'culprit', x: 0, z: 3, speed: 0 }],
-        player: { ...b.player, focus: 3, footOffset, footTarget: footOffset },
-      };
-    };
-    const near = advance(culpritAt(0), dt, T).player.clue;
-    const far = advance(culpritAt(FOOT.range), dt, T).player.clue;
-    expect(near).toBeCloseTo(dt, 9);
-    expect(far).toBeCloseTo(near, 9);
-  });
 });
 
 describe('踏む判定は足の矩形（FOOTPRINT：奥行き ±depthHalf・横 ±halfWidth）', () => {

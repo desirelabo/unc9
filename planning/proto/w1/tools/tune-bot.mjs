@@ -1,14 +1,19 @@
 // 模擬プレイヤー（dodger）の判断。人の遊び方を模す：近い擬態物（ウンコ）は進路から外れてよけ、
 // 本物は進路が安全なときだけ寄る。判断は「見えている物」だけで行う（人に隠れた物は知らない）。
 // 一度見えた物は、隠れてから ITEM_MEMORY_SEC 秒のあいだは覚えている。
-// 犯人探し：見えている犯人が CLUE.range 以内にいれば、findRate ÷（犯人の周りで見えている紛らわしい人の数）の確率で見つけ、
+// 犯人探し：見えている犯人が VIEW_RANGE 以内にいれば、findRate ÷（犯人の周りで見えている紛らわしい人の数）の確率で見つけ、
 // 見失う（人に隠れる）まで追い続ける。人が多いほど紛れて見つけにくい（群衆の人数＝見抜きの難しさ）。
 // 乱数は createBrain が作る rnd だけを使う（同じシードなら同じ結果）。
-import { CLUE, FOOT, FOOTPRINT, REAL_ITEM, SIDESTEP } from '../src/core/constants.js';
+import { FOOT, FOOTPRINT, REAL_ITEM, SIDESTEP } from '../src/core/constants.js';
 import { footDepth } from '../src/core/foot.js';
 import { toCamera } from '../src/core/course.js';
 import { createRng } from '../src/core/state.js';
 import { countNear, viewOf, within } from './tune-vis.mjs';
+
+/** 犯人探し・見分けの範囲 [m]（旧 CLUE.range） */
+const VIEW_RANGE = 5;
+/** 本物が見分けられるピントのずれ [ディオプター]（旧 CLUE.maxDiopter） */
+const SHARP_DIOPTER = 0.06;
 
 /**
  * 'dodger' の既定（tune-targets.json の bot で上書きする）。missRate：よけ損なう確率、
@@ -115,7 +120,7 @@ export function recognizes(t, brain) {
 const idOf = (t) => `${t.bornAt}:${t.x}:${t.z}`;
 
 /**
- * 犯人の周り（LOOKALIKE）で見えている人の数（犯人を含む）。犯人が見えていない・CLUE.range より遠ければ 0。
+ * 犯人の周り（LOOKALIKE）で見えている人の数（犯人を含む）。犯人が見えていない・VIEW_RANGE より遠ければ 0。
  * @param {import('../src/core/types.js').WorldState} state
  * @param {Set<number>} seen 隠れていない人の id
  */
@@ -123,7 +128,7 @@ export function lookalikesOf(state, seen) {
   const culprit = state.people.find((p) => p.kind === 'culprit');
   if (!culprit || !seen.has(culprit.id)) return 0;
   const dz = depthOf(state, culprit.z, culprit.x);
-  if (dz <= 0 || dz > CLUE.range) return 0;
+  if (dz <= 0 || dz > VIEW_RANGE) return 0;
   return countNear(state.people, seen, culprit, LOOKALIKE);
 }
 
@@ -245,7 +250,7 @@ function dodgeAction(s, lookAhead) {
 }
 
 /**
- * 焦点が合っている（焦点とのずれが CLUE.maxDiopter 以下の）本物のうち一番近いものへ、readRate の確率で寄る Action。
+ * 焦点が合っている（焦点とのずれが SHARP_DIOPTER 以下の）本物のうち一番近いものへ、readRate の確率で寄る Action。
  * 寄る先の段に、先 lookAhead m の間ウンコがないときだけ寄る（踏みに行かない）。
  * @param {import('../src/core/types.js').WorldState} state
  * @param {{ lookAhead: number, readRate: number }} bot
@@ -253,7 +258,7 @@ function dodgeAction(s, lookAhead) {
  */
 function itemAction(state, bot, rnd) {
   const sharp = (dz) =>
-    within(dz, MIN_AHEAD, REAL_ITEM.aheadMax) && Math.abs(1 / dz - 1 / state.player.focus) <= CLUE.maxDiopter;
+    within(dz, MIN_AHEAD, REAL_ITEM.aheadMax) && Math.abs(1 / dz - 1 / state.player.focus) <= SHARP_DIOPTER;
   const near = state.trail
     .filter((t) => t.fake === false)
     .map((t) => ({ x: t.x, dz: depthOf(state, t.z, t.x) }))

@@ -59,7 +59,6 @@
  * @property {-1 | 0 | 1} steer  横のキーを押している向き（0＝押していない）
  * @property {number} footOffset 足の前後のずれ [m]（前が正、±FOOT.range）。踏む判定の点は目の前 FOOT.ahead + footOffset（foot.js の footDepth）
  * @property {number} footTarget 足が向かっている前後のずれ [m]。footOffset はここへ FOOT.speed で近づく
- * @property {number} clue     犯人の足元にピントを合わせ続けた累計時間 [s]（clueSeconds に達すると「見抜いた」）
  * @property {number} slowUntil  ウンコを踏んだ減速が終わる時刻 [s]（time がこれ未満の間は減速。0＝減速なし）
  * @property {number} pickedAt    最後に本物を拾った時刻 [s]（-1＝まだ）。手応えの表示に使う
  * @property {number} pickedPoints 最後に拾った本物の点数
@@ -89,7 +88,7 @@
 /**
  * @typedef {object} Score
  * @property {boolean | null} caught  結果（true＝次のラウンドへ進める、false＝ゲームオーバー、null＝プレイ中）
- * @property {boolean | null} spotted 犯人の靴底の欠けを見抜いたか（player.clue >= clueSeconds。null＝プレイ中）
+ * @property {boolean | null} spotted 犯人の靴底の欠けを見抜いたか（時間切れの時点で指名した人が犯人。null＝プレイ中）
  * @property {number} points  本物の物体を拾って得た点数
  * @property {number} items  このラウンドで本物の物体を拾った数（itemGoal 個以上で歩く速さが BOOST.factor 倍になる）
  * @property {'spotted' | 'escaped' | 'stepped' | null} reason  終わった理由（見抜いた／取り逃がし（時間切れ）／踏みすぎ。null＝プレイ中）
@@ -129,12 +128,11 @@
  * @property {number} printStride 犯人の跡の歩幅 [m]（歩いた距離ごとに 1 歩ぶんの跡を作る。小さいほど跡が密）
  * @property {number} blurStrength  ぼかしの強さ [px/ディオプター]（1/距離 の差が 1 のときのぼかし量。例：焦点 1m で 2m 先は strength/2 px）
  * @property {number} roundSeconds  制限時間 [s]。これだけよけ続けると犯人に追いつく
- * @property {number} designateSeconds  残りこの秒数から「犯人を指名する」モードに入る（0＝指名なし＝見抜けば即クリアの従来ルール）。指名して確定した人が犯人なら、時間が 0 になった時点でクリア
+ * @property {number} designateSeconds  残りこの秒数から「犯人を指名する」モードに入る。指名して確定した人が犯人なら、時間が 0 になった時点でクリア
  * @property {number} stepLimit     ウンコ（跡）をこの回数踏むと失敗（ライブウンコ５の既定は 1＝踏んだら即アウト）
  * @property {number} culpritSway  犯人が進路の左右に揺れる幅 [m]（大きいほど跡が自分の進路から外れる）
  * @property {number} crowdWidth   群衆が歩く帯の横幅 [m]（狭いほど犯人の近くに人が集まり紛らわしい）
  * @property {number} curviness  ホームの曲がり具合（0＝まっすぐ、1＝半径 10〜15m・30〜45° のカーブ）
- * @property {number} clueSeconds  犯人にピントを合わせ続けてこの累計秒数に達すると「見抜いた」になる [s]
  * @property {number} crowdWander  群衆が左右にふらつく幅 [m]（0＝まっすぐ歩く。犯人は culpritSway で揺れる）
  * @property {number} bodyChaos  人の体の振る舞い（立ち止まる・かがむ・傾く）の多さ（0＝ずっと普通に歩く。body.js の bodyPose）。群衆と犯人に同じく効く
  * @property {number} crowdNear    群衆のうち、ゆっくり歩く（プレイヤーより遅い）人の割合（0〜1）。プレイヤーが追いつき、目の前で床の物に被さる

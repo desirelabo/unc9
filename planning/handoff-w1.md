@@ -1,5 +1,10 @@
 # W1「ピント」引き継ぎメモ（2026-12-14・ライブウンコ11へ。10 の内容は下）
 
+## ライブウンコ11・旧ルール clue の撤去（完了）
+
+- player.clue・clueGain・CLUE・clueSeconds・指名なしモード（designateSeconds 0）・HUD の見抜きゲージ・spotted 音・designate-check.mjs を撤去。音楽の緊張度は「経過時間の割合＋点数」。tunables の designateSeconds の下限は 5。
+- 残り：tune-bot.mjs は VIEW_RANGE 5・SHARP_DIOPTER 0.06 を自前の定数にした（ピントが自動なので意味は薄い。模擬プレイヤーの指名とブレーキ方針を足すとき整理）。result.js・designate.js の `designateSeconds > 0` は防御として残してある。AIS-30 の追加案（219 行ちょうどのファイル分割、focusTick→leverTick の改名）は未着手。tasks/_.json の owns に新しい sim-_.test.js は未登録。
+
 ## ライブウンコ11：ピントを速さレバーに替えた（未公開・v23 は旧仕様のまま）
 
 - ピント操作を廃止。操作域のリング（縦ドラッグ・↑↓キー）は「速さレバー」（`player.speedLevel`、`BRAKE.min` 0.1〜1、Action `speedTo`）。速さ＝ min(踏んだあとの減速, レバー) × 足 × BOOST。ピントは sim が近い前の人に自動で合わせる（ぼかしの見た目だけ）。

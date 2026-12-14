@@ -31,7 +31,6 @@ export const DEFAULT_TUNABLES = Object.freeze({
   stepLimit: 5,
   culpritSway: 1.45,
   crowdWidth: 2.6,
-  clueSeconds: 24,
   curviness: 1,
   crowdWander: 0.5,
   bodyChaos: 0.7,
@@ -91,10 +90,6 @@ export const FOCUS = Object.freeze({ min: 0.8, max: 12 });
 
 /** 速さレバー（旧ピントのリング）。min は下げられる速さの下限（基準速さに対する倍率）。0.1 ならほぼ止まる（0.3 だと抜き返しを待つ時間が 25 秒を超えることがあった）。fullPx は下端〜上端を指でなぞる距離 [px]（HUD のリングの長さ） */
 export const BRAKE = Object.freeze({ min: 0.1, fullPx: 152 });
-
-/** 見抜き：犯人が目からこの距離以内 [m] で、焦点とのずれ |1/犯人の距離 − 1/焦点| がこの値以下 [ディオプター] のあいだ player.clue が増える。
- * ぼけの強さ（blurStrength）に左右されないよう、ぼけ量ではなくディオプターで判定する */
-export const CLUE = Object.freeze({ range: 5, maxDiopter: 0.06 });
 
 /** 既定のコース（まっすぐなホーム）。どこまでも直線が続く
  * @type {import('./types.js').Course} */

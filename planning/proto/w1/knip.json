@@ -7,7 +7,6 @@
     "tools/golden.mjs",
     "tools/sound-meter.mjs",
     "tools/shot.mjs",
-    "tools/designate-check.mjs",
     "tools/fps.mjs",
     "tools/verify-quiet.mjs"
   ],

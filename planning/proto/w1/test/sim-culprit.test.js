@@ -1,6 +1,6 @@
-// 犯人の振る舞い（core/sim.js）：制限時間の終わりに CATCH_GAP へ届く速さ、見抜きの累計、自分の進路へ寄ってくる横の動き。
+// 犯人の振る舞い（core/sim.js）：制限時間の終わりに CATCH_GAP へ届く速さ、自分の進路へ寄ってくる横の動き。
 import { describe, expect, it } from 'vitest';
-import { CATCH_GAP, CLUE, DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
+import { CATCH_GAP, DEFAULT_TUNABLES, SIDESTEP } from '../src/core/constants.js';
 import { advance } from '../src/core/sim.js';
 import { createInitialState } from '../src/core/state.js';
 
@@ -54,34 +54,23 @@ describe('犯人の接近（制限時間の終わりに CATCH_GAP へ届く）',
   });
 });
 
-describe('見抜きの累計（犯人の足元にピントが自動で合う）', () => {
-  // テスト内の調整値は固定する（DEFAULT_TUNABLES の数値に依存しない）
+describe('自動ピント（犯人の足元に合う）', () => {
   const T = { ...DEFAULT_TUNABLES, crowdCount: 1, blurStrength: 5, roundSeconds: 60 };
   const dt = 0.1;
-  /** 犯人を1人だけ置き、プレイヤーは原点・焦点 focus で待つ状態 */
-  const withCulprit = (culpritZ, focus) => {
+  /** 犯人を1人だけ置き、プレイヤーは原点で待つ状態 */
+  const withCulprit = (culpritZ) => {
     const b = createInitialState(12, T);
     return {
       ...b,
       people: [{ id: 0, kind: 'culprit', x: 0, z: culpritZ, speed: 0 }],
       trail: [],
-      player: { ...b.player, x: 0, z: 0, targetX: 0, focus, clue: 0 },
+      player: { ...b.player, x: 0, z: 0, targetX: 0, focus: 12 },
     };
   };
 
-  it('焦点を犯人の距離に合わせて進めると clue が増える', () => {
-    const next = advance(withCulprit(3, 3), dt, T);
-    expect(next.player.clue).toBeCloseTo(dt, 9);
-  });
-
   it('ピントは自動：いちばん近い前の人（ここでは犯人）に合う', () => {
-    const next = advance(withCulprit(3, 12), dt, T);
+    const next = advance(withCulprit(3), dt, T);
     expect(next.player.focus).toBeCloseTo(3, 0);
-  });
-
-  it('犯人が CLUE.range より遠いと clue は増えない', () => {
-    const next = advance(withCulprit(CLUE.range + 1, CLUE.range + 1), dt, T);
-    expect(next.player.clue).toBe(0);
   });
 });
 

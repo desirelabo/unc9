@@ -2,13 +2,13 @@
 // 変更のたびに新しいオブジェクトで onChange を呼ぶ（initial は書き換えない）。
 import { clampTunable, formatTunables, TUNABLE_KEYS, TUNABLE_RANGES } from '../core/tunables.js';
 
-/** つまみを出す項目（見抜きの秒数は勝敗に使わないので出さない） */
-const SLIDER_KEYS = TUNABLE_KEYS.filter((k) => k !== 'clueSeconds');
+/** つまみを出す項目 */
+const SLIDER_KEYS = TUNABLE_KEYS;
 
 /** @typedef {import('../core/types.js').Tunables} Tunables */
 /** @typedef {keyof Tunables} TunableKey */
 
-/** 調整値の日本語の名前（パネルの表示用。書き出す文字列の名前は英字のまま）。つまみを出さない項目（clueSeconds）は名前を持たない */
+/** 調整値の日本語の名前（パネルの表示用。書き出す文字列の名前は英字のまま） */
 /** @type {Readonly<Partial<Record<TunableKey, string>>>} */
 const LABELS = Object.freeze({
   crowdCount: '人の数',

@@ -1,7 +1,7 @@
 // 【T5 担当】群衆の移動・跡の生成・踏んだ判定（純粋関数）。
 // 引数の状態は書き換えず、新しい状態を返す。
 import { advanceAlong, toCamera } from './course.js';
-import { BOOST, CLUE, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
+import { BOOST, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
 import { FOCUS, FOOT, FOOTPRINT } from './constants.js';
 import { speedFactor } from './pace.js';
 import { bodyPose } from './body.js';
@@ -66,7 +66,7 @@ export function advance(state, dt, tunables) {
   return {
     ...state,
     time,
-    player: { ...player, clue: player.clue + clueGain(state.course, people, player, dt) },
+    player,
     people: recycleBehind(people, player.z, rnd, tunables.crowdWidth),
     ...crossingPatch(state, time, player.z, tunables),
     trail: [...trail, ...items].filter((t) => t.z > player.z - BEHIND_LIMIT),
@@ -132,23 +132,6 @@ function moveCrowd(people, dt, state, tunables) {
           x: wanderX(p, { seed: state.seed, t: state.time, dt }, tunables.crowdWander),
         };
   });
-}
-
-/**
- * 犯人が目から CLUE.range m 以内にいて、焦点とのずれが CLUE.maxDiopter 以下なら dt を返す（移動後の位置で判定）。
- * 壁や手前の人に隠れていても判定は変わらない（仕様）。HUD の札は犯人が後ろにいるときだけ出る。
- * @param {import('./types.js').Course} course
- * @param {import('./types.js').Person[]} people 移動後の人
- * @param {{ x: number, z: number, focus: number }} player 移動後のプレイヤー
- * @param {number} dt [s]
- * @returns {number} 0 または dt
- */
-function clueGain(course, people, player, dt) {
-  const culprit = people.find((p) => p.kind === 'culprit');
-  if (!culprit) return 0;
-  const dz = toCamera(course, { s: player.z, x: player.x }, culprit.z, culprit.x).dz;
-  if (dz <= 0 || dz > CLUE.range) return 0;
-  return Math.abs(1 / dz - 1 / player.focus) <= CLUE.maxDiopter ? dt : 0;
 }
 
 /**
