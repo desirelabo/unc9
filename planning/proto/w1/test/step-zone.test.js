@@ -4,22 +4,7 @@ import { FOOTPRINT } from '../src/core/constants.js';
 import { footDepth } from '../src/core/foot.js';
 import { project } from '../src/core/perspective.js';
 import { drawStepZone, stepZoneCorners } from '../src/render/step-zone.js';
-
-/** 呼ばれた描画命令（名前と引数）を記録する偽の 2D 文脈 */
-function recorder() {
-  const calls = [];
-  const ctx = new Proxy(
-    { filter: 'none' },
-    {
-      get: (t, k) => (k in t ? t[k] : (...args) => calls.push([k, ...args.map(String)])),
-      set: (t, k, v) => {
-        t[k] = v;
-        return true;
-      },
-    },
-  );
-  return { calls, ctx };
-}
+import { proxyRecorder } from './helpers/fake-ctx.js';
 
 describe('step-zone.js（踏む範囲の輪郭）', () => {
   it('(e) 4 隅は、判定の矩形の 4 隅（横 ±halfWidth・奥行き footDepth ± depthHalf）の床の透視と一致する', () => {
@@ -47,7 +32,7 @@ describe('step-zone.js（踏む範囲の輪郭）', () => {
   });
 
   it('描くと閉じた輪郭を 1 本だけ描く（塗りはしない）', () => {
-    const rec = recorder();
+    const rec = proxyRecorder();
     drawStepZone(rec.ctx, { footOffset: 0 });
     const names = rec.calls.map(([name]) => name);
     expect(names.filter((n) => n === 'moveTo')).toHaveLength(1);

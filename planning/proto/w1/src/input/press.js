@@ -1,5 +1,6 @@
 // 【T65 担当】押しの扱いのうち、領域（ゲーム画面／操作域）・足の前後・焦点の計算と W/S キー。DOM の出来事は受け取らず、数値と Action だけを扱う。
 import { FOCUS, FOOT, THUMB_ZONE_TOP } from '../core/constants.js';
+import { clamp } from '../core/math.js';
 
 /** ゲーム画面の縦ドラッグで足が動く速さ：300px で 1m（75px で 0.25m） */
 export const FOOT_DRAG_PX_PER_M = 300;
@@ -22,7 +23,7 @@ function regionOf(sy) {
  */
 export function focusScaled(focus, dyPx, pxPerEfold) {
   const next = focus * Math.exp(-dyPx / pxPerEfold);
-  return Math.min(FOCUS.max, Math.max(FOCUS.min, next));
+  return clamp(next, FOCUS.min, FOCUS.max);
 }
 
 /**

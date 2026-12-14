@@ -57,6 +57,7 @@ function drawFaces(ctx, state, items, nowMs) {
     ctx,
     resultFaceItems({
       seed: state.seed,
+      round: state.score.round,
       pickId: state.player.pick,
       culpritId: culpritIdOf(state.people),
       verdict,

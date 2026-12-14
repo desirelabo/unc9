@@ -3,6 +3,7 @@
 import { CORRIDOR } from './constants.js';
 import { crosserDone, crossersBetween, crosserStart, stepCrosser } from './crossers.js';
 import { wallsAt } from './course.js';
+import { hash01 } from './rand.js';
 
 /** 横断者の id の起点（群衆の id と重ならないようにする） */
 const ID_BASE = 100000;
@@ -15,18 +16,6 @@ export const OPENING = Object.freeze({ gapMin: 12, gapMax: 20, width: 2, height:
 const SALT_OPENING = Object.freeze({ left: 11, right: 17 });
 /** 横断者を出す口は、プレイヤーよりこれ以上前にあるものだけ [m]（真横や後ろの口から湧かせない） */
 const OPENING_AHEAD_MIN = 3;
-
-/**
- * seed・番号・塩から決まる 0 以上 1 未満の決定的な乱数
- * @param {number} seed
- * @param {number} k
- * @param {number} salt
- * @returns {number}
- */
-function hash01(seed, k, salt) {
-  const v = Math.sin(k * 12.9898 + seed * 78.233 + salt * 37.719) * 43758.5453;
-  return v - Math.floor(v);
-}
 
 /**
  * 片側の壁の口の中心の奥行き（弧長）を、手前から to まで返す。隣の口との間隔は 12〜20m で、seed と左右で決まる。
@@ -42,7 +31,7 @@ export function openingCenters(seed, side, to) {
   const out = [];
   let z = 0;
   for (let k = 0; ; k++) {
-    z += OPENING.gapMin + (OPENING.gapMax - OPENING.gapMin) * hash01(seed, k, salt);
+    z += OPENING.gapMin + (OPENING.gapMax - OPENING.gapMin) * hash01(k, seed, salt);
     if (!(z <= to)) return out;
     out.push(z);
   }

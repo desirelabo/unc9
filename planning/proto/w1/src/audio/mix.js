@@ -3,6 +3,7 @@
 import { SLOW } from '../core/constants.js';
 import { toCamera, zoneAt } from '../core/course.js';
 import { blurForDepth } from '../core/focus.js';
+import { clamp01 } from '../core/math.js';
 
 /**
  * 音の 1 帯。cutoffHz はローパスの境目 [Hz]、gain は音量（0〜1）。
@@ -39,15 +40,6 @@ const TENSION_SECONDS = 10;
 const GAIN = Object.freeze({ base: 0.5, perPerson: 0.1 });
 /** 横断者の足音：この距離 [m] で重みが半分になる（近いほど 1 に近く、遠いほど 0 に近い） */
 const CROSSER_HALF_DISTANCE = 4;
-
-/**
- * 0〜1 に収める。
- * @param {number} v
- * @returns {number}
- */
-function clamp01(v) {
-  return Math.min(1, Math.max(0, v));
-}
 
 /**
  * ぼけ量 [px] をローパスの境目 [Hz] に変える（対数で補間する。耳は周波数を対数で感じるため）。

@@ -15,27 +15,11 @@ import {
 } from '../src/render/crystal.js';
 import { CLOUD_FILL, FLOAT_INK } from '../src/render/item-windows.js';
 import '../src/render/item.js'; // 結晶の絵の登録（作り置きの名前）を読み込む
-
-/** 呼ばれた描画命令（名前と引数）と、設定された値（set）を記録する偽の 2D 文脈。戻り値は使わない前提 */
-function recorder() {
-  const calls = [];
-  const ctx = new Proxy(
-    { filter: 'none' },
-    {
-      get: (t, k) => (k in t ? t[k] : (...args) => calls.push([k, ...args.map(String)])),
-      set: (t, k, v) => {
-        t[k] = v;
-        calls.push(['set', k, String(v)]);
-        return true;
-      },
-    },
-  );
-  return { calls, ctx };
-}
+import { proxyRecorder } from './helpers/fake-ctx.js';
 
 /** 結晶の絵を 1 つ描いたときの記録 */
 function paintLog(kind, fake, frame, level) {
-  const rec = recorder();
+  const rec = proxyRecorder({ recordSets: true });
   paintCrystal(rec.ctx, level, { kind, fake, frame, stage: stageOfLevel(level) });
   return rec.calls;
 }
@@ -165,7 +149,7 @@ describe('絵の段と作り置きの上限', () => {
     }
     expect(new Set(variants.map((v) => crystalSpriteKind(v.kind, v.fake, v.f, v.level))).size).toBe(256);
     const makeCanvas = () => {
-      const rec = recorder();
+      const rec = proxyRecorder({ recordSets: true });
       return { width: 1, height: 1, getContext: () => rec.ctx };
     };
     const cache = createSpriteCache(makeCanvas, 300);

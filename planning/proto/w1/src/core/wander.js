@@ -2,10 +2,12 @@
 // 犯人は進路＋揺れ（sim.js の culpritSway）へゆっくり寄る（driftX）。
 // プレイヤーの横の動きは lateral（キーの押している向きと指の目標を、加速と減速をつけて追う）。
 import { SIDESTEP } from './constants.js';
+import { clamp } from './math.js';
+import { hash01 } from './rand.js';
 
 /** 横の位置を、よける範囲（minX〜maxX）の中に収める [m]
  * @param {number} x */
-const clampX = (x) => Math.min(SIDESTEP.maxX, Math.max(SIDESTEP.minX, x));
+const clampX = (x) => clamp(x, SIDESTEP.minX, SIDESTEP.maxX);
 
 /** 押している間の目標位置（targetX）。押している向きがあれば、keySpeed の速さでその向きへ動かす [m]
  * @param {{ targetX: number, steer?: number }} player @param {number} dt */
@@ -52,15 +54,6 @@ const WANDER_SLOW = Object.freeze({ min: 0.4, span: 0.6, share: 0.7 });
 const WANDER_FAST = Object.freeze({ min: 1.1, span: 0.7, share: 0.3 });
 
 /**
- * 人とシードから決まる 0〜1 の値（乱数の列を使わないので、他の乱数の結果を変えない）
- * @param {number} id @param {number} seed @param {number} salt
- */
-function hash01(id, seed, salt) {
-  const h = Math.sin(id * 12.9898 + seed * 78.233 + salt * 37.719) * 43758.5453;
-  return h - Math.floor(h);
-}
-
-/**
  * 群衆の 1 人の、ふらついた後の横位置。人ごとに周期と位相の違う 2 つの波を重ね、その時間の変化分だけ動かす。
  * 動きは時刻 t の関数の差なので、ふらつきだけなら元の位置から amp×2 より離れない（通路の外には出さない）。
  * @param {import('./types.js').Person} p
@@ -78,7 +71,7 @@ export function wanderX(p, when, amp) {
       return sum + w.share * Math.sin(omega * time + phase);
     }, 0);
   const x = p.x + amp * (wave(t + dt) - wave(t));
-  return Math.min(SIDESTEP.maxX, Math.max(SIDESTEP.minX, x));
+  return clampX(x);
 }
 
 /**
@@ -89,7 +82,7 @@ export function wanderX(p, when, amp) {
  * @param {number} dt [s]
  */
 export function driftX(x, aimX, dt) {
-  const target = Math.min(Math.max(aimX, SIDESTEP.minX), SIDESTEP.maxX);
+  const target = clampX(aimX);
   const gap = target - x;
   return x + Math.sign(gap) * Math.min(Math.abs(gap), CULPRIT_DRIFT * dt);
 }

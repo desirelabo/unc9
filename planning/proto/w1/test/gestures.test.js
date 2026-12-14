@@ -9,6 +9,7 @@ import {
   toScreenPoint,
 } from '../src/input/gestures.js';
 import { FOCUS, THUMB_ZONE_TOP } from '../src/core/constants.js';
+import { fakePointerCanvas, pointer } from './helpers/fake-dom.js';
 
 describe('classifyDrag（押して離すまでの動きの分類）', () => {
   it('右に 30px 以上で縦より大きければ right', () => {
@@ -147,17 +148,6 @@ describe('attachKeys（矢印キー）', () => {
   });
 });
 
-/** 押す・動かす・離すを模した偽のキャンバス（実際の描画はしない）。rect は縮小後の大きさ */
-function fakeCanvas(rect = { left: 0, top: 0, width: 390, height: 844 }) {
-  const canvas = new EventTarget();
-  canvas.getBoundingClientRect = () => rect;
-  canvas.setPointerCapture = () => {};
-  return canvas;
-}
-/** @param {string} type @param {number} x @param {number} y */
-const pointer = (type, x, y) =>
-  Object.assign(new Event(type), { button: 0, pointerId: 1, clientX: x, clientY: y });
-
 /** 指を押して、点 (x, y) まで動かす（離さない） */
 function moveTo(canvas, x, y) {
   canvas.dispatchEvent(pointer('pointermove', x, y));
@@ -167,7 +157,7 @@ describe('attachGestures（横の追従・軸の固定）', () => {
   /** @returns {{ canvas: EventTarget, sent: any[], detach: () => void }} */
   function setup(rect) {
     vi.stubGlobal('window', new EventTarget());
-    const canvas = fakeCanvas(rect);
+    const canvas = fakePointerCanvas(rect);
     const sent = [];
     const detach = attachGestures(
       canvas,

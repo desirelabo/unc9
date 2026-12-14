@@ -1,6 +1,7 @@
 // 自分の足跡を床に描く（state.prints。core/prints.js が作る）。'sole'＝靴底の跡（ヘリンボーンの溝を白く抜いたインク版）、'splat'＝ウンコを踏みつぶした跡（潰れた塊＋飛沫＋後ろへの引きずり）。
 // 床の物なのでぼかさない。奥ほど縦に潰す。絵は靴底の輪郭（SOLE）を単位（幅 1）にして描き、大きさ（px）は呼び出し側が決める。古さ・薄れは level と経過時間で決まる。
 import { CAMERA } from '../core/constants.js';
+import { createRng } from '../core/rand.js';
 import { GRAY } from './floor.js';
 import { projectOnCourse } from './people.js';
 
@@ -31,13 +32,7 @@ const SOLE = [
 
 /** 決定的な乱数（足跡の位置 z から作る。描くたびに同じ飛沫になる） @param {number} seed @returns {() => number} */
 function rngOf(seed) {
-  let a = Math.floor(seed * 1000) | 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  return createRng(Math.floor(seed * 1000) | 0);
 }
 
 /** 折れ点の列を、隣の中点を通る二次曲線で閉じた滑らかな輪郭にする（パスを作るだけ） @param {CanvasRenderingContext2D} ctx @param {number[][]} pts */

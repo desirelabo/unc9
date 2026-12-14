@@ -2,6 +2,7 @@
 // 描画の層（ui-layout-hud.js の hudLayout）へ渡す値だけを決める。状態は読むだけで、書き換えない。
 import { FOOT } from '../core/constants.js';
 import { focusHint } from '../core/focus-hint.js';
+import { clamp, clueRatio } from '../core/math.js';
 import { visibleCulpritDz } from '../core/visibility.js';
 
 /** 点数の数え上がり：拾ってから、表示の数字が前の値から今の値へ数え上がる時間 [s] */
@@ -22,17 +23,7 @@ export function countUp(state) {
   const value = Math.round(before + (player.pickedPoints * age) / COUNT_SECONDS);
   return { value, counting: true };
 }
-
-/**
- * 見抜きの割合（0〜1）。clue が clueSeconds に達したら 1。clueSeconds が 0 以下なら 1。
- * @param {number} clue 犯人にピントを合わせ続けた累計 [s]
- * @param {number} clueSeconds 見抜くのに必要な累計 [s]
- * @returns {number}
- */
-export function clueRatio(clue, clueSeconds) {
-  if (clueSeconds <= 0) return 1;
-  return Math.min(1, Math.max(0, clue / clueSeconds));
-}
+export { clueRatio };
 
 /**
  * 足の前後のずれを −1〜+1 に丸めた値（足の可動域 FOOT.range を 1 とする）
@@ -40,7 +31,7 @@ export function clueRatio(clue, clueSeconds) {
  * @returns {number}
  */
 function footRatio(footOffset) {
-  return Math.max(-1, Math.min(1, footOffset / FOOT.range));
+  return clamp(footOffset / FOOT.range, -1, 1);
 }
 
 /**

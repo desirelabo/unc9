@@ -2,7 +2,7 @@
 // ハズレ＝2 人（困った・悲しい／ニヤリ）、当たり＝犯人 1 人（驚き・ニヤリ）、指名なし＝犯人だけ。顔は seed と人の番号だけから作る（kind は犯人を探すためにだけ読む）。
 // 進み具合は純関数（経過秒を引数に取る）。最初に描いた時刻からの経過は resultElapsed が持つ（決定論でなくてよい）。
 import { expressionFor, faceOf } from '../core/face.js';
-import { faceItems } from './face-parts.js';
+import { cachedFaceItems } from './face-cache.js';
 import { motionProgress } from './motion-pref.js';
 import { rc as box } from './ui-parts.js';
 import { GRID, MOTION } from './ui-tokens.js';
@@ -53,10 +53,10 @@ const padTop = (s) => ({ x: s.x, y: s.y + PAD_TOP, w: s.w, h: s.h - PAD_TOP });
 
 /**
  * 結果の顔の描画リスト。slots に face-* が無ければ（verdict なしの結果）空
- * @param {{ seed: number, pickId: number, culpritId: number, verdict: 'correct' | 'wrong' | 'none' | undefined, slots: readonly DrawItem[], elapsed: number }} a
+ * @param {{ seed: number, round?: number, pickId: number, culpritId: number, verdict: 'correct' | 'wrong' | 'none' | undefined, slots: readonly DrawItem[], elapsed: number }} a
  * @returns {DrawItem[]}
  */
-export function resultFaceItems({ seed, pickId, culpritId, verdict, slots, elapsed }) {
+export function resultFaceItems({ seed, round = 0, pickId, culpritId, verdict, slots, elapsed }) {
   if (!verdict || culpritId < 0) return [];
   const missed = verdict === 'wrong';
   const plan = [
@@ -71,9 +71,15 @@ export function resultFaceItems({ seed, pickId, culpritId, verdict, slots, elaps
     const slot = /** @type {Slot | undefined} */ (slots.find((s) => s.kind === 'slot' && s.name === f.name));
     if (!slot) return [];
     const progress = faceProgress(elapsed, i, plan.length);
+    const expression = expressionFor(seed, f.id, f.outcome);
     return [
       box([slot.x, slot.y], [slot.w, slot.h], { fill: 'plate' }),
-      ...faceItems(faceOf(seed, f.id), expressionFor(seed, f.id, f.outcome), padTop(slot), progress),
+      ...cachedFaceItems(
+        { round: `${seed}:${round}`, seed, id: f.id, expression },
+        faceOf(seed, f.id),
+        padTop(slot),
+        progress,
+      ),
     ];
   });
 }

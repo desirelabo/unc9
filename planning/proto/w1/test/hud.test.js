@@ -4,36 +4,19 @@ import { drawHud } from '../src/render/hud.js';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { deepFreeze } from '../src/core/state.js';
 import { startRound } from '../src/core/rules.js';
+import { plainCtx } from './helpers/fake-ctx.js';
 
 /** 描いた字（text・font）と矩形の回数を記録する偽の描画先。実際には描かない */
 function recordingCtx() {
   const rec = { texts: [], rects: 0, fonts: [] };
-  const noop = () => {};
-  const ctx = {
-    fillStyle: '',
-    strokeStyle: '',
-    lineWidth: 1,
-    font: '',
-    textAlign: '',
-    textBaseline: '',
-    globalAlpha: 1,
-    save: noop,
-    restore: noop,
-    beginPath: noop,
-    moveTo: noop,
-    lineTo: noop,
-    arc: noop,
-    closePath: noop,
-    stroke: noop,
-    strokeRect: noop,
-    fill: noop,
+  const ctx = plainCtx((c) => ({
     fillRect: () => (rec.rects += 1),
     measureText: (t) => ({ width: t.length * 10 }),
     fillText: (text) => {
       rec.texts.push(text);
-      rec.fonts.push(ctx.font);
+      rec.fonts.push(c.font);
     },
-  };
+  }));
   return { ctx, rec };
 }
 

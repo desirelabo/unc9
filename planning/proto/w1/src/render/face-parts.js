@@ -2,6 +2,7 @@
 // progress（0→1）で、輪郭だけの状態から、パーツが順にずれた位置へ飛んできて置かれ、完成する。
 // 閃光・画面の揺れ・点滅は無い（透明度は half の 1 段だけ。置かれる瞬間の薄れ）。色は ui-tokens の白黒だけ。
 import { EXPRESSIONS } from '../core/face.js';
+import { clamp } from '../core/math.js';
 import { browPrims, eyePrims, mouthPrims, nosePrims } from './face-parts2.js';
 import { extraPrims, flairPrims } from './face-parts3.js';
 import { hairPrims, shapeOf } from './face-shapes.js';
@@ -30,8 +31,6 @@ const PLACE = Object.freeze({ span: 0.175, startScale: 1.6, faint: 0.3, overshoo
 const FILL_STEP = 1; // 走査線の高さ [px]（画素 1 行。1 のまま）
 const BRUSH_GAP = 0.4;
 
-/** @param {number} v @param {number} a @param {number} b */
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /** @param {number} a @param {number} b @param {number} t */
 const lerp = (a, b, t) => a + (b - a) * t;
 /** 行き過ぎて戻る動き（1 回だけの伸び縮み） @param {number} u */

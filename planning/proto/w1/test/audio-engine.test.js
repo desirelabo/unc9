@@ -5,50 +5,10 @@ import { createEngine } from '../src/audio/engine.js';
 import { createAudio } from '../src/audio/index.js';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { createInitialState } from '../src/core/state.js';
+import { fakeAudioContext } from './helpers/fake-audio.js';
 
 const T = DEFAULT_TUNABLES; // clueSeconds 15
 const RATE = 8000; // 試験は小さいサンプリング周波数で行い、1 件を速く保つ
-
-/** 偽の AudioContext。生成したノードを nodes に、接続の向きを各ノードの edges に記録する */
-function fakeContext() {
-  const nodes = [];
-  const param = () => ({
-    value: 0,
-    setTargetAtTime: vi.fn(),
-    setValueAtTime: vi.fn(),
-    linearRampToValueAtTime: vi.fn(),
-    cancelScheduledValues: vi.fn(),
-  });
-  const node = (kind, extra = {}) => {
-    const n = { kind, edges: [], disconnect: vi.fn(), gain: param(), frequency: param(), ...extra };
-    n.connect = vi.fn((to) => {
-      n.edges.push(to);
-      return to;
-    });
-    nodes.push(n);
-    return n;
-  };
-  return {
-    sampleRate: RATE,
-    currentTime: 0,
-    nodes,
-    // 出力先は AudioContext が用意するもので、こちらが作るノードではないので記録しない
-    destination: { kind: 'destination', edges: [] },
-    suspend: vi.fn(() => Promise.resolve()),
-    resume: vi.fn(() => Promise.resolve()),
-    createGain: () => node('gain'),
-    createBiquadFilter: () => node('biquad', { Q: param() }),
-    createConvolver: () => node('convolver'),
-    createDynamicsCompressor: () => node('compressor'),
-    createWaveShaper: () => node('shaper', { curve: null, oversample: 'none' }),
-    createOscillator: () => node('osc', { type: 'sine', start: vi.fn(), stop: vi.fn() }),
-    createBufferSource: () => node('source', { start: vi.fn(), loop: false, buffer: null }),
-    createBuffer: (channels, length, rate) => {
-      const data = new Float32Array(length);
-      return { channels, length, rate, getChannelData: () => data };
-    },
-  };
-}
 
 /** 出発点から接続をたどって届く先の一覧（出発点を含む） */
 function reachable(from) {
@@ -72,7 +32,7 @@ const withStepped = (s, add) => ({ ...s, player: { ...s.player, stepped: s.playe
 
 describe('unlock の前後', () => {
   it('unlock の前は AudioContext もノードも作らない。unlock で 1 回だけ作る', () => {
-    const ctx = fakeContext();
+    const ctx = fakeAudioContext(RATE);
     const make = vi.fn(() => ctx);
     const audio = createAudio(make);
     const s0 = createInitialState(3);
@@ -100,7 +60,7 @@ describe('unlock の前後', () => {
   });
 
   it('裏に回ると suspend、戻ると resume を呼ぶ', () => {
-    const ctx = fakeContext();
+    const ctx = fakeAudioContext(RATE);
     const audio = createAudio(() => ctx);
     audio.unlock();
     audio.setHidden(true);
@@ -126,7 +86,7 @@ describe('効果音（sfx）の経路（圧縮器を使わず、軟クリップ�
   }
 
   it('圧縮器は作らず、効果音は 楽曲の入口（sfxIn）から WaveShaper（軟クリップ）を通って出る', () => {
-    const ctx = fakeContext();
+    const ctx = fakeAudioContext(RATE);
     const audio = createAudio(() => ctx);
     audio.unlock();
     const s0 = createInitialState(3);
@@ -139,7 +99,7 @@ describe('効果音（sfx）の経路（圧縮器を使わず、軟クリップ�
   });
 
   it('効果音（情報の音：ウンコを踏んだ音）は帯のローパスを通らない', () => {
-    const ctx = fakeContext();
+    const ctx = fakeAudioContext(RATE);
     const audio = createAudio(() => ctx);
     audio.unlock();
     const s0 = createInitialState(3);
@@ -153,7 +113,7 @@ describe('効果音（sfx）の経路（圧縮器を使わず、軟クリップ�
   });
 
   it('見抜いた音は鍵盤の音 4 つ（0・80・160・240ms）で鳴り、軟クリップを通る', () => {
-    const ctx = fakeContext();
+    const ctx = fakeAudioContext(RATE);
     const audio = createAudio(() => ctx);
     audio.unlock();
     const s0 = createInitialState(3);
@@ -167,7 +127,7 @@ describe('効果音（sfx）の経路（圧縮器を使わず、軟クリップ�
 
 describe('engine（音の経路と上限）', () => {
   it('同時発音は 16 まで。鳴り終わると 1 つ空き、そのノードは外される', () => {
-    const ctx = fakeContext();
+    const ctx = fakeAudioContext(RATE);
     const engine = createEngine(() => ctx);
     const results = Array.from({ length: 20 }, () => engine.play(new Float32Array(4)));
     expect(results.filter(Boolean)).toHaveLength(16);
@@ -180,7 +140,7 @@ describe('engine（音の経路と上限）', () => {
   });
 
   it('setMix は帯のローパスの境目を、50ms の時定数でなめらかに動かす', () => {
-    const ctx = fakeContext();
+    const ctx = fakeAudioContext(RATE);
     const engine = createEngine(() => ctx);
     const band = (cutoffHz, muffle = 0) => ({
       bands: [
@@ -201,7 +161,7 @@ describe('engine（音の経路と上限）', () => {
   });
 
   it('軟クリップは WaveShaper（4 倍のオーバーサンプル・4096 点の曲線）で、圧縮器は無い', () => {
-    const ctx = fakeContext();
+    const ctx = fakeAudioContext(RATE);
     createEngine(() => ctx);
     const shaper = ctx.nodes.find((n) => n.kind === 'shaper');
     expect(shaper.oversample).toBe('4x');
@@ -209,7 +169,7 @@ describe('engine（音の経路と上限）', () => {
   });
 
   it('楽曲の入口（musicIn）は帯のローパスを通らず、軟クリップへ入る', () => {
-    const ctx = fakeContext();
+    const ctx = fakeAudioContext(RATE);
     const engine = createEngine(() => ctx);
     const reach = reachable(engine.musicIn);
     expect([...reach].some((n) => n.kind === 'shaper')).toBe(true);
@@ -223,7 +183,7 @@ describe('engine（音の経路と上限）', () => {
 
 describe('環境音（ambience）', () => {
   it('ピンクノイズの音源は 12 秒のループで、lowpass 2000Hz を通り、7 秒周期で揺れる', () => {
-    const ctx = fakeContext();
+    const ctx = fakeAudioContext(RATE);
     const engine = createEngine(() => ctx);
     createAmbience(engine);
     const src = ctx.nodes.find((n) => n.kind === 'source');
@@ -236,7 +196,7 @@ describe('環境音（ambience）', () => {
   });
 
   it('通路に入ると通路の反響が上がり、ホームの反響が下がる（作った順は ホーム → 通路）', () => {
-    const ctx = fakeContext();
+    const ctx = fakeAudioContext(RATE);
     const engine = createEngine(() => ctx);
     const ambience = createAmbience(engine);
     const [platformConv, corridorConv] = ctx.nodes.filter((n) => n.kind === 'convolver');

@@ -1,6 +1,7 @@
 // 【T54 担当】数値の表（Patch）から波形（Float32Array）を作る純粋関数。
 // 音声ファイルは使わず、すべてその場で合成する。ZzFX の考え方（数値の列 → 波形）を参考にしたが、コードは写していない。
 // 乱数は core の createRng（シード付き）を使い、同じ引数なら同じ波形になる。状態には触れない。
+import { clamp01 } from '../core/math.js';
 import { createRng } from '../core/state.js';
 
 /**
@@ -53,7 +54,7 @@ function oscSample(wave, cycle) {
  */
 function ramp(x, len) {
   if (len <= 0) return 1;
-  return Math.min(1, Math.max(0, x / len));
+  return clamp01(x / len);
 }
 
 /**

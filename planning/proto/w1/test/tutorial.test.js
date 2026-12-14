@@ -6,6 +6,7 @@ import { deepFreeze } from '../src/core/state.js';
 import { startRound } from '../src/core/rules.js';
 import { drawTutorial } from '../src/render/tutorial.js';
 import { ALPHA, TYPE, fontOf } from '../src/render/ui-tokens.js';
+import { plainCtx } from './helpers/fake-ctx.js';
 
 /** 描いた文字（字・不透明度つき）と、描いた回数を記録する偽の描画先。実際には描かない */
 function recordingCtx() {
@@ -14,14 +15,7 @@ function recordingCtx() {
   const noop = () => {
     calls += 1;
   };
-  const ctx = {
-    fillStyle: '',
-    strokeStyle: '',
-    lineWidth: 1,
-    font: '',
-    textAlign: '',
-    textBaseline: '',
-    globalAlpha: 1,
+  const ctx = plainCtx((c) => ({
     save: noop,
     restore: noop,
     beginPath: noop,
@@ -34,9 +28,9 @@ function recordingCtx() {
     fillRect: noop,
     fillText: (text) => {
       calls += 1;
-      texts.push({ text, font: ctx.font, alpha: ctx.globalAlpha });
+      texts.push({ text, font: c.font, alpha: c.globalAlpha });
     },
-  };
+  }));
   return { ctx, texts, count: () => calls };
 }
 

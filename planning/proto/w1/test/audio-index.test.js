@@ -1,5 +1,6 @@
 // 音の入口（index.js）を偽の AudioContext で確かめる：拾う音（鍵盤の音）・3 層の楽曲・結果の画面・ほかの SE
 import { describe, expect, it, vi } from 'vitest';
+import { fakeAudioContext } from './helpers/fake-audio.js';
 import { createAudio } from '../src/audio/index.js';
 import { DEFAULT_TUNABLES, ITEM_POINTS } from '../src/core/constants.js';
 import { createInitialState } from '../src/core/state.js';
@@ -20,46 +21,6 @@ vi.mock('../src/audio/music.js', async (importOriginal) => {
     },
   };
 });
-
-/** 偽の AudioContext。生成したノードを nodes に、接続と予定（ゲインの変化・オシレーターの開始）を記録する */
-function fakeContext() {
-  const nodes = [];
-  const param = () => ({
-    value: 0,
-    setTargetAtTime: vi.fn(),
-    setValueAtTime: vi.fn(),
-    linearRampToValueAtTime: vi.fn(),
-    cancelScheduledValues: vi.fn(),
-  });
-  const node = (kind, extra = {}) => {
-    const n = { kind, edges: [], disconnect: vi.fn(), gain: param(), frequency: param(), ...extra };
-    n.connect = vi.fn((to) => {
-      n.edges.push(to);
-      return to;
-    });
-    nodes.push(n);
-    return n;
-  };
-  return {
-    sampleRate: RATE,
-    currentTime: 0,
-    nodes,
-    destination: { kind: 'destination', edges: [] },
-    suspend: vi.fn(() => Promise.resolve()),
-    resume: vi.fn(() => Promise.resolve()),
-    createGain: () => node('gain'),
-    createBiquadFilter: () => node('biquad', { Q: param() }),
-    createConvolver: () => node('convolver'),
-    createDynamicsCompressor: () => node('compressor'),
-    createWaveShaper: () => node('shaper', { curve: null, oversample: 'none' }),
-    createOscillator: () => node('osc', { type: 'sine', start: vi.fn(), stop: vi.fn() }),
-    createBufferSource: () => node('source', { start: vi.fn(), loop: false, buffer: null }),
-    createBuffer: (channels, length, rate) => {
-      const data = new Float32Array(length);
-      return { channels, length, rate, getChannelData: () => data };
-    },
-  };
-}
 
 /** 鍵盤の音などのオシレーター（楽曲の音はすべてこれで鳴る） */
 const oscillators = (ctx) => ctx.nodes.filter((n) => n.kind === 'osc');
@@ -90,7 +51,7 @@ const withClue = (s, clue) => ({ ...s, player: { ...s.player, clue } });
 
 /** unlock 済みの音の入口を作り、0 小節目を組ませておく（最初の update は cue を鳴らさない） */
 function started() {
-  const ctx = fakeContext();
+  const ctx = fakeAudioContext(RATE);
   const audio = createAudio(() => ctx);
   audio.unlock();
   const s0 = createInitialState(3);
@@ -100,7 +61,7 @@ function started() {
 
 describe('unlock の前', () => {
   it('(a) unlock の前の update は何も鳴らさず、AudioContext も作らない', () => {
-    const ctx = fakeContext();
+    const ctx = fakeAudioContext(RATE);
     const make = vi.fn(() => ctx);
     const audio = createAudio(make);
     const s0 = createInitialState(3);

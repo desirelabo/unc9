@@ -2,7 +2,7 @@
 // 位置は案内帯の下・左寄り。確定／取り消しボタン（LOCK_BUTTON）・案内帯とは重ならない。進み具合は確定からの経過 ÷ 取り消し猶予。
 import { CANCEL_SECONDS } from '../core/designate.js';
 import { faceOf } from '../core/face.js';
-import { faceItems } from './face-parts.js';
+import { cachedFaceItems } from './face-cache.js';
 import { motionProgress } from './motion-pref.js';
 import { rc as box, tx as label } from './ui-parts.js';
 import { BANNER, GAP, GRID, MARGIN } from './ui-tokens.js';
@@ -45,7 +45,17 @@ export function lockCardItems(state) {
   return [
     box([x, y], [w, h], { fill: 'plate', stroke: 'ink', line: 'bold' }),
     label(x + w / 2, y + HEAD_H / 2, '指名した人の顔', { font: 'label', color: 'ink', align: 'center' }),
-    ...faceItems(face, 'neutral', area, progress),
+    ...cachedFaceItems(
+      {
+        round: `${state.seed}:${state.score.round}`,
+        seed: state.seed,
+        id: state.player.pick,
+        expression: 'neutral',
+      },
+      face,
+      area,
+      progress,
+    ),
     label(x + w / 2, y + h - FOOT_H / 2, progress >= 1 ? '？' : '…', {
       font: 'bodyBold',
       color: 'mute',

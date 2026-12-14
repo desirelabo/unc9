@@ -9,6 +9,7 @@ import {
   isSpotted,
   personAt,
 } from '../src/core/designate.js';
+import { SIZE_SCALES, sizeScaleOf } from '../src/core/person-size.js';
 import { startRound } from '../src/core/rules.js';
 import { update } from '../src/core/update.js';
 import { projectOnCourse } from '../src/render/people.js';
@@ -89,17 +90,34 @@ describe('指名モード', () => {
       expect(personAt(s, c.sx, c.sy + 30)).toBe(-1);
     });
 
-    it('近い人の判定は今までと同じ（胴体 + 余裕 14px）', () => {
+    it('近い人の判定は胴体（人の大きさの倍率つき）+ 余裕 14px', () => {
       const near = mk(3, 2);
       const s = withPeople(near);
       const it = projectOnCourse(s, near.z, near.x);
-      const halfW = 42 * it.s.scale + 14;
-      const midY = it.s.sy - (330 * it.s.scale) / 2;
+      const k = it.s.scale * sizeScaleOf(s.seed, near.id);
+      const halfW = 42 * k + 14;
+      const midY = it.s.sy - (330 * k) / 2;
       expect(halfW).toBeGreaterThan(22);
       expect(personAt(s, it.s.sx + halfW - 1, midY)).toBe(3);
       expect(personAt(s, it.s.sx + halfW + 1, midY)).toBe(-1);
       expect(personAt(s, it.s.sx, it.s.sy + 13)).toBe(3);
       expect(personAt(s, it.s.sx, it.s.sy + 15)).toBe(-1);
+    });
+
+    it('大きい人の判定の上端は、小さい人は中くらいより低く、大きい人は高い（人の大きさの倍率）', () => {
+      const s0 = withPeople(mk(3, 2));
+      const ids = [...Array(200).keys()];
+      const small = ids.find((id) => sizeScaleOf(s0.seed, id) === SIZE_SCALES[0]);
+      const large = ids.find((id) => sizeScaleOf(s0.seed, id) === SIZE_SCALES[2]);
+      const topHit = (id) => {
+        const p = mk(id, 2);
+        const s = withPeople(p);
+        const it = projectOnCourse(s, p.z, p.x);
+        const y = it.s.sy - (330 * it.s.scale + 14); // 中くらいの人の判定の上端
+        return personAt(s, it.s.sx, y) === id;
+      };
+      expect(topHit(large)).toBe(true);
+      expect(topHit(small)).toBe(false);
     });
 
     it('判定が重なったら、いちばん手前の人を選ぶ', () => {

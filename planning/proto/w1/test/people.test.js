@@ -4,21 +4,7 @@ import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { startRound } from '../src/core/rules.js';
 import { peopleItems } from '../src/render/people.js';
 import { JELLY_BANDS, poseOf } from '../src/render/person-pose.js';
-
-/** 描く命令をすべて受け付けるだけの偽の描画先（getTransform は単位行列） */
-function fakeCtx() {
-  return new Proxy(
-    { filter: 'none', getTransform: () => ({ a: 1 }) },
-    {
-      get: (t, k) => {
-        if (k in t) return t[k];
-        if (k === 'createLinearGradient') return () => ({ addColorStop: () => undefined });
-        return () => undefined;
-      },
-      set: (t, k, v) => ((t[k] = v), true),
-    },
-  );
-}
+import { silentCtx } from './helpers/fake-ctx.js';
 
 /** 絵を作るための偽の OffscreenCanvas（命令は捨てる） */
 class FakeCanvas {
@@ -27,7 +13,7 @@ class FakeCanvas {
     this.height = h;
   }
   getContext() {
-    return fakeCtx();
+    return silentCtx();
   }
 }
 
@@ -44,7 +30,7 @@ describe('peopleItems', () => {
     expect(items.length).toBeLessThanOrEqual(state.people.length);
     for (const it of items) {
       expect(Number.isFinite(it.dz)).toBe(true);
-      expect(() => it.draw(fakeCtx())).not.toThrow();
+      expect(() => it.draw(silentCtx())).not.toThrow();
     }
   });
 
@@ -62,7 +48,7 @@ describe('人の絵を帯に分けて描く（drawImage の回数）', () => {
   /** drawImage の呼び出しを数える偽の描画先（それ以外の命令は受け付けるだけ） */
   function countingCtx() {
     const calls = { drawImage: 0 };
-    const base = fakeCtx();
+    const base = silentCtx();
     const ctx = new Proxy(base, {
       get: (t, k) => (k === 'drawImage' ? () => void (calls.drawImage += 1) : Reflect.get(t, k)),
       set: (t, k, v) => Reflect.set(t, k, v),

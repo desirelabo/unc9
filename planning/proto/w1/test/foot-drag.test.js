@@ -4,17 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attachGestures, DRAG_PX_PER_M } from '../src/input/gestures.js';
 import { attachFootKeys, FOOT_DRAG_PX_PER_M } from '../src/input/press.js';
 import { FOCUS, FOOT, THUMB_ZONE_TOP } from '../src/core/constants.js';
-
-/** 押す・動かす・離すを模した偽のキャンバス（実際の描画はしない）。rect は縮小後の大きさ */
-function fakeCanvas(rect = { left: 0, top: 0, width: 390, height: 844 }) {
-  const canvas = new EventTarget();
-  canvas.getBoundingClientRect = () => rect;
-  canvas.setPointerCapture = () => {};
-  return canvas;
-}
-/** @param {string} type @param {number} x @param {number} y */
-const pointer = (type, x, y) =>
-  Object.assign(new Event(type), { button: 0, pointerId: 1, clientX: x, clientY: y });
+import { fakePointerCanvas, pointer } from './helpers/fake-dom.js';
 
 /** 偽のキーイベント。repeat は長押しの繰り返し */
 const key = (type, k, repeat = false) => Object.assign(new Event(type), { key: k, repeat });
@@ -26,7 +16,7 @@ describe('足の前後（ゲーム画面の縦ドラッグ）と焦点（操作�
   /** @returns {{ canvas: EventTarget, sent: any[], detach: () => void }} */
   function setup() {
     vi.stubGlobal('window', new EventTarget());
-    const canvas = fakeCanvas();
+    const canvas = fakePointerCanvas();
     const sent = [];
     const detach = attachGestures(
       canvas,
@@ -116,7 +106,7 @@ describe('足の前後（ゲーム画面の縦ドラッグ）と焦点（操作�
 
   it('足の前後は FOOT_DRAG_PX_PER_M（300px で 1m）で動き、押し始めの足の位置から続く', () => {
     vi.stubGlobal('window', new EventTarget());
-    const canvas = fakeCanvas();
+    const canvas = fakePointerCanvas();
     const sent = [];
     const detach = attachGestures(
       canvas,

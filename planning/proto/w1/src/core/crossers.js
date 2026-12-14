@@ -1,6 +1,8 @@
 // 通路の左右の壁にある横道から出てきて横断する歩行者の、出現と移動の純粋関数。
 // Math.random は使わず、seed と出現番号 k のハッシュだけで決定的に生成する（フレーム刻みに依存しない）。
 
+import { hash01 } from './rand.js';
+
 /**
  * @typedef {{ rate: number, speedMin: number, speedMax: number, vzMax: number, aheadMin: number, aheadMax: number }} CrosserOptions
  * @typedef {{ k: number, time: number, side: -1 | 1, speed: number, vz: number, ahead: number }} CrosserEvent
@@ -26,18 +28,6 @@ const SALT_VZ = 4;
 const SALT_AHEAD = 5;
 /** 反対側の壁を越えて消えるまでの余白 [m] */
 const EXIT_MARGIN = 0.5;
-
-/**
- * seed・番号 k・塩 salt から決まる 0 以上 1 未満の決定的な乱数（footprints.js と同形）
- * @param {number} seed
- * @param {number} k
- * @param {number} salt
- * @returns {number}
- */
-function hash01(seed, k, salt) {
-  const v = Math.sin(k * 12.9898 + seed * 78.233 + salt * 37.719) * 43758.5453;
-  return v - Math.floor(v);
-}
 
 /**
  * 部分指定された options を CROSSERS で補完する
@@ -66,10 +56,10 @@ function resolveOptions(options) {
  */
 function eventAt(k, time, seed, opts) {
   /** @type {-1 | 1} */
-  const side = hash01(seed, k, SALT_SIDE) < 0.5 ? -1 : 1;
-  const speed = opts.speedMin + (opts.speedMax - opts.speedMin) * hash01(seed, k, SALT_SPEED);
-  const vz = opts.vzMax * hash01(seed, k, SALT_VZ);
-  const ahead = opts.aheadMin + (opts.aheadMax - opts.aheadMin) * hash01(seed, k, SALT_AHEAD);
+  const side = hash01(k, seed, SALT_SIDE) < 0.5 ? -1 : 1;
+  const speed = opts.speedMin + (opts.speedMax - opts.speedMin) * hash01(k, seed, SALT_SPEED);
+  const vz = opts.vzMax * hash01(k, seed, SALT_VZ);
+  const ahead = opts.aheadMin + (opts.aheadMax - opts.aheadMin) * hash01(k, seed, SALT_AHEAD);
   return { k, time, side, speed, vz, ahead };
 }
 
@@ -91,7 +81,7 @@ export function crossersBetween(prevTime, nextTime, seed, options) {
   /** @type {CrosserEvent[]} */
   const out = [];
   for (let k = kStart; k <= kEnd; k++) {
-    const time = (k + hash01(seed, k, SALT_TIME)) / opts.rate;
+    const time = (k + hash01(k, seed, SALT_TIME)) / opts.rate;
     if (time > prevTime && time <= nextTime) out.push(eventAt(k, time, seed, opts));
   }
   return out;

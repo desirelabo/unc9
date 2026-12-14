@@ -1,6 +1,8 @@
 // 顔の生成（福笑い）：シードと人の番号だけから、パーツの種類と置き場所のずれを決める純関数。
 // 人が犯人かどうか（kind）は引数に取らない・読まない。顔で犯人は分からない。画面の人の見た目（person-look）とは独立。
 
+import { createRng } from './rand.js';
+
 /** パーツの種類の数（見本 docs/graphics-mock-w1/montage-preview.html と同じ） */
 export const FACE_KINDS = Object.freeze({ shape: 5, hair: 6, brow: 3, eye: 4, nose: 4, extra: 5 });
 
@@ -27,28 +29,13 @@ const PICKED_MISS = Object.freeze(['worry', 'sad']);
 const HIT = Object.freeze(['surprise', 'smirk']);
 
 /**
- * 小さな乱数（mulberry32）。同じ数から同じ列が出る
- * @param {number} seed
- * @returns {() => number} 0 以上 1 未満
- */
-function rngOf(seed) {
-  let s = seed | 0;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/**
  * シードと番号から乱数の種を混ぜる（近い値でも列が似ないように）
  * @param {number} seed @param {number} id @param {number} salt
  * @returns {() => number}
  */
 function rngFor(seed, id, salt) {
   const a = Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(id | 0, 0x85ebca6b) ^ Math.imul(salt, 0xc2b2ae35);
-  const r = rngOf(a);
+  const r = createRng(a);
   r(); // 最初の 1 つは種に近いので捨てる
   return r;
 }

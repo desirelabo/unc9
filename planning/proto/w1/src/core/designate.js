@@ -2,6 +2,7 @@
 // 純粋関数だけ。状態は書き換えず、新しい状態を返す。designateSeconds が 0 なら指名はなく、見抜きの累計（clue）で即クリアする従来のルール。
 import { PERSON_BODY, THUMB_ZONE_TOP } from './constants.js';
 import { toCamera } from './course.js';
+import { sizeScaleOf } from './person-size.js';
 import { project } from './perspective.js';
 
 /** 確定ボタンの位置（画面の座標。ゲーム画面の下端・操作域の上）。描画と当たり判定で共通 */
@@ -72,9 +73,11 @@ export function personAt(state, sx, sy) {
     const c = toCamera(state.course, { s: state.player.z, x: state.player.x }, p.z, p.x);
     const s = project(c.x, c.dz);
     if (!s) continue;
-    const bodyH = PERSON_BODY.height * s.scale;
+    // 人の大きさ（小・中・大）は描画と同じ倍率で掛ける（大きい人の頭・傘まで当たる）
+    const k = s.scale * sizeScaleOf(state.seed, p.id);
+    const bodyH = PERSON_BODY.height * k;
     // 余裕を足した判定が最小の大きさより小さければ、胴体の中心はそのまま最小の大きさに広げる
-    const halfW = Math.max(PERSON_BODY.halfWidth * s.scale + HIT_SLACK, HIT_MIN_HALF);
+    const halfW = Math.max(PERSON_BODY.halfWidth * k + HIT_SLACK, HIT_MIN_HALF);
     const halfH = Math.max(bodyH / 2 + HIT_SLACK, HIT_MIN_HALF);
     const inside = Math.abs(sx - s.sx) <= halfW && Math.abs(sy - (s.sy - bodyH / 2)) <= halfH;
     if (inside && c.dz < bestDz) {

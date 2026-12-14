@@ -1,6 +1,7 @@
 // ぼかし済みスプライトのキャッシュ（createSpriteCache）の性質を確認する
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  LIMIT,
   createSpriteCache,
   drawSprite,
   drawSpriteSlice,
@@ -110,16 +111,17 @@ describe('createSpriteCache', () => {
     expect(log.made).toBe(4);
   });
 
-  it('上限（300）を超えると古いものから捨てる', () => {
+  it('上限（LIMIT＝600）を超えると古いものから捨てる', () => {
+    expect(LIMIT).toBe(600);
     const { log, makeCanvas } = fakeFactory();
     const cache = createSpriteCache(makeCanvas);
-    for (let i = 0; i < 301; i++) cache.get(`person${i}`, 40, 0);
-    expect(log.made).toBe(301);
-    expect(cache.size()).toBe(300);
-    cache.get('person300', 40, 0); // 新しい方は残っている
-    expect(log.made).toBe(301);
+    for (let i = 0; i <= LIMIT; i++) cache.get(`person${i}`, 40, 0);
+    expect(log.made).toBe(LIMIT + 1);
+    expect(cache.size()).toBe(LIMIT);
+    cache.get(`person${LIMIT}`, 40, 0); // 新しい方は残っている
+    expect(log.made).toBe(LIMIT + 1);
     cache.get('person0', 40, 0); // 最古は捨てられたので作り直し
-    expect(log.made).toBe(302);
+    expect(log.made).toBe(LIMIT + 2);
   });
 
   it('色の版（tint）を変えるとキーが変わり、絵を作り直す。同じ版なら作り直さない', () => {

@@ -4,6 +4,7 @@ import { CAMERA, CORRIDOR, DEFAULT_TUNABLES, PLATFORM, SCREEN } from '../core/co
 import { toCamera, zoneAt } from '../core/course.js';
 import { blurForDepth } from '../core/focus.js';
 import { project } from '../core/perspective.js';
+import { hash01 } from '../core/rand.js';
 import { drawCeilingLights, drawReflections } from './ceiling-lights.js';
 import { GRAY } from './floor.js';
 import { drawSprite, registerPainter } from './sprites.js';
@@ -56,12 +57,6 @@ function drawFloorRuns(ctx, runs, [trackEdge, tactileEnd, rightEdge, leftWall, r
       drawTrackEdge(ctx, part(trackEdge));
     }
   }
-}
-
-/** 0 以上 1 未満の値を、整数の組から決まる値として返す（同じ入力なら同じ値）。 @param {number} a @param {number} b @returns {number} */
-function hash01(a, b) {
-  const f = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
-  return f - Math.floor(f);
 }
 
 /** マス cell（弧長 cell〜cell+1）の擦れ跡（0〜2 個）。位置・形・向きは番号とシードから決まる。 @param {number} cell @param {number} seed @returns {{ z: number, x: number, variant: number, len: number, angle: number }[]} */

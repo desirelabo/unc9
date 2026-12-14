@@ -5,6 +5,7 @@ import { footDepth } from '../src/core/foot.js';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
 import { drawFx, dimAt, pumpAt, ringAt, sparklesAt } from '../src/render/fx.js';
 import { GRAY } from '../src/render/floor.js';
+import { plainCtx } from './helpers/fake-ctx.js';
 
 /** 描いた文字・矩形・濃さ・楕円・塗りを記録する偽の描画先。実際には描かない */
 function recordingCtx() {
@@ -19,27 +20,13 @@ function recordingCtx() {
     lines: [],
   };
   const noop = () => {};
-  const ctx = {
-    fillStyle: '',
-    strokeStyle: '',
-    lineWidth: 1,
-    lineJoin: '',
-    font: '',
-    textAlign: '',
-    textBaseline: '',
-    globalAlpha: 1,
-    save: noop,
-    restore: noop,
-    beginPath: noop,
-    moveTo: noop,
-    lineTo: noop,
-    closePath: noop,
-    stroke: () => rec.lines.push({ color: ctx.strokeStyle, lw: ctx.lineWidth, alpha: ctx.globalAlpha }),
+  const ctx = plainCtx((c) => ({
+    stroke: () => rec.lines.push({ color: c.strokeStyle, lw: c.lineWidth, alpha: c.globalAlpha }),
     fill: () => {
       rec.fills++;
     },
     ellipse: (x, y, rx, ry) =>
-      rec.ellipses.push({ x, y, rx, ry, alpha: ctx.globalAlpha, color: ctx.strokeStyle }),
+      rec.ellipses.push({ x, y, rx, ry, alpha: c.globalAlpha, color: c.strokeStyle }),
     createLinearGradient: () => {
       rec.gradients++;
       return { addColorStop: noop };
@@ -47,13 +34,13 @@ function recordingCtx() {
     createRadialGradient: (...args) => {
       const stops = [];
       rec.radials.push({ x: args[3], y: args[4], r: args[5], stops });
-      return { addColorStop: (o, c) => stops.push({ o, c }) };
+      return { addColorStop: (o, c2) => stops.push({ o, c: c2 }) };
     },
-    fillRect: (x, y, w, h) => rec.rects.push({ x, y, w, h, alpha: ctx.globalAlpha }),
+    fillRect: (x, y, w, h) => rec.rects.push({ x, y, w, h, alpha: c.globalAlpha }),
     fillText: (text, x, y) =>
-      rec.texts.push({ text, x, y, alpha: ctx.globalAlpha, color: ctx.fillStyle, font: ctx.font }),
-    strokeText: (text) => rec.strokes.push({ text, color: ctx.strokeStyle }),
-  };
+      rec.texts.push({ text, x, y, alpha: c.globalAlpha, color: c.fillStyle, font: c.font }),
+    strokeText: (text) => rec.strokes.push({ text, color: c.strokeStyle }),
+  }));
   return { ctx, rec };
 }
 

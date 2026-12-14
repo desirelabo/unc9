@@ -3,6 +3,8 @@
 
 import { PERSON_BODY } from '../core/constants.js';
 import { bodyPose } from '../core/body.js';
+import { clamp01 } from '../core/math.js';
+import { hash01 } from '../core/rand.js';
 
 /** かがみの段階の数（0〜1 を 5 段階に丸める）。絵の種類（kind）も同じ数だけ作る */
 export const CROUCH_STAGES = 5;
@@ -30,7 +32,7 @@ export function frameTime(t, fps) {
  * @param {number} crouch
  */
 export function stageOf(crouch) {
-  return Math.round(Math.min(1, Math.max(0, crouch)) * (CROUCH_STAGES - 1));
+  return Math.round(clamp01(crouch) * (CROUCH_STAGES - 1));
 }
 
 /**
@@ -130,8 +132,7 @@ const JELLY_CHAOS_MAX = 1.5;
 
 /** 人ごとの位相（0〜2π）。id と seed から決まる @param {number} id @param {number} seed */
 function jellyPhaseOf(id, seed) {
-  const h = Math.sin(id * 12.9898 + seed * 78.233) * 43758.5453;
-  return 2 * Math.PI * (h - Math.floor(h));
+  return 2 * Math.PI * hash01(id, seed);
 }
 
 /** 帯 band の波（−1〜1）。主と副を重ね、帯の位置で位相が進む @param {number} phase @param {number} t @param {number} band */
@@ -149,7 +150,7 @@ function jellyWave(phase, t, band) {
  * @returns {{ dx: number, sx: number }[]}
  */
 export function jellyOffsets(p, seed, t, amp) {
-  const a = Math.min(1, Math.max(0, amp));
+  const a = clamp01(amp);
   const phase = jellyPhaseOf(p.id, seed);
   return Array.from({ length: JELLY_BANDS }, (_, band) => {
     const weight = (JELLY_BANDS - 1 - band) / (JELLY_BANDS - 1); // 上ほど 1、足元は 0
