@@ -5,8 +5,12 @@ import { isSpotted } from './designate.js';
 import { carryOver, decideRound } from './progress.js';
 import { createInitialState } from './state.js';
 
-/** 結果が出てから、やり直しを受け付けるまでの時間 [s]（結果画面の誤タップ防止） */
-const RESTART_LOCK = 0.8;
+/** 種明かし（render/reveal-camera.js の T.end）の長さ [s]。結果が出てから結果カードが出るまで。core は render を読めないので値を写し、test/rules.test.js が一致を確かめる */
+export const REVEAL_SECONDS = 3.35;
+/** 結果カードが出てから、やり直しを受け付けるまでの時間 [s]（結果画面の誤タップ防止） */
+const CARD_LOCK = 0.5;
+/** 結果が出てから、やり直しを受け付けるまでの時間 [s]。種明かしを見ずに飛ばさない（動きを減らす設定でも同じ長さ） */
+export const RESTART_LOCK = REVEAL_SECONDS + CARD_LOCK;
 
 /**
  * @param {import('./types.js').WorldState} state

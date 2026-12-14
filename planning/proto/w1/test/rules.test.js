@@ -1,7 +1,8 @@
 // ルール：見抜けば次のラウンドへ、踏みすぎは失敗、時間切れでも本物が足りていれば次へ
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
-import { applyRuleAction, canRestart, evaluateRound, startRound } from '../src/core/rules.js';
+import { T as REVEAL_T } from '../src/render/reveal-camera.js';
+import { REVEAL_SECONDS, applyRuleAction, canRestart, evaluateRound, startRound } from '../src/core/rules.js';
 import { createInitialState } from '../src/core/state.js';
 
 const T = { ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 3, designateSeconds: 0 }; // 指名なし（従来の見抜きルール）の検査。指名は designate.test.js
@@ -82,7 +83,7 @@ describe('やり直し（restart）', () => {
   });
 });
 
-describe('やり直しの受付（結果が出てから 0.8 秒たつまで受け付けない）', () => {
+describe('やり直しの受付（種明かし 3.35 秒＋カード 0.5 秒たつまで受け付けない）', () => {
   /** 結果が時刻 endedAt に出た状態。time は結果画面の間も進む（update.js） */
   const resultAt = (endedAt, time) => ({
     ...at(time, 1),
@@ -90,16 +91,20 @@ describe('やり直しの受付（結果が出てから 0.8 秒たつまで受�
     score: { caught: true, spotted: false, points: 0, endedAt },
   });
 
-  it('結果が出た直後（0.8 秒未満）の restart は無視する（状態をそのまま返す）', () => {
-    const s = resultAt(60, 60.5);
+  it('結果が出た直後（種明かしの途中）の restart は無視する（状態をそのまま返す）', () => {
+    const s = resultAt(60, 62);
     expect(canRestart(s)).toBe(false);
     expect(applyRuleAction(s, { type: 'restart' }, T)).toBe(s);
   });
 
-  it('0.8 秒たてば restart を受け付ける', () => {
-    const s = resultAt(60, 60.8);
+  it('3.85 秒たてば restart を受け付ける', () => {
+    const s = resultAt(60, 63.85);
     expect(canRestart(s)).toBe(true);
     expect(applyRuleAction(s, { type: 'restart' }, T).seed).toBe(2);
+  });
+
+  it('種明かしの長さは render の時間割と一致する', () => {
+    expect(REVEAL_SECONDS).toBe(REVEAL_T.end);
   });
 
   it('プレイ中（endedAt が -1）は制限しない', () => {
