@@ -63,7 +63,7 @@ const PICK_REAL = Object.freeze({
 /**
  * 音色の数値表。キーは SE の種類（CONTRACT.md の Cue の type に対応）。
  * pickReal だけは拾った物の kind（gem・choco・curry・acorn）ごとに入れ子になっている。
- * @type {Readonly<{ focusTick: Patch, sidestep: Patch, pickReal: typeof PICK_REAL, stepFake: Patch, spotted: Patch, countdown: Patch, caught: Patch, failed: Patch }>}
+ * @type {Readonly<{ focusTick: Patch, sidestep: Patch, pickReal: typeof PICK_REAL, stepFake: Patch, countdown: Patch, caught: Patch, failed: Patch }>}
  */
 export const PATCHES = Object.freeze({
   // 速さレバーが 0.1 の境目を越えたときの小さな「カチ」（名前 focusTick は速さレバーの音）。2〜4kHz の短いクリック
@@ -100,19 +100,6 @@ export const PATCHES = Object.freeze({
     noise: 0.1,
     filter: { type: 'lowpass', cutoff: 1400 },
     room: { mix: 0.12, time: 0.12 },
-  },
-  // 見抜いた：澄んだ高めの音が上がる。上品に短く
-  spotted: {
-    wave: 'sine',
-    freq: 784,
-    endFreq: 1046,
-    duration: 0.5,
-    volume: 0.2,
-    env: { attack: 0.012, decay: 0.3, sustain: 0, release: 0.15 },
-    noise: 0,
-    filter: { type: 'lowpass', cutoff: 2600 },
-    fm: { ratio: 2, index: 0.3, decay: 0.15 },
-    room: { mix: 0.25, time: 0.35 },
   },
   // 残り 10 秒からの 1 秒ごとの低い脈。時計の音にはしない
   countdown: {

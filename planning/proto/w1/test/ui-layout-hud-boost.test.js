@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { SCREEN } from '../src/core/constants.js';
 import { hudLayout } from '../src/render/ui-layout.js';
-import { ALPHA, GRID, HUD_ZONE, LINE, TYPE, UI_COLOR } from '../src/render/ui-tokens.js';
+import { ALPHA, GRID, HUD_COLUMNS, HUD_ZONE, LINE, TYPE, UI_COLOR } from '../src/render/ui-tokens.js';
 
 const BASE = Object.freeze({
   round: 3,
@@ -13,7 +13,6 @@ const BASE = Object.freeze({
   items: 3,
   itemGoal: 3,
   boosted: true,
-  clue: 0.5,
   footOffset: 0,
   focus: 5.0,
 });
@@ -42,7 +41,7 @@ describe('hudLayout：速くなった印', () => {
     expect(r.w % GRID).toBe(0);
   });
 
-  it('印の矩形は操作域内に収まり、点数・見抜きの字や右の列と重ならない', () => {
+  it('印の矩形は操作域内に収まり、左の列の中に収まって、点数の行・菱形・右の列と重ならない', () => {
     const list = hudLayout(BASE);
     const t = markText(list);
     const r = list.find((it) => it.kind === 'rect' && it.fill === 'ink' && it.h === GRID * 4 && it.y < t.y);
@@ -50,15 +49,13 @@ describe('hudLayout：速くなった印', () => {
     expect(r.x + r.w).toBeLessThanOrEqual(SCREEN.width);
     expect(r.y).toBeGreaterThanOrEqual(HUD_ZONE.top);
     expect(r.y + r.h).toBeLessThanOrEqual(SCREEN.height);
-    const clueLabel = list.find((it) => it.text === '見抜き');
-    const cluePct = list.find((it) => it.text === '50%');
-    expect(r.x).toBeGreaterThan(clueLabel.x + TYPE.label.size * 3);
-    expect(r.x + r.w).toBeLessThan(cluePct.x - TYPE.label.size * 2);
-    // 上の行（点数・菱形）と下のゲージに触れない
-    const gauge = list.find((it) => it.kind === 'rect' && it.stroke === 'ink2' && it.h === 12);
-    expect(r.y + r.h).toBeLessThanOrEqual(gauge.y);
+    // 足の列（中の列）より左に収まる
+    expect(r.x + r.w).toBeLessThanOrEqual(HUD_COLUMNS.foot.x);
+    // 上の行（点数・菱形）より下、ヒントの区切り線より上
     const maxDiamondY = Math.max(...list.filter((it) => it.kind === 'diamond').map((it) => it.y + it.r));
     expect(r.y).toBeGreaterThan(maxDiamondY);
+    const hintLine = list.find((it) => it.kind === 'line' && it.y1 === HUD_ZONE.top + GRID * 46);
+    expect(r.y + r.h).toBeLessThan(hintLine.y1);
   });
 
   it('印の項目の色・字・線・透明度はトークンのキーのみ', () => {

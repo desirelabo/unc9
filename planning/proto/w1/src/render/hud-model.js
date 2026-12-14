@@ -1,7 +1,7 @@
 // 状態（WorldState）と調整値（Tunables）から、プレイ中 HUD の入力（HudModel）を作る純粋関数。
 // 描画の層（ui-layout-hud.js の hudLayout）へ渡す値だけを決める。状態は読むだけで、書き換えない。
 import { FOOT } from '../core/constants.js';
-import { clamp, clueRatio } from '../core/math.js';
+import { clamp } from '../core/math.js';
 
 /** 点数の数え上がり：拾ってから、表示の数字が前の値から今の値へ数え上がる時間 [s] */
 const COUNT_SECONDS = 0.4;
@@ -21,7 +21,6 @@ export function countUp(state) {
   const value = Math.round(before + (player.pickedPoints * age) / COUNT_SECONDS);
   return { value, counting: true };
 }
-export { clueRatio };
 
 /**
  * 足の前後のずれを −1〜+1 に丸めた値（足の可動域 FOOT.range を 1 とする）
@@ -49,7 +48,6 @@ export function buildHudModel(state, tunables) {
     items: score.items,
     itemGoal: tunables.itemGoal,
     boosted: score.items >= tunables.itemGoal,
-    clue: clueRatio(player.clue, tunables.clueSeconds),
     footOffset: footRatio(player.footOffset),
     speedLevel: player.speedLevel,
   };

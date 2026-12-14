@@ -1,5 +1,5 @@
 // 【T56 担当・T73 でつなぐ・T74 で効果音を sfx.js に移す】音の入口。最初のタップで音の経路・楽曲・効果音を作って再開し、差から鳴らす出来事を決め、焦点のミックスで環境音を変える。
-// 拾う音は楽曲（music.js）が鍵盤の音で鳴らし、そのほかの効果音は sfx.js が和音から高さを選んで鳴らす。層 2・3 は見抜き・点数で入り、残り 10 秒では消してパッドを小さくする（T82）。AudioContext は unlock まで作らない。
+// 拾う音は楽曲（music.js）が鍵盤の音で鳴らし、そのほかの効果音は sfx.js が和音から高さを選んで鳴らす。層 2・3 は経過時間・点数で入り、残り 10 秒では消してパッドを小さくする（T82）。AudioContext は unlock まで作らない。
 // 裏に回ると止め、戻ると再開する。状態は読むだけ。AudioContext が無い環境（Node など）でも import と操作で落ちない。
 import { createAmbience } from './ambience.js';
 import { cuesFor } from './cues.js';
@@ -50,7 +50,7 @@ function isQuiet(state, tunables) {
 }
 
 /**
- * 今の状態での層 2・3。結果の画面と残り 10 秒は消す（静けさが優先）。ほかは見抜きと点数から決める。
+ * 今の状態での層 2・3。結果の画面と残り 10 秒は消す（静けさが優先）。ほかは経過時間と点数から決める。
  * @param {LayerState | null} last 前回の層（最初とやり直しの後は null）
  * @param {WorldState} state
  * @param {Tunables} tunables

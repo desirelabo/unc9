@@ -2,10 +2,14 @@
 // 変更のたびに新しいオブジェクトで onChange を呼ぶ（initial は書き換えない）。
 import { clampTunable, formatTunables, TUNABLE_KEYS, TUNABLE_RANGES } from '../core/tunables.js';
 
+/** つまみを出す項目（見抜きの秒数は勝敗に使わないので出さない） */
+const SLIDER_KEYS = TUNABLE_KEYS.filter((k) => k !== 'clueSeconds');
+
 /** @typedef {import('../core/types.js').Tunables} Tunables */
 /** @typedef {keyof Tunables} TunableKey */
 
-/** 調整値の日本語の名前（パネルの表示用。書き出す文字列の名前は英字のまま） */
+/** 調整値の日本語の名前（パネルの表示用。書き出す文字列の名前は英字のまま）。つまみを出さない項目（clueSeconds）は名前を持たない */
+/** @type {Readonly<Partial<Record<TunableKey, string>>>} */
 const LABELS = Object.freeze({
   crowdCount: '人の数',
   itemGoal: '速くなるのに必要な本物の数',
@@ -16,7 +20,6 @@ const LABELS = Object.freeze({
   stepLimit: '踏んでよい回数',
   culpritSway: '犯人の左右の揺れ',
   crowdWidth: '群衆の横の広がり',
-  clueSeconds: '見抜くのに要る秒数',
   curviness: '道の曲がり具合',
   crowdWander: '群衆のふらつき',
   bodyChaos: '人の体の乱れ',
@@ -79,7 +82,7 @@ export function createDebugPanel(container, initial, onChange) {
 
   /** 表示（各値と書き出し文字列）を現在の値に合わせる。 */
   function refresh() {
-    for (const key of TUNABLE_KEYS) rows[key].label.textContent = String(current[key]);
+    for (const key of SLIDER_KEYS) rows[key].label.textContent = String(current[key]);
     out.value = formatTunables(current);
   }
 
@@ -90,7 +93,7 @@ export function createDebugPanel(container, initial, onChange) {
     onChange(current);
   }
 
-  for (const key of TUNABLE_KEYS) {
+  for (const key of SLIDER_KEYS) {
     const { row, input, label } = makeSliderRow(key, initial[key]);
     rows[key] = { input, label };
     listen(input, 'input', () => commit({ ...current, [key]: clampTunable(key, Number(input.value)) }));
@@ -112,7 +115,7 @@ export function createDebugPanel(container, initial, onChange) {
   });
 
   listen(reset, 'click', () => {
-    for (const key of TUNABLE_KEYS) rows[key].input.value = String(initial[key]);
+    for (const key of SLIDER_KEYS) rows[key].input.value = String(initial[key]);
     commit({ ...initial });
   });
 

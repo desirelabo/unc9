@@ -18,7 +18,6 @@ import { PIP_R, PIP_STEP, ln, rc, tx } from './ui-parts.js';
  * @property {number} items       このラウンドで拾った本物の数
  * @property {number} itemGoal    歩く速さが上がる目安の数（既定 3）
  * @property {boolean} boosted    速くなっているか（items >= itemGoal。残りのラウンドは歩く速さ 1.5 倍）
- * @property {number} clue        見抜きの進み（0〜1）
  * @property {number} footOffset  足の前後（-1〜+1。1 で最も前へ出している）
  * @property {number} speedLevel 速さレバー（BRAKE.min〜1）
  */
@@ -65,16 +64,14 @@ function buildInfoHeader(m, infoL, infoR) {
   return out;
 }
 
-/** 左列 2〜4 行目：失敗の残り・点数と拾った数・見抜きゲージ @param {HudModel} m @param {number} infoL @param {number} infoR @returns {DrawItem[]} */
+/** 左列 2〜3 行目：失敗の残り・点数と拾った数 @param {HudModel} m @param {number} infoL @param {number} infoR @returns {DrawItem[]} */
 function buildInfoBody(m, infoL, infoR) {
   const stepLimit = Math.round(clampN(m.stepLimit, 0, 12, 0));
   const stepsLeft = Math.round(clampN(m.stepsLeft, 0, stepLimit, 0));
   const points = Math.round(clampN(m.points, 0, 999999, 0));
   const itemGoal = Math.round(clampN(m.itemGoal, 0, 12, 0));
   const items = Math.round(clampN(m.items, 0, 999, 0));
-  const clue = clampN(m.clue, 0, 1, 0);
-  const [ySteps, yScore, yClue, yGauge] = [Y0 + GRID * 18, Y0 + GRID * 26, Y0 + GRID * 34, Y0 + GRID * 38];
-  const gaugeW = infoR - infoL;
+  const [ySteps, yScore] = [Y0 + GRID * 18, Y0 + GRID * 26];
 
   /** @type {DrawItem[]} */
   const out = [tx(infoL, ySteps, '残り', { font: 'label', color: 'ink2' })];
@@ -98,16 +95,10 @@ function buildInfoBody(m, infoL, infoR) {
         : { kind: 'diamond', x: cx, y: yScore, r: PIP_R, stroke: 'ink2', line: 'thin' },
     );
   }
-  out.push(
-    tx(infoL, yClue, '見抜き', { font: 'label', color: 'ink2' }),
-    tx(infoR, yClue, `${Math.round(clue * 100)}%`, { font: 'label', color: 'ink', align: 'right' }),
-    rc([infoL, yGauge], [gaugeW, GAP.m], { stroke: 'ink2', line: 'thin' }),
-    rc([infoL, yGauge], [Math.round(gaugeW * clue), GAP.m], { fill: 'ink' }),
-  );
   return out;
 }
 
-/** 見抜き行の中ほどの印：速くなったら反転で「速い ×1.5」（未達は何も出さない。あと何個かは菱形で足りる） @param {boolean} boosted @param {number} infoL @returns {DrawItem[]} */
+/** 左列 3 行目の中ほどの印：速くなったら反転で「速い ×1.5」（未達は何も出さない。あと何個かは菱形で足りる） @param {boolean} boosted @param {number} infoL @returns {DrawItem[]} */
 function buildBoostMark(boosted, infoL) {
   const [x, w, y] = [infoL + GRID * 17, GRID * 19, Y0 + GRID * 34];
   const t = tx(x + w / 2, y, '速い ×1.5', { font: 'labelBold', color: 'paper', align: 'center' });

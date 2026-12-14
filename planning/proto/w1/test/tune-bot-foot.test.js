@@ -8,7 +8,7 @@ import { update } from '../src/core/update.js';
 import { DEFAULT_BOT, createBrain, paceAction, reactFrame } from '../tools/tune-bot.mjs';
 import { runEpisode } from '../tools/tune-lib.mjs';
 
-const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20, stepLimit: 4, designateSeconds: 0 }; // 踏める回数は 4 に固定（既定は 1。変更前の値と比べるため）
+const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20, stepLimit: 4 }; // 踏める回数は 4 に固定（既定は 1。変更前の値と比べるため）
 const DT = 1 / 30;
 const SEEDS = [1, 2, 3, 4, 5];
 

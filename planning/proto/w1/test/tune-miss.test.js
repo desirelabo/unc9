@@ -8,12 +8,11 @@ const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', imp
 const DT = 1 / 30;
 
 describe('模擬プレイヤーのよけ損ない（missRate）・見抜き（spottedRate）', () => {
-  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 180, printStride: 0.9, clueSeconds: 15, stepLimit: 4 };
-  LONG.designateSeconds = 0; // 擬態が十分に出る歩幅・見抜きやすい秒数に固定。指名なし
+  const LONG = { ...DEFAULT_TUNABLES, roundSeconds: 180, printStride: 0.9, stepLimit: 4 };
   const seeds = [1, 2, 3];
   const withBot = (over) => ({ ...config.bot, ...over });
 
-  it('tune-targets.json に missRate・spottedRate が書かれ、clueSeconds は固定（調整しない）', () => {
+  it('tune-targets.json に missRate・spottedRate が書かれ、clueSeconds は調整対象に入らない', () => {
     expect(config.bot.missRate).toBeGreaterThan(0);
     expect(config.metrics.spottedRate.target).toBeGreaterThan(0);
     expect(config.tunables).not.toContain('clueSeconds');

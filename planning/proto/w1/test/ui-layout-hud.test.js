@@ -12,7 +12,6 @@ const BASE = Object.freeze({
   points: 120,
   items: 2,
   itemGoal: 3,
-  clue: 0.5,
   footOffset: 0,
   speedLevel: 1,
 });
@@ -70,8 +69,8 @@ describe('hudLayout：基本構造と部品', () => {
       fill: 'plate',
     });
     assertHudValid(items);
-    assertHudValid(hudLayout({ ...BASE, secondsLeft: 8.4, footOffset: 1, speedLevel: 1, clue: 1 }));
-    assertHudValid(hudLayout({ ...BASE, secondsLeft: 0, footOffset: -1, speedLevel: 0.1, clue: 0 }));
+    assertHudValid(hudLayout({ ...BASE, secondsLeft: 8.4, footOffset: 1, speedLevel: 1 }));
+    assertHudValid(hudLayout({ ...BASE, secondsLeft: 0, footOffset: -1, speedLevel: 0.1 }));
   });
 
   it('(b) 失敗の丸が stepLimit 個（塗り stepsLeft 個）、拾った数の菱形が itemGoal 個（塗り items 個）', () => {
@@ -105,7 +104,7 @@ describe('hudLayout：基本構造と部品', () => {
   });
 });
 
-describe('hudLayout：ピント・緊急反転・見抜きゲージ', () => {
+describe('hudLayout：速さ・緊急反転・見抜きの行を出さない', () => {
   it('(d) 速さレバー 100%・BRAKE.min・中点で tri の y が上端・下端・中央（直線）、読み出しは % で出る', () => {
     const triOf = (speedLevel) => hudLayout({ ...BASE, speedLevel }).find((it) => it.kind === 'tri');
     const [top, bottom, mid] = [triOf(1), triOf(BRAKE.min), triOf((1 + BRAKE.min) / 2)];
@@ -149,17 +148,11 @@ describe('hudLayout：ピント・緊急反転・見抜きゲージ', () => {
     }
   });
 
-  it('(f) clue 0・0.5・1 で見抜きゲージの塗り幅が 0・半分・全部', () => {
-    const gaugeOf = (clue) => {
-      const list = hudLayout({ ...BASE, clue });
-      const frame = list.find((it) => it.kind === 'rect' && it.stroke === 'ink2');
-      const fill = list.find(
-        (it) => it.kind === 'rect' && it.fill === 'ink' && it.x === frame.x && it.y === frame.y,
-      );
-      return { frameW: frame.w, fillW: fill.w };
-    };
-    expect(gaugeOf(0).fillW).toBe(0);
-    expect(gaugeOf(0.5).fillW).toBe(gaugeOf(0.5).frameW / 2);
-    expect(gaugeOf(1).fillW).toBe(gaugeOf(1).frameW);
+  it('(f) 見抜きの行は無い（「見抜き」の字・「N%」・ゲージの枠も塗りも出ない）', () => {
+    const list = hudLayout(BASE);
+    const texts = list.filter((it) => it.kind === 'text').map((it) => it.text);
+    expect(texts).not.toContain('見抜き');
+    expect(texts.some((t) => /^\d+%$/.test(t))).toBe(false);
+    expect(list.some((it) => it.kind === 'rect' && it.stroke === 'ink2')).toBe(false);
   });
 });

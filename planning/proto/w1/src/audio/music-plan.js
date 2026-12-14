@@ -1,7 +1,7 @@
 // 【T72 担当】楽曲の計画（純粋関数だけ。Web Audio を使わない）。
 // 層を入れる・消すかどうかの決め方（progress から）と、和音・小節の時刻・拾う音の組の選び方（music.js が使う）。
-// render からは import しない。見抜きの割合 clueRatio は core/math.js のものを使う。
-import { clueRatio } from '../core/math.js';
+// render からは import しない。範囲に収める clamp は core/math.js のものを使う。
+import { clamp } from '../core/math.js';
 
 /** 層を入れる境目（progress がこの値以上で入る）。層 2（分散和音）は 0.3、層 3（低音の拍）は 0.7 */
 export const LAYER_ON = Object.freeze({ 2: 0.3, 3: 0.7 });
@@ -76,13 +76,13 @@ export function layersFor(progress, prev, now) {
 }
 
 /**
- * 音楽を育てる量（progress）。見抜きの割合と、拾った点数の 100 点ごとの 1 を足す。
+ * 音楽を育てる量（progress）。経過時間の割合（0〜1。制限時間の終わりで 1）と、拾った点数の 100 点ごとの 1 を足す。
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {import('../core/types.js').Tunables} tunables
  * @returns {number}
  */
 export function progressOf(state, tunables) {
-  return clueRatio(state.player.clue, tunables.clueSeconds) + state.score.points / 100;
+  return clamp(state.time / tunables.roundSeconds, 0, 1) + state.score.points / 100;
 }
 
 /**

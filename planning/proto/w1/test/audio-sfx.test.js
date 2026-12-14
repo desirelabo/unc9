@@ -110,17 +110,6 @@ function expectMidis(actual, expected, tolerance = 0.1) {
 /** ピッチのゆらぎ ±2.5% は ±0.43 半音。これ以内なら許す */
 const JITTER_SEMITONES = 0.45;
 
-describe('見抜いた音（spotted）(a)', () => {
-  it('鍵盤の音が 4 つ、0・80・160・240ms に、そのときの和音の使う音で始まる（最後は +12）', () => {
-    const { ctx, sfx } = setup(1); // Bm9：使う音 69 73 74 78 81
-    sfx.play({ type: 'spotted' }, 0);
-    const use = CHORDS[1].use;
-    expect(ctx.oscs).toHaveLength(12); // 鍵盤の音 4 つ × 部分音 3 つ
-    expect(startTimes(ctx)).toEqual([0, 0.08, 0.16, 0.24]);
-    expectMidis(midisInOrder(ctx), [use[1], use[2], use[4], use[1] + 12]);
-  });
-});
-
 describe('鳴らさない音（sidestep・slowStart・restart・pickReal）(b)', () => {
   it('どれも何も作らない（ノードも発音も増えない）', () => {
     const { ctx, sfx } = setup();

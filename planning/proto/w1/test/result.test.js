@@ -59,8 +59,8 @@ const RESULTS = [
   ['踏みすぎ', { reason: 'stepped' }, '踏みすぎた'],
 ];
 
-/** 指名なし（従来の見抜きルール）の調整値。(a)〜(f) は従来の表示を確かめる */
-const OFF = { designateSeconds: 0 };
+/** 既定の指名モード（designateSeconds 15）の調整値。(a)〜(f) は結果の見出し・配置を確かめる */
+const DEF = { designateSeconds: 15 };
 
 /** 画面全体の地の塗り（次へ進む＝白地、ゲームオーバー＝黒地） */
 const backgroundOf = (rects) => rects.find((r) => r.w === SCREEN.width && r.h === SCREEN.height);
@@ -68,7 +68,7 @@ const backgroundOf = (rects) => rects.find((r) => r.w === SCREEN.width && r.h ==
 describe('(a) 結果の見出し', () => {
   it.each(RESULTS)('%s：見出しの文言が fillText で描かれる', (_name, result, heading) => {
     const { ctx, texts } = recordingCtx();
-    drawResult(ctx, resultState(result), OFF);
+    drawResult(ctx, resultState(result), DEF);
     expect(texts.map((t) => t.text)).toContain(heading);
   });
 });
@@ -76,7 +76,7 @@ describe('(a) 結果の見出し', () => {
 describe('(b) 次へ進む結果と、ゲームオーバーの地の色', () => {
   it.each([['見抜いた', { reason: 'spotted' }]])('%s は白地（paper）に黒い字（ink）', (_name, result) => {
     const { ctx, rects, texts } = recordingCtx();
-    drawResult(ctx, resultState(result), OFF);
+    drawResult(ctx, resultState(result), DEF);
     expect(backgroundOf(rects).color).toBe(UI_COLOR.paper);
     expect(texts.find((t) => t.text === '次のラウンドへ').color).toBe(UI_COLOR.ink2);
   });
@@ -86,7 +86,7 @@ describe('(b) 次へ進む結果と、ゲームオーバーの地の色', () => 
     ['踏みすぎ', { reason: 'stepped' }],
   ])('%s は黒地（ink）に白い字（paper）', (_name, result) => {
     const { ctx, rects, texts } = recordingCtx();
-    drawResult(ctx, resultState(result), OFF);
+    drawResult(ctx, resultState(result), DEF);
     expect(backgroundOf(rects).color).toBe(UI_COLOR.ink);
     expect(texts.find((t) => t.text === 'ゲームオーバー').color).toBe(UI_COLOR.plate);
   });
@@ -103,7 +103,8 @@ describe('(c) 偽物の結晶は slot の場所に 1 回描かれる', () => {
       fakeHint: '',
     }).find((it) => it.kind === 'slot' && it.name === 'fake');
     vi.mocked(drawSprite).mockClear();
-    drawResult(recordingCtx().ctx, resultState({ reason: 'escaped', seed }), OFF);
+    // 偽物の振り返りは踏みすぎのときに出る（指名の正誤の札は出ない）
+    drawResult(recordingCtx().ctx, resultState({ reason: 'stepped', seed }), DEF);
     const fakeCalls = vi.mocked(drawSprite).mock.calls.filter(([, s]) => s.kind.includes(':fake:'));
     expect(fakeCalls).toHaveLength(1);
     const [, sprite, at] = fakeCalls[0];
@@ -115,19 +116,19 @@ describe('(c) 偽物の結晶は slot の場所に 1 回描かれる', () => {
 describe('(d) やり直しの受付（結果が出て 3.85 秒（種明かし＋カード）たつまでは出さない）', () => {
   it('0.5 秒後は「タップで」の字が出ない', () => {
     const { ctx, texts } = recordingCtx();
-    drawResult(ctx, resultState({ reason: 'escaped', endedAt: 10, time: 10.5 }), OFF);
+    drawResult(ctx, resultState({ reason: 'escaped', endedAt: 10, time: 10.5 }), DEF);
     expect(texts.some((t) => t.text.startsWith('タップで'))).toBe(false);
   });
 
   it('3.9 秒後は「タップでもう一度」が出る', () => {
     const { ctx, texts } = recordingCtx();
-    drawResult(ctx, resultState({ reason: 'escaped', endedAt: 10, time: 13.9 }), OFF);
+    drawResult(ctx, resultState({ reason: 'escaped', endedAt: 10, time: 13.9 }), DEF);
     expect(texts.map((t) => t.text)).toContain('タップでもう一度');
   });
 
   it('次へ進む結果も、受付の前は「タップで次へ」が出ない', () => {
     const { ctx, texts } = recordingCtx();
-    drawResult(ctx, resultState({ reason: 'spotted', endedAt: 10, time: 10.2 }), OFF);
+    drawResult(ctx, resultState({ reason: 'spotted', endedAt: 10, time: 10.2 }), DEF);
     expect(texts.some((t) => t.text === 'タップで次へ')).toBe(false);
   });
 });
@@ -136,10 +137,12 @@ describe('(e) 旧い描画（靴底の絵・旧い札）は出ない', () => {
   it('見抜いた結果でも、靴底の絵（sole）は描かれず、「あの跡」の字も出ない', () => {
     vi.mocked(drawSprite).mockClear();
     const { ctx, texts } = recordingCtx();
-    drawResult(ctx, resultState({ reason: 'spotted' }), OFF);
+    const s = resultState({ reason: 'spotted' });
+    const culprit = s.people.find((p) => p.kind === 'culprit');
+    drawResult(ctx, { ...s, player: { ...s.player, pick: culprit.id } }, DEF);
     expect(vi.mocked(drawSprite).mock.calls.some(([, s]) => s.kind === 'sole')).toBe(false);
     expect(texts.some((t) => t.text === 'あの跡')).toBe(false);
-    expect(texts.map((t) => t.text)).toContain('自分の靴と同じだった。');
+    expect(texts.map((t) => t.text)).toContain('靴底の欠けがぴったり一致した。');
   });
 });
 
@@ -148,7 +151,7 @@ describe('(f) 字は fontOf の形式（トークンの字だけ）', () => {
 
   it.each(RESULTS)('%s：描いた字はすべて TYPE のどれか', (_name, result) => {
     const { ctx, texts } = recordingCtx();
-    drawResult(ctx, resultState(result), OFF);
+    drawResult(ctx, resultState(result), DEF);
     expect(texts.length).toBeGreaterThan(0);
     for (const t of texts) expect(tokenFonts).toContain(t.font);
   });
@@ -206,20 +209,6 @@ describe('(g) 指名の正誤（state.player.pick と犯人の id から）', ()
     expect(t).toContain('このラウンドの偽物');
     expect(t).not.toContain('指名した人');
   });
-
-  it.each(['spotted', 'escaped', 'stepped'])(
-    '指名なし（designateSeconds 0）：%s は従来と同じ文字',
-    (reason) => {
-      const base = draw(resultState({ reason }), { designateSeconds: 0 });
-      expect(
-        draw(
-          withPick(reason, (id) => id + 1),
-          { designateSeconds: 0 },
-        ),
-      ).toEqual(base);
-      expect(base).toContain('このラウンドの偽物');
-    },
-  );
 
   it('凍結した状態を書き換えない', () => {
     const s = deepFreeze(withPick('escaped', (id) => id + 1));

@@ -9,7 +9,7 @@ import { TUNABLE_RANGES, formatTunables } from '../src/core/tunables.js';
 import { applyConstants, evaluate, search, searchAsync } from '../tools/tune-lib.mjs';
 
 const config = JSON.parse(readFileSync(new URL('../tools/tune-targets.json', import.meta.url), 'utf8'));
-const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20, stepLimit: 4, designateSeconds: 0 }; // 踏める回数は 4 に固定（既定は 1。変更前の値と比べるため）
+const SHORT = { ...DEFAULT_TUNABLES, roundSeconds: 20, stepLimit: 4 }; // 踏める回数は 4 に固定（既定は 1。変更前の値と比べるため）
 
 describe('search', () => {
   const small = { ...config, seeds: [1], tunables: ['crowdCount', 'blurStrength'] };

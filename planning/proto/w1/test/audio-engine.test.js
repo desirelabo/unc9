@@ -7,7 +7,7 @@ import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { createInitialState } from '../src/core/state.js';
 import { fakeAudioContext } from './helpers/fake-audio.js';
 
-const T = DEFAULT_TUNABLES; // clueSeconds 15
+const T = DEFAULT_TUNABLES;
 const RATE = 8000; // 試験は小さいサンプリング周波数で行い、1 件を速く保つ
 
 /** 出発点から接続をたどって届く先の一覧（出発点を含む） */
@@ -110,18 +110,6 @@ describe('効果音（sfx）の経路（圧縮器を使わず、軟クリップ�
     for (const o of second) {
       expect([...reachable(o)].some((n) => n.kind === 'biquad')).toBe(false);
     }
-  });
-
-  it('見抜いた音は鍵盤の音 4 つ（0・80・160・240ms）で鳴り、軟クリップを通る', () => {
-    const ctx = fakeAudioContext(RATE);
-    const audio = createAudio(() => ctx);
-    audio.unlock();
-    const s0 = createInitialState(3);
-    const spotted = { ...s0, player: { ...s0.player, clue: T.clueSeconds } };
-    const added = sfxAdded(audio, ctx, s0, spotted);
-    const starts = [...new Set(added.map((o) => Math.round(o.start.mock.calls[0][0] * 1000)))];
-    expect(starts.sort((a, b) => a - b)).toEqual([0, 80, 160, 240]);
-    expect([...reachable(added[0])].some((n) => n.kind === 'shaper')).toBe(true);
   });
 });
 

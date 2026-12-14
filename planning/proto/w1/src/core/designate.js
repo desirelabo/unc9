@@ -1,5 +1,5 @@
 // 指名モード（残り designateSeconds 秒から）：画面の人をタップして犯人を指名し、「確定」ボタンで確定する。判定は時間が 0 になった時点。
-// 純粋関数だけ。状態は書き換えず、新しい状態を返す。designateSeconds が 0 なら指名はなく、見抜きの累計（clue）で即クリアする従来のルール。
+// 純粋関数だけ。状態は書き換えず、新しい状態を返す。勝敗は時間切れの時点で指名した人が犯人かどうかだけで決まる。
 import { THUMB_ZONE_TOP } from './constants.js';
 import { toCamera } from './course.js';
 import { sizeScaleOf } from './person-size.js';
@@ -48,14 +48,13 @@ export function inDesignateWindow(state, t) {
 }
 
 /**
- * 犯人を見抜いたことになっているか。指名ありなら「時間切れの時点で指名した人が犯人」、なしなら見抜きの累計が足りたとき。
+ * 犯人を見抜いたことになっているか（時間切れの時点で指名した人が犯人）。
  * 確定していなくても、指名中の人がいれば時間切れで確定扱いにする。
  * @param {Readonly<import('./types.js').WorldState>} state
- * @param {Pick<import('./types.js').Tunables, 'roundSeconds' | 'designateSeconds' | 'clueSeconds'>} t
+ * @param {Pick<import('./types.js').Tunables, 'roundSeconds'>} t
  * @returns {boolean}
  */
 export function isSpotted(state, t) {
-  if (!(t.designateSeconds > 0)) return state.player.clue >= t.clueSeconds;
   const culprit = state.people.find((p) => p.kind === 'culprit');
   return state.time >= t.roundSeconds && culprit !== undefined && state.player.pick === culprit.id;
 }

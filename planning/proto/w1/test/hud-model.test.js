@@ -1,6 +1,6 @@
-// HUD の入力（buildHudModel）と、点数の数え上がり（countUp）・見抜きの割合（clueRatio）を確かめる。ブラウザは使わない。
+// HUD の入力（buildHudModel）と、点数の数え上がり（countUp）を確かめる。ブラウザは使わない。
 import { describe, expect, it } from 'vitest';
-import { buildHudModel, clueRatio, countUp } from '../src/render/hud-model.js';
+import { buildHudModel, countUp } from '../src/render/hud-model.js';
 import { DEFAULT_TUNABLES, FOOT } from '../src/core/constants.js';
 import { createInitialState } from '../src/core/state.js';
 import { startRound } from '../src/core/rules.js';
@@ -17,14 +17,13 @@ function withState({ time, player = {}, score = {} } = {}) {
 }
 
 describe('(a) 初期状態からの HUD の入力', () => {
-  it('round 1・items 0・stepsLeft は stepLimit・clue 0・footOffset 0', () => {
+  it('round 1・items 0・stepsLeft は stepLimit・footOffset 0（見抜きの項目は無い）', () => {
     const m = buildHudModel(createInitialState(1, DEFAULT_TUNABLES), DEFAULT_TUNABLES);
     expect(m).toMatchObject({
       round: 1,
       items: 0,
       stepsLeft: DEFAULT_TUNABLES.stepLimit,
       stepLimit: DEFAULT_TUNABLES.stepLimit,
-      clue: 0,
       footOffset: 0,
       itemGoal: DEFAULT_TUNABLES.itemGoal,
       boosted: false,
@@ -70,25 +69,6 @@ describe('(d) 足の前後（−1〜+1 に丸める）', () => {
     expect(at(FOOT.range * 3)).toBe(1);
     expect(at(-FOOT.range * 3)).toBe(-1);
     expect(at(FOOT.range / 2)).toBeCloseTo(0.5);
-  });
-});
-
-describe('(e) 見抜きの割合', () => {
-  it('clueSeconds ちょうどで 1、超えても 1', () => {
-    expect(clueRatio(DEFAULT_TUNABLES.clueSeconds, DEFAULT_TUNABLES.clueSeconds)).toBe(1);
-    expect(clueRatio(DEFAULT_TUNABLES.clueSeconds * 4, DEFAULT_TUNABLES.clueSeconds)).toBe(1);
-    const m = buildHudModel(
-      withState({ player: { clue: DEFAULT_TUNABLES.clueSeconds * 4 } }),
-      DEFAULT_TUNABLES,
-    );
-    expect(m.clue).toBe(1);
-  });
-
-  it('0 は 0、半分は 0.5、負の値は 0、必要秒数が 0 以下なら 1', () => {
-    expect(clueRatio(0, 3)).toBe(0);
-    expect(clueRatio(1.5, 3)).toBe(0.5);
-    expect(clueRatio(-1, 3)).toBe(0);
-    expect(clueRatio(0, 0)).toBe(1);
   });
 });
 
@@ -163,7 +143,6 @@ describe('(i) HUD の項目', () => {
         'items',
         'itemGoal',
         'boosted',
-        'clue',
         'footOffset',
         'speedLevel',
       ].sort(),

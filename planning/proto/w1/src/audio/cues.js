@@ -14,7 +14,6 @@ import { ITEM_KINDS, ITEM_POINTS, SIDESTEP } from '../core/constants.js';
  *   | { type: 'pickReal', kind: ItemKind }
  *   | { type: 'stepFake' }
  *   | { type: 'slowStart' }
- *   | { type: 'spotted' }
  *   | { type: 'countdown', sec: number }
  *   | { type: 'caught' }
  *   | { type: 'failed' }
@@ -119,18 +118,6 @@ function slowCues(prev, next) {
 }
 
 /**
- * 見抜きの累計が clueSeconds を越えた瞬間だけ spotted（越えたあとは鳴らさない）。
- * @param {WorldState} prev
- * @param {WorldState} next
- * @param {Tunables} tunables
- * @returns {Cue[]}
- */
-function spottedCues(prev, next, tunables) {
-  const goal = tunables.clueSeconds;
-  return prev.player.clue < goal && next.player.clue >= goal ? [{ type: 'spotted' }] : [];
-}
-
-/**
  * 残り時間（制限時間 − 経過時間）。
  * @param {WorldState} state
  * @param {Tunables} tunables
@@ -198,7 +185,6 @@ export function cuesFor(prev, next, tunables) {
     ...pickCues(prev, next),
     ...stepCues(prev, next),
     ...slowCues(prev, next),
-    ...spottedCues(prev, next, tunables),
     ...countdownCues(prev, next, tunables),
     ...resultCues(prev, next),
   ];

@@ -4,7 +4,7 @@ import { cuesFor } from '../src/audio/cues.js';
 import { DEFAULT_TUNABLES, ITEM_KINDS, ITEM_POINTS } from '../src/core/constants.js';
 import { createInitialState } from '../src/core/state.js';
 
-const T = { ...DEFAULT_TUNABLES, clueSeconds: 15, roundSeconds: 60 }; // 既定の clueSeconds は難しさの調整で変わるので、この検査では 15・roundSeconds 60 に固定する
+const T = { ...DEFAULT_TUNABLES, roundSeconds: 60 }; // 残り秒の検査のため、制限時間は 60 秒に固定する
 const base = createInitialState(7);
 
 /** base に差分を重ねた状態を作る（player・score は部分指定でよい） */
@@ -132,24 +132,11 @@ describe('slowStart（減速が始まったとき）', () => {
   });
 });
 
-describe('spotted（見抜きが clueSeconds に届いた瞬間）', () => {
-  it('clue が clueSeconds を越えた frame で 1 回', () => {
+describe('見抜きの累計（clue）では鳴らさない（指名モードに spotted の場面は無い）', () => {
+  it('clue が増えても、どの Cue も増えない', () => {
     const prev = withState({ player: { clue: 14.9 } });
     const next = withState({ player: { clue: 15.1 } });
-    expect(ofType(cuesFor(prev, next, T), 'spotted')).toHaveLength(1);
-  });
-
-  it('ちょうど clueSeconds に届いたときも鳴る', () => {
-    const prev = withState({ player: { clue: 14.5 } });
-    const next = withState({ player: { clue: 15 } });
-    expect(ofType(cuesFor(prev, next, T), 'spotted')).toHaveLength(1);
-  });
-
-  it('届いていないとき、すでに越えたあとは鳴らさない', () => {
-    const below = cuesFor(withState({ player: { clue: 14 } }), withState({ player: { clue: 14.5 } }), T);
-    const over = cuesFor(withState({ player: { clue: 15.1 } }), withState({ player: { clue: 15.5 } }), T);
-    expect(ofType(below, 'spotted')).toEqual([]);
-    expect(ofType(over, 'spotted')).toEqual([]);
+    expect(cuesFor(prev, next, T)).toEqual([]);
   });
 });
 
@@ -207,9 +194,9 @@ describe('restart（時刻が戻ったとき）', () => {
 
 describe('1 フレームに複数の変化があるとき', () => {
   it('変化した項目それぞれの出来事が、すべて含まれる', () => {
-    const prev = withState({ player: { speedLevel: 1, stepped: 0, clue: 14.9 }, time: 0 });
-    const next = withState({ player: { speedLevel: 0.5, stepped: 1, clue: 15.2 }, time: 1 });
+    const prev = withState({ player: { speedLevel: 1, stepped: 0 }, time: 0 });
+    const next = withState({ player: { speedLevel: 0.5, stepped: 1 }, time: 1 });
     const types = cuesFor(prev, next, T).map((c) => c.type);
-    expect(types).toEqual(expect.arrayContaining(['focusTick', 'stepFake', 'spotted']));
+    expect(types).toEqual(expect.arrayContaining(['focusTick', 'stepFake']));
   });
 });

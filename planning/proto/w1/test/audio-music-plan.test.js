@@ -59,16 +59,24 @@ describe('層の決め方（layersFor）', () => {
   });
 });
 
-describe('progressOf（見抜き＋点数）', () => {
-  it('(e) 見抜き 50% と点数 30 で 0.8', () => {
+describe('progressOf（経過時間の割合＋点数）', () => {
+  const tunables = { ...DEFAULT_TUNABLES, roundSeconds: 60 };
+
+  it('(e) 経過 30 秒（制限時間 60 秒の半分）と点数 30 で 0.8', () => {
     const base = createInitialState(1, DEFAULT_TUNABLES);
-    const clueSeconds = 15;
-    const state = {
-      ...base,
-      player: { ...base.player, clue: clueSeconds / 2 },
-      score: { ...base.score, points: 30 },
-    };
-    const tunables = { ...DEFAULT_TUNABLES, clueSeconds };
+    const state = { ...base, time: 30, score: { ...base.score, points: 30 } };
     expect(progressOf(state, tunables)).toBeCloseTo(0.8, 9);
+  });
+
+  it('経過時間の割合は 0〜1 に収まる（制限時間を過ぎても 1 まで）', () => {
+    const base = createInitialState(1, DEFAULT_TUNABLES);
+    expect(progressOf({ ...base, time: 0 }, tunables)).toBe(0);
+    expect(progressOf({ ...base, time: 999 }, tunables)).toBe(1);
+  });
+
+  it('旧ルールの見抜きの累計（player.clue）には左右されない', () => {
+    const base = createInitialState(1, DEFAULT_TUNABLES);
+    const state = { ...base, time: 0, player: { ...base.player, clue: 999 } };
+    expect(progressOf(state, tunables)).toBe(0);
   });
 });

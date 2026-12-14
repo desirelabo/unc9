@@ -1,4 +1,4 @@
-// 【T74 担当】効果音（速さレバーの「カチ」・踏んだ・見抜いた・残り秒・成功・失敗）。拾う音と同じ木の鍵盤の音（music-voices の keyVoice）で、
+// 【T74 担当】効果音（速さレバーの「カチ」・踏んだ・残り秒・成功・失敗）。拾う音と同じ木の鍵盤の音（music-voices の keyVoice）で、
 // そのときの和音の使う音（music-plan の CHORDS）から高さを選ぶ。数値は planning/sound-proto2-w1.md 8 節のとおり。
 // よける（sidestep）・ゆっくり減速（slowStart）・やり直し（restart）は鳴らさない。拾う（pickReal）は楽曲（music.js）が鳴らす。
 // 経路：音 →（直接）music.sfxIn、（残響の送り）music.reverbIn。圧縮はしない。乱数は core の createRng（シード付き）。
@@ -16,8 +16,7 @@ import { keyVoice, mtof } from './music-voices.js';
 /** 同じ種類の音の最短の間隔 [s]。focusTick だけ短い */
 const MIN_GAP = 0.15;
 const FOCUS_GAP = 0.07;
-/** 見抜き・成功の 1 音のピーク（設計の 0.11・0.1 の 0.6 倍。−18〜−12 dBFS に入れる） */
-const SPOTTED_PEAK = 0.066;
+/** 成功の 1 音のピーク（設計の 0.1 の 0.6 倍。−18〜−12 dBFS に入れる） */
 const CAUGHT_PEAK = 0.06;
 /** 止める前に音量を 0 へ下げる時間 [s] */
 const FADE_OUT = 0.02;
@@ -128,15 +127,6 @@ const VOICES = {
         drop: { to: 0.92, over: 0.15 },
       });
     }
-  },
-  // 見抜いた：使う音の 1・2・4 番目を 80ms おき、最後（240ms）は 1 番目の +12
-  spotted: (_c, e) => {
-    const key = keyPlayer(e, e.route(0.3));
-    // ピークは設計（0.11）の 0.6 倍。−18〜−12 dBFS に入れるため（T74 の指揮役の判断）
-    key(note(e.use, 1), 0, SPOTTED_PEAK);
-    key(note(e.use, 2), 0.08, SPOTTED_PEAK);
-    key(note(e.use, 4), 0.16, SPOTTED_PEAK);
-    key(note(e.use, 1) + 12, 0.24, SPOTTED_PEAK);
   },
   // 残り秒：残り 5 秒以下だけ。使う音の 0 番目を 1 オクターブ上げる（実測で基音が低く 500Hz〜4kHz の割合が 8% しかなかったため）。3 秒以下は 7 半音上げて少し強く
   countdown: (c, e) => {

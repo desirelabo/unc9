@@ -1,5 +1,5 @@
 // やり直し・勝敗の判定（純粋関数。引数の状態は書き換えず、新しい状態を返す）。
-// 指名モード（designateSeconds > 0）なら、時間が 0 になった時点で指名した人が犯人ならクリア。なければ、犯人を見抜けば次のラウンドへ。ウンコを stepLimit 回踏めば失敗。時間切れで見抜けなければ失敗（救済はない）。判定は progress.js。
+// 時間が 0 になった時点で指名した人が犯人ならクリア。ウンコを stepLimit 回踏めば失敗。時間切れで見抜けなければ失敗（救済はない）。判定は progress.js。
 import { generateCourse } from './course-gen.js';
 import { isSpotted } from './designate.js';
 import { carryOver, decideRound } from './progress.js';

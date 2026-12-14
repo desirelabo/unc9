@@ -25,18 +25,6 @@ describe('rampTunables', () => {
     expect(rampTunables(DEFAULT_TUNABLES, 20).printStride).toBe(RAMP.printStrideMin);
   });
 
-  it('(c) clueSeconds は単調に増え、上限（RAMP.clueSecondsMax と TUNABLE_RANGES の小さい方）で止まる', () => {
-    const cap = Math.min(RAMP.clueSecondsMax, TUNABLE_RANGES.clueSeconds.max);
-    let prev = rampTunables(DEFAULT_TUNABLES, 1).clueSeconds;
-    for (let r = 2; r <= 20; r++) {
-      const cur = rampTunables(DEFAULT_TUNABLES, r).clueSeconds;
-      expect(cur).toBeGreaterThanOrEqual(prev);
-      expect(cur).toBeLessThanOrEqual(cap);
-      prev = cur;
-    }
-    expect(rampTunables(DEFAULT_TUNABLES, 20).clueSeconds).toBe(cap);
-  });
-
   it('(d) itemGoal はラウンド 1・2 が基準、3・4 が +1、5・6 が +2、上限 6 で止まる', () => {
     const base = DEFAULT_TUNABLES;
     expect(rampTunables(base, 1).itemGoal).toBe(base.itemGoal);
@@ -67,13 +55,7 @@ describe('rampTunables', () => {
   });
 
   it('(f) 変えた値がすべて調整値の範囲内（ラウンド 1〜100）', () => {
-    const keys = /** @type {const} */ ([
-      'printStride',
-      'clueSeconds',
-      'itemGoal',
-      'culpritSway',
-      'crossRate',
-    ]);
+    const keys = /** @type {const} */ (['printStride', 'itemGoal', 'culpritSway', 'crossRate']);
     for (let r = 1; r <= 100; r++) {
       const t = rampTunables(DEFAULT_TUNABLES, r);
       for (const k of keys) {
@@ -93,14 +75,8 @@ describe('rampTunables', () => {
   });
 
   it('(h) 変えない値（crowdCount・stepLimit など）はすべてのラウンドで base のまま', () => {
-    const changed = new Set([
-      'printStride',
-      'clueSeconds',
-      'itemGoal',
-      'culpritSway',
-      'crossRate',
-      'designateSeconds',
-    ]);
+    // clueSeconds は変えない（見抜きは指名で決まるので、秒数を増やす意味がない）
+    const changed = new Set(['printStride', 'itemGoal', 'culpritSway', 'crossRate', 'designateSeconds']);
     const unchangedKeys = Object.keys(DEFAULT_TUNABLES).filter((k) => !changed.has(k));
     for (const r of [1, 2, 5, 10, 50]) {
       const t = rampTunables(DEFAULT_TUNABLES, r);
@@ -116,7 +92,7 @@ describe('rampSummary', () => {
     expect(rampSummary(Number.NaN)).toBe('1 面');
     const s3 = rampSummary(3);
     expect(s3).toContain('3 面');
-    expect(s3).toContain(`${rampTunables(DEFAULT_TUNABLES, 3).clueSeconds} 秒`);
+    expect(s3).not.toContain('見抜き');
     expect(s3).toContain(`${rampTunables(DEFAULT_TUNABLES, 3).itemGoal} 個`);
   });
 });

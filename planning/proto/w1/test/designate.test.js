@@ -164,3 +164,12 @@ describe('確定の取り消し（確定から 5 秒だけ）', () => {
     expect(again.player).toMatchObject({ locked: true, pick: 2, lockedAt: 71 });
   });
 });
+
+describe('見抜きの累計（clue）は勝敗に使わない', () => {
+  it('時間切れで指名がなければ、clue が満ちていても見抜いていない', () => {
+    const base = startRound(3, T);
+    const s = update({ ...base, time: 89.99, player: { ...base.player, clue: 999 } }, [], 0.02, T);
+    expect(isSpotted(s, T)).toBe(false);
+    expect(s.score).toMatchObject({ caught: false, reason: 'escaped' });
+  });
+});

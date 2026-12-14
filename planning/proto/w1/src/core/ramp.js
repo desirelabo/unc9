@@ -12,8 +12,6 @@ const DESIGNATE_FALLBACK_RANGE = Object.freeze({ min: 0, max: 60 });
 export const RAMP = Object.freeze({
   printStrideStep: 0.08, // 1 ラウンドごとに減らす歩幅 [m]
   printStrideMin: 0.7, // 歩幅の下限 [m]
-  clueSecondsStep: 1.5, // 1 ラウンドごとに増やす見抜き秒数 [s]
-  clueSecondsMax: 34, // 見抜き秒数の上限 [s]
   itemGoalEvery: 2, // 何ラウンドごとに本物の目標数を増やすか
   itemGoalStep: 1, // 1 段階あたりの目標数の増分
   itemGoalMax: 6, // 本物の目標数の上限
@@ -73,7 +71,6 @@ export function rampTunables(base, round) {
   if (r === 1) return { ...base };
   const step = r - 1;
   const rawStride = Math.max(RAMP.printStrideMin, base.printStride - step * RAMP.printStrideStep);
-  const rawClue = Math.min(RAMP.clueSecondsMax, base.clueSeconds + step * RAMP.clueSecondsStep);
   const goalAdd = Math.floor(step / RAMP.itemGoalEvery) * RAMP.itemGoalStep;
   const rawGoal = Math.min(RAMP.itemGoalMax, base.itemGoal + goalAdd);
   const rawSway = Math.min(
@@ -91,7 +88,6 @@ export function rampTunables(base, round) {
   return {
     ...base,
     printStride: clampToRange('printStride', rawStride),
-    clueSeconds: clampToRange('clueSeconds', rawClue),
     itemGoal: clampToRange('itemGoal', rawGoal),
     culpritSway: clampToRange('culpritSway', rawSway),
     crossRate: clampToRange('crossRate', rawCross),
@@ -100,7 +96,7 @@ export function rampTunables(base, round) {
 }
 
 /**
- * 基本 4 項目の変化文を集める
+ * 基本の変化文（跡・速さ・犯人の揺れ）を集める
  * @param {RampTunables} base
  * @param {RampTunables} next
  * @returns {string[]}
@@ -109,7 +105,6 @@ function coreSummaryParts(base, next) {
   /** @type {string[]} */
   const parts = [];
   if (next.printStride < base.printStride) parts.push('跡が密になり');
-  if (next.clueSeconds > base.clueSeconds) parts.push(`見抜きに ${next.clueSeconds} 秒`);
   if (next.itemGoal > base.itemGoal) parts.push(`速くなるまで ${next.itemGoal} 個`);
   if (parts.length === 0 && next.culpritSway > base.culpritSway) parts.push('犯人の揺れが増す');
   return parts;

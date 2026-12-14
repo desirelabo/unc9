@@ -47,7 +47,7 @@ const layerRampsTo = (ctx, value) =>
   );
 
 const withPoints = (s, points) => ({ ...s, score: { ...s.score, points } });
-const withClue = (s, clue) => ({ ...s, player: { ...s.player, clue } });
+const withTime = (s, time) => ({ ...s, time });
 
 /** unlock 済みの音の入口を作り、0 小節目を組ませておく（最初の update は cue を鳴らさない） */
 function started() {
@@ -67,7 +67,7 @@ describe('unlock の前', () => {
     const s0 = createInitialState(3);
     audio.update(s0, T);
     audio.update(withPoints(s0, 100), T);
-    audio.update(withClue(s0, T.clueSeconds), T);
+    audio.update(withTime(s0, T.roundSeconds), T);
     expect(make).not.toHaveBeenCalled();
     expect(ctx.nodes).toHaveLength(0);
   });
@@ -87,7 +87,7 @@ describe('拾う音と楽曲（unlock 後）', () => {
     expect(oneShotBuffers(ctx).length).toBe(shotsBefore);
   });
 
-  it('(c) 点数が進むと層 2・3 が入り、見抜きだけでも層 2 が入る', () => {
+  it('(c) 点数が進むと層 2・3 が入り、経過時間の半分だけでも層 2 が入る', () => {
     const { ctx, audio, s0 } = started();
     const before = rampsTo(ctx, 1);
     audio.update(withPoints(s0, 100), T);
@@ -95,7 +95,7 @@ describe('拾う音と楽曲（unlock 後）', () => {
 
     const half = started();
     const halfBefore = rampsTo(half.ctx, 1);
-    half.audio.update(withClue(half.s0, T.clueSeconds / 2), T); // 進み 0.5 → 層 2 だけ
+    half.audio.update(withTime(half.s0, T.roundSeconds / 2), T); // 進み 0.5 → 層 2 だけ
     expect(rampsTo(half.ctx, 1) - halfBefore).toBe(1);
   });
 
@@ -168,12 +168,12 @@ describe('残り 10 秒の静けさ', () => {
     expect(spy.music.setPadLevel).toHaveBeenCalledTimes(1);
   });
 
-  it('(c) 静けさのあとに見抜きや点数が進んでも、層は入らない', () => {
+  it('(c) 静けさのあとに点数が進んでも、層は入らない', () => {
     const { audio, s0 } = started();
     audio.update(at(withPoints(s0, 100), QUIET_TIME), T);
     spy.music.setLayers.mockClear();
     spy.music.setPadLevel.mockClear();
-    audio.update(at(withClue(withPoints(s0, 200), T.clueSeconds), QUIET_TIME + 2), T);
+    audio.update(at(withPoints(s0, 200), QUIET_TIME + 2), T);
     expect(spy.music.setLayers).not.toHaveBeenCalled();
     expect(spy.music.setPadLevel).not.toHaveBeenCalled();
   });

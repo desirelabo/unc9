@@ -5,11 +5,21 @@ import { T as REVEAL_T } from '../src/render/reveal-camera.js';
 import { REVEAL_SECONDS, applyRuleAction, canRestart, evaluateRound, startRound } from '../src/core/rules.js';
 import { createInitialState } from '../src/core/state.js';
 
-const T = { ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 3, designateSeconds: 0 }; // 指名なし（従来の見抜きルール）の検査。指名は designate.test.js
+const T = { ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 3 }; // 指名モード（既定の designateSeconds）で検査する。指名の細かい挙動は designate.test.js
 /** @param {number} time @param {number} stepped */
 const at = (time, stepped) => {
   const s = createInitialState(1, T);
   return { ...s, time, player: { ...s.player, stepped } };
+};
+/** 犯人を指名した状態 */
+const pickCulprit = (s) => {
+  const culprit = s.people.find((p) => p.kind === 'culprit');
+  return { ...s, player: { ...s.player, pick: culprit.id } };
+};
+/** 犯人以外を指名した状態 */
+const pickOther = (s) => {
+  const other = s.people.find((p) => p.kind !== 'culprit');
+  return { ...s, player: { ...s.player, pick: other.id } };
 };
 
 describe('勝敗（evaluateRound）', () => {
@@ -31,19 +41,19 @@ describe('勝敗（evaluateRound）', () => {
     expect(s.score.caught).toBe(false);
     expect(s.score.reason).toBe('escaped');
   });
-  it('見抜いたら、時間の途中でもすぐ終わって次へ進める', () => {
-    const base = at(10, 0);
-    const s = evaluateRound({ ...base, player: { ...base.player, clue: T.clueSeconds } }, T);
+  it('指名した人が犯人でも、時間の途中では終わらない（判定は時間切れの時点）', () => {
+    const s = evaluateRound(pickCulprit(at(10, 0)), T);
+    expect(s.phase).toBe('playing');
+  });
+  it('時間切れの時点で犯人を指名していれば、見抜いて次へ進める', () => {
+    const s = evaluateRound(pickCulprit(at(60, 0)), T);
     expect(s.phase).toBe('result');
     expect(s.score.caught).toBe(true);
     expect(s.score.reason).toBe('spotted');
   });
-  it('踏みすぎは、見抜いていても本物が多くても失敗（救済しない）', () => {
-    const base = at(60, 3);
-    const s = evaluateRound(
-      { ...base, score: { ...base.score, items: 9 }, player: { ...base.player, clue: 99 } },
-      T,
-    );
+  it('踏みすぎは、指名が合っていても本物が多くても失敗（救済しない）', () => {
+    const base = pickCulprit(at(60, 3));
+    const s = evaluateRound({ ...base, score: { ...base.score, items: 9 } }, T);
     expect(s.score.caught).toBe(false);
     expect(s.score.reason).toBe('stepped');
   });
@@ -52,12 +62,17 @@ describe('勝敗（evaluateRound）', () => {
     expect(s.phase).toBe('result');
     expect(s.score.caught).toBe(false);
   });
-  it('ピントを合わせ続けた累計が clueSeconds に達していれば見抜いた（spotted）', () => {
+  it('見抜きは指名の正誤だけで決まる（指名が犯人なら spotted、違えば・指名なしなら false）', () => {
     const base = at(60, 0);
-    const yes = evaluateRound({ ...base, player: { ...base.player, clue: T.clueSeconds } }, T);
-    const no = evaluateRound({ ...base, player: { ...base.player, clue: T.clueSeconds - 0.5 } }, T);
-    expect(yes.score.spotted).toBe(true);
-    expect(no.score.spotted).toBe(false);
+    expect(evaluateRound(pickCulprit(base), T).score.spotted).toBe(true);
+    expect(evaluateRound(pickOther(base), T).score.spotted).toBe(false);
+    expect(evaluateRound(base, T).score.spotted).toBe(false);
+  });
+  it('ピントを合わせ続けた量（clue）が多くても、指名がなければ勝たない', () => {
+    const base = at(60, 0);
+    const s = evaluateRound({ ...base, player: { ...base.player, clue: 999 } }, T);
+    expect(s.score.caught).toBe(false);
+    expect(s.score.reason).toBe('escaped');
   });
   it('結果が出た時刻を score.endedAt に記録する（プレイ中は -1）', () => {
     expect(evaluateRound(at(30, 2), T).score.endedAt).toBe(-1);

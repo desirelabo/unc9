@@ -1,6 +1,6 @@
 // 共通の小さな関数（core/rand.js・core/math.js）の単体テスト。式を変えると配置・見た目が変わるので、値を固定して守る。
 import { describe, expect, it } from 'vitest';
-import { clamp, clamp01, clueRatio } from '../src/core/math.js';
+import { clamp, clamp01 } from '../src/core/math.js';
 import { createRng, hash01 } from '../src/core/rand.js';
 
 /** 複製されていた元の式（塩つきの hash01） */
@@ -49,7 +49,7 @@ describe('createRng', () => {
   });
 });
 
-describe('clamp / clamp01 / clueRatio', () => {
+describe('clamp / clamp01', () => {
   it('範囲に収める', () => {
     expect(clamp(5, -1, 2)).toBe(2);
     expect(clamp(-5, -1, 2)).toBe(-1);
@@ -57,12 +57,5 @@ describe('clamp / clamp01 / clueRatio', () => {
     expect(clamp01(1.5)).toBe(1);
     expect(clamp01(-0.5)).toBe(0);
     expect(clamp01(0.25)).toBe(0.25);
-  });
-  it('見抜きの割合', () => {
-    expect(clueRatio(0, 3)).toBe(0);
-    expect(clueRatio(1.5, 3)).toBe(0.5);
-    expect(clueRatio(9, 3)).toBe(1);
-    expect(clueRatio(-1, 3)).toBe(0);
-    expect(clueRatio(0, 0)).toBe(1);
   });
 });
