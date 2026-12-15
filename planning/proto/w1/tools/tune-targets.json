@@ -17,7 +17,9 @@
     "reactionSec": 0.6,
     "missRate": 0.2,
     "readRate": 0.5,
-    "findRate": 0.03
+    "findRate": 0.5,
+    "designate": true,
+    "wait": true
   },
   "metrics": {
     "ambiguity": {

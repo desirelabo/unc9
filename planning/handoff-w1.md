@@ -1,5 +1,11 @@
 # W1「ピント」引き継ぎメモ（2026-12-14・ライブウンコ11へ。10 の内容は下）
 
+## ライブウンコ11・模擬プレイヤーの指名と tune（完了）
+
+- tools/tune-pick.mjs（新）：待ち（犯人を見つけて追い越したら速さレバーを下限へ、抜き返されたら 1）と、指名（見つけた犯人が見えていれば tapAt で指名→確定ボタン。見つからなければ最後の 2 秒に当てずっぽう）。実プレイと同じ tapAt・speedTo だけを使う。DEFAULT_BOT は designate・wait とも false（今までと同じ結果）、tune-targets.json の bot は両方 true、findRate 0.5。
+- 較正（シード 60 個、既定の調整値 crowdCount 17・printStride 1.3）：findRate 0.3→clear 0.38、0.4→0.43、0.5→0.45。findRate が上がると頭打ち（0.5 前後）。
+- `npm run tune` の結果（crowdCount 16・printStride 4）は採用しなかった：clearRate は crowdCount・printStride にほとんど左右されず（地図が平ら）、最良点はノイズへの当てはめで、printStride 4 は跡がほぼ消えてゲームの味が変わる。調整値は据え置き（17・1.3）。clearRate を動かすつまみは、模擬プレイヤーの腕（findRate）・roundSeconds・designateSeconds・stepLimit が候補。
+
 ## ライブウンコ11・旧ルール clue の撤去（完了）
 
 - player.clue・clueGain・CLUE・clueSeconds・指名なしモード（designateSeconds 0）・HUD の見抜きゲージ・spotted 音・designate-check.mjs を撤去。音楽の緊張度は「経過時間の割合＋点数」。tunables の designateSeconds の下限は 5。

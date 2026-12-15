@@ -8,6 +8,7 @@ import { FOOT, FOOTPRINT, REAL_ITEM, SIDESTEP } from '../src/core/constants.js';
 import { footDepth } from '../src/core/foot.js';
 import { toCamera } from '../src/core/course.js';
 import { createRng } from '../src/core/state.js';
+import { designateActions, waitAction } from './tune-pick.mjs';
 import { countNear, viewOf, within } from './tune-vis.mjs';
 
 /** 犯人探し・見分けの範囲 [m]（旧 CLUE.range） */
@@ -19,6 +20,8 @@ const SHARP_DIOPTER = 0.06;
  * 'dodger' の既定（tune-targets.json の bot で上書きする）。missRate：よけ損なう確率、
  * readRate：寄せる判断（itemAction）をする確率、
  * findRate：紛らわしい人がいないときに、見て回る1回（LOOK_SEC）で犯人を見つける確率（0 なら犯人を探さない）。
+ * designate：指名の時間に、見つけた犯人をタップして確定する（見つからなければ最後の 2 秒に当てずっぽう）。false なら指名しない（今までと同じ結果）、
+ * wait：見つけた犯人を追い越したら、速さレバーを下げて抜き返されるのを待つ。false なら待たない、
  * paceRate：反応の機会ごとに、足の前後を使う判断（paceAction）をする確率（0 なら使わない＝今までと同じ結果）
  */
 export const DEFAULT_BOT = Object.freeze({
@@ -28,6 +31,8 @@ export const DEFAULT_BOT = Object.freeze({
   readRate: 0.5,
   findRate: 0,
   paceRate: 0,
+  designate: false,
+  wait: false,
 });
 /** 足の方針：追っている犯人がこの距離 [m] より遠ければ前へ出す（旧ピントの届く距離 5m の手前 0.5m） */
 const PACE_FAR = 4.5;
@@ -89,6 +94,10 @@ export function createBrain(seed, itemSpin = 0) {
     nextLook: 0,
     /** 犯人を見つけて目で追っているか（人に隠れたら見失う） */
     tracking: false,
+    /** 一度でも犯人を見つけたか（追い越して見えなくなっても、誰が犯人かは覚えている） */
+    found: false,
+    /** 指名の時間を知るための調整値（simulate が入れる。なければ指名しない） */
+    rules: /** @type {import('../src/core/types.js').Tunables | undefined} */ (undefined),
     /** 最後に見直したとき（LOOK_SEC ごと）に見えていた人の id */
     seenPeople: new Set(),
   };
@@ -145,6 +154,7 @@ function findCulprit(state, seen, bot, brain) {
   const n = lookalikesOf(state, seen);
   if (n === 0) brain.tracking = false;
   else if (!brain.tracking) brain.tracking = brain.rnd() < bot.findRate / n;
+  if (brain.tracking) brain.found = true;
 }
 
 /**
@@ -326,6 +336,19 @@ function extraActions(known, bot, brain) {
 }
 
 /**
+ * 待ちと指名の Action（それぞれ bot.wait・bot.designate のときだけ。指名には brain.rules が要る）。
+ * @param {import('../src/core/types.js').WorldState} state
+ * @param {typeof DEFAULT_BOT} bot
+ * @param {ReturnType<typeof createBrain>} brain
+ * @returns {import('../src/core/types.js').Action[]}
+ */
+function ownActions(state, bot, brain) {
+  const wait = bot.wait ? waitAction(state, brain.found) : null;
+  const pick = bot.designate && brain.rules ? designateActions(state, brain.rules, brain) : [];
+  return [...(wait ? [wait] : []), ...pick];
+}
+
+/**
  * 1フレームぶんの模擬プレイヤーの Action。機会でなければ空。よけた時刻と反応の機会の時刻は brain に記録する。
  * 見た物の記録は LOOK_SEC ごとに更新する（dodger のときだけ）。
  * @param {import('../src/core/types.js').WorldState} state
@@ -337,12 +360,14 @@ function extraActions(known, bot, brain) {
 export function reactFrame(state, kind, bot, brain) {
   if (kind !== 'dodger') return [];
   perceive(state, bot, brain);
-  if (brain.last !== undefined && state.time - brain.last < bot.reactionSec) return [];
+  // 待ちと指名は反応時間を待たない（考えて動かす操作ではなく、見えたらすぐ押す）
+  const own = ownActions(state, bot, brain);
+  if (brain.last !== undefined && state.time - brain.last < bot.reactionSec) return own;
   const known = knownState(state, brain);
   const r = reaction(known, bot, brain.rnd);
   const actions = [...(r ? r.actions : []), ...extraActions(known, bot, brain)];
-  if (actions.length === 0) return [];
+  if (actions.length === 0) return own;
   brain.last = state.time;
   if (r?.dodged) brain.sidestepTimes.push(state.time);
-  return actions;
+  return [...own, ...actions];
 }
