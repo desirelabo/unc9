@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES, PERSON_BODY } from '../src/core/constants.js';
 import { startRound } from '../src/core/rules.js';
+import { paintHalfWidth } from '../src/core/visibility.js';
 import { designateLayout } from '../src/render/designate.js';
 import { projectOnCourse } from '../src/render/people.js';
 import { sizeScaleOf } from '../src/render/person-look.js';
@@ -81,7 +82,7 @@ describe('指名モードの描画', () => {
       const z = sizeScaleOf(st.seed, p.id);
       sizes.add(z);
       expect(bold.h).toBeCloseTo(PERSON_BODY.height * it.s.scale * z + 12, 6);
-      expect(bold.w).toBeCloseTo(2 * (PERSON_BODY.halfWidth * it.s.scale * z + 6), 6);
+      expect(bold.w).toBeCloseTo(2 * (paintHalfWidth(it.s.scale, z) + 6), 6); // 絵の外形（矩形＋PAINT_PAD）から引く（U-P6）
     }
     expect(sizes.size).toBeGreaterThan(1); // 複数の大きさで確かめた
   });

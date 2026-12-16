@@ -6,6 +6,12 @@ import { project } from './perspective.js';
 /** 手前の人にこの割合（面積の合計 ÷ 自分の面積）以上覆われた人は隠れている */
 const HIDDEN_RATIO = 0.6;
 
+/**
+ * 絵が胴体の矩形より横へはみ出す分（体の高さに対する割合）。ダウンの腕 0.06・傘 0.08・かがみの膝 0.10 のうち、
+ * 傘までを覆う（SA-17 の測定）。タップの判定と指名の枠は、この分を足した絵の外形（paintRect）を使う。隠れ判定は従来の胴体の矩形のまま
+ */
+export const PAINT_PAD = 0.08;
+
 /** @typedef {{ l: number, r: number, t: number, b: number }} Rect 画面上の長方形（左・右・上・下） */
 
 /**
@@ -21,6 +27,24 @@ export function bodyRect(x, dz, zoom = 1) {
   const w = PERSON_BODY.halfWidth * f.scale * zoom;
   const h = PERSON_BODY.height * f.scale * zoom;
   return { l: f.sx - w, r: f.sx + w, t: f.sy - h, b: f.sy };
+}
+
+/**
+ * 絵の外形の半幅 [px]。矩形の半幅に PAINT_PAD を足したもの。矩形・枠・種明かしの避けの横幅は、すべてここから引く。
+ * @param {number} scale project の scale @param {number} [zoom] 人の大きさの倍率
+ */
+export const paintHalfWidth = (scale, zoom = 1) =>
+  (PERSON_BODY.halfWidth + PAINT_PAD * PERSON_BODY.height) * scale * zoom;
+
+/**
+ * 絵の外形の画面上の長方形（胴体の矩形を横へ PAINT_PAD 広げたもの）。手前すぎると null。
+ * @param {number} x @param {number} dz @param {number} [zoom] @returns {Rect | null}
+ */
+export function paintRect(x, dz, zoom = 1) {
+  const f = project(x, dz);
+  if (!f) return null;
+  const w = paintHalfWidth(f.scale, zoom);
+  return { l: f.sx - w, r: f.sx + w, t: f.sy - PERSON_BODY.height * f.scale * zoom, b: f.sy };
 }
 
 /** 長方形の面積 @param {Rect} r @returns {number} */

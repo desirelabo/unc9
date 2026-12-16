@@ -12,6 +12,7 @@ import {
 import { SIZE_SCALES, sizeScaleOf } from '../src/core/person-size.js';
 import { startRound } from '../src/core/rules.js';
 import { update } from '../src/core/update.js';
+import { paintHalfWidth } from '../src/core/visibility.js';
 import { projectOnCourse } from '../src/render/people.js';
 
 const T = { ...DEFAULT_TUNABLES, roundSeconds: 90, designateSeconds: 30, stepLimit: 99, crowdCount: 6 };
@@ -90,12 +91,12 @@ describe('指名モード', () => {
       expect(personAt(s, c.sx, c.sy + 30)).toBe(-1);
     });
 
-    it('近い人の判定は胴体（人の大きさの倍率つき）+ 余裕 14px', () => {
+    it('近い人の判定は、絵の外形（胴体＋PAINT_PAD、人の大きさの倍率つき）か、胴体＋余裕 14px の広いほう', () => {
       const near = mk(3, 2);
       const s = withPeople(near);
       const it = projectOnCourse(s, near.z, near.x);
       const k = it.s.scale * sizeScaleOf(s.seed, near.id);
-      const halfW = 42 * k + 14;
+      const halfW = Math.max(paintHalfWidth(it.s.scale, sizeScaleOf(s.seed, near.id)), 42 * k + 14);
       const midY = it.s.sy - (330 * k) / 2;
       expect(halfW).toBeGreaterThan(22);
       expect(personAt(s, it.s.sx + halfW - 1, midY)).toBe(3);

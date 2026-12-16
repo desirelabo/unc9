@@ -4,7 +4,7 @@ import { THUMB_ZONE_TOP } from './constants.js';
 import { toCamera } from './course.js';
 import { sizeScaleOf } from './person-size.js';
 import { project } from './perspective.js';
-import { bodyRect, hiddenIds } from './visibility.js';
+import { bodyRect, hiddenIds, paintRect } from './visibility.js';
 
 /** 確定ボタンの位置（画面の座標。ゲーム画面の下端・操作域の上）。描画と当たり判定で共通 */
 export const LOCK_BUTTON = Object.freeze({ x: 85, y: THUMB_ZONE_TOP - 64, w: 220, h: 52 });
@@ -61,7 +61,7 @@ export function isSpotted(state, t) {
 
 /**
  * 画面の点（sx, sy）にいる人の id（いなければ -1）。手前の人に隠れた人（visibility.js の hiddenIds）は選べず、他の人を隠すこともない。
- * まず胴体の矩形（足元から PERSON_BODY.height・人の大きさの倍率つき）に点が入る人のうち最手前、なければ余裕（HIT_SLACK）を足し最小 44px 四方に広げた判定に入る最手前。
+ * まず絵の外形（paintRect：胴体の矩形を横へ PAINT_PAD 広げたもの。人の大きさの倍率つき）に点が入る人のうち最手前、なければ余裕（HIT_SLACK）を足し最小 44px 四方に広げた判定に入る最手前。
  * @param {Readonly<import('./types.js').WorldState>} state
  * @param {number} sx
  * @param {number} sy
@@ -74,7 +74,7 @@ export function personAt(state, sx, sy) {
   let hit = { id: -1, dz: Infinity };
   for (const p of seen) {
     if (hidden.has(p.id)) continue;
-    if (inBody(p.rect, sx, sy) && p.dz < body.dz) body = p;
+    if (inBody(p.paint, sx, sy) && p.dz < body.dz) body = p;
     if (inHit(p, sx, sy) && p.dz < hit.dz) hit = p;
   }
   return body.id >= 0 ? body.id : hit.id;
@@ -87,18 +87,20 @@ function visiblePeople(state) {
   for (const p of state.people) {
     const c = toCamera(state.course, eye, p.z, p.x);
     const s = project(c.x, c.dz);
-    const rect = s && bodyRect(c.x, c.dz, sizeScaleOf(state.seed, p.id));
-    if (s && rect) seen.push({ id: p.id, dz: c.dz, rect, s });
+    const zoom = sizeScaleOf(state.seed, p.id);
+    const rect = s && bodyRect(c.x, c.dz, zoom);
+    const paint = s && paintRect(c.x, c.dz, zoom);
+    if (s && rect && paint) seen.push({ id: p.id, dz: c.dz, rect, paint, s });
   }
   return seen;
 }
 
-/** 点が胴体の長方形に入るか @param {import('./visibility.js').Rect} r @param {number} sx @param {number} sy */
+/** 点が絵の外形の長方形に入るか @param {import('./visibility.js').Rect} r @param {number} sx @param {number} sy */
 const inBody = (r, sx, sy) => sx >= r.l && sx <= r.r && sy >= r.t && sy <= r.b;
 
 /**
  * 余裕（HIT_SLACK）を足し、最小 44px 四方に広げた判定に点が入るか。
- * @param {{ rect: import('./visibility.js').Rect, s: { sx: number } }} p @param {number} sx @param {number} sy
+ * @param {{ rect: import('./visibility.js').Rect, paint: import('./visibility.js').Rect, s: { sx: number } }} p @param {number} sx @param {number} sy
  */
 function inHit({ rect, s }, sx, sy) {
   const halfW = Math.max((rect.r - rect.l) / 2 + HIT_SLACK, HIT_MIN_HALF);

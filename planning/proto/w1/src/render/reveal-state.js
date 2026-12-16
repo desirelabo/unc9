@@ -1,6 +1,7 @@
 // 種明かしの「避ける」：ゲーム終了時の配置を出発点に、指名した人・犯人から離れる向きに他の人の横位置だけをずらした写しを返す（純粋関数）。
 // 元の状態は書き換えない（凍結されていてよい）。指名した人・犯人は動かさない。ずらす量は画面上の幅（近い人ほど大きい）で決める。
-import { CAMERA, PERSON_BODY } from '../core/constants.js';
+import { CAMERA } from '../core/constants.js';
+import { paintHalfWidth } from '../core/visibility.js';
 import { wallsAt } from '../core/course.js';
 import { culpritIdOf } from './result-faces.js';
 import { motionProgress } from './motion-pref.js';
@@ -25,7 +26,7 @@ export function revealTargets(state) {
 }
 
 /** 画面上の体の半幅 [px] @param {number} seed @param {number} id @param {number} scale */
-const halfWidthPx = (seed, id, scale) => PERSON_BODY.halfWidth * scale * sizeScaleOf(seed, id);
+const halfWidthPx = (seed, id, scale) => paintHalfWidth(scale, sizeScaleOf(seed, id));
 
 /**
  * 1 人を、目標たちから離れる向きに避けさせた x（画面で横にずらし、メートルへ戻す）

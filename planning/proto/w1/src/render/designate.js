@@ -1,5 +1,6 @@
 // 指名モードの表示（ゲーム画面の上）：指名した人を囲む枠、「犯人をタップ」の案内、確定ボタン。状態は読むだけで、書き換えない。
 import { PERSON_BODY } from '../core/constants.js';
+import { paintHalfWidth } from '../core/visibility.js';
 import { CANCEL_SECONDS, LOCK_BUTTON, canCancel, inDesignateWindow } from '../core/designate.js';
 import { lockCardItems } from './montage.js';
 import { projectOnCourse } from './people.js';
@@ -32,7 +33,7 @@ function pickFrameItems(state) {
   if (!target || !it) return [];
   // 人は大きさ（小・中・大）の倍率を足元中心に掛けて描かれる（people.js）ので、枠も同じ倍率で見た目に合わせる。当たり判定（core）は倍率を知らず据え置き
   const zoom = sizeScaleOf(state.seed, target.id);
-  const hw = PERSON_BODY.halfWidth * it.s.scale * zoom + 6;
+  const hw = paintHalfWidth(it.s.scale, zoom) + 6;
   const h = PERSON_BODY.height * it.s.scale * zoom + 12;
   const x0 = it.s.sx - hw;
   const y0 = it.s.sy - h + 6;
