@@ -7,16 +7,16 @@ import { lookOf, sizeScaleOf } from './person-look.js';
 import { rigOf } from './person-ink.js';
 import { JELLY_MIN_PX, bandsOf, crouchOfStage, poseOf } from './person-pose.js';
 
-/** 時間割 [s]。避ける → 指名した人（ズームしながら確定）→ 視点が犯人へ → 結果カード */
+/** 時間割 [s]。避ける → 指名した人（ズームしながら確定）→ 視点が犯人へ → 顔を見比べる間（end までの約 1 秒）→ 結果カード。以前（end 3.35）は顔が出来上がるとすぐカードが出て、照合する間がなかった */
 export const T = Object.freeze({
-  part: [0, 0.95],
-  pickZoom: [0.95, 1.75],
-  pickFace: [1.0, 2.0],
-  shift: [2.0, 3.0],
-  culpritFace: [2.2, 3.3],
-  hitZoom: [0.95, 2.4],
-  hitFace: [1.3, 2.8],
-  end: 3.35,
+  part: [0, 1.1],
+  pickZoom: [1.1, 2.2],
+  pickFace: [1.2, 2.9],
+  shift: [2.9, 4.0],
+  culpritFace: [3.2, 4.9],
+  hitZoom: [1.1, 3.2],
+  hitFace: [1.8, 4.2],
+  end: 5.8,
   endReduced: 1.5,
 });
 /** 型ごとの頭の中心の高さ（体の高さの割合）と半径（person-looks*.js の paintHead と同じ値） */

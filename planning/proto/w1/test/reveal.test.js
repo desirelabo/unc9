@@ -143,7 +143,7 @@ describe('revealState（避ける配置）', () => {
       revealState(s, t).people.reduce((sum, p, i) => sum + Math.abs(p.x - s.people[i].x), 0);
     expect(total(0.3)).toBeLessThan(total(0.6));
     expect(total(0.6)).toBeLessThan(total(T.part[1]));
-    expect(revealState(s, 3.35)).toEqual(revealState(s, 10));
+    expect(revealState(s, T.end)).toEqual(revealState(s, 10));
   });
 
   it('動きを減らす設定：t=0 から避けきった形（完了後と同じ）', () => {
@@ -222,11 +222,11 @@ describe('時間割・視点・顔の組み立て', () => {
     expect(revealPlan({ ...resultState(), phase: 'playing' }, DEFAULT_TUNABLES)).toBeNull();
   });
 
-  it('3.35 秒で終わり、結果カードへ（動きを減らす設定は 1.5 秒）', () => {
+  it('T.end 秒で終わり、結果カードへ（動きを減らす設定は 1.5 秒）', () => {
     const s = resultState();
-    expect(revealActive(at0(s, 3.3), DEFAULT_TUNABLES)).toBe(true);
-    expect(revealActive(at0(s, 3.351), DEFAULT_TUNABLES)).toBe(false);
-    expect(revealDone(at0(s, 3.4), DEFAULT_TUNABLES)).toBe(true);
+    expect(revealActive(at0(s, T.end - 0.05), DEFAULT_TUNABLES)).toBe(true);
+    expect(revealActive(at0(s, T.end + 0.001), DEFAULT_TUNABLES)).toBe(false);
+    expect(revealDone(at0(s, T.end + 0.05), DEFAULT_TUNABLES)).toBe(true);
     expect(revealDone(resultState({ reason: 'stepped' }), DEFAULT_TUNABLES)).toBe(true); // 種明かしなしは即カード
     setReduceMotion(true);
     expect(revealDuration()).toBe(T.endReduced);
@@ -234,14 +234,14 @@ describe('時間割・視点・顔の組み立て', () => {
     expect(revealActive(at0(r2, 1.6), DEFAULT_TUNABLES)).toBe(false);
     // 1 面はヒント 3 枚を見せるため、動きを減らす設定でも通常の長さ（U-S9）
     expect(revealDuration(s)).toBe(T.end);
-    expect(revealActive(at0(s, 3.3), DEFAULT_TUNABLES)).toBe(true);
+    expect(revealActive(at0(s, T.end - 0.05), DEFAULT_TUNABLES)).toBe(true);
   });
 
   it('顔：ハズレは指名した人→犯人、当たり・指名なしは犯人だけ。完了で進み具合 1。動きを減らす設定は最初から 1', () => {
     const plan = revealPlan(resultState(), DEFAULT_TUNABLES);
     expect(revealFaces(plan, 0).map((f) => f.outcome)).toEqual(['picked-miss', 'culprit-miss']);
     expect(revealFaces(plan, 0).map((f) => f.progress)).toEqual([0, 0]);
-    expect(revealFaces(plan, 3.35).map((f) => f.progress)).toEqual([1, 1]);
+    expect(revealFaces(plan, T.end).map((f) => f.progress)).toEqual([1, 1]);
     expect(
       revealFaces(revealPlan(resultState({ pick: 'culprit' }), DEFAULT_TUNABLES), 5).map((f) => f.outcome),
     ).toEqual(['hit']);
@@ -257,18 +257,18 @@ describe('時間割・視点・顔の組み立て', () => {
       { x: 300, y: 330, r: 9 },
     ];
     expect(viewAt(0, a, b)).toEqual(IDENTITY);
-    const v = viewAt(2, a, b);
+    const v = viewAt(T.shift[0], a, b);
     expect(v.k).toBeGreaterThan(1);
-    for (const t of [0, 0.5, 1, 1.9, 2, 2.3, 2.6, 3, 4]) {
+    for (const t of [0, 0.5, 1, 1.9, T.shift[0], 3.3, 3.6, T.shift[1], 5]) {
       const w = viewAt(t, a, b);
       expect(w.tx).toBeLessThanOrEqual(0);
       expect(w.tx).toBeGreaterThanOrEqual(390 * (1 - w.k) - 1e-9);
       expect(w.ty).toBeLessThanOrEqual(0);
       expect(Object.values(w).every(Number.isFinite)).toBe(true);
     }
-    const [start, before] = [viewAt(2, a, b), viewAt(2 - 1e-6, a, b)];
+    const [start, before] = [viewAt(T.shift[0], a, b), viewAt(T.shift[0] - 1e-6, a, b)];
     for (const key of ['k', 'tx', 'ty']) expect(start[key]).toBeCloseTo(before[key], 3);
-    expect(viewAt(3, a, b).k).toBeCloseTo(focusView(b, 1).k, 6);
+    expect(viewAt(T.shift[1], a, b).k).toBeCloseTo(focusView(b, 1).k, 6);
   });
 });
 

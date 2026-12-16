@@ -105,7 +105,7 @@ describe('やり直し（restart）', () => {
   });
 });
 
-describe('やり直しの受付（種明かし 3.35 秒＋カード 0.5 秒たつまで受け付けない）', () => {
+describe('やり直しの受付（種明かし REVEAL_SECONDS＋カード 0.5 秒たつまで受け付けない）', () => {
   /** 結果が時刻 endedAt に出た状態。time は結果画面の間も進む（update.js） */
   const resultAt = (endedAt, time) => ({
     ...at(time, 1),
@@ -119,8 +119,8 @@ describe('やり直しの受付（種明かし 3.35 秒＋カード 0.5 秒た�
     expect(applyRuleAction(s, { type: 'restart' }, T)).toBe(s);
   });
 
-  it('3.85 秒たてば restart を受け付ける', () => {
-    const s = resultAt(60, 63.85);
+  it('種明かし＋カードの分たてば restart を受け付ける', () => {
+    const s = resultAt(60, 60 + REVEAL_SECONDS + 0.5);
     expect(canRestart(s)).toBe(true);
     expect(applyRuleAction(s, { type: 'restart' }, T).seed).toBe(2);
   });
@@ -139,9 +139,9 @@ describe('やり直しの受付（種明かし 3.35 秒＋カード 0.5 秒た�
   });
 
   it('restartWait は残り秒を返し、0 になるのは canRestart と同時', () => {
-    expect(restartWait(resultAt(60, 60))).toBeCloseTo(3.85);
-    expect(restartWait(resultAt(60, 62))).toBeCloseTo(1.85);
-    expect(restartWait(resultAt(60, 63.85))).toBe(0);
+    expect(restartWait(resultAt(60, 60))).toBeCloseTo(REVEAL_SECONDS + 0.5);
+    expect(restartWait(resultAt(60, 62))).toBeCloseTo(REVEAL_SECONDS + 0.5 - 2);
+    expect(restartWait(resultAt(60, 60 + REVEAL_SECONDS + 0.5))).toBe(0);
     expect(restartWait(at(5, 0))).toBe(0);
   });
 

@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TUNABLES, SCREEN } from '../src/core/constants.js';
 import { deepFreeze } from '../src/core/state.js';
-import { startRound } from '../src/core/rules.js';
+import { REVEAL_SECONDS, startRound } from '../src/core/rules.js';
 import { itemSpriteKind } from '../src/render/item.js';
 import { drawResult } from '../src/render/result.js';
 import { drawSprite } from '../src/render/sprites.js';
@@ -113,16 +113,16 @@ describe('(c) 偽物の結晶は slot の場所に 1 回描かれる', () => {
   });
 });
 
-describe('(d) やり直しの受付（結果が出て 3.85 秒（種明かし＋カード）たつまでは出さない）', () => {
+describe('(d) やり直しの受付（結果が出て REVEAL_SECONDS＋0.5 秒（種明かし＋カード）たつまでは出さない）', () => {
   it('0.5 秒後は「タップで」の字が出ない', () => {
     const { ctx, texts } = recordingCtx();
     drawResult(ctx, resultState({ reason: 'escaped', endedAt: 10, time: 10.5 }), DEF);
     expect(texts.some((t) => t.text.startsWith('タップで'))).toBe(false);
   });
 
-  it('3.9 秒後は「タップでもう一度」が出る', () => {
+  it('受付が始まったら「タップでもう一度」が出る', () => {
     const { ctx, texts } = recordingCtx();
-    drawResult(ctx, resultState({ reason: 'escaped', endedAt: 10, time: 13.9 }), DEF);
+    drawResult(ctx, resultState({ reason: 'escaped', endedAt: 10, time: 10 + REVEAL_SECONDS + 0.6 }), DEF);
     expect(texts.map((t) => t.text)).toContain('タップでもう一度');
   });
 
