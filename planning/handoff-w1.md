@@ -1,4 +1,29 @@
-# W1「ピント」引き継ぎメモ（2026-12-14・ライブウンコ11へ。10 の内容は下）
+# W1「ピント」引き継ぎメモ（2026-12-16・ライブウンコ12へ。11 以前の内容は下）
+
+次のスレッドはこのメモの先頭から読む。**返答は必ず日本語で書くこと**（親しみやすく洞察のある同僚として。決めつけず、よい提案は積極的に。デザインの決め事は選択肢で出し、ユーザーが決める）。
+
+## ライブウンコ12・最新の状態（v24 公開済み）
+
+- ブランチ `claude/hopeful-rubin-zlnl3i`（最新コミットは `git log -1`）。artifact「W1 ピント試作（白黒）」slug `be78560f-43f7-43f8-8894-68ddb80bca37`、**v24 公開済み**（version `1797409244-ec91`、https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY ）。公開はコミット ac096b4 の内容。実機での確認はまだ。
+- この期間に入ったもの：デザインルール集 `docs/ui-rules-w1.md`（37 条＋裁定表。7〜9 章が実施の記録）、調査 SA-16/17/18/21（`docs/sa16〜21-*.md`）、AIS-31/32（`docs/aistudio-prompts-w1.md`、返答は貼り付け済みで反映済み）。
+- 実装済み：ヒント 2 行・指名の窓のヒント切替・上限値での重なり解消（U-K9/10/11）、結果ボタンの待ちを「あと N 秒」で見せる・踏みすぎは待ち 0.5 秒（U-S4）、動きを減らす設定でも 1 面ヒントを出す（U-S9）、犯人より奥にいる群衆の人数を一様にばらす（`core/crowd-layout.js`、AHEAD_LIMIT 30）、判定を絵の外形に（`PAINT_PAD`、傾き 8°）、種明かしの顔の見比べ 2.5 秒（`T.end` 7.4 = `REVEAL_SECONDS`）。
+- 指名の流れ（案 A）：確定＝すぐ判定（取り消さず `CANCEL_SECONDS` 5 秒で判定、`isJudgeTime`）、指名中もコックピットは通常表示（足・速さは効く）、選べないタップの返事（`player.tapMiss`、帯の文言 1 秒＋輪 0.3 秒）、早押しボーナス（当たりを確定した時点の残り秒数×3 点、`EARLY_BONUS`・`score.bonus`、結果カードに「早押し +N」）、顔カード 104×136。
+- 検証：`npm run verify:quiet` 全緑（lint・format・typecheck・deps・knip・dup・test）。tune（模擬プレイヤー、60 シード）の clearRate は約 0.40（目標 0.5 に届かない。調整できる knob は roundSeconds・designateSeconds・stepLimit・findRate）。
+
+## ライブウンコ12の最初に確認・判断待ち
+
+1. v24 を触ったユーザーの感想（種明かしの速さ、早押し 3 点/秒、ヒント文、指名の流れ）。
+2. 未実施：U-P5（かがみで判定矩形の上端が空く。矩形が姿勢を知らない）、`boundsOf` の係数整理、R2（結果ボタンの判定が画面全体）、画面の実画面確認（結果カードの「早押し +N」・待ち表示・動きを減らす設定の種明かし）。
+3. 未決のデザイン判断：AIS-28 の推奨（perSecond 0.28、指名の窓の縮み 1 秒・下限 11、stepLimit 4、取り消し猶予 3 秒）、AIS-26 の決定事項（チュートリアルを初回のみにするか・ハイスコア保存）、`FOOT.ahead` のかかと切れ、床マーカー、`focusTick`→`leverTick` の改名、`tasks/*.json` の `owns` に `sim-*.test.js` を足すか、219 行ぎりぎりのファイルの分割（`prints.js`・`fx.js`・`toes.js`・`smear.js`・`wall-posters.js`・`music-voices.js`）、音楽の層の入り方（未試聴）。
+4. 公開は、ユーザーが言ったときだけ。公開は `publish_files`（変更ファイルだけ、`mode` は省略＝patch）。消えたファイルがあれば `remove` を使う。
+
+## 作業の約束（再掲）
+
+- 保護ファイル（指揮役だけが触る）：`src/core/{types,constants,perspective,state,update,foot,body,tunables,sim}.js`、`src/app/main.js`、`src/render/floor.js`、`tools/{task,tasklib,tasklib-merge,brief}.mjs`、`test/{architecture,task-tool,core-contract,tunables}.test.js`。サブエージェントには触らせず、git の書き込みもさせない。サブエージェントは、ユーザーが頼んだときだけ使う。
+- 行数：src は 220 行（実質 200 行）、test は 400 行まで。複雑度 10、引数 4 まで。コミットは `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` と `Claude-Session: …` で終える。PR はユーザーが言ったときだけ。push は `claude/hopeful-rubin-zlnl3i` だけ。
+- AI Studio は直接呼べない。依頼文を `docs/aistudio-prompts-w1.md` に書き、ダウンロードできる artifact ページにして渡す（`index.html` を作って `publish_files`、続けて `declare_capabilities` で `{"downloads": {}}`）。返答はユーザーが貼る。
+
+## 以前の内容（ライブウンコ11・10・9…）
 
 ## ライブウンコ11・模擬プレイヤーの指名と tune（完了）
 
@@ -19,8 +44,6 @@
 - 犯人が逃げ切った場合も、前方に映っている限り指名できる（personAt は変更なし。最小 44px の当たり）。後ろにいる間は指名できない。
 - 模擬プレイヤー（tools/tune-bot.mjs）は setFocus をやめた。まだ指名しないので clearRate・spottedRate は 0。次の課題：模擬プレイヤーに指名とブレーキ方針を足して clearRate 0.5 を取り直す（npm run tune）。ゴールデン値は tune-bot-foot を取り直し済み。
 - 残り：`clue`・見抜きゲージ（旧ルール用）、`src/core/pace.js` の focusReach / clampFocus、`src/core/focus.js` の整理。音は `focusTick` の名前のまま、レバー 0.1 刻みで鳴る。
-
-次のスレッドはこのメモから始める。**返答は必ず日本語で書くこと**（親しみやすく洞察のある同僚として。決めつけず、よい提案は積極的に）。
 
 ## ライブウンコ10で進んだこと（push 済み・ブランチ `claude/hopeful-rubin-zlnl3i`、`sleepy-brahmagupta` の続き）
 
