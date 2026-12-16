@@ -2,6 +2,7 @@
 // 描画の層（ui-layout-hud.js の hudLayout）へ渡す値だけを決める。状態は読むだけで、書き換えない。
 import { FOOT } from '../core/constants.js';
 import { clamp } from '../core/math.js';
+import { inDesignateWindow } from '../core/designate.js';
 
 /** 点数の数え上がり：拾ってから、表示の数字が前の値から今の値へ数え上がる時間 [s] */
 const COUNT_SECONDS = 0.4;
@@ -50,5 +51,6 @@ export function buildHudModel(state, tunables) {
     boosted: score.items >= tunables.itemGoal,
     footOffset: footRatio(player.footOffset),
     speedLevel: player.speedLevel,
+    designating: inDesignateWindow(state, tunables),
   };
 }

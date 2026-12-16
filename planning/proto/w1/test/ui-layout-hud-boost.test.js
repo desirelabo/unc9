@@ -54,7 +54,7 @@ describe('hudLayout：速くなった印', () => {
     // 上の行（点数・菱形）より下、ヒントの区切り線より上
     const maxDiamondY = Math.max(...list.filter((it) => it.kind === 'diamond').map((it) => it.y + it.r));
     expect(r.y).toBeGreaterThan(maxDiamondY);
-    const hintLine = list.find((it) => it.kind === 'line' && it.y1 === HUD_ZONE.top + GRID * 46);
+    const hintLine = list.find((it) => it.kind === 'line' && it.y1 === HUD_ZONE.top + GRID * 44);
     expect(r.y + r.h).toBeLessThan(hintLine.y1);
   });
 

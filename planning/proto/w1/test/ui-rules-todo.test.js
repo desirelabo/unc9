@@ -1,5 +1,9 @@
 // デザインルール（docs/ui-rules-w1.md）の自動検査の予定表。実装したら it.todo を外して本物の検査にする。
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { resultLayout } from '../src/render/ui-layout.js';
+import { RESULT_BUTTON } from '../src/render/ui-layout-result-btn.js';
+import { tipLayout } from '../src/render/ui-layout-tips.js';
+import { ALPHA } from '../src/render/ui-tokens.js';
 
 describe('ui-rules todo（docs/ui-rules-w1.md）', () => {
   it.todo(
@@ -16,11 +20,6 @@ describe('ui-rules todo（docs/ui-rules-w1.md）', () => {
   );
   it.todo('U-K7（採用）反転は状態変化のためだけ（常時 1・最大 3）。無効・未達は中抜き or `ALPHA.half`');
   it.todo('U-K8（採用）目盛りの数値は定数から組み立て、字面を直書きしない。量を示す見出しをつける');
-  it.todo('U-K9（採用）ヒント文は、実際の操作（よけ・足・速さ）の全部を領域つきで言い、無い操作を言わない');
-  it.todo(
-    'U-K10（採用）指名の時間（残り `designateSeconds`）に入ったら、コックピットの表示で分かるようにする',
-  );
-  it.todo('U-K11（採用）調整値の上限（stepLimit 10・itemGoal 10・点数 6 桁）でも同じ行の部品が重ならない');
   it.todo('U-K12（採用）コックピットに、犯人の位置・距離・正誤を示す表示を置かない');
   it.todo(
     'U-P1（採用）犯人だけの型・大きさ・姿勢の癖を作らない。決める関数は seed・id（姿勢は時刻も）だけを取り、`kind` を取らな',
@@ -50,7 +49,26 @@ describe('ui-rules todo（docs/ui-rules-w1.md）', () => {
     'U-S2（採用）タップできる要素は 48px 四方以上、互いに `GAP.s` 以上離す。描画と判定は同じ定数から引く',
   );
   it.todo('U-S3（採用）指名の確定・取り消しボタンは操作域と重ならず、レバーと誤爆しない距離を取る');
-  it.todo('U-S4（修正）押せない間は、押せないと分かる見た目（`ALPHA.half`）で**出す**。出ない時間を作らない');
+  it('U-S4（修正）押せない間は、押せないと分かる見た目（中抜き）で出す。出ない時間を作らない', () => {
+    const m = { reason: 'escaped', round: 1, points: 0, items: 0, itemGoal: 3, fakeHint: 'x' };
+    for (const reason of ['spotted', 'escaped', 'stepped']) {
+      const at = (wait) => resultLayout({ ...m, reason, wait }).slice(-2);
+      const [wRect, wText] = at(3.85);
+      expect(wRect).toMatchObject({
+        kind: 'rect',
+        x: RESULT_BUTTON.x,
+        y: RESULT_BUTTON.y,
+        stroke: expect.any(String),
+      });
+      expect(wRect.fill).toBeUndefined();
+      expect(wText.text).toBe('あと 4 秒');
+      expect(at(0.2)[1].text).toBe('あと 1 秒');
+      const [rRect, rText] = at(0);
+      expect(rRect.fill).toBeDefined(); // 待ちが終わると反転（黒地）
+      expect(rText.text).toMatch(/^タップで/);
+      expect(wRect.alpha === undefined || ALPHA[wRect.alpha] !== undefined).toBe(true);
+    }
+  });
   it.todo(
     'U-S5（採用）色はトークン名だけ。UI の層に `#rrggbb`・`rgba` を直書きしない。暗い地で `mute` は使わない（',
   );
@@ -59,7 +77,16 @@ describe('ui-rules todo（docs/ui-rules-w1.md）', () => {
     'U-S7（修正）文言は言い切り（話しかけ「〜よ」を混ぜない）。ボタン 7 字・見出し 8 字・ヒント 14 字・説明 18 字以内。折り',
   );
   it.todo('U-S8（採用）局面の切替で、同じ要素は同じ語・位置・色を引き継ぐ');
-  it.todo('U-S9（修正）動きを減らす設定でも情報は減らさない（動きだけ止める）');
+  it('U-S9（修正）動きを減らす設定でも情報は減らさない（動きだけ止める）：ヒントは残り、フェードだけ無い', () => {
+    for (const t of [0.05, 1.05, 2.05]) {
+      const still = tipLayout(t, true);
+      expect(still.length).toBeGreaterThan(0);
+      expect(still.every((it) => it.alpha !== 'half' || it.kind === 'rect')).toBe(true);
+      expect(tipLayout(t).some((it) => it.alpha === 'half')).toBe(true); // 通常は薄く出る
+      expect(still[0].alpha).toBeUndefined(); // 動きを減らすなら出現の薄い段階が無い
+    }
+    expect(tipLayout(1.05, true).map((it) => it.text)).toEqual(tipLayout(1.5).map((it) => it.text));
+  });
   it.todo('U-S10（採用）種明かしの中央（顔の領域）に文字・札を重ねない。ヒントは下帯（y≥633）');
   it.todo('U-S11（採用）同じ種類の部品は `ui-parts.js` の関数で作る（ボタン・帯・札・点の並び）');
   it.todo(

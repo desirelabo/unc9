@@ -87,3 +87,12 @@ export const HUD_COLUMNS = Object.freeze({
   foot: { x: MARGIN + 184, w: 36 },
   ring: { x: MARGIN + 184 + 36, w: 138 },
 });
+
+/**
+ * 操作域最下部のヒント文（1 行 14 字以内・2 行まで・言い切り）。実際の操作を領域つきで全部言う。
+ * play：上（ゲーム画面）で縦＝足、横＝よける、下（操作域）で縦＝速さ。designate：指名の時間（足・速さは操作しない）
+ */
+export const HUD_HINT = Object.freeze({
+  play: Object.freeze(['上を縦＝足 横＝よける', '下の操作域を縦＝速さ']),
+  designate: Object.freeze(['人をタップ＝指名', 'ボタン＝確定']),
+});

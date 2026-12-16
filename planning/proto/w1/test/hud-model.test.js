@@ -145,6 +145,7 @@ describe('(i) HUD の項目', () => {
         'boosted',
         'footOffset',
         'speedLevel',
+        'designating',
       ].sort(),
     );
   });
