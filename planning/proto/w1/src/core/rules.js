@@ -41,7 +41,9 @@ export function canRestart(state) {
 export function restartWait(state) {
   const { endedAt } = state.score;
   if (endedAt < 0) return 0;
-  const left = RESTART_LOCK - (state.time - endedAt);
+  // 踏みすぎで終わったときは種明かしが無いので、結果カードの誤タップ防止の分だけ待つ
+  const lock = state.score.reason === 'stepped' ? CARD_LOCK : RESTART_LOCK;
+  const left = lock - (state.time - endedAt);
   return left > 1e-9 ? left : 0;
 }
 

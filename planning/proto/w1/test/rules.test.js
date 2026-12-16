@@ -125,6 +125,15 @@ describe('やり直しの受付（種明かし 3.35 秒＋カード 0.5 秒た�
     expect(applyRuleAction(s, { type: 'restart' }, T).seed).toBe(2);
   });
 
+  it('踏みすぎで終わったとき（種明かし無し）は、カードの分の 0.5 秒だけ待つ', () => {
+    const s = {
+      ...resultAt(60, 60),
+      score: { ...resultAt(60, 60).score, reason: /** @type {const} */ ('stepped') },
+    };
+    expect(restartWait(s)).toBeCloseTo(0.5);
+    expect(canRestart({ ...s, time: 60.5 })).toBe(true);
+  });
+
   it('種明かしの長さは render の時間割と一致する', () => {
     expect(REVEAL_SECONDS).toBe(REVEAL_T.end);
   });

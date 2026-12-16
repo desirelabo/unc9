@@ -11,7 +11,7 @@ const BAND = Object.freeze({ y: GRID * 166, h: GRID * 28 });
 const TIPS = Object.freeze([
   { icon: 'boost', text: 'アイテムGETで速くなる' },
   { icon: 'brake', text: '追い越したら減速して待つ' },
-  { icon: 'hidden', text: '手前に隠れると選べないよ' },
+  { icon: 'hidden', text: '手前に隠れると選べない' },
 ]);
 
 /** 左の小さな絵（紙色の線と図形だけ） @param {string} icon @param {number} cx @param {number} cy @returns {DrawItem[]} */
