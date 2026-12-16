@@ -1,7 +1,7 @@
 // 結果画面（白地か黒地に字）。状態を読むだけで、描くだけの層。
 // 3 段で描く：配置（resultLayout が描画リストを作る）→ 描画（drawItems）→ 偽物の絵（drawFakeIn を配置の slot に）。
 import { DEFAULT_TUNABLES } from '../core/constants.js';
-import { canRestart } from '../core/rules.js';
+import { restartWait } from '../core/rules.js';
 import { mimicKindOf } from '../core/state.js';
 import { FAKE_HINT, drawFakeIn, drawSoleIn } from './result-fake.js';
 import { UI_COLOR } from './ui-tokens.js';
@@ -9,11 +9,8 @@ import { resultLayout } from './ui-layout.js';
 import { drawItems } from './ui-draw.js';
 import { culpritIdOf, resultElapsed, resultFaceItems } from './result-faces.js';
 
-/** やり直しのボタンは、配置の描画リストの最後の 2 項目（地の四角と、その上の字）。受付の前はこの 2 つを外す */
-const BUTTON_ITEM_COUNT = 2;
-
 /**
- * 結果画面を描く。やり直しを受け付けるまではボタンを出さない。
+ * 結果画面を描く。やり直しを受け付けるまでは、ボタンを中抜きの「あと N 秒」で出す（押せないと分かる）。
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {Pick<import('../core/types.js').Tunables, 'designateSeconds'>} [tunables] 省略時は既定の調整値（指名の有無の判断に使う）
@@ -21,10 +18,10 @@ const BUTTON_ITEM_COUNT = 2;
  */
 export function drawResult(ctx, state, tunables = DEFAULT_TUNABLES, nowMs = performance.now()) {
   const kind = mimicKindOf(state.seed);
-  const items = resultLayout(modelOf(state, kind, tunables));
+  const items = resultLayout({ ...modelOf(state, kind, tunables), wait: restartWait(state) });
   ctx.save();
   ctx.filter = 'none'; // 前の描画の ぼかし を引きずらない
-  drawItems(ctx, canRestart(state) ? items : items.slice(0, -BUTTON_ITEM_COUNT));
+  drawItems(ctx, items);
   drawFaces(ctx, state, items, nowMs);
   const slot = items.find(isFakeSlot);
   if (slot) drawFakeIn(ctx, kind, slot);

@@ -230,7 +230,11 @@ describe('時間割・視点・顔の組み立て', () => {
     expect(revealDone(resultState({ reason: 'stepped' }), DEFAULT_TUNABLES)).toBe(true); // 種明かしなしは即カード
     setReduceMotion(true);
     expect(revealDuration()).toBe(T.endReduced);
-    expect(revealActive(at0(s, 1.6), DEFAULT_TUNABLES)).toBe(false);
+    const r2 = { ...s, score: { ...s.score, round: 2 } };
+    expect(revealActive(at0(r2, 1.6), DEFAULT_TUNABLES)).toBe(false);
+    // 1 面はヒント 3 枚を見せるため、動きを減らす設定でも通常の長さ（U-S9）
+    expect(revealDuration(s)).toBe(T.end);
+    expect(revealActive(at0(s, 3.3), DEFAULT_TUNABLES)).toBe(true);
   });
 
   it('顔：ハズレは指名した人→犯人、当たり・指名なしは犯人だけ。完了で進み具合 1。動きを減らす設定は最初から 1', () => {

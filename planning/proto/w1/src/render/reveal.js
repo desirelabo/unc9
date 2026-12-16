@@ -36,8 +36,8 @@ export function revealPlan(state, tunables) {
 export const revealTime = (state) =>
   state.score.endedAt < 0 ? 0 : Math.max(0, state.time - state.score.endedAt);
 
-/** 種明かしの長さ [s]（動きを減らす設定なら短く、完成形を見せるだけ） */
-export const revealDuration = () => (reduceMotion() ? T.endReduced : T.end);
+/** 種明かしの長さ [s]（動きを減らす設定なら短く、完成形を見せるだけ。ただし 1 面はヒント 3 枚を見せるため通常と同じ） @param {Readonly<import('../core/types.js').WorldState>} [state] */
+export const revealDuration = (state) => (reduceMotion() && state?.score.round !== 1 ? T.endReduced : T.end);
 
 /**
  * 種明かしの最中か（この間は結果カードを出さない）
@@ -45,7 +45,7 @@ export const revealDuration = () => (reduceMotion() ? T.endReduced : T.end);
  * @param {Pick<import('../core/types.js').Tunables, 'designateSeconds'>} tunables
  */
 export const revealActive = (state, tunables) =>
-  revealPlan(state, tunables) !== null && revealTime(state) < revealDuration();
+  revealPlan(state, tunables) !== null && revealTime(state) < revealDuration(state);
 
 /**
  * 種明かしが終わって結果カードを出してよいか（種明かしが無い結果は常に true）
@@ -142,13 +142,13 @@ export function drawReveal(ctx, state, tunables) {
 }
 
 /**
- * 1 面の結果の種明かし（動きを減らす設定でない）のあいだだけ、下帯にヒントを 1 秒ごとに 1 枚出す（2 面以降は出さない）。
+ * 1 面の結果の種明かし（動きを減らす設定でない）のあいだだけ、下帯にヒントを 1 秒ごとに 1 枚出す（2 面以降は出さない）。動きを減らす設定でも出す（フェードインだけ止める）。
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../core/types.js').WorldState>} state @param {number} t
  */
 function drawTips(ctx, state, t) {
-  if (reduceMotion() || state.score.round !== 1) return;
-  const items = tipLayout(t);
+  if (state.score.round !== 1) return;
+  const items = tipLayout(t, reduceMotion());
   if (items.length > 0) drawItems(ctx, items);
 }
 
@@ -158,7 +158,7 @@ function drawTips(ctx, state, t) {
  * @param {Readonly<import('../core/types.js').WorldState>} state @param {number} t
  */
 function drawVeil(ctx, state, t) {
-  const left = revealDuration() - t;
+  const left = revealDuration(state) - t;
   if (left <= 0 || left > VEIL_SECONDS * 2) return;
   drawItems(
     ctx,

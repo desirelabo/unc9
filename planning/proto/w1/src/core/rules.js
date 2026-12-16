@@ -29,8 +29,19 @@ export function applyRuleAction(state, action, tunables) {
  * @returns {boolean}
  */
 export function canRestart(state) {
+  return restartWait(state) <= 0;
+}
+
+/**
+ * やり直しを受け付けるまでの残り秒（受け付けてよいときとプレイ中は 0）。結果カードのボタンの「あと N 秒」に使う。
+ * @param {Readonly<import('./types.js').WorldState>} state
+ * @returns {number}
+ */
+export function restartWait(state) {
   const { endedAt } = state.score;
-  return !(endedAt >= 0 && state.time - endedAt < RESTART_LOCK - 1e-9);
+  if (endedAt < 0) return 0;
+  const left = RESTART_LOCK - (state.time - endedAt);
+  return left > 1e-9 ? left : 0;
 }
 
 /**

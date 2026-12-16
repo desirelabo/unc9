@@ -2,7 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { T as REVEAL_T } from '../src/render/reveal-camera.js';
-import { REVEAL_SECONDS, applyRuleAction, canRestart, evaluateRound, startRound } from '../src/core/rules.js';
+import {
+  REVEAL_SECONDS,
+  applyRuleAction,
+  canRestart,
+  evaluateRound,
+  restartWait,
+  startRound,
+} from '../src/core/rules.js';
 import { createInitialState } from '../src/core/state.js';
 
 const T = { ...DEFAULT_TUNABLES, roundSeconds: 60, stepLimit: 3 }; // 指名モード（既定の designateSeconds）で検査する。指名の細かい挙動は designate.test.js
@@ -120,6 +127,13 @@ describe('やり直しの受付（種明かし 3.35 秒＋カード 0.5 秒た�
 
   it('種明かしの長さは render の時間割と一致する', () => {
     expect(REVEAL_SECONDS).toBe(REVEAL_T.end);
+  });
+
+  it('restartWait は残り秒を返し、0 になるのは canRestart と同時', () => {
+    expect(restartWait(resultAt(60, 60))).toBeCloseTo(3.85);
+    expect(restartWait(resultAt(60, 62))).toBeCloseTo(1.85);
+    expect(restartWait(resultAt(60, 63.85))).toBe(0);
+    expect(restartWait(at(5, 0))).toBe(0);
   });
 
   it('プレイ中（endedAt が -1）は制限しない', () => {

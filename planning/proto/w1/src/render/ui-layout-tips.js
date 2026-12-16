@@ -34,13 +34,14 @@ function iconItems(icon, cx, cy) {
 /**
  * 結果が出てから t 秒のときのヒントの描画リスト。0〜3 秒に 1 秒ごと 1 枚。それ以外は空。出現の 0.15 秒だけ薄い（揺れ・点滅なし）。
  * @param {number} t 結果が出てからの経過秒
+ * @param {boolean} [still] true なら出現の薄い段階（フェードイン）を出さない（動きを減らす設定。1 秒ごとの切り替えは残る）
  * @returns {DrawItem[]}
  */
-export function tipLayout(t) {
+export function tipLayout(t, still = false) {
   const i = Math.floor(t / TIP.seconds);
   if (!Number.isFinite(t) || t < 0 || i >= TIPS.length) return [];
   const tip = TIPS[i];
-  const a = t - i * TIP.seconds < TIP.fadeIn ? { alpha: /** @type {const} */ ('half') } : {};
+  const a = !still && t - i * TIP.seconds < TIP.fadeIn ? { alpha: /** @type {const} */ ('half') } : {};
   const [x, w] = [MARGIN, SCREEN.width - MARGIN * 2];
   const cy = BAND.y + BAND.h / 2;
   return [

@@ -3,6 +3,7 @@
 import { SCREEN } from '../core/constants.js';
 import { GAP, GRID, MARGIN } from './ui-tokens.js';
 import { buildVerdictCard, reasonLines } from './ui-layout-verdict.js';
+import { resultButton } from './ui-layout-result-btn.js';
 import { PIP_R, PIP_STEP, ln as rule, rc as box, tx as label } from './ui-parts.js';
 
 /** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
@@ -20,6 +21,7 @@ import { PIP_R, PIP_STEP, ln as rule, rc as box, tx as label } from './ui-parts.
  * @property {number} items        このラウンドで拾った本物の数
  * @property {number} itemGoal     歩く速さが上がる目安の数（既定 3）
  * @property {string} fakeHint     このラウンドの偽物の見分けの要点（1 行）
+ * @property {number} [wait]       やり直しが押せるまでの残り秒。0 より大きい間はボタンを無効表現で出す（省略＝押せる）
  * @property {Verdict} [verdict]    指名の正誤。あれば偽物の振り返りの代わりに、犯人と靴底の欠けを見せる。省略＝従来の表示
  */
 
@@ -125,7 +127,6 @@ function buildBottom(m, isNext, th) {
   const goal = Math.max(0, Math.round(Number.isFinite(m.itemGoal) ? m.itemGoal : 0));
   const items = Math.max(0, Math.round(Number.isFinite(m.items) ? m.items : 0));
   const [rowTop, rowMid, rowBot] = [GRID * 95, GRID * 102, GRID * 109];
-  const [btnY, btnH] = [GRID * 185, GRID * 14];
 
   /** @type {DrawItem[]} */
   const out = [
@@ -149,14 +150,7 @@ function buildBottom(m, isNext, th) {
   // 指名の正誤があれば、偽物の振り返りの代わりに犯人と靴底の欠けを見せる（踏みすぎでは出さない）
   if (m.verdict && m.reason !== 'stepped') out.push(...buildVerdictCard(m.verdict, th));
   else out.push(...buildFakeCard(m, th));
-  out.push(
-    box([MARGIN, btnY], [INNER_W, btnH], { fill: th.invBg }),
-    label(SCREEN.width / 2, btnY + btnH / 2, isNext ? 'タップで次へ' : 'タップでもう一度', {
-      font: 'bodyBold',
-      color: th.invFg,
-      align: 'center',
-    }),
-  );
+  out.push(...resultButton({ isNext, wait: m.wait, th }));
   return out;
 }
 
