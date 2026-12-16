@@ -93,6 +93,6 @@ export const HUD_COLUMNS = Object.freeze({
  * play：上（ゲーム画面）で縦＝足、横＝よける、下（操作域）で縦＝速さ。designate：指名の時間（足・速さは操作しない）
  */
 export const HUD_HINT = Object.freeze({
-  play: Object.freeze(['上を縦＝足 横＝よける', '下の操作域を縦＝速さ']),
+  play: Object.freeze(['画面 縦＝足 横＝よける', '操作域 縦＝速さ']),
   designate: Object.freeze(['人をタップ＝指名', 'ボタン＝確定']),
 });

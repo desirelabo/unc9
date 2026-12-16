@@ -28,7 +28,7 @@ const Y0 = HUD_ZONE.top;
 const FOOT_RAIL = Object.freeze({ top: Y0 + GRID * 7, h: GRID * 32, ticks: 8, barW: 14, barH: 6 });
 const RING = Object.freeze({ top: Y0 + GRID * 4, bot: Y0 + GRID * 42, tri: GRID * 3 });
 const RING_TICKS = Object.freeze([0.25, 0.5, 0.75, 1]);
-const HINT_Y = Y0 + GRID * 44;
+const HINT_Y = Y0 + GRID * 43;
 /** 点数の数字 1 字の幅の見積もり [px]（bodyBold 16px の数字。左の列で菱形と重ならない判定に使う） */
 const DIGIT_W = 11;
 // 操作の説明は薄くしたい場所だが、字は alpha を掛けず mute（plate 上で 5.2:1）で読める濃さにする
@@ -195,6 +195,6 @@ export function hudLayout(m) {
     ...buildFootColumn(m.footOffset, idle),
     ...buildRingColumn(m.speedLevel, idle),
     ln([MARGIN, HINT_Y], [SCREEN.width - MARGIN, HINT_Y], 'mute', { line: 'thin' }),
-    ...hint.map((t, i) => tx(SCREEN.width / 2, HINT_Y + GRID * 3 + i * GRID * 3, t, HINT_TEXT)),
+    ...hint.map((t, i) => tx(SCREEN.width / 2, HINT_Y + GRID * 3 + i * GRID * 4, t, HINT_TEXT)),
   ];
 }

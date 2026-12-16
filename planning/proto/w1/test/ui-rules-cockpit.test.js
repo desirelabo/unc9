@@ -13,10 +13,10 @@ const hintItems = (list) => texts(list).filter((it) => it.y > HUD_ZONE.top + 170
 
 describe('U-K9 ヒント文', () => {
   const all = HUD_HINT.play.join('');
-  it('よけ・足・速さの 3 語と領域（上・下の操作域）を言い、1 行 14 字以内・2 行まで', () => {
+  it('よけ・足・速さの 3 語と領域（画面・操作域）を言い、1 行 14 字以内・2 行まで', () => {
     expect(['よけ', '足', '速さ'].filter((w) => all.includes(w)).length).toBe(3);
-    expect(all).toContain('上');
-    expect(all).toContain('下の操作域');
+    expect(all).toContain('画面');
+    expect(all).toContain('操作域');
     expect(HUD_HINT.play.length).toBeLessThanOrEqual(2);
     for (const l of [...HUD_HINT.play, ...HUD_HINT.designate]) expect([...l].length).toBeLessThanOrEqual(14);
   });
