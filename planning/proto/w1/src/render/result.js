@@ -76,6 +76,7 @@ function modelOf(state, fakeKind, tunables) {
     reason: state.score.reason,
     round: state.score.round,
     points: state.score.points,
+    bonus: state.score.bonus ?? 0,
     items: state.score.items,
     itemGoal: DEFAULT_TUNABLES.itemGoal,
     fakeHint: FAKE_HINT[fakeKind],

@@ -20,6 +20,7 @@ import { PIP_R, PIP_STEP, ln as rule, rc as box, tx as label } from './ui-parts.
  * @property {number} points       点数
  * @property {number} items        このラウンドで拾った本物の数
  * @property {number} itemGoal     歩く速さが上がる目安の数（既定 3）
+ * @property {number} [bonus]      早押しボーナス（当たりを早く確定した点。points に加算済み）。0 より大きければ点数の下に「早押し +N」を出す
  * @property {string} fakeHint     このラウンドの偽物の見分けの要点（1 行）
  * @property {number} [wait]       やり直しが押せるまでの残り秒。0 より大きい間はボタンを無効表現で出す（省略＝押せる）
  * @property {Verdict} [verdict]    指名の正誤。あれば偽物の振り返りの代わりに、犯人と靴底の欠けを見せる。省略＝従来の表示
@@ -70,6 +71,10 @@ function splitHint(text) {
   return lines.length > 0 ? lines : [''];
 }
 
+/** 早押しボーナスの文言（なければ undefined） @param {ResultModel} m @returns {string | undefined} */
+const bonusLabel = (m) =>
+  m.bonus !== undefined && m.bonus > 0 ? `早押し +${Math.round(m.bonus)}` : undefined;
+
 /** 結果画面の上段（小見出し・大見出し・区切り・2 つの数字セル・理由） @param {ResultModel} m @param {boolean} isNext @param {ReturnType<typeof themeOf>} th @returns {DrawItem[]} */
 function buildTop(m, isNext, th) {
   const round = Math.max(1, Math.floor(Number.isFinite(m.round) ? m.round : 1));
@@ -94,7 +99,7 @@ function buildTop(m, isNext, th) {
     }),
     label(colR + GAP.l, cellY + GRID * 5, '点数', { font: 'label', color: th.sub }),
     label(colR + GAP.l, cellY + GRID * 14, String(points), { font: 'title', color: th.fg }),
-    label(colR + GAP.l, cellY + GRID * 23, isNext ? '持ち越し' : '持ち越しなし', {
+    label(colR + GAP.l, cellY + GRID * 23, bonusLabel(m) ?? (isNext ? '持ち越し' : '持ち越しなし'), {
       font: 'label',
       color: th.sub,
     }),

@@ -112,6 +112,9 @@ export const ITEM_KINDS = /** @type {readonly import('./types.js').ItemKind[]} *
 /** 本物を拾ったときの点数 */
 export const ITEM_POINTS = Object.freeze({ gem: 30, choco: 15, curry: 20, acorn: 10 });
 
+/** 早押しボーナス：犯人を当てて確定したとき、確定した時点の残り秒数 × perSecond 点（外れ・確定しないで時間切れは 0） */
+export const EARLY_BONUS = Object.freeze({ perSecond: 3 });
+
 /** 本物の物体の置き方：1 秒あたりの個数（ラウンドの始めの値。残り時間に比例して減らすので 90 秒で約 15 個）と、プレイヤーの前方に置く距離 [m] */
 export const REAL_ITEM = Object.freeze({ perSecond: 0.34, aheadMin: 8, aheadMax: 12 });
 

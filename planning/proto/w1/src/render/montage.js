@@ -13,12 +13,12 @@ import { BANNER, GAP, GRID, MARGIN } from './ui-tokens.js';
 export const MONTAGE_CARD = Object.freeze({
   x: MARGIN,
   y: BANNER.y + BANNER.h + GAP.s,
-  w: GRID * 38,
-  h: GRID * 50,
+  w: GRID * 26,
+  h: GRID * 34,
 });
 /** カードの中：上の字の高さ・下の字の高さ */
-const HEAD_H = GRID * 8;
-const FOOT_H = GRID * 8;
+const HEAD_H = GRID * 6;
+const FOOT_H = GRID * 6;
 
 /**
  * 確定してからの組み立ての進み具合（0〜1）。確定していなければ -1。動きを減らす設定なら 1

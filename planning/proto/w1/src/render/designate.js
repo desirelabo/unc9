@@ -5,10 +5,44 @@ import { CANCEL_SECONDS, LOCK_BUTTON, canCancel, inDesignateWindow } from '../co
 import { lockCardItems } from './montage.js';
 import { projectOnCourse } from './people.js';
 import { sizeScaleOf } from './person-look.js';
+import { reduceMotion } from './motion-pref.js';
 import { drawItems } from './ui-draw.js';
 import { banner, button } from './ui-parts.js';
 
 /** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
+
+/** 選べないタップの返事：帯の文言を出す秒数と、タップ位置の輪を出す秒数 [s]（輪は後半を半分の濃さに） */
+const MISS_SHOW = 1;
+const MISS_RING = 0.3;
+const MISS_TEXT = Object.freeze({ hidden: '手前に隠れた人は選べない', none: 'そこに人はいない' });
+const RING_R = 14;
+
+/**
+ * 返事を出している最中の「選べないタップ」（なければ null）。
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ * @returns {NonNullable<import('../core/types.js').Player['tapMiss']> | null}
+ */
+function activeMiss(state) {
+  const miss = state.player.tapMiss;
+  return miss && state.time >= miss.at && state.time - miss.at < MISS_SHOW ? miss : null;
+}
+
+/**
+ * タップ位置の細い輪（点滅なし。0.15 秒は濃く、あと 0.15 秒は半分の濃さ）。動きを減らす設定では出さない。
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ * @returns {DrawItem[]}
+ */
+function missRingItems(state) {
+  const miss = activeMiss(state);
+  const age = miss ? state.time - miss.at : Infinity;
+  if (!miss || state.player.locked || age >= MISS_RING || reduceMotion()) return [];
+  /** @type {{ alpha?: 'half' }} */
+  const fade = age < MISS_RING / 2 ? {} : { alpha: 'half' };
+  return [
+    { kind: 'circle', x: miss.sx, y: miss.sy, r: RING_R + 2, stroke: 'paper', line: 'thin', ...fade },
+    { kind: 'circle', x: miss.sx, y: miss.sy, r: RING_R, stroke: 'ink', line: 'thin', ...fade },
+  ];
+}
 
 /**
  * 上の案内帯の文言（確定前・確定後で変わる。確定後は判定までの残り秒）
@@ -18,6 +52,8 @@ import { banner, button } from './ui-parts.js';
  */
 function bannerLabel(state, left) {
   const { pick, locked, lockedAt } = state.player;
+  const miss = activeMiss(state);
+  if (miss && !locked) return MISS_TEXT[miss.why];
   // 確定は「すぐ判定」の早押し：取り消さなければ猶予が過ぎた時点（または時間切れ）で判定が出る
   if (locked)
     return `確定した。あと ${Math.max(1, Math.min(left, Math.ceil(CANCEL_SECONDS - (state.time - lockedAt))))} 秒で判定`;
@@ -73,6 +109,7 @@ export function designateLayout(state, tunables) {
   return [
     ...banner(bannerLabel(state, left)),
     ...pickFrameItems(state),
+    ...missRingItems(state),
     ...lockCardItems(state),
     ...buttonItems(state),
   ];

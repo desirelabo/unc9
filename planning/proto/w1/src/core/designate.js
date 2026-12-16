@@ -91,6 +91,19 @@ export function personAt(state, sx, sy) {
   return body.id >= 0 ? body.id : hit.id;
 }
 
+/**
+ * タップした点が、手前の人に隠れた人（選べない人）の体に入っているか。手前の人が代わりに選ばれたときも、狙った人は選べなかったと分かるように使う。
+ * @param {Readonly<import('./types.js').WorldState>} state
+ * @param {number} sx
+ * @param {number} sy
+ * @returns {boolean}
+ */
+function tappedHidden(state, sx, sy) {
+  const seen = visiblePeople(state);
+  const hidden = hiddenIds(seen);
+  return seen.some((p) => hidden.has(p.id) && (inBody(p.paint, sx, sy) || inHit(p, sx, sy)));
+}
+
 /** 画面に映る人（前方距離・胴体の長方形・投影つき） @param {Readonly<import('./types.js').WorldState>} state */
 function visiblePeople(state) {
   const eye = { s: state.player.z, x: state.player.x };
@@ -120,6 +133,20 @@ function inHit({ rect, s }, sx, sy) {
 }
 
 /**
+ * 人をタップしたときの、プレイヤーの変更分：選べたら pick。選べなかった、または狙った人が手前に隠れていた（手前の人が代わりに選ばれた）ときは、返事の印 tapMiss。
+ * @param {Readonly<import('./types.js').WorldState>} state
+ * @param {{ sx: number, sy: number }} tap
+ * @returns {Partial<import('./types.js').Player>}
+ */
+function tapOutcome(state, tap) {
+  const id = personAt(state, tap.sx, tap.sy);
+  const why = /** @type {'hidden' | 'none'} */ (tappedHidden(state, tap.sx, tap.sy) ? 'hidden' : 'none');
+  const miss = { tapMiss: { at: state.time, sx: tap.sx, sy: tap.sy, why } };
+  if (id < 0) return miss;
+  return why === 'hidden' ? { pick: id, ...miss } : { pick: id };
+}
+
+/**
  * 画面のタップの反映。確定ボタン（指名があるときだけ）なら確定、人なら指名を替える。確定から CANCEL_SECONDS 秒以内はボタンが取り消しになる（ほかのタップは無視）。指名できない間は何もしない。
  * @param {import('./types.js').WorldState} state
  * @param {{ sx: number, sy: number }} tap
@@ -138,6 +165,5 @@ export function tapDesignate(state, tap, t) {
       ? { ...state, player: { ...state.player, locked: true, lockedAt: state.time } }
       : state;
   }
-  const id = personAt(state, tap.sx, tap.sy);
-  return id < 0 ? state : { ...state, player: { ...state.player, pick: id } };
+  return { ...state, player: { ...state.player, ...tapOutcome(state, tap) } };
 }

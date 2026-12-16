@@ -66,6 +66,7 @@
  * @property {boolean} locked    指名を確定したか（確定したら、取り消し猶予 CANCEL_SECONDS 秒のあいだだけ取り消せる）
  * @property {number} lockedAt   確定した時刻 [s]（-1＝未確定）。取り消し猶予の計算に使う
  * @property {number} steppedAt   最後にウンコを踏んだ時刻 [s]（-1＝まだ）
+ * @property {{ at: number, sx: number, sy: number, why: 'hidden' | 'none' }} [tapMiss]  最後に「選べない」タップをした時刻・位置・理由（hidden＝手前に隠れた人、none＝人がいない）。指名の返事の表示に使う
  */
 
 /**
@@ -94,6 +95,7 @@
  * @property {'spotted' | 'escaped' | 'stepped' | null} reason  終わった理由（見抜いた／取り逃がし（時間切れ）／踏みすぎ。null＝プレイ中）
  * @property {number} round  ラウンド番号（1 から。次へ進むたびに増える）
  * @property {number} endedAt  結果が出た時刻 [s]（-1＝プレイ中）。結果画面の誤タップ防止に使う
+ * @property {number} [bonus]  早押しボーナス（当たりを早く確定した点。points に加算済み。0 または未設定＝なし）
  */
 
 /**

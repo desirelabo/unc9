@@ -2,6 +2,7 @@
 // 時間が 0 になった時点で指名した人が犯人ならクリア。ウンコを stepLimit 回踏めば失敗。時間切れで見抜けなければ失敗（救済はない）。判定は progress.js。
 import { placeBeyondCulprit } from './crowd-layout.js';
 import { generateCourse } from './course-gen.js';
+import { EARLY_BONUS } from './constants.js';
 import { isJudgeTime, isSpotted } from './designate.js';
 import { carryOver, decideRound } from './progress.js';
 import { createInitialState } from './state.js';
@@ -65,6 +66,19 @@ export function evaluateRound(state, tunables) {
 }
 
 /**
+ * 早押しボーナス：当たりを確定していたら、確定した時点の残り秒数 × EARLY_BONUS.perSecond（整数）。それ以外は 0。
+ * @param {Readonly<import('./types.js').WorldState>} state
+ * @param {Pick<import('./types.js').Tunables, 'roundSeconds'>} tunables
+ * @param {boolean} caught
+ * @returns {number}
+ */
+function earlyBonus(state, tunables, caught) {
+  const { locked, lockedAt } = state.player;
+  if (!caught || !locked) return 0;
+  return Math.floor(Math.max(0, tunables.roundSeconds - lockedAt) * EARLY_BONUS.perSecond);
+}
+
+/**
  * @param {import('./types.js').WorldState} state
  * @param {import('./progress.js').RoundDecision} decision
  * @param {import('./types.js').Tunables} tunables
@@ -73,8 +87,17 @@ export function evaluateRound(state, tunables) {
 function finish(state, decision, tunables) {
   const spotted = isSpotted(state, tunables);
   const caught = decision.result === 'next';
+  const bonus = earlyBonus(state, tunables, caught);
   // 結果が出た時刻を記録する（結果画面の誤タップ防止に使う）
-  const score = { ...state.score, caught, spotted, reason: decision.reason, endedAt: state.time };
+  const score = {
+    ...state.score,
+    points: state.score.points + bonus,
+    bonus,
+    caught,
+    spotted,
+    reason: decision.reason,
+    endedAt: state.time,
+  };
   return { ...state, phase: 'result', score };
 }
 
