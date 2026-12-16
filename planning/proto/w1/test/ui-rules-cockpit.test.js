@@ -30,7 +30,7 @@ describe('U-K9 ヒント文', () => {
 });
 
 describe('U-K10 指名の時間', () => {
-  it('指名の時間は、ヒント文が変わり、足とリングは中抜きになる（モデルは designateSeconds で決まる）', () => {
+  it('指名の時間は、ヒント文だけが変わる。足と速さは指名中も操作できるので、足とリングの表示は変えない（モデルは designateSeconds で決まる）', () => {
     const t = { ...DEFAULT_TUNABLES, designateSeconds: 15 };
     const st = createInitialState(1, t);
     expect(buildHudModel(st, t).designating).toBe(false);
@@ -40,9 +40,8 @@ describe('U-K10 指名の時間', () => {
     const b = hudLayout({ ...BASE, designating: true });
     expect(hintItems(b).map((i) => i.text)).toEqual(HUD_HINT.designate);
     expect(hintItems(a).map((i) => i.text)).toEqual(HUD_HINT.play);
-    expect(b.filter((i) => i.kind === 'rect' && i.fill === 'ink').length).toBeLessThan(
-      a.filter((i) => i.kind === 'rect' && i.fill === 'ink').length,
-    );
+    const nonHint = (l) => l.filter((i) => !hintItems([i]).length);
+    expect(nonHint(b)).toEqual(nonHint(a));
     for (const it of b) expect(it.alpha).toBeUndefined();
   });
 });

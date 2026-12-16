@@ -48,7 +48,18 @@ export function inDesignateWindow(state, t) {
 }
 
 /**
- * 犯人を見抜いたことになっているか（時間切れの時点で指名した人が犯人）。
+ * 判定の時刻か：時間切れ、または確定してから CANCEL_SECONDS 秒たった（取り消さなかった）。確定は「すぐ判定」の早押し。
+ * @param {Readonly<import('./types.js').WorldState>} state
+ * @param {Pick<import('./types.js').Tunables, 'roundSeconds'>} t
+ * @returns {boolean}
+ */
+export function isJudgeTime(state, t) {
+  const { locked, lockedAt } = state.player;
+  return state.time >= t.roundSeconds || (locked && state.time - lockedAt >= CANCEL_SECONDS);
+}
+
+/**
+ * 犯人を見抜いたことになっているか（判定の時刻に指名中の人が犯人）。
  * 確定していなくても、指名中の人がいれば時間切れで確定扱いにする。
  * @param {Readonly<import('./types.js').WorldState>} state
  * @param {Pick<import('./types.js').Tunables, 'roundSeconds'>} t
@@ -56,7 +67,7 @@ export function inDesignateWindow(state, t) {
  */
 export function isSpotted(state, t) {
   const culprit = state.people.find((p) => p.kind === 'culprit');
-  return state.time >= t.roundSeconds && culprit !== undefined && state.player.pick === culprit.id;
+  return isJudgeTime(state, t) && culprit !== undefined && state.player.pick === culprit.id;
 }
 
 /**

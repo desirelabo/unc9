@@ -20,7 +20,7 @@ import { PIP_R, PIP_STEP, ln, rc, tx } from './ui-parts.js';
  * @property {boolean} boosted    速くなっているか（items >= itemGoal。残りのラウンドは歩く速さ 1.5 倍）
  * @property {number} footOffset  足の前後（-1〜+1。1 で最も前へ出している）
  * @property {number} speedLevel 速さレバー（BRAKE.min〜1）
- * @property {boolean} [designating] 指名の時間か（足とリングは操作しない。ヒントも「人をタップ→確定」に変わる）
+ * @property {boolean} [designating] 指名の時間か（ヒントが「人をタップ＝指名」に変わる。足と速さは指名中も操作できるので、表示は変えない）
  */
 
 /** 操作域内の縦座標と寸法（オフセット・高さは GRID=4px の倍数。足印 14×6 は仕様どおり） */
@@ -115,8 +115,8 @@ function buildBoostMark(boosted, infoL) {
   return boosted === true ? [rc([x, y - GAP.s], [w, GAP.l], { fill: 'ink' }), t] : [];
 }
 
-/** 中の列：足の速さ目盛り（0.6〜1.4）と現在位置の四角（指名の時間は中抜き） @param {number} footOffset @param {boolean} idle @returns {DrawItem[]} */
-function buildFootColumn(footOffset, idle) {
+/** 中の列：足の速さ目盛り（0.6〜1.4）と現在位置の四角 @param {number} footOffset @returns {DrawItem[]} */
+function buildFootColumn(footOffset) {
   const { x, w } = HUD_COLUMNS.foot;
   const cx = x + w / 2;
   const off = clampN(footOffset, -1, 1, 0);
@@ -133,27 +133,23 @@ function buildFootColumn(footOffset, idle) {
     out.push(ln([cx - GAP.s, ty], [cx + GAP.s, ty], 'mute', { line: 'thin' }));
   }
   out.push(
-    rc(
-      [cx - FOOT_RAIL.barW / 2, markY],
-      [FOOT_RAIL.barW, FOOT_RAIL.barH],
-      idle ? { stroke: 'ink', line: 'thin' } : { fill: 'ink' },
-    ),
+    rc([cx - FOOT_RAIL.barW / 2, markY], [FOOT_RAIL.barW, FOOT_RAIL.barH], { fill: 'ink' }),
     ln([x + w, Y0 + GAP.s], [x + w, HINT_Y - GAP.s], 'ink2', { line: 'thin' }),
   );
   return out;
 }
 
-/** 右の列：速さレバーの読み出しと縦軸（上へ動かすと速く、下へ動かすと遅い。指名の時間は中抜き） @param {number} level @param {boolean} idle @returns {DrawItem[]} */
-function buildRingColumn(level, idle) {
+/** 右の列：速さレバーの読み出しと縦軸（上へ動かすと速く、下へ動かすと遅い） @param {number} level @returns {DrawItem[]} */
+function buildRingColumn(level) {
   const { x, w } = HUD_COLUMNS.ring;
   const lv = clampN(level, BRAKE.min, 1, 1);
   const [readX, readW, readY, axisX] = [x + GAP.s, GRID * 19, Y0 + GRID * 12, x + GRID * 25];
   /** @type {ColorName} */
-  const txtCol = idle ? 'ink' : 'paper';
+  const txtCol = 'paper';
   /** @type {DrawItem[]} */
   const out = [
     tx(readX, Y0 + GRID * 8, '速さ', { font: 'label', color: 'ink2' }),
-    rc([readX, readY], [readW, GRID * 10], idle ? { stroke: 'ink', line: 'thin' } : { fill: 'ink' }),
+    rc([readX, readY], [readW, GRID * 10], { fill: 'ink' }),
     tx(readX + readW - GRID * 5, readY + GRID * 5, String(Math.round(lv * 100)), {
       font: 'value',
       color: txtCol,
@@ -175,7 +171,7 @@ function buildRingColumn(level, idle) {
     y: levelToY(lv),
     size: RING.tri,
     dir: 'right',
-    fill: idle ? 'mute' : 'ink',
+    fill: 'ink',
   });
   return out;
 }
@@ -192,8 +188,8 @@ export function hudLayout(m) {
     ...buildInfoHeader(m, infoL, infoR),
     ...buildInfoBody(m, infoL, infoR),
     ...buildBoostMark(m.boosted, infoL),
-    ...buildFootColumn(m.footOffset, idle),
-    ...buildRingColumn(m.speedLevel, idle),
+    ...buildFootColumn(m.footOffset),
+    ...buildRingColumn(m.speedLevel),
     ln([MARGIN, HINT_Y], [SCREEN.width - MARGIN, HINT_Y], 'mute', { line: 'thin' }),
     ...hint.map((t, i) => tx(SCREEN.width / 2, HINT_Y + GRID * 3 + i * GRID * 4, t, HINT_TEXT)),
   ];

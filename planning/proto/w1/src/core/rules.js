@@ -2,7 +2,7 @@
 // 時間が 0 になった時点で指名した人が犯人ならクリア。ウンコを stepLimit 回踏めば失敗。時間切れで見抜けなければ失敗（救済はない）。判定は progress.js。
 import { placeBeyondCulprit } from './crowd-layout.js';
 import { generateCourse } from './course-gen.js';
-import { isSpotted } from './designate.js';
+import { isJudgeTime, isSpotted } from './designate.js';
 import { carryOver, decideRound } from './progress.js';
 import { createInitialState } from './state.js';
 
@@ -59,7 +59,7 @@ export function evaluateRound(state, tunables) {
     spotted: isSpotted(state, tunables),
     stepped: state.player.stepped,
     stepLimit: tunables.stepLimit,
-    timeUp: state.time >= tunables.roundSeconds,
+    timeUp: isJudgeTime(state, tunables),
   });
   return decision.result === 'playing' ? state : finish(state, decision, tunables);
 }

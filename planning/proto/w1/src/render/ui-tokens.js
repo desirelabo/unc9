@@ -94,5 +94,5 @@ export const HUD_COLUMNS = Object.freeze({
  */
 export const HUD_HINT = Object.freeze({
   play: Object.freeze(['画面 縦＝足 横＝よける', '操作域 縦＝速さ']),
-  designate: Object.freeze(['人をタップ＝指名', 'ボタン＝確定']),
+  designate: Object.freeze(['人をタップ＝指名', 'ボタン＝すぐ判定']),
 });

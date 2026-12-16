@@ -1,6 +1,7 @@
 // ルール：見抜けば次のラウンドへ、踏みすぎは失敗、時間切れでも本物が足りていれば次へ
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
+import { CANCEL_SECONDS } from '../src/core/designate.js';
 import { T as REVEAL_T } from '../src/render/reveal-camera.js';
 import {
   REVEAL_SECONDS,
@@ -28,6 +29,30 @@ const pickOther = (s) => {
   const other = s.people.find((p) => p.kind !== 'culprit');
   return { ...s, player: { ...s.player, pick: other.id } };
 };
+
+describe('確定は「すぐ判定」（早押し）：取り消さなければ CANCEL_SECONDS 秒後に判定する', () => {
+  const lockedAt = (s, at, time) => ({ ...s, time, player: { ...s.player, locked: true, lockedAt: at } });
+  const t0 = T.roundSeconds - 12;
+
+  it('確定の猶予中は続く。猶予が過ぎたら、時間切れを待たずに判定が出る（当たり）', () => {
+    const s = pickCulprit(at(0, 0));
+    expect(evaluateRound(lockedAt(s, t0, t0 + CANCEL_SECONDS - 0.1), T).phase).toBe('playing');
+    const done = evaluateRound(lockedAt(s, t0, t0 + CANCEL_SECONDS), T);
+    expect(done.phase).toBe('result');
+    expect(done.score.reason).toBe('spotted');
+    expect(done.score.endedAt).toBeCloseTo(t0 + CANCEL_SECONDS);
+  });
+
+  it('犯人でない人を確定したら、猶予が過ぎた時点で取り逃がし', () => {
+    const done = evaluateRound(lockedAt(pickOther(at(0, 0)), t0, t0 + CANCEL_SECONDS), T);
+    expect(done.score.reason).toBe('escaped');
+  });
+
+  it('取り消した（locked が false）なら、猶予が過ぎても続く。確定していなければ時間切れまで続く', () => {
+    const s = pickCulprit(at(t0 + 8, 0));
+    expect(evaluateRound(s, T).phase).toBe('playing');
+  });
+});
 
 describe('勝敗（evaluateRound）', () => {
   it('制限時間内で踏んだ回数が上限未満なら続く', () => {

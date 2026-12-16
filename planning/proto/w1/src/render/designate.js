@@ -11,14 +11,16 @@ import { banner, button } from './ui-parts.js';
 /** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
 
 /**
- * 上の案内帯の文言（確定前・確定後の猶予中・猶予後で変わる）
+ * 上の案内帯の文言（確定前・確定後で変わる。確定後は判定までの残り秒）
  * @param {Readonly<import('../core/types.js').WorldState>} state
  * @param {number} left 判定までの残り秒
  * @returns {string}
  */
 function bannerLabel(state, left) {
-  const { pick, locked } = state.player;
-  if (locked) return canCancel(state) ? '確定した。間違いなら取り消せる' : `確定した。あと ${left} 秒で判定`;
+  const { pick, locked, lockedAt } = state.player;
+  // 確定は「すぐ判定」の早押し：取り消さなければ猶予が過ぎた時点（または時間切れ）で判定が出る
+  if (locked)
+    return `確定した。あと ${Math.max(1, Math.min(left, Math.ceil(CANCEL_SECONDS - (state.time - lockedAt))))} 秒で判定`;
   return pick >= 0 ? '合っていれば「この人で確定」' : '犯人だと思う人をタップ';
 }
 
