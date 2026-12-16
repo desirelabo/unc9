@@ -68,9 +68,11 @@ describe('paceRate 0 は今までと同じ（足の Action を出さない）', 
     // 直前の値：[{ 0, 12, 1.6878… }, { 6, 15, 2.3983… }, { 0, 3, 1.7631… }]（steppedPerMin, dodgesPerMin, ambiguity）
     // ライブウンコ11：ピントを速さレバーに替えた（犯人を前へ押し戻す処理もなくした）。模擬プレイヤーはピントを動かさず、指名もまだしないので
     // clearRate・spottedRate は 0 のまま。踏む数・避ける数・ambiguity を取り直した。
+    // ライブウンコ12：犯人より奥へ置く群衆の人数を一様にばらした（crowd-layout.js）ため、シード 1〜3 を取り直した。
+    // 直前の値：[{ 3, 12, 2.3776… }, { 3, 15, 1.8836… }, { 6, 9, 1.7048… }]（steppedPerMin, dodgesPerMin, ambiguity）
     const golden = [
-      { spottedRate: 0, clearRate: 0, steppedPerMin: 3, dodgesPerMin: 12, ambiguity: 2.3776223776223775 },
-      { spottedRate: 0, clearRate: 0, steppedPerMin: 3, dodgesPerMin: 15, ambiguity: 1.8836805555555556 },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 0, dodgesPerMin: 15, ambiguity: 2.2954545454545454 },
+      { spottedRate: 0, clearRate: 0, steppedPerMin: 6, dodgesPerMin: 0, ambiguity: 1.6510416666666667 },
       { spottedRate: 0, clearRate: 0, steppedPerMin: 6, dodgesPerMin: 9, ambiguity: 1.7048543689320388 },
     ];
 

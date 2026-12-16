@@ -20,8 +20,8 @@ const PLAYER_SPEED = 1.0;
 const CULPRIT_MAX_FACTOR = 1.5;
 /** プレイヤーより、これ以上後ろになった人と跡は取り除く／前へ配置し直す [m] */
 const BEHIND_LIMIT = 2;
-/** 追い越した人は遠く（見え始める距離）へ、遠ざかりすぎた人は真後ろへ置き直す [m] */
-const AHEAD_LIMIT = 14;
+/** 追い越した人は遠く（見え始める距離）へ、遠ざかりすぎた人は真後ろへ置き直す [m]。犯人より奥へ置く人（crowd-layout.js）が開始直後に消えないよう、犯人の距離（約 17m）より遠くにする */
+const AHEAD_LIMIT = 30;
 const SPAWN_FAR = 10,
   SPAWN_SPAN = 3,
   SPAWN_BEHIND = 1.5;

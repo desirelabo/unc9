@@ -9,7 +9,7 @@
 ## ライブウンコ11・旧ルール clue の撤去（完了）
 
 - player.clue・clueGain・CLUE・clueSeconds・指名なしモード（designateSeconds 0）・HUD の見抜きゲージ・spotted 音・designate-check.mjs を撤去。音楽の緊張度は「経過時間の割合＋点数」。tunables の designateSeconds の下限は 5。
-- 残り：tune-bot.mjs は VIEW_RANGE 5・SHARP_DIOPTER 0.06 を自前の定数にした（ピントが自動なので意味は薄い。模擬プレイヤーの指名とブレーキ方針を足すとき整理）。result.js・designate.js の `designateSeconds > 0` は防御として残してある。AIS-30 の追加案（219 行ちょうどのファイル分割、focusTick→leverTick の改名）は未着手。tasks/_.json の owns に新しい sim-_.test.js は未登録。
+- 残り：tune-bot.mjs は VIEW*RANGE 5・SHARP_DIOPTER 0.06 を自前の定数にした（ピントが自動なので意味は薄い。模擬プレイヤーの指名とブレーキ方針を足すとき整理）。result.js・designate.js の `designateSeconds > 0` は防御として残してある。AIS-30 の追加案（219 行ちょうどのファイル分割、focusTick→leverTick の改名）は未着手。tasks/*.json の owns に新しい sim-\_.test.js は未登録。
 
 ## ライブウンコ11：ピントを速さレバーに替えた（未公開・v23 は旧仕様のまま）
 
@@ -73,7 +73,7 @@
 - ブランチ：`claude/sleepy-brahmagupta-y7767g`（ライブウンコ８の作業。リモートにある。`claude/lucid-carson-dfy210` の先頭から分かれた）。`git log --oneline -8` で最新のコミットを確かめる。
 - 作業フォルダ：`planning/proto/w1`。`node_modules` が無ければ `npm ci`。shallow なら `git fetch --unshallow origin`。
 - 検査：`npm run verify:quiet`。**`test/crowd.test.js` の「1ms 未満」は全体を並列で流すと落ちることがある**（単独では通る）。push のときは pre-push で全検査が走り、作業ツリーの未コミットの変更も含めて検査するので、**サブエージェントの作業中は push が落ちる**。コミットメッセージは commitlint の形式（`feat(w1): …`・`fix(w1): …` など）が必要。
-- 遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（**バージョン 20**。スラッグ `be78560f-43f7-43f8-8894-68ddb80bca37`。83 ファイル）。更新は `publish_files`（`mode: replace`）に、`index.html` と `find src -name '*.js'` の**全ファイル**を `as`（相対パス）と `path`（絶対パス）で渡し、`base_version` に直前の版を指定する。
+- 遊べる版：https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY（**バージョン 20**。スラッグ `be78560f-43f7-43f8-8894-68ddb80bca37`。83 ファイル）。更新は `publish_files`（`mode: replace`）に、`index.html` と `find src -name '*.js'` の**全ファイル\*\*を `as`（相対パス）と `path`（絶対パス）で渡し、`base_version` に直前の版を指定する。
 - 文書の読み物ページ（md が開けないため作った）：https://claude.ai/artifact/BzzrQPK8PL6WEVbF2xpBmF（ライブウンコ７の途中の内容。**最新ではない**）。AIS-17〜20 の指示文：https://claude.ai/artifact/976NrYGEnsAhhaL4naWibY。
 
 ## ライブウンコ９の最初にやること
@@ -224,3 +224,10 @@
 ## 完了したタスク（直近）
 
 T91〜T99（ライブウンコ４）。ライブウンコ５は、タスクの仕組みを使わず、指揮役が直接実装した（新ルール・AIS-7〜10 の指示文）。
+
+## 2026-12-16 追記：デザインルール集と着手 A
+
+- 統合ルール集 `proto/w1/docs/ui-rules-w1.md`（U-K/U-P/U-S 37 条）。検査の予定表は `test/ui-rules-todo.test.js`（実装した条は実検査へ置換済み）。調査 SA-16〜18・21 は `docs/sa16/17/18/21-*.md`。AI Studio の依頼文は AIS-31（ルール集）・AIS-32（犯人の位置・ヒント・待ちボタン。返答は未受領）。
+- 着手 A 実装済み：U-K9（ヒント 2 行「画面 縦＝足 横＝よける」「操作域 縦＝速さ」）、U-K10（指名の窓でヒント切替・足と速さの読み出しが中抜き）、U-K11（上限値で丸・菱形が字に重ならない）、U-S4（結果ボタンの待ちを「あと N 秒」の中抜きで見せる）、U-S9（動きを減らす設定でも 1 面ヒントを出す。1 面だけ種明かしを 3.35 秒に）。
+- U-P10（犯人の位置の分布）実装：`src/core/crowd-layout.js` `placeBeyondCulprit`（群衆の id の小さい k 人、k は 0〜人数で一様、を犯人より奥へ）。`sim.js` の AHEAD_LIMIT 14→30。tune の clearRate は 0.45→0.417（60 シード、誤差内）。tune-bot-foot / tune-course の golden を取り直した。
+- 未実施：R2（結果ボタンの判定が全面タップ）、U-P3〜P6（判定矩形を絵に合わせる）、実画面での結果カード確認、v24 公開。

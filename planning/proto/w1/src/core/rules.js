@@ -1,5 +1,6 @@
 // やり直し・勝敗の判定（純粋関数。引数の状態は書き換えず、新しい状態を返す）。
 // 時間が 0 になった時点で指名した人が犯人ならクリア。ウンコを stepLimit 回踏めば失敗。時間切れで見抜けなければ失敗（救済はない）。判定は progress.js。
+import { placeBeyondCulprit } from './crowd-layout.js';
 import { generateCourse } from './course-gen.js';
 import { isSpotted } from './designate.js';
 import { carryOver, decideRound } from './progress.js';
@@ -96,5 +97,5 @@ function nextRound(state, tunables) {
  * @returns {import('./types.js').WorldState}
  */
 export function startRound(seed, tunables) {
-  return createInitialState(seed, tunables, generateCourse(seed, tunables.curviness));
+  return placeBeyondCulprit(createInitialState(seed, tunables, generateCourse(seed, tunables.curviness)));
 }
