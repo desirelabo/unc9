@@ -174,12 +174,12 @@ describe('点数（points）はラウンドの結果で消さない', () => {
 });
 
 describe('次のラウンドへの持ち越し', () => {
-  /** 結果画面（0.8 秒たった）の状態 */
+  /** 結果画面（受付が始まった後）の状態 */
   const done = (score) => {
     const base = createInitialState(1, T);
     return {
       ...base,
-      time: 20,
+      time: 10 + REVEAL_SECONDS + 1,
       phase: /** @type {const} */ ('result'),
       score: { ...base.score, endedAt: 10, ...score },
     };

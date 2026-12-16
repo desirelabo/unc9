@@ -291,7 +291,7 @@ describe('drawReveal', () => {
     const seen = [];
     vi.mocked(drawScene).mockImplementation((ctx) => void seen.push([...ctx.m]));
     drawReveal(matrixCtx(), resultState({ reason: 'stepped' }), DEFAULT_TUNABLES);
-    drawReveal(matrixCtx(), at0(resultState(), 9), DEFAULT_TUNABLES);
+    drawReveal(matrixCtx(), at0(resultState(), T.end + 1), DEFAULT_TUNABLES);
     expect(seen).toEqual([
       [1, 0, 0, 1, 0, 0],
       [1, 0, 0, 1, 0, 0],
