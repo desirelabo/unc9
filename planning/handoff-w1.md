@@ -7,7 +7,7 @@
 
 - 作業ブランチ：`claude/w1-naming-structure`（`claude/hopeful-rubin-zlnl3i` の 7c129ee から分岐）。`main` は 12/13 で止まっている。
 - 作業フォルダ：`planning/proto/w1`。最初に `npm ci`、検査は `npm run verify:quiet`。
-- 遊べる版：v25（https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY 、slug `be78560f-43f7-43f8-8894-68ddb80bca37`、version `1797571401-a40a`）。中身は v24 と同じ動きで、ファイルの整理と検索用の説明文だけが違う。`src` の 114 ファイルは 210806b と一致（12/18 に照合）。iPhone での確認はまだ。
+- 遊べる版：v26（https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY 、slug `be78560f-43f7-43f8-8894-68ddb80bca37`、version `1797577142-fcd8`）。`src` の 115 ファイルは 50aa3c4 の内容。iPhone での確認はまだ。
 - 難しさ：模擬プレイヤーのクリア率は約 0.40（目標 0.5、60 シード）。
 
 ## 今のルール（値は `src/core/constants.js` が正）
@@ -25,7 +25,7 @@
 - 移動前（c64308a）と、指名・種明かし・結果まで操作した 1,230 時点で、画素と状態が一致した。
 - `sim.js` を保護ファイルに加えた（12/18、ユーザー決定）。過去に担当した 14 件だけは `_protected.json` の `formerOwners` で例外にしている。
 
-## v25 の実機（iPhone）の指摘と修正（12/18、未公開）
+## v25 の実機（iPhone）の指摘と修正（12/18、v26 で公開）
 
 - 「タップが文字の選択になる」：`index.html` の `user-select` などと、canvas の `touchstart`・`contextmenu` の既定動作の停止で対応。この環境に Safari は無く、**iPhone での確認が必要**。音の許可は `pointerup` でも取る。
 - 「最初のほうで減速できない」：(1) 開始カウント中も速さと足を受け付ける（`core/update.js` の `prepare`）(2) 操作域のどこを押しても下端までなぞれば下限 10% になる（`press.js` の `leverDragAction`。以前は中央から 42%）(3) 縮小表示の換算 (4) 操作域は横が縦の 2 倍を超えたときだけ「よけ」。テストは `test/lever-drag.test.js`。
@@ -33,7 +33,7 @@
 
 ## ユーザーの判断待ち
 
-- v25 の感想：種明かしの速さ、早押し 3 点/秒、ヒント文、指名の流れ
+- v26 の感想（まず文字選択が止まるか・開始直後に減速が分かるか・最初のタップで音が鳴るか）：種明かしの速さ、早押し 3 点/秒、ヒント文、指名の流れ
 - 難しさ（AIS-28 の案）：本物の出る数 0.28/秒、踏める回数 4、指名時間の縮み 1 秒・下限 11 秒
 - 全体の流れ（AIS-26）：案内を初回だけにするか、失敗時の戻し方、全クリ画面、ハイスコア保存
 - 見た目と音：かかとが操作パネルで切れる件（`FOOT.ahead`）、床マーカー、音楽の層の入り方（未試聴）
