@@ -2,6 +2,8 @@
 import { BRAKE, FOOT, THUMB_ZONE_TOP } from '../core/constants.js';
 import { clamp } from '../core/math.js';
 
+/** 操作域で、よけ（横）とみなす横÷縦の比 */
+const CONTROL_SIDE_RATIO = 2;
 /** ゲーム画面の縦ドラッグで足が動く速さ：300px で 1m（75px で 0.25m） */
 export const FOOT_DRAG_PX_PER_M = 300;
 
@@ -25,6 +27,38 @@ export function leverScaled(level, dyPx) {
   return BRAKE.min + clamp((level - BRAKE.min) / span - dyPx / BRAKE.fullPx, 0, 1) * span;
 }
 
+/** ここまで下へなぞれば必ず下限になる y（HUD の目盛りの下端）。これより下はホームバーに近く、なぞりにくい */
+const LEVER_BOTTOM = THUMB_ZONE_TOP + 168;
+/** 目盛りの下端の近くを押したときに、下限までなぞる最短の距離 [px]（短すぎて急に止まらないように） */
+const LEVER_MIN_PX = 48;
+
+/**
+ * 押した点（from）から y までなぞったときの速さレバー。
+ * 上へは目盛りと同じ距離で動く。下へは、残りの距離が足りないときだけ効きを強め、どこを押しても下限まで下げられる。
+ * @param {{ y: number, level: number }} from 基準の点（論理座標）とそのときのレバー
+ * @param {number} y 今の y（論理座標）
+ * @returns {number}
+ */
+function leverAfterDrag(from, y) {
+  const dy = y - from.y;
+  const needPx = ((from.level - BRAKE.min) / (1 - BRAKE.min)) * BRAKE.fullPx;
+  const roomPx = Math.max(LEVER_BOTTOM - from.y, LEVER_MIN_PX);
+  const gain = dy > 0 ? Math.max(1, needPx / roomPx) : 1;
+  return leverScaled(from.level, dy * gain);
+}
+
+/**
+ * 操作域の縦の軸の Action（速さレバー）。端まで来たら基準を今の点に置き直し、折り返しがすぐ効くようにする。
+ * @param {Press} p
+ * @param {number} sy 今の y（論理座標）
+ * @returns {import('../core/types.js').Action}
+ */
+export function leverDragAction(p, sy) {
+  const level = leverAfterDrag(p.leverFrom, sy);
+  if (level <= BRAKE.min || level >= 1) p.leverFrom = { y: sy, level };
+  return { type: 'speedTo', level };
+}
+
 /**
  * 押し始めの足の位置に、押し始めの y と今の y の差を足す（上へ動かすと前へ）。範囲（±FOOT.range）は core が収める。
  * @param {number} startOffset 押し始めの footTarget [m]
@@ -38,7 +72,8 @@ function footOffsetAfterDrag(startOffset, startY, y) {
 
 /**
  * @typedef {object} Press  押している間の記録（downX・downY は CSS px、sx・sy は 390×844 の座標）
- * @property {number} id @property {number} downX @property {number} downY @property {number} lastY 直前にレバーへ反映した y
+ * @property {number} id @property {number} downX @property {number} downY
+ * @property {{ y: number, level: number }} leverFrom 速さレバーの基準の点（論理座標の y）と、そのときのレバー
  * @property {boolean} moved タップの距離を超えて動いたか @property {'side' | 'focus' | null} axis 最初に動いた向きの軸（'focus' は縦。名前は焦点時代の名残）
  * @property {number} startX 押したときの目標の横位置 [m] @property {number} sx @property {number} sy
  * @property {'game' | 'control'} region 押し始めの領域（指を離すまで変えない）
@@ -47,12 +82,15 @@ function footOffsetAfterDrag(startOffset, startY, y) {
 
 /**
  * 最初に動いた向きで、指を離すまでの軸を決める。横が大きければよけ（side）、縦が大きければ縦（領域で意味が変わる）。
+ * 操作域では親指の弧で横にずれやすいので、横が縦の CONTROL_SIDE_RATIO 倍を超えたときだけよけとみなす。
  * @param {number} dx
  * @param {number} dy
+ * @param {'game' | 'control'} region
  * @returns {'side' | 'focus'}
  */
-export function axisOf(dx, dy) {
-  return Math.abs(dx) > Math.abs(dy) ? 'side' : 'focus';
+export function axisOf(dx, dy, region) {
+  const ratio = region === 'control' ? CONTROL_SIDE_RATIO : 1;
+  return Math.abs(dx) > Math.abs(dy) * ratio ? 'side' : 'focus';
 }
 
 /**
@@ -68,7 +106,7 @@ export function startPress(e, at, state) {
     startX: state.player.targetX,
     downX: e.clientX,
     downY: e.clientY,
-    lastY: e.clientY,
+    leverFrom: { y: at.sy, level: state.player.speedLevel },
     moved: false,
     axis: null,
     sx: at.sx,

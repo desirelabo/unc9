@@ -17,6 +17,16 @@
         font-family: sans-serif;
         height: 100dvh;
         overflow: hidden;
+        /* 連打・長押しで、文字の選択やメニュー・押した所の色付けを出さない（数値の入力欄だけは選べる） */
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      input,
+      textarea {
+        -webkit-user-select: text;
+        user-select: text;
       }
       #frame {
         width: 390px;

@@ -4,7 +4,7 @@ import { deepFreeze } from '../core/state.js';
 import { startRound } from '../core/rules.js';
 import { rampTunables } from '../core/ramp.js';
 import { parseTunables } from '../core/tunables.js';
-import { update } from '../core/update.js';
+import { prepare, update } from '../core/update.js';
 import { attachGestures } from '../input/gestures.js';
 import { setCanvasFilterSupport } from '../render/sprites/blur.js';
 import { drawScene } from '../render/scene.js';
@@ -76,7 +76,8 @@ attachGestures(
 const audio = params.get('sound') === '0' ? null : createAudio();
 if (audio) {
   const unlock = () => audio.unlock();
-  canvas.addEventListener('pointerdown', unlock, { passive: true });
+  // iPhone は指を離したときに音の許可が下りるので、押したときと離したときの両方で試す
+  for (const type of ['pointerdown', 'pointerup']) canvas.addEventListener(type, unlock, { passive: true });
   window.addEventListener('keydown', unlock);
   document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 }
@@ -88,7 +89,8 @@ startLoop({
   step(dt) {
     countLeft = tickCountdown(countLeft, dt);
     if (holdsGame(countLeft)) {
-      queue = []; // カウント中の操作は捨てる（時間も位相も動かさない）
+      state = prepare(state, queue); // カウント中も速さと足だけは先に決められる（時間も位相も動かさない）
+      queue = [];
       return;
     }
     const actions = queue;

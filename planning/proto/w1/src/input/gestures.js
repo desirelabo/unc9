@@ -1,7 +1,15 @@
 // 【T4 担当・T65 で領域の分け方を追加】スワイプ・ホイール・タップを Action に変換する。
 // 状態は getState() で読むだけ。変えるのは dispatch で Action を渡すことだけ（core が反映する）。
 import { SCREEN } from '../core/constants.js';
-import { attachFootKeys, axisOf, footDragAction, releaseFoot, leverScaled, startPress } from './press.js';
+import {
+  attachFootKeys,
+  axisOf,
+  footDragAction,
+  leverDragAction,
+  releaseFoot,
+  leverScaled,
+  startPress,
+} from './press.js';
 
 /** これより動いて離したらタップではなくスワイプ */
 const TAP_PX = 10;
@@ -130,15 +138,10 @@ export function attachGestures(canvas, dispatch, getState) {
     const dx = e.clientX - press.downX;
     const dy = e.clientY - press.downY;
     // 軸は最初に動いた向きで固定する（途中で横と縦を行き来しても切り替えない）
-    if (press.axis === null) press.axis = axisOf(dx, dy);
+    if (press.axis === null) press.axis = axisOf(dx, dy, press.region);
     if (press.axis === 'side') return sideMove(press, e, canvas, dispatch);
-    if (press.region === 'game') {
-      const { sy } = toScreenPoint(e.clientX, e.clientY, canvas.getBoundingClientRect());
-      return dispatch(footDragAction(press, sy));
-    }
-    const stepY = e.clientY - press.lastY;
-    press.lastY = e.clientY;
-    if (stepY !== 0) dispatch(leverAction(getState(), stepY));
+    const { sy } = toScreenPoint(e.clientX, e.clientY, canvas.getBoundingClientRect());
+    dispatch(press.region === 'game' ? footDragAction(press, sy) : leverDragAction(press, sy));
   };
 
   /** @param {PointerEvent} e */
@@ -162,6 +165,7 @@ export function attachGestures(canvas, dispatch, getState) {
 
   const detachKeys = attachKeys(window, dispatch, getState);
   const detachFoot = attachFootKeys(window, dispatch);
+  const detachBlock = blockTouchDefaults(canvas);
   canvas.addEventListener('wheel', onWheel, { passive: true });
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
@@ -170,12 +174,27 @@ export function attachGestures(canvas, dispatch, getState) {
   return () => {
     detachKeys();
     detachFoot();
+    detachBlock();
     canvas.removeEventListener('wheel', onWheel);
     canvas.removeEventListener('pointerdown', onDown);
     canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('pointerup', onUp);
     canvas.removeEventListener('pointercancel', onCancel);
   };
+}
+
+/**
+ * iPhone で、連打や長押しが文字の選択・虫めがね・メニューにならないようにする（選択が始まると pointercancel で操作が切れる）。
+ * touch-action と CSS の user-select だけでは止まらないため、touchstart の既定の動作を止める。ポインタの出来事はそのまま届く。
+ * @param {EventTarget} canvas
+ * @returns {() => void} 解除関数
+ */
+function blockTouchDefaults(canvas) {
+  const types = ['touchstart', 'contextmenu'];
+  /** @param {Event} e */
+  const stop = (e) => e.preventDefault();
+  for (const type of types) canvas.addEventListener(type, stop, { passive: false });
+  return () => types.forEach((type) => canvas.removeEventListener(type, stop));
 }
 
 /**

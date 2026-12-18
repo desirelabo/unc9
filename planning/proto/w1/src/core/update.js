@@ -21,6 +21,21 @@ export function update(state, actions, dt, tunables) {
 }
 
 /**
+ * 開始カウント中の操作。速さレバーと足の行き先だけを先に受け付け、世界（時間・位置）は進めない。
+ * @param {import('./types.js').WorldState} state
+ * @param {import('./types.js').Action[]} actions
+ * @returns {import('./types.js').WorldState}
+ */
+export function prepare(state, actions) {
+  let s = state;
+  for (const a of actions) {
+    if (a.type === 'speedTo') s = withSpeedLevel(s, a.level);
+    else if (a.type === 'footTo') s = withFootTarget(s, a.offset);
+  }
+  return s;
+}
+
+/**
  * @param {import('./types.js').WorldState} s
  * @param {import('./types.js').Action} a
  * @param {import('./types.js').Tunables} t
