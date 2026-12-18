@@ -7,7 +7,7 @@
 
 - 作業ブランチ：`claude/w1-naming-structure`（`claude/hopeful-rubin-zlnl3i` の 7c129ee から分岐）。`main` は 12/13 で止まっている。
 - 作業フォルダ：`planning/proto/w1`。最初に `npm ci`、検査は `npm run verify:quiet`。
-- 遊べる版：v24（https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY 、slug `be78560f-43f7-43f8-8894-68ddb80bca37`、version `1797409244-ec91`）。`src` の 114 ファイルはコミット ac096b4 と一致（12/18 に照合）。iPhone での確認はまだ。
+- 遊べる版：v25（https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY 、slug `be78560f-43f7-43f8-8894-68ddb80bca37`、version `1797571401-a40a`）。中身は v24 と同じ動きで、ファイルの整理と検索用の説明文だけが違う。`src` の 114 ファイルは 210806b と一致（12/18 に照合）。iPhone での確認はまだ。
 - 難しさ：模擬プレイヤーのクリア率は約 0.40（目標 0.5、60 シード）。
 
 ## 今のルール（値は `src/core/constants.js` が正）
@@ -24,11 +24,10 @@
 - 名前の変更：`focusTick` → `leverTick`、`FOOTPRINT` → `STEP_ZONE`。`docs/` は「種類-主題」の名前。新旧対応表：https://claude.ai/artifact/U4p2AAQB84xjoNjDDh6vDs
 - 移動前（c64308a）と、指名・種明かし・結果まで操作した 1,230 時点で、画素と状態が一致した。
 - `sim.js` を保護ファイルに加えた（12/18、ユーザー決定）。過去に担当した 14 件だけは `_protected.json` の `formerOwners` で例外にしている。
-- 遊べる版 v24 は旧パスのまま。次の公開では `src` の全ファイルを渡し、旧パスの 65 ファイルを `remove` に入れる（`git diff --name-status -M c64308a HEAD -- planning/proto/w1/src` の R の左側）。
 
 ## ユーザーの判断待ち
 
-- v24 の感想：種明かしの速さ、早押し 3 点/秒、ヒント文、指名の流れ
+- v25 の感想：種明かしの速さ、早押し 3 点/秒、ヒント文、指名の流れ
 - 難しさ（AIS-28 の案）：本物の出る数 0.28/秒、踏める回数 4、指名時間の縮み 1 秒・下限 11 秒
 - 全体の流れ（AIS-26）：案内を初回だけにするか、失敗時の戻し方、全クリ画面、ハイスコア保存
 - 見た目と音：かかとが操作パネルで切れる件（`FOOT.ahead`）、床マーカー、音楽の層の入り方（未試聴）
@@ -37,7 +36,6 @@
 
 - U-P5：かがんだ人の判定の上端が空く。R2：結果ボタンの判定が画面全体になっている
 - 画面で未確認：結果カードの「早押し +N」、ボタンの待ち表示、動きを減らす設定の種明かし
-- `index.html` の検索用の説明文が古い（3 回でアウト・90 秒・ピント操作のまま）
 - 219 行のファイルの分割（上限 220 行）：`prints`・`fx`・`toes`・`smear`・`wall-posters`・`music-voices`
 
 ## 約束
