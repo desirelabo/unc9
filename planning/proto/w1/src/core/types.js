@@ -106,6 +106,7 @@
  * @property {Player} player
  * @property {Person[]} people
  * @property {Walker[]} [crossers]  通路を横断する歩行者（横道から出て反対の壁へ抜ける）。people とは別の配列で持ち、押し合い・犯人の選出・人数の指標には入らない。描画では人と同じ絵で描く。省略時は空
+ * @property {'passing' | 'ahead'} [chase]  追い越された犯人の段階（culprit-chase.js）。一度も追い越されていなければ無し
  * @property {TrailStamp[]} trail
  * @property {PrintMark[]} [prints]  自分の足跡（踏みつぶし・靴底の跡）。省略時は空。core/player-prints.js が更新する
  * @property {Score} score

@@ -88,8 +88,8 @@ export const CATCH_GAP = 1.8;
  * 約 60px で e 倍にすると、全範囲 0.8〜12m が操作域の目盛り（約 163px）とちょうど同じ長さになり、▶ が指と同じだけ動く。ホイール・↑↓キーは従来どおり gestures.js の 140px */
 export const FOCUS = Object.freeze({ min: 0.8, max: 12 });
 
-/** 速さレバー（旧ピントのリング）。min は下げられる速さの下限（基準速さに対する倍率）。0.1 ならほぼ止まる（0.3 だと抜き返しを待つ時間が 25 秒を超えることがあった）。fullPx は下端〜上端を指でなぞる距離 [px]（HUD のリングの長さ） */
-export const BRAKE = Object.freeze({ min: 0.1, fullPx: 152 });
+/** 速さレバー（旧ピントのリング）。min は下げられる速さの下限（基準速さに対する倍率）。0 なら完全に止まる（0.1 では止まった感じがしないとの指摘による）。fullPx は下端〜上端を指でなぞる距離 [px]（HUD のリングの長さ） */
+export const BRAKE = Object.freeze({ min: 0, fullPx: 152 });
 
 /** 既定のコース（まっすぐなホーム）。どこまでも直線が続く
  * @type {import('./types.js').Course} */

@@ -66,12 +66,12 @@ describe('足の前後（ゲーム画面の縦ドラッグ）と焦点（操作�
     detach();
   });
 
-  it('(c) 操作域（下 1/4）で上へ BRAKE.fullPx の半分ドラッグすると、速さレバーが 0.5→0.95（speedTo）になる', () => {
+  it('(c) 操作域（下 1/4）で上へ BRAKE.fullPx の半分ドラッグすると、速さレバーが 0.5→1（speedTo）になる', () => {
     const { canvas, sent, detach } = setup();
     const y0 = THUMB_ZONE_TOP + 100;
     canvas.dispatchEvent(pointer('pointerdown', 100, y0));
     move(canvas, 100, y0 - BRAKE.fullPx / 2);
-    expect(speedSent(sent).at(-1).level).toBeCloseTo(0.95, 9);
+    expect(speedSent(sent).at(-1).level).toBeCloseTo(1, 9);
     expect(footSent(sent)).toHaveLength(0);
     detach();
   });

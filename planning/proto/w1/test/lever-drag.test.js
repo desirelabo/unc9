@@ -49,7 +49,7 @@ describe('速さレバーのドラッグ', () => {
     go('pointermove', 300, NEAR_BOTTOM);
     expect(level()).toBeCloseTo(BRAKE.min, 9);
     go('pointermove', 300, NEAR_BOTTOM - BRAKE.fullPx / 2);
-    expect(level()).toBeCloseTo(0.55, 9);
+    expect(level()).toBeCloseTo(0.5, 9);
     detach();
   });
 
