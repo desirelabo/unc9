@@ -1,6 +1,6 @@
 # W1 UI の構造とルール（ui-system）
 
-作成日: 2026-12-13　性質: UI の整理とルール。**ルールの正は、この文書と、実装後の `src/render/ui-tokens.js`**。コードは変更していない。
+作成日: 2026-12-13　性質: UI の整理とルール。**ルールの正は、この文書と、実装後の `src/render/ui/ui-tokens.js`**。コードは変更していない。
 
 ## 0. なぜ「ダサい」のか（現状の診断）
 
@@ -123,10 +123,10 @@
 
 ## 4. 実装のルール（コードの決まり）
 
-1. 字・色・間隔・線・動きの値は、すべて **`src/render/ui-tokens.js`**（新規）に置く。他の `render/*.js` は、値を直書きせず、トークンを `import` する。
-2. 部品は **「配置の計算（純粋関数）」と「描画」を分ける**。配置は `src/render/ui-layout.js`（新規・純粋関数。入力は状態と画面の大きさ、出力は部品の矩形と字の列）。描画は `src/render/ui-draw.js`（新規）と、部品ごとの小さな関数（`drawStat`・`drawPips`・`drawGauge`・`drawRing`・`drawBanner`）。
-3. 字体は `src/render/ui-font.js`（新規）で読み込む。読めるまでは `sans-serif`、読めたら切り替える（初回のちらつきを許容。オフラインでも動く）。
-4. **検査で守らせる**：`test/ui-rules.test.js`（新規）が、`src/render/*.js`（トークンのファイルを除く）に、`px sans-serif` の直書きや `#xxxxxx` の直書き（`floor.js` の GRAY を除く）が無いことを確かめる。13px 未満の字の定義が無いことも確かめる。
+1. 字・色・間隔・線・動きの値は、すべて **`src/render/ui/ui-tokens.js`**（新規）に置く。他の `render/*.js` は、値を直書きせず、トークンを `import` する。
+2. 部品は **「配置の計算（純粋関数）」と「描画」を分ける**。配置は `src/render/ui/ui-layout.js`（新規・純粋関数。入力は状態と画面の大きさ、出力は部品の矩形と字の列）。描画は `src/render/ui/ui-draw.js`（新規）と、部品ごとの小さな関数（`drawStat`・`drawPips`・`drawGauge`・`drawRing`・`drawBanner`）。
+3. 字体は `src/render/ui/ui-font.js`（新規）で読み込む。読めるまでは `sans-serif`、読めたら切り替える（初回のちらつきを許容。オフラインでも動く）。
+4. **検査で守らせる**：`test/ui-rules.test.js`（新規）が、`src/render/*.js`（トークンのファイルを除く）に、`px sans-serif` の直書きや `#xxxxxx` の直書き（`grays.js` の GRAY を除く）が無いことを確かめる。13px 未満の字の定義が無いことも確かめる。
 5. ファイルは 220 行まで（`architecture.test.js`）。部品ごとに分ける。
 
 ## 5. 分担（AI Studio ／ Haiku ／ 指揮役）
@@ -154,7 +154,7 @@ U5 と U6 は、触るファイルが重ならないので並行できる。
 ## 6. AI Studio へのプロンプト（U1）
 
 ```
-desirelabo/unc9 の main ブランチの planning/proto/w1/docs/ui-system-w1.md を読み、その「3. ルール」「2. 画面の構造」に従って、
+desirelabo/unc9 の main ブランチの planning/proto/w1/docs/rules-ui-system.md を読み、その「3. ルール」「2. 画面の構造」に従って、
 モバイル縦画面（390×844px）の UI の見本（モック）を作ってください。コードの実装ではなく、見た目の探索です。
 
 【作ってほしいもの】
@@ -186,12 +186,12 @@ desirelabo/unc9 の main ブランチの planning/proto/w1/docs/ui-system-w1.md 
 
 ### 8.1 構成（3 層）
 
-| 層       | ファイル                                | 役割                                                                               | 担当            |
-| -------- | --------------------------------------- | ---------------------------------------------------------------------------------- | --------------- |
-| トークン | `src/render/ui-tokens.js`・`ui-font.js` | 値と字体の読み込み。**実装済み（U3）**                                             | 指揮役          |
-| 配置     | `src/render/ui-layout.js`               | 状態から「描画リスト」を作る純粋関数（`hudLayout`・`resultLayout`・`introLayout`） | AI Studio（U4） |
-| 描画     | `src/render/ui-draw.js`                 | 描画リストを Canvas に描く（`drawItems`）                                          | Haiku（T97）    |
-| 組み立て | `hud.js`・`result.js`・`tutorial.js`    | 状態 → 配置 → 描画をつなぐ薄い層                                                   | Haiku（U5・U6） |
+| 層       | ファイル                                   | 役割                                                                               | 担当            |
+| -------- | ------------------------------------------ | ---------------------------------------------------------------------------------- | --------------- |
+| トークン | `src/render/ui/ui-tokens.js`・`ui-font.js` | 値と字体の読み込み。**実装済み（U3）**                                             | 指揮役          |
+| 配置     | `src/render/ui/ui-layout.js`               | 状態から「描画リスト」を作る純粋関数（`hudLayout`・`resultLayout`・`introLayout`） | AI Studio（U4） |
+| 描画     | `src/render/ui/ui-draw.js`                 | 描画リストを Canvas に描く（`drawItems`）                                          | Haiku（T97）    |
+| 組み立て | `hud.js`・`result.js`・`tutorial.js`       | 状態 → 配置 → 描画をつなぐ薄い層                                                   | Haiku（U5・U6） |
 
 ### 8.2 描画リスト（DrawItem）の形
 

@@ -1,4 +1,4 @@
-// UI のルール（docs/ui-system-w1.md）：トークンの値の決まりと、UI の描画ファイルに直書きが無いこと。
+// UI のルール（docs/rules-ui-system.md）：トークンの値の決まりと、UI の描画ファイルに直書きが無いこと。
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {

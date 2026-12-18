@@ -1,4 +1,4 @@
-// U-K9・U-K10・U-K11（docs/ui-rules-w1.md）：コックピットのヒント文・指名の時間の表示・上限値での重なり
+// U-K9・U-K10・U-K11（docs/rules-ui.md）：コックピットのヒント文・指名の時間の表示・上限値での重なり
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { TUNABLE_RANGES } from '../src/core/tunables.js';

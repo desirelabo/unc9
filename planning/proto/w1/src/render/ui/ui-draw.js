@@ -1,4 +1,4 @@
-// 描画リスト（DrawItem）を Canvas に描く（docs/ui-system-w1.md の 8.2）。配置の層（ui-layout.js）が作った描画リストを描くだけで、状態は書き換えない。
+// 描画リスト（DrawItem）を Canvas に描く（docs/rules-ui-system.md の 8.2）。配置の層（ui-layout.js）が作った描画リストを描くだけで、状態は書き換えない。
 // 色・字・線・透明度はトークンの名前で指定されるので、値は ui-tokens.js から引く（この file に値を直書きしない）。
 import { ALPHA, LINE, UI_COLOR, fontOf } from './ui-tokens.js';
 
@@ -8,7 +8,7 @@ import { ALPHA, LINE, UI_COLOR, fontOf } from './ui-tokens.js';
 /** 字の役割の名前（TYPE のキー） @typedef {keyof typeof import('./ui-tokens.js').TYPE} FontName */
 
 /**
- * 描画リストの 1 項目（docs/ui-system-w1.md の 8.2）。座標は画面の座標（px、左上が原点）。
+ * 描画リストの 1 項目（docs/rules-ui-system.md の 8.2）。座標は画面の座標（px、左上が原点）。
  * slot は描かない（呼び出し側が使う場所）。未知の kind は無視する。
  * @typedef {{ kind: 'text', x: number, y: number, text: string, font: FontName, color: ColorName, align?: 'left' | 'center' | 'right', baseline?: 'alphabetic' | 'middle' | 'top', alpha?: AlphaName }
  *  | { kind: 'rect', x: number, y: number, w: number, h: number, fill?: ColorName, stroke?: ColorName, line?: LineName, alpha?: AlphaName }

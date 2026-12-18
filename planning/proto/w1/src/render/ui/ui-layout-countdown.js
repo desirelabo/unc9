@@ -1,4 +1,4 @@
-// ゲーム開始の「3・2・1・スタート」の描画リスト（docs/sa8-screen-structure-w1.md の A1）。経過秒だけで決まる純粋関数。
+// ゲーム開始の「3・2・1・スタート」の描画リスト（docs/research-screen-structure.md の A1）。経過秒だけで決まる純粋関数。
 // 暗幕の上に特大の数字。切替の直後だけ、数字を囲む枠が MOTION.pop の間に広がって定着する（閃光・揺れなし、切替は 1 秒に 1 回）。
 // 値は ui-tokens.js のトークンと SCREEN から引く。
 import { SCREEN } from '../../core/constants.js';

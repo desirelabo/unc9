@@ -11,7 +11,7 @@
     "test/ui-rules.test.js"
   ],
   "reads": [
-    "docs/ui-system-w1.md",
+    "docs/rules-ui-system.md",
     "docs/ui-mock-w1/recommended.html",
     "src/render/ui/ui-layout.js",
     "src/render/ui/ui-draw.js",

@@ -1,4 +1,4 @@
-// UI のトークン（docs/ui-system-w1.md の 3 節）。UI の字・色・間隔・線・動きの値は、ここだけに置く。
+// UI のトークン（docs/rules-ui-system.md の 3 節）。UI の字・色・間隔・線・動きの値は、ここだけに置く。
 // 他の UI の描画（hud.js など）は、値を直書きせず、ここから import する（test/ui-rules.test.js が検査する）。
 import { SCREEN, THUMB_ZONE_TOP } from '../../core/constants.js';
 

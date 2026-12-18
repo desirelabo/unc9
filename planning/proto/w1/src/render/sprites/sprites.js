@@ -6,7 +6,7 @@ import { MAX_BUCKET, blurPx, bucketOf, nearestEntry, rowsOf } from './sprite-siz
 import { applyTint, tintOf } from './sprite-tint.js';
 import { layoutOf, painterOf, registerPainter } from './sprite-layout.js';
 
-export const LIMIT = 600; // 保存数の上限（人 25 種の作り直しを避ける。docs/sa11-perf-w1.md の P1）
+export const LIMIT = 600; // 保存数の上限（人 25 種の作り直しを避ける。docs/research-performance.md の P1）
 const CREATE_BUDGET = 3; // 共有の作り置きが 1 フレームに新しく作る枚数の上限（超えたら近い既存の絵で代用）
 
 /** @typedef {import("./sprite-layout.js").Painter} Painter */

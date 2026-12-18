@@ -1,4 +1,4 @@
-// 結果画面（390×844px）と最初の 5 秒の操作案内の描画リストを作る純粋関数（docs/ui-system-w1.md の 2・8.2）。
+// 結果画面（390×844px）と最初の 5 秒の操作案内の描画リストを作る純粋関数（docs/rules-ui-system.md の 2・8.2）。
 // 座標は画面座標（左上原点）。色・字・線・透明度は ui-tokens.js のトークン名で指定する。
 import { SCREEN } from '../../core/constants.js';
 import { GAP, GRID, MARGIN } from './ui-tokens.js';

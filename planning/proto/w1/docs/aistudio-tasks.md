@@ -2,7 +2,7 @@
 
 作成日: 2026-12-12　性質: 検証メモ＋作業指示文（コードは変更していない）
 
-> **更新（Q1〜Q3 の回答後）**：最新のプロンプトは `docs/aistudio-prompts-w1.md`。AIS-2 は「ウンコそのもの／ウンコを踏んだ足跡、どちらも踏んだらアウト」に作り直した（この文書の AIS-2 と「無害な足跡」の記述は古い）。
+> **更新（Q1〜Q3 の回答後）**：最新のプロンプトは `docs/aistudio-prompts.md`。AIS-2 は「ウンコそのもの／ウンコを踏んだ足跡、どちらも踏んだらアウト」に作り直した（この文書の AIS-2 と「無害な足跡」の記述は古い）。
 
 ## 1. 検証の結果（先に結論）
 
@@ -78,7 +78,7 @@ AI Studio はリポジトリを見られないので、どの作業も「貼る�
 
 ### AIS-1　手がかり（湯気・ハエ・曇り）を、足の位置より手前から描く
 
-貼るファイル：`src/render/crystal.js`、`src/render/item.js`、`test/crystal.test.js`
+貼るファイル：`src/render/items/crystal.js`、`src/render/items/item.js`、`test/crystal.test.js`
 
 ```
 あなたは Canvas 2D の JavaScript（ES モジュール、JSDoc 型つき）のコードを直します。ブラウザゲームの床にある「結晶」の絵の仕組みの不具合を 1 つだけ直してください。他は変えないでください。
@@ -121,13 +121,13 @@ AI Studio はリポジトリを見られないので、どの作業も「貼る�
 - ウンコ付きの足跡（hazard: true）：プレイヤーが踏むと減速する。
 - ウンコの付いていない足跡（hazard: false）：踏んでも何も起きない。犯人の通った道しるべ。
 
-【作ってほしいもの】新規ファイル src/core/footprints.js と test/footprints.test.js
+【作ってほしいもの】新規ファイル src/core/culprit-trail-steps.js と test/culprit-trail-steps.test.js
 export function printsBetween(prevZ, nextZ, culpritX, seed, options)
 - prevZ から nextZ（nextZ > prevZ。単位 m、通路に沿った距離）の間に、歩幅 stride [m] ごとに 1 つずつ足跡を作って返す。区切りは「stride の整数倍の位置」（k × stride）。区間 (prevZ, nextZ] に入る k だけを作る。同じ区間を細かく分けて呼んでも（どう分けても）、合計の結果が同じになること（フレームの刻みに依存しない）。
 - 戻り値：{ x: number, z: number, side: -1 | 1, hazard: boolean }[]。z は k × stride。side は k が偶数なら -1（左足）、奇数なら +1（右足）。
 - x は culpritX + side × halfGap + 小さな乱れ。halfGap は options.halfGap（既定 0.12）。乱れは seed と k から決まる決定的な値（±options.jitterX、既定 0.03）。
 - hazard は、seed と k から決まる決定的な乱数が options.hazardRate（既定 0.35）未満のとき true。ただし「連続して hazard が 3 つ続かない」ようにする（k-1 と k-2 が両方 true なら k は false）。この制限は k の前の値を再計算して判定する（状態を持たない）。
-- 乱数は Math.random を使わない。seed と k から決まる hash を使う（添付の hash01 を参考に、同じ形の関数を footprints.js の中に自分で書く。import しない）。
+- 乱数は Math.random を使わない。seed と k から決まる hash を使う（添付の hash01 を参考に、同じ形の関数を culprit-trail-steps.js の中に自分で書く。import しない）。
 - options の既定値は定数 DEFAULTS として export（stride 0.65, halfGap 0.12, jitterX 0.03, hazardRate 0.35）。
 - 入力は書き換えない。副作用なし。
 
@@ -140,13 +140,13 @@ export function printsBetween(prevZ, nextZ, culpritX, seed, options)
 (f) seed が違えば結果が違う。
 
 【返してほしいもの】
-- src/core/footprints.js と test/footprints.test.js の全文。
+- src/core/culprit-trail-steps.js と test/culprit-trail-steps.test.js の全文。
 - 設計メモを日本語で 5 行以内。(d) で実測した hazard の割合も書く。
 
 【約束】日本語コメント。ESLint：complexity 10・max-depth 3・max-params 4（options はオブジェクトで渡す）・関数 60 行・ファイル 200 行。外部ライブラリなし。ファイル名・関数名・戻り値の形は上のとおりにする（私が sim.js へつなぐため）。
 ```
 
-私が確かめること：`verify:quiet`。つなぐ作業（`TrailStamp` の拡張、`sim.js` の差し替え、描画 `trail.js` の足跡の絵、踏む判定を hazard だけにする）は私が行う。
+私が確かめること：`verify:quiet`。つなぐ作業（`TrailStamp` の拡張、`sim.js` の差し替え、描画 `culprit-trail-view.js` の足跡の絵、踏む判定を hazard だけにする）は私が行う。
 
 ---
 

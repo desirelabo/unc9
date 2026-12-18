@@ -96,7 +96,7 @@ S = 体の高さ（`PERSON_BODY.height × scale × zoom`）。
 
 ## 6. 出典
 
-`docs/sa16-cockpit-w1.md`（C1〜C15）、`docs/sa17-person-shape-w1.md`（14 条）、`docs/sa18-screens-w1.md`（R1〜R15）、AIS-31 の返答（C-1〜12・P-1〜12・S-1〜12、見本 HTML）。
+`docs/research-cockpit-rules.md`（C1〜C15）、`docs/research-person-shape-rules.md`（14 条）、`docs/research-screen-rules.md`（R1〜R15）、AIS-31 の返答（C-1〜12・P-1〜12・S-1〜12、見本 HTML）。
 
 ## 7. AIS-32 の返答との突き合わせ（2026-12-16）
 

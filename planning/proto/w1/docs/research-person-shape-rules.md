@@ -14,27 +14,27 @@
 
 ### 1.1 ファイルと役割
 
-行数は raw（空行・コメントを含む `wc -l`）。上限は 2 つある。`test/architecture.test.js:94` が raw 220 行以下、`eslint.config.js:53` がコード 200 行以下（空行・コメントを除く）。依頼文の 219 行は前者の実質の上限で、`docs/sa10-refactor-w1.md` にも「219 行に張り付く」とある。余裕は raw で数える。
+行数は raw（空行・コメントを含む `wc -l`）。上限は 2 つある。`test/architecture.test.js:94` が raw 220 行以下、`eslint.config.js:53` がコード 200 行以下（空行・コメントを除く）。依頼文の 219 行は前者の実質の上限で、`docs/research-refactor.md` にも「219 行に張り付く」とある。余裕は raw で数える。
 
-| ファイル                                        | raw     | コード  | 余裕（220−raw） | 役割                                                                                                                                 |
-| ----------------------------------------------- | ------- | ------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/core/person-size.js`                       | 13      | 5       | 207             | 大きさ 3 段（`SIZE_SCALES` 0.88・1・1.14）。`hash01(id, seed, 22)` で決める。kind は読まない                                         |
-| `src/render/person-look.js`                     | 11      | 4       | 209             | 型 5 種の決め方（`lookOf`、塩 21）。大きさは core から再公開                                                                         |
-| `src/render/person-ink.js`                      | 120     | 75      | 100             | 共通部品：`rigOf`（高さ S・かがみ d・`y(f)`・`hem(f)`）、`paintShadow`、`paintLegs`、`fillSmooth`、`paintHead`、`paintRim`、`rimPts` |
-| `src/render/person-looks.js`                    | 122     | 94      | 98              | 型 1 コート、2 ダウン、3 リュック                                                                                                    |
-| `src/render/person-looks2.js`                   | 91      | 75      | 129             | 型 4 ワンピース、5 帽子・ロングコート・傘                                                                                            |
-| `src/render/person-pose.js`                     | 172     | 80      | 48              | 姿勢の寸法：かがみ 5 段、傾き 9°、呼吸 ±2.5%、`figureLayout`（脚の関節）、帯ずれ `jellyOffsets`（6 帯）                              |
-| `src/core/body.js`                              | 57      | 30      | 163             | 姿勢の決定（止まり・かがみ・傾き・呼吸）。id・seed・時刻だけで決まる                                                                 |
-| `src/render/people.js`                          | 129     | 84      | 91              | 型×かがみ 25 種の painter を登録。`boundsOf`（外形）、`drawPosed`（傾き・呼吸・大きさ・帯ずれ）                                      |
-| `src/render/sprite-layout.js`、`sprite-size.js` | —       | —       | —               | painter の登録、絵の canvas の大きさ、区画（上限 256px）、ぼけの刻み                                                                 |
-| `src/render/sprites.js`                         | 192     | 105     | 28              | ぼかし済みの絵の保存。鍵は `kind｜区画｜ぼけ px｜tint`。`LIMIT` 600、1 フレームの新規作成は 3 枚まで（超えたら近い絵で代用）         |
-| `src/render/blur.js`                            | 139     | 95      | 81              | `ctx.filter` が効かない端末（iPhone の Safari）用の代用（`shadowBlur`＋縮小拡大）。絵を作るときに 1 回だけ使う                       |
-| `src/core/focus.js`                             | —       | —       | —               | ぼけ量 = strength × abs(1/dz − 1/focus)。上限 12px。既定 strength 5、focus 8m                                                        |
-| `src/core/visibility.js`                        | 63      | 31      | 157             | `bodyRect`（胴の矩形）、`hiddenIds`（手前の矩形に 60% 以上覆われた人は隠れ）                                                         |
-| `src/core/designate.js`                         | 130     | 69      | 90              | `personAt`。矩形内の最手前、なければ余裕 14px・最小 44px 四方の最手前                                                                |
-| `src/render/designate.js`                       | —       | —       | —               | 指名した人を囲む二重線の枠（矩形に ±6/12px を足す）                                                                                  |
-| `src/render/reveal-camera.js`                   | 145     | 95      | 75              | 種明かし。`HEAD` 表（型ごとの頭の高さ・半径）で頭の画面位置を求め、顔を重ねる                                                        |
-| `src/render/face-*.js`（5 本）、`face-cache.js` | 41〜207 | 21〜168 | 13〜179         | 福笑いの顔（種明かし・結果画面だけ）。人の絵の頭は無地の円で、顔は上から重なる。`face-cache` は完成した顔を最大 8 個保存             |
+| ファイル                                                | raw     | コード  | 余裕（220−raw） | 役割                                                                                                                                 |
+| ------------------------------------------------------- | ------- | ------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/core/person-size.js`                               | 13      | 5       | 207             | 大きさ 3 段（`SIZE_SCALES` 0.88・1・1.14）。`hash01(id, seed, 22)` で決める。kind は読まない                                         |
+| `src/render/people/person-variant.js`                   | 11      | 4       | 209             | 型 5 種の決め方（`lookOf`、塩 21）。大きさは core から再公開                                                                         |
+| `src/render/people/person-ink.js`                       | 120     | 75      | 100             | 共通部品：`rigOf`（高さ S・かがみ d・`y(f)`・`hem(f)`）、`paintShadow`、`paintLegs`、`fillSmooth`、`paintHead`、`paintRim`、`rimPts` |
+| `src/render/people/person-looks-outerwear.js`           | 122     | 94      | 98              | 型 1 コート、2 ダウン、3 リュック                                                                                                    |
+| `src/render/people/person-looks-long.js`                | 91      | 75      | 129             | 型 4 ワンピース、5 帽子・ロングコート・傘                                                                                            |
+| `src/render/people/person-pose.js`                      | 172     | 80      | 48              | 姿勢の寸法：かがみ 5 段、傾き 9°、呼吸 ±2.5%、`figureLayout`（脚の関節）、帯ずれ `jellyOffsets`（6 帯）                              |
+| `src/core/body.js`                                      | 57      | 30      | 163             | 姿勢の決定（止まり・かがみ・傾き・呼吸）。id・seed・時刻だけで決まる                                                                 |
+| `src/render/people/people.js`                           | 129     | 84      | 91              | 型×かがみ 25 種の painter を登録。`boundsOf`（外形）、`drawPosed`（傾き・呼吸・大きさ・帯ずれ）                                      |
+| `src/render/sprites/sprite-layout.js`、`sprite-size.js` | —       | —       | —               | painter の登録、絵の canvas の大きさ、区画（上限 256px）、ぼけの刻み                                                                 |
+| `src/render/sprites/sprites.js`                         | 192     | 105     | 28              | ぼかし済みの絵の保存。鍵は `kind｜区画｜ぼけ px｜tint`。`LIMIT` 600、1 フレームの新規作成は 3 枚まで（超えたら近い絵で代用）         |
+| `src/render/sprites/blur.js`                            | 139     | 95      | 81              | `ctx.filter` が効かない端末（iPhone の Safari）用の代用（`shadowBlur`＋縮小拡大）。絵を作るときに 1 回だけ使う                       |
+| `src/core/focus.js`                                     | —       | —       | —               | ぼけ量 = strength × abs(1/dz − 1/focus)。上限 12px。既定 strength 5、focus 8m                                                        |
+| `src/core/visibility.js`                                | 63      | 31      | 157             | `bodyRect`（胴の矩形）、`hiddenIds`（手前の矩形に 60% 以上覆われた人は隠れ）                                                         |
+| `src/core/designate.js`                                 | 130     | 69      | 90              | `personAt`。矩形内の最手前、なければ余裕 14px・最小 44px 四方の最手前                                                                |
+| `src/render/designate/designate-view.js`                | —       | —       | —               | 指名した人を囲む二重線の枠（矩形に ±6/12px を足す）                                                                                  |
+| `src/render/result/reveal-camera.js`                    | 145     | 95      | 75              | 種明かし。`HEAD` 表（型ごとの頭の高さ・半径）で頭の画面位置を求め、顔を重ねる                                                        |
+| `src/render/face-*.js`（5 本）、`face-cache.js`         | 41〜207 | 21〜168 | 13〜179         | 福笑いの顔（種明かし・結果画面だけ）。人の絵の頭は無地の円で、顔は上から重なる。`face-cache` は完成した顔を最大 8 個保存             |
 
 群衆の描画の流れは次のとおり。`peopleItems`（`people.js`）が人ごとに `poseOf`（段階）・`lookOf`・`sizeScaleOf` を求め、`kind = person-l{型}-c{段階}` の絵を `takeSprite` で取り、傾き・呼吸・大きさ（足元中心）・帯ごとのずれ（足元 0、上ほど大きい）をかけて置く。大きさの倍率は絵を作り直さず、置くときの拡大率で出す。
 
@@ -42,8 +42,8 @@
 
 - 共通のパーツ関数はある（`person-ink.js`）。5 型すべてが `rigOf`・`paintShadow`・`paintLegs`・`paintHead`・`paintRim`・`rimPts` を使う。胴は `fillSmooth` の 5 点の多角形（肩の山を `y(f) − 0.07 S` で作る）で、コート・リュック・ワンピース・ロングコートが同じ形で数値だけ違うものを 4 回書いている。ダウンだけ楕円。
 - 頭は 5 型とも `paintHead(ctx, 0, y(0.9〜0.91), 0.08〜0.088 S)` を直書きしている。同じ数値が `reveal-camera.js` の `HEAD` 表にもある（計 6 か所）。`HEAD` と実際の頭の一致は `test/reveal.test.js` の「頭の位置」が確かめている（許容は max(3px, 半径の 50%)）。
-- 外形の係数（左右 0.26 S+2、上 1.08 S+2、下 15k+2）は `people.js` の `boundsOf`、`reveal-camera.js:59`、`test/person-look.test.js` の 3 か所にコピーがある。
-- 型を足すときに触る場所は 5 つある。painter 関数、`people.js` の `LOOK_PAINTERS`、`person-look.js` の `LOOKS`、`reveal-camera.js` の `HEAD`、`person-look.test.js` の `PAINTERS`。1 型足すと作り置きの種類が 5 増える（かがみ 5 段。25 → 30 種）。
+- 外形の係数（左右 0.26 S+2、上 1.08 S+2、下 15k+2）は `people.js` の `boundsOf`、`reveal-camera.js:59`、`test/person-variant.test.js` の 3 か所にコピーがある。
+- 型を足すときに触る場所は 5 つある。painter 関数、`people.js` の `LOOK_PAINTERS`、`person-variant.js` の `LOOKS`、`reveal-camera.js` の `HEAD`、`person-variant.test.js` の `PAINTERS`。1 型足すと作り置きの種類が 5 増える（かがみ 5 段。25 → 30 種）。
 
 ### 1.3 型 5 種のシルエット（直立、体の高さ S = 1 の割合）
 
@@ -87,7 +87,7 @@ dz 14 は、開始直後の犯人（中央値 14.1m）の位置。実測は 4 �
 
 ## 2. 判定との一致
 
-判定側は `bodyRect(x, dz, zoom)` の矩形（足元から高さ `330·scale·zoom`、半幅 `42·scale·zoom`）を、タップ（`personAt`）、隠れ（`hiddenIds`）、指名の枠、種明かしの避け（`reveal-state.js`）で使う。大きさの倍率は core 側でも使っている（`designate.js` の `sizeScaleOf`）。`src/render/designate.js:34` のコメント「当たり判定（core）は倍率を知らず」は古い。矩形は傾き・かがみ・呼吸を一切含まない。
+判定側は `bodyRect(x, dz, zoom)` の矩形（足元から高さ `330·scale·zoom`、半幅 `42·scale·zoom`）を、タップ（`personAt`）、隠れ（`hiddenIds`）、指名の枠、種明かしの避け（`reveal-state.js`）で使う。大きさの倍率は core 側でも使っている（`designate.js` の `sizeScaleOf`）。`src/render/designate/designate-view.js:34` のコメント「当たり判定（core）は倍率を知らず」は古い。矩形は傾き・かがみ・呼吸を一切含まない。
 
 ### 2.1 矩形と絵のずれ（S = 330 の画素で測定）
 
@@ -116,7 +116,7 @@ Chromium の OffscreenCanvas で、各型を S = 330、足元を矩形の下端�
 - 高さ：矩形の高さ + 28px で、いつも 22px を超える（dz 20 まで）。
 - 見た目の大きさが合わない型・姿勢：近景（dz ≤ 3）では余裕 14px は絵の 0.06〜0.1 S に当たり、ダウンの腕（0.06 S）・傘（0.08 S）・かがみの膝（0.10 S）をほぼ覆うが、傾き 1 の頭（右 0.10〜0.16 S）は覆いきれない。遠景は 44px があるので外れにくい。
 - 実測（模擬プレイヤー 60 シード、残り 14〜2 秒、犯人が見えている 355 サンプル）：犯人の胴の中心から ±4px・±8px・±12px の四角にタップが散ったときに犯人を指名できた割合は、89%・75%・65%。外れの主因は、奥の犯人（dz 平均 6.0m）の近くにいる手前の人の余裕の箱で、`personAt` は箱どうしでは最手前を取る。
-- 指名の枠（`src/render/designate.js`）も同じ矩形から作る（左右 +6px、縦 +12px）。ダウンの腕・傘・かがみの膝・傾きは枠の外へ出る。dz 1.5（S=220）で、ダウンの腕は枠より 8px 外側。
+- 指名の枠（`src/render/designate/designate-view.js`）も同じ矩形から作る（左右 +6px、縦 +12px）。ダウンの腕・傘・かがみの膝・傾きは枠の外へ出る。dz 1.5（S=220）で、ダウンの腕は枠より 8px 外側。
 
 ### 2.3 かがみ・傾きの矩形
 
@@ -139,7 +139,7 @@ Chromium の OffscreenCanvas で、各型を S = 330、足元を矩形の下端�
 
 ## 4. 犯人と群衆の分布（手がかりの漏れ）
 
-- 描画のコード経路：`people.js`・`person-*.js`・`sprites.js`・`blur.js` に `kind`・`'culprit'` の参照はない（grep で確認）。`lookOf`・`sizeScaleOf` は引数 2 個（seed・id）で、`person-look.test.js` が引数の数を確かめている。
+- 描画のコード経路：`people.js`・`person-*.js`・`sprites.js`・`blur.js` に `kind`・`'culprit'` の参照はない（grep で確認）。`lookOf`・`sizeScaleOf` は引数 2 個（seed・id）で、`person-variant.test.js` が引数の数を確かめている。
 - 分布：シード 1〜600 の犯人の型は [124, 120, 130, 121, 105]、大きさは [181, 213, 206]、犯人の id は 0〜16 にほぼ一様。群衆と同じ規則（同じ関数）なので、これは当然の結果。姿勢は、60 秒を 0.5 秒刻みで 100 シード測り、止まり・かがみ・傾きの割合が犯人 9.3%・8.7%・6.9%、群衆 9.0%・8.7%・7.0%。
 - 型 5 種×大きさ 3 段＝15 通りで 17 人なので、同じ（型、大きさ）がほかに平均 1.07 人いる。型と大きさで 1 人に絞れる確率は低いが、隠れて出てきた人を「さっきの人」と追う手がかりにはなる。
 - 形以外の経路（6 章の問題 3）。
@@ -159,7 +159,7 @@ Chromium の OffscreenCanvas で、各型を S = 330、足元を矩形の下端�
 5. 型を足す手間と作り置きの圧迫。5 か所を触り、1 型で 5 種増える。`sprites.js`（raw 192、余裕 28 行）と `LIMIT` 600（`sa11` で人 25 種×区画×ぼけが多いと指摘済み）。`person-pose.js` も余裕 48 行。
 6. 止まりと歩きの絵が同じ（1.5）。立ち止まる人は位置が止まるだけで、足の動きもない（歩きの脚の動きは元からない）。滑って見える可能性がある（動画では未確認）。帯ずれは 12fps のコマ落としで、段階的に動く。
 7. かがみの絵。脚が外へ開き、かがみ 1 でひし形（lineup.png）になる。体は沈むが、矩形は変わらないので、頭の上の空き（0.18 S）にタップが入っても指名される。手前のかがんだ人の矩形が、奥の人を「隠す」と判定する量も過大になる。
-8. 同じ式のコピーと古い説明。`PERSON_BODY.halfWidth` を直接使う描画が `render/designate.js`・`reveal-state.js` にあり、`bodyRect` の式が 3 か所にある。`boundsOf` の係数が 3 か所。`constants.js` の `PERSON_BODY` のコメント「幅 84px は世界で約 0.9m（95px/m）」は、今の `lateralScale` 190 では約 0.44m で古い。
+8. 同じ式のコピーと古い説明。`PERSON_BODY.halfWidth` を直接使う描画が `render/designate/designate-view.js`・`reveal-state.js` にあり、`bodyRect` の式が 3 か所にある。`boundsOf` の係数が 3 か所。`constants.js` の `PERSON_BODY` のコメント「幅 84px は世界で約 0.9m（95px/m）」は、今の `lateralScale` 190 では約 0.44m で古い。
 9. 同じ（型、大きさ）が約 1 人いる（4 章）。型 15 通りで 17 人。見分ける材料が少なく、遠くでは型の差が小さいので、ほぼ同じ見た目の人が並ぶ。意図した紛れやすさかもしれないが、「犯人の見分けに使える特徴の語彙」が乏しい。
 10. タップの余裕が奥の犯人に不利（2.2）。±8px のずれで外れが 25%。奥の犯人は、手前の人の余裕の箱（44px 幅）に負ける。最小 44px は指の大きさの目安として妥当だが、重なりの優先を「最手前」だけで決めている。
 
@@ -174,7 +174,7 @@ Chromium の OffscreenCanvas で、各型を S = 330、足元を矩形の下端�
 1. 犯人だけの型・大きさ・姿勢・帯ずれの癖を作ってはならない。決める関数は seed・id（姿勢は時刻も）だけを引数に取り、`kind` を取らない。
    - 根拠：犯人は靴底の欠けでだけ見抜けるのがゲームの核。
    - 違反：形では無し（4 章）。
-   - 検査：`person-look.js`・`person-pose.js`・`body.js`・`person-size.js`・`people.js` のソースに `kind`・`culprit` の文字列が無いことを数える。既存の「引数が 2 個」の検査はあるが、姿勢（`bodyPose`）には無いので足す。
+   - 検査：`person-variant.js`・`person-pose.js`・`body.js`・`person-size.js`・`people.js` のソースに `kind`・`culprit` の文字列が無いことを数える。既存の「引数が 2 個」の検査はあるが、姿勢（`bodyPose`）には無いので足す。
 2. 犯人の型×大きさ×姿勢の分布は群衆と同じにする。
    - 根拠：同じ関数でも、ラウンドの作り方が偏れば分布が偏る。
    - 違反：無し（600 シードで一様）。
@@ -182,7 +182,7 @@ Chromium の OffscreenCanvas で、各型を S = 330、足元を矩形の下端�
 3. 描画の外形は、判定の矩形から決めた量以内に収める。直立・かがみ 0 の胴（付属物を除く）は矩形の半幅 0.127 S からのはみ出しを 0.03 S 以内、頭と付属物（傘・帽子・玉）は 0.08 S 以内とする。または、矩形のほうを絵に合わせて太らせる。
    - 根拠：2.1 の測定。ダウンの腕 0.06 S が最大の違反。
    - 違反：ダウンの胴（腕）0.06 S。
-   - 検査：各 painter を `person-look.test.js` の recorder で記録し、胴の点（頭・傘を除く）の最大 \|x\| を `PERSON_BODY.halfWidth × S / 高さ` と比べる。傘は線の太さ 0.015 S 以下の細い線に限る。
+   - 検査：各 painter を `person-variant.test.js` の recorder で記録し、胴の点（頭・傘を除く）の最大 \|x\| を `PERSON_BODY.halfWidth × S / 高さ` と比べる。傘は線の太さ 0.015 S 以下の細い線に限る。
 4. 傾きの上限は、頭の中心が矩形の中に残る角度までにする（`asin(0.127 / 0.9) ≈ 8.1°`）。または、矩形を傾きに合わせて動かす。
    - 根拠：頭が矩形の外へ出ると、見た目の頭を押しても本体の判定に入らない（余裕 14px に頼る）。
    - 違反：`LEAN_DEG` 9° で、頭の中心が 0.141 S（半幅 0.127 S 超）。
@@ -193,7 +193,7 @@ Chromium の OffscreenCanvas で、各型を S = 330、足元を矩形の下端�
    - 検査：かがみの各段で、painter の頂点（recorder の最小 y）と矩形の上端（−S）の差を数え、0.1 S 以下か比べる。
 6. 矩形の式は `bodyRect` の 1 か所だけにする。枠・避け・種明かし・外形（`boundsOf`）は `bodyRect` か同じ定数表から作る。
    - 根拠：式のコピーが 3 か所（問題 8）。
-   - 違反：あり（`render/designate.js`・`reveal-state.js`、`boundsOf` の係数が 3 か所）。
+   - 違反：あり（`render/designate/designate-view.js`・`reveal-state.js`、`boundsOf` の係数が 3 か所）。
    - 検査：`src/` で `PERSON_BODY.halfWidth` と `PERSON_BODY.height` を使うファイルを数え、`visibility.js`・`person-pose.js`・`constants.js` 以外が 0 か比べる。`1.08 * size`、`0.26 * size` の出現数が 1 か所かも数える。
 7. 型を足すときは、頭の中心・半径を `HEAD` 表、painter の登録、`LOOKS`、テストの `PAINTERS` の 4 か所に同時に足す。足す数を 1 か所の表で持つ（表からすべて作る）のが望ましい。
    - 根拠：問題 4・5。
@@ -216,21 +216,21 @@ Chromium の OffscreenCanvas で、各型を S = 330、足元を矩形の下端�
     - 違反：縫い目（0.008 S）、ストラップ（0.012 S）が S < 125 で下限 1px に当たる。
     - 検査：S=24・41 で各 painter が設定した `lineWidth` の値を集め、描かれた線の太さ（`Math.max(1, …)` 後）が、元の 0.01 S を何倍超えるかを数え、1.5 倍以下か比べる。
 12. 絵の外形（`boundsOf`）は、線の太さ・ぼけの余白を含めた painter の外形より外側にする。余裕は 0.02 S 以上。
-    - 根拠：現行の検査（`person-look.test.js`）は線の太さを含めない目安。
+    - 根拠：現行の検査（`person-variant.test.js`）は線の太さを含めない目安。
     - 違反：無し（最大 0.234 S に対し 0.26 S）が、余裕は 0.026 S と小さい。型を足すと破れやすい。
     - 検査：recorder の x の最大に、各 stroke の `lineWidth/2` を足し、`boundsOf` の 0.26 S から 0.02 S 以上離れているかを数える。
 13. 姿勢で見えるものは、判定・描画・種明かしのすべてに同じ値で渡す。止まり（stop）を絵で見せるか、見せないなら群衆・犯人の両方で見せない。
     - 根拠：問題 6。止まりは今は位置にだけ出る。
     - 違反：止まりが絵に出ない（群衆も犯人も同じ扱いなので、手がかりにはならない）。
     - 検査：`poseOf` が返す項目と、`bodyPose` が返す項目を比べ、読み捨てている項目の数を数える（今は stop の 1 つ）。
-14. 人の形に関わるファイルは raw 220 行・コード 200 行の上限に余裕を残す。型の追加は `person-looks2.js` に足し、1 型 45 行以内、ファイルは 200 行以内にする。共通の胴（`fillSmooth` の 5 点）は `person-ink.js` の関数にまとめる。
+14. 人の形に関わるファイルは raw 220 行・コード 200 行の上限に余裕を残す。型の追加は `person-looks-long.js` に足し、1 型 45 行以内、ファイルは 200 行以内にする。共通の胴（`fillSmooth` の 5 点）は `person-ink.js` の関数にまとめる。
     - 根拠：1.1 の表。`sprites.js` は余裕 28 行、`person-pose.js` は 48 行。
     - 違反：無し。
     - 検査：既存の `architecture.test.js` の 220 行の検査に加え、人の形のファイル群の（220 − raw）の最小が 20 以上であることを数える。
 
 ## 9. 出典
 
-- 描画：`src/render/person-looks.js`、`person-looks2.js`、`person-ink.js`、`person-pose.js`、`people.js`、`sprites.js`、`sprite-layout.js`、`sprite-size.js`、`blur.js`、`reveal-camera.js`
+- 描画：`src/render/people/person-looks-outerwear.js`、`person-looks-long.js`、`person-ink.js`、`person-pose.js`、`people.js`、`sprites.js`、`sprite-layout.js`、`sprite-size.js`、`blur.js`、`reveal-camera.js`
 - 判定：`src/core/constants.js`（`PERSON_BODY`）、`visibility.js`、`designate.js`、`person-size.js`、`body.js`、`focus.js`
-- テスト：`test/person-look.test.js`、`test/reveal.test.js`、`test/architecture.test.js`
+- テスト：`test/person-variant.test.js`、`test/reveal.test.js`、`test/architecture.test.js`
 - 計測スクリプトと画像（scratchpad）：`an1.mjs`（型の外形・分布）、`an2b.mjs`（犯人の位置・隠れ）、`an4.mjs`（タップの当たり率）、`cov.mjs`（矩形との重なり）、`sil.mjs`（型どうしの輪郭の差）、`shoot.mjs`（撮影）、`lineup.png`、`lineup2.png`、`game-t2.png`、`game-t6.png`

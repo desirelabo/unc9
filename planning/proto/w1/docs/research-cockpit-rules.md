@@ -4,7 +4,7 @@
 
 ## 0. 調べ方と、見たこと・見ていないこと
 
-読んだもの：`src/render/ui-layout-hud.js`・`hud-model.js`・`hud.js`・`ui-tokens.js`・`designate.js`、`src/core/designate.js`（`LOCK_BUTTON` など）、`src/input/gestures.js`・`press.js`、`test/ui-rules.test.js`・`ui-layout-hud.test.js`・`designate-render.test.js`、`docs/ui-system-w1.md`。
+読んだもの：`src/render/ui/ui-layout-hud.js`・`hud-model.js`・`hud.js`・`ui-tokens.js`・`designate-view.js`、`src/core/designate.js`（`LOCK_BUTTON` など）、`src/input/gestures.js`・`press.js`、`test/ui-rules.test.js`・`ui-layout-hud.test.js`・`designate-view.test.js`、`docs/rules-ui-system.md`。
 
 画面で確かめたこと（Chromium、390×844、deviceScaleFactor 1、`?seed=6&count=0&dev=0&sound=0`。スクリーンショットは `/tmp/claude-0/s/584458011706/scratchpad/sa16/`）。
 
@@ -109,7 +109,7 @@
 
 補足：C3・C10 を検査するには、`ui-layout-hud.js` を `UI_FILES` に入れ、`FOOT_RAIL`・`RING` の寸法を公開する（または HUD_ROWS をトークンに置く）必要がある。C12・C13 は、ヒント文を定数として切り出すと検査しやすい。
 
-## 4. `docs/ui-system-w1.md` の食い違い（今の仕様との差。直す内容）
+## 4. `docs/rules-ui-system.md` の食い違い（今の仕様との差。直す内容）
 
 | #   | 節                                     | 古い記述                                                                                                                         | 直す内容                                                                                                                                                                             |
 | --- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -132,10 +132,10 @@
 | 17  | 5・6（分担と U1 のプロンプト）         | U1〜U7 の分担、プロンプトの「見抜きゲージ・ピントのリング」                                                                      | すべて完了済み。「履歴（実施済み）」と注記し、プロンプトの部品名（見抜きゲージ・ピントのリング）に取り消し線か注記                                                                   |
 | 18  | 8.1・8.2                               | `hudLayout` は `ui-layout.js`、`tri` は「ピントの指標」、`alpha` は「half・most」                                                | `hudLayout` の実体は `ui-layout-hud.js`。`tri` は速さレバーの指標。`alpha` は half・mid・most                                                                                        |
 
-食い違いは 18 件。`docs/sa8-screen-structure-w1.md` にも同じ古い記述（操作盤の入力欄「縦ドラッグ＝ピント」、`ui-layout-hud.js:202` の行番号、「ピントの札」）が残るが、今回の対象外として触れていない。
+食い違いは 18 件。`docs/research-screen-structure.md` にも同じ古い記述（操作盤の入力欄「縦ドラッグ＝ピント」、`ui-layout-hud.js:202` の行番号、「ピントの札」）が残るが、今回の対象外として触れていない。
 
 ## 5. 結論
 
 - 上位の問題は、(1) ヒント文が入力と合わない（よけが無い・領域が曖昧・リングは相対のドラッグ）、(2) 指名の時間にコックピットが変わらない、(3) 設定の上限で左の列が重なる。
 - ルール案は 15 条（C1〜C15）。現状の違反が確認できるのは C3・C4・C7・C9・C10・C11・C12・C13・C15 の 9 条。
-- `docs/ui-system-w1.md` の食い違いは 18 件。
+- `docs/rules-ui-system.md` の食い違いは 18 件。

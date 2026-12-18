@@ -1,6 +1,6 @@
 # AI Studio 用プロンプト（確定版）
 
-作成日: 2026-12-12　元の検証は `docs/aistudio-tasks-w1.md`（このファイルが最新。AIS-2 は Q2 の回答で作り直した）
+作成日: 2026-12-12　元の検証は `docs/aistudio-tasks.md`（このファイルが最新。AIS-2 は Q2 の回答で作り直した）
 
 ## 確定した判断
 
@@ -16,10 +16,10 @@
 
 ## AIS-1　手がかり（湯気・ハエ・曇り）を、足の位置より手前から描く
 
-読むファイル（リポジトリ内、`planning/proto/w1/` から）：`src/render/crystal.js`、`src/render/item.js`、`test/crystal.test.js`
+読むファイル（リポジトリ内、`planning/proto/w1/` から）：`src/render/items/crystal.js`、`src/render/items/item.js`、`test/crystal.test.js`
 
 ```
-あなたは Canvas 2D の JavaScript（ES モジュール、JSDoc 型つき）のコードを直します。接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、src/render/crystal.js・src/render/item.js・test/crystal.test.js を読んでから始めてください。ブラウザゲームの床にある「結晶」の絵の仕組みの不具合を 1 つだけ直してください。他は変えないでください。
+あなたは Canvas 2D の JavaScript（ES モジュール、JSDoc 型つき）のコードを直します。接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、src/render/items/crystal.js・src/render/items/item.js・test/crystal.test.js を読んでから始めてください。ブラウザゲームの床にある「結晶」の絵の仕組みの不具合を 1 つだけ直してください。他は変えないでください。
 
 【不具合】
 結晶には本物と擬態（ウンコ）があり、擬態にだけ見分けの手がかり（湯気・ハエ・曇り）があります。手がかりは「近距離の段（stage 'near'）」でしか描かれません。段は画面上の大きさ size [px]（= 56 / 奥行き[m]）から levelOf(size) で決まります。今は size が 48px 以上（奥行き約 1.17m 以内）でないと near になりません。しかしプレイヤーが踏む位置は奥行き 1.25m なので、手がかりを読める前に物を踏んでしまい、手がかりが実質ありません。
@@ -59,14 +59,14 @@
 - 'print'：ウンコを踏んだ足跡（左右の足で交互に付く。位置は犯人の左右）。
 **どちらの形も、プレイヤーが踏んだらアウト（同じ罰）**。無害な足跡はない。形の違いは見た目だけで、判定は同じ。
 
-【作ってほしいもの】新規ファイル src/core/footprints.js と test/footprints.test.js
+【作ってほしいもの】新規ファイル src/core/culprit-trail-steps.js と test/culprit-trail-steps.test.js
 export function printsBetween(prevZ, nextZ, culpritX, seed, options)
 - prevZ から nextZ（単位 m、通路に沿った距離）の間に、歩幅 stride [m] ごとに 1 歩ぶんの跡を作って返す。区切りは「stride の整数倍の位置」（k × stride）。区間 (prevZ, nextZ] に入る整数 k だけを作る。同じ区間を細かく分けて呼んでも（どう分けても）、合計の結果が同じになること（フレームの刻みに依存しない）。
 - 戻り値：{ x: number, z: number, side: -1 | 1, form: 'poop' | 'print' }[]（z の昇順）。
   - z は k × stride。side は k が偶数なら -1（左足）、奇数なら +1（右足）。
   - form は、seed と k から決まる決定的な乱数が options.poopRate（既定 0.4）未満なら 'poop'、そうでなければ 'print'。ただし同じ形が 4 回連続しないようにする（k-1・k-2・k-3 がすべて同じ形なら k は逆の形にする）。この判定は k の前の値を再計算して行い（再帰は最大 3 段まで）、状態を持たない。
   - x：'print' は culpritX + side × options.halfGap（既定 0.12）+ 小さな乱れ。'poop' は culpritX + 小さな乱れ（side は付けるが x には効かない）。乱れは seed と k から決まる決定的な値で、'print' は ±options.jitterX（既定 0.03）、'poop' は ±options.poopJitterX（既定 0.1）。
-- 乱数は Math.random を使わない。seed と k から決まる hash を使う（sim.js の hash01 を参考に、同じ形の関数を footprints.js の中に自分で書く。import しない）。塩（salt）を変えて、形・x の乱れ・連続制限に別々の乱数を使う。
+- 乱数は Math.random を使わない。seed と k から決まる hash を使う（sim.js の hash01 を参考に、同じ形の関数を culprit-trail-steps.js の中に自分で書く。import しない）。塩（salt）を変えて、形・x の乱れ・連続制限に別々の乱数を使う。
 - options の既定値は定数 DEFAULTS として export（stride 0.65, halfGap 0.12, jitterX 0.03, poopJitterX 0.1, poopRate 0.4）。options は部分指定でき、足りない値は DEFAULTS で埋める。
 - 入力は書き換えない。副作用なし。
 
@@ -81,13 +81,13 @@ export function printsBetween(prevZ, nextZ, culpritX, seed, options)
 
 【返し方】リポジトリへ直接コミットできるなら、ブランチ aistudio/（作業名。例 aistudio/AIS-1）を新しく作ってそこへ。main には直接コミットしない。できなければ、下のものを回答に書く。
 【返してほしいもの】
-- src/core/footprints.js と test/footprints.test.js の全文。
+- src/core/culprit-trail-steps.js と test/culprit-trail-steps.test.js の全文。
 - 設計メモを日本語で 5 行以内。(d) で実測した 'poop' の割合も書く。
 
 【約束】日本語コメント。ESLint：complexity 10・max-depth 3・max-params 4（options はオブジェクトで渡す）・関数 60 行・ファイル 200 行。外部ライブラリなし。ファイル名・関数名・戻り値の形は上のとおりにする（私が sim.js へつなぐため）。
 ```
 
-私の接続作業：`TrailStamp` に `side`・`form` を足し、`sim.js` の `culpritTrail` を距離ベースへ、描画 `trail.js` に足跡の絵（`paintSole` の再利用）を足す。踏む判定は今のまま（全部ウンコ扱い）。
+私の接続作業：`TrailStamp` に `side`・`form` を足し、`sim.js` の `culpritTrail` を距離ベースへ、描画 `culprit-trail-view.js` に足跡の絵（`paintSole` の再利用）を足す。踏む判定は今のまま（全部ウンコ扱い）。
 
 ---
 
@@ -217,23 +217,23 @@ export function rampSummary(round)：ラウンド番号から、画面に出す 
 
 ## AIS-6（U4）　UI の配置の計算（純粋関数）
 
-**返し方**：Push しない。`src/render/ui-layout.js` と `test/ui-layout.test.js` の全文を回答に書く（添付で渡してよい）。ワークスペースの package.json・vite.config.js は変更しない。検証用の取得は再利用（`git pull`）し、テストは対象だけ実行する。
+**返し方**：Push しない。`src/render/ui/ui-layout.js` と `test/ui-layout.test.js` の全文を回答に書く（添付で渡してよい）。ワークスペースの package.json・vite.config.js は変更しない。検証用の取得は再利用（`git pull`）し、テストは対象だけ実行する。
 
-読むファイル：`docs/ui-system-w1.md`（特に 2・3・8 節）、`docs/ui-mock-w1/recommended.html`（目指す見た目）、`src/render/ui-tokens.js`（トークン）、`src/core/constants.js`（`SCREEN`・`THUMB_ZONE_TOP`・`FOCUS`・`FOOT`・`SLOW`）、`src/core/pace.js`（`focusReach`・`speedFactor`）、`src/core/types.js`（`WorldState`・`Score`）。
+読むファイル：`docs/rules-ui-system.md`（特に 2・3・8 節）、`docs/ui-mock-w1/recommended.html`（目指す見た目）、`src/render/ui/ui-tokens.js`（トークン）、`src/core/constants.js`（`SCREEN`・`THUMB_ZONE_TOP`・`FOCUS`・`FOOT`・`SLOW`）、`src/core/pace.js`（`focusReach`・`speedFactor`）、`src/core/types.js`（`WorldState`・`Score`）。
 
 ```
 あなたは JavaScript（ES モジュール、JSDoc 型つき）で、ゲームの UI の配置を計算する純粋関数を 1 ファイル書きます。
 接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、
-次を読んでから始めてください：docs/ui-system-w1.md（2・3・8 節）、docs/ui-mock-w1/recommended.html（目指す見た目）、
-src/render/ui-tokens.js、src/core/constants.js、src/core/pace.js、src/core/types.js。
+次を読んでから始めてください：docs/rules-ui-system.md（2・3・8 節）、docs/ui-mock-w1/recommended.html（目指す見た目）、
+src/render/ui/ui-tokens.js、src/core/constants.js、src/core/pace.js、src/core/types.js。
 
 【背景】
 画面は 390×844px（左上が原点）。上 3/4 がゲーム域、下 1/4（y 633〜844）が操作域。UI は「状態 → 描画リスト → Canvas」の 3 層で作る。
-あなたが作るのは、真ん中の「状態から描画リストを作る純粋関数」。描画リスト（DrawItem）の形は docs/ui-system-w1.md の 8.2 の表のとおり。
+あなたが作るのは、真ん中の「状態から描画リストを作る純粋関数」。描画リスト（DrawItem）の形は docs/rules-ui-system.md の 8.2 の表のとおり。
 色・字・線・透明度は、ui-tokens.js のトークンの「名前」で指定する（値を直書きしない）。座標は画面の座標。
 見た目は docs/ui-mock-w1/recommended.html（B 案＋C 案の足の目盛り）に合わせる。
 
-【作ってほしいもの】新規ファイル src/render/ui-layout.js と test/ui-layout.test.js
+【作ってほしいもの】新規ファイル src/render/ui/ui-layout.js と test/ui-layout.test.js
 
 (1) export function hudLayout(m)：プレイ中の操作域の描画リスト（DrawItem[]）を返す。
   入力 m：{ round, secondsLeft, stepsLeft, stepLimit, points, items, itemGoal, clue, footOffset, focus }
@@ -286,7 +286,7 @@ src/render/ui-tokens.js、src/core/constants.js、src/core/pace.js、src/core/ty
 
 【返してほしいもの】2 ファイルの全文と、設計メモ（日本語 5 行以内）。自信がない点（見た目を画面で確かめられていない点など）も書く。
 
-【約束】日本語コメント。ESLint：complexity 10・max-depth 3・max-params 4・関数 60 行・ファイル 200 行（ui-layout.js が 200 行を超えそうなら、hudLayout を src/render/ui-layout-hud.js に、resultLayout・introLayout を src/render/ui-layout-result.js に分けてよい。その場合は 3 ファイルとそれぞれのテストを返す）。外部ライブラリなし。値（色・字・線・間隔）は ui-tokens.js から import する（#rrggbb や 'px sans-serif' を直書きしない。test/ui-rules.test.js が検査する）。座標の計算に使う数値（行の高さ、列内の余白など）は、GRID（4px）の倍数にする。
+【約束】日本語コメント。ESLint：complexity 10・max-depth 3・max-params 4・関数 60 行・ファイル 200 行（ui-layout.js が 200 行を超えそうなら、hudLayout を src/render/ui/ui-layout-hud.js に、resultLayout・introLayout を src/render/ui/ui-layout-result.js に分けてよい。その場合は 3 ファイルとそれぞれのテストを返す）。外部ライブラリなし。値（色・字・線・間隔）は ui-tokens.js から import する（#rrggbb や 'px sans-serif' を直書きしない。test/ui-rules.test.js が検査する）。座標の計算に使う数値（行の高さ、列内の余白など）は、GRID（4px）の倍数にする。
 ```
 
 ---
@@ -316,12 +316,12 @@ src/render/ui-tokens.js、src/core/constants.js、src/core/pace.js、src/core/ty
 
 ## AIS-7　横断する歩行者（出現と移動の純粋関数）
 
-読むファイル：`src/core/constants.js`（`CORRIDOR`・`CROSSERS` がない場合は、このタスクで決める数値を使う）、`src/core/footprints.js`（乱数の作り方の参考。同じ形の hash を自分で書く）。
+読むファイル：`src/core/constants.js`（`CORRIDOR`・`CROSSERS` がない場合は、このタスクで決める数値を使う）、`src/core/culprit-trail-steps.js`（乱数の作り方の参考。同じ形の hash を自分で書く）。
 
 ```
 あなたは JavaScript（ES モジュール、JSDoc 型つき）で、ゲームの純粋関数を 1 ファイル書きます。
 接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、
-src/core/constants.js の CORRIDOR（通路の左右の壁の位置）と、src/core/footprints.js の乱数の作り方を読んでから始めてください。
+src/core/constants.js の CORRIDOR（通路の左右の壁の位置）と、src/core/culprit-trail-steps.js の乱数の作り方を読んでから始めてください。
 
 【背景】
 駅の通路を前へ歩く。通路の左右の壁には「横道」（脇の通路）の口があり、そこから歩行者が出てきて、通路を横切って向こうの壁へ消える（斜めに歩くこともある）。
@@ -403,7 +403,7 @@ export function crosserDone(c, bounds)
 【約束】日本語。白黒のみ。画面は 390px 幅で見て読めること（小さい字は 11px 以上）。
 ```
 
-私の接続作業：見本の中から 1〜2 人を選び、ゲームの人の絵（`src/render/people.js`・`person-pose.js`）の形を置き換える。見た目の判断は、ユーザーが画面を見て行う。
+私の接続作業：見本の中から 1〜2 人を選び、ゲームの人の絵（`src/render/people/people.js`・`person-pose.js`）の形を置き換える。見た目の判断は、ユーザーが画面を見て行う。
 
 ---
 
@@ -443,24 +443,24 @@ export function crosserDone(c, bounds)
 【約束】日本語。白黒のみ。画面は 390px 幅で見て読めること（小さい字は 11px 以上）。
 ```
 
-私の接続作業：見本から選んだ形を、`src/render/smear.js`（踏まれた跡）と `src/render/trail.js`（床の跡）の絵の代わりにする。ユーザーが画面で判断する。
+私の接続作業：見本から選んだ形を、`src/render/items/culprit-smear.js`（踏まれた跡）と `src/render/items/culprit-trail-view.js`（床の跡）の絵の代わりにする。ユーザーが画面で判断する。
 
 ---
 
 ## AIS-10　横道の口（壁に描く開口部の形・純粋関数）
 
-読むファイル：`src/render/walls.js`（壁の描き方）、`src/core/course.js`（`toCamera` の戻り値の形）、`src/core/constants.js`（`CAMERA`・`CORRIDOR`・`WALL_HEIGHT_PX`）。
+読むファイル：`src/render/world/walls.js`（壁の描き方）、`src/core/course.js`（`toCamera` の戻り値の形）、`src/core/constants.js`（`CAMERA`・`CORRIDOR`・`WALL_HEIGHT_PX`）。
 
 ```
 あなたは JavaScript（ES モジュール、JSDoc 型つき）で、壁に開いた横道の口を描く形を計算する純粋関数を 1 ファイル書きます。
 接続済みの GitHub リポジトリ desirelabo/unc9 の main ブランチの planning/proto/w1 を作業フォルダとし、
-src/render/walls.js（壁の描き方）と src/core/constants.js（CAMERA・CORRIDOR）を読んでから始めてください。
+src/render/world/walls.js（壁の描き方）と src/core/constants.js（CAMERA・CORRIDOR）を読んでから始めてください。
 
 【背景】
 通路の左右の壁に、脇の通路（横道）の口がある。目から見ると、壁の面に開いた暗い四角（アーチ）として見える。
 奥行き（z）の範囲と、壁の面（x の位置）を決めると、画面上の四角の 4 つの角が決まる。
 
-【作ってほしいもの】新規ファイル src/render/side-opening.js と test/side-opening.test.js
+【作ってほしいもの】新規ファイル src/render/world/side-opening.js と test/side-opening.test.js
 
 export function sideOpeningShapes(opening, project)
 - opening：{ wallX: number, z0: number, z1: number, height: number }
@@ -614,7 +614,7 @@ export function openingVisible(opening, playerZ, nearLimit, farLimit)
 
 ## AIS-31　コックピット・人の形・各画面のデザインルール（検討と見本。コードは書かない）
 
-用途：サブエージェントが SA-16（コックピット）・SA-17（人の形）・SA-18（各画面の構造化）で内側から確認するのと並行して、AI Studio に外側から「ゲーム UI のデザインルール集」を作らせる。両方の結果を突き合わせて、ルールを docs/ui-system-w1.md と test/ui-rules.test.js に落とす。
+用途：サブエージェントが SA-16（コックピット）・SA-17（人の形）・SA-18（各画面の構造化）で内側から確認するのと並行して、AI Studio に外側から「ゲーム UI のデザインルール集」を作らせる。両方の結果を突き合わせて、ルールを docs/rules-ui-system.md と test/ui-rules.test.js に落とす。
 
 ```
 【背景】歩くだけの白黒ゲーム W1「ピント」（縦画面スマホ 390×844、Canvas 2D、白・黒・灰のみ、外部ライブラリなし、録音音声なし、画面を揺らさない）。プレイヤーは駅の通路を奥へ歩き、前を歩く人々の中から犯人（靴底に欠けがある 1 人）を見つけ、残り 15 秒の指名時間に画面の人をタップして指名し、確定ボタンを押す。ルールはコードに落とせる形（数値・条文・検査方法）で欲しい。コードは書かせない。
@@ -632,18 +632,18 @@ export function openingVisible(opening, playerZ, nearLimit, farLimit)
 2. 「人の形」のデザインルール：白黒の群衆の中から 1 人を選ぶゲームで、(a) 型・大きさ・姿勢の設計（識別しやすいが犯人の手がかりを漏らさない）、(b) 遠くでの可読性（人が数 px のとき何を残し何を捨てるか。目安の画面上の高さごとに描き分ける段階 LOD の提案）、(c) 白黒での奥行きの出し方（濃淡・輪郭の太さ・ぼかし）、(d) 描画の外形と当たり判定の矩形の一致の許容幅、(e) 人物を 5 型から増やすときの手順。条文 15 条以内、各条に根拠と自動検査の方法。
 3. 「各画面の構造化」のルール：画面を「層（世界・人・床の物・HUD・オーバーレイ）」と「部品（ボタン・帯・カード・点の並び・見出し・ヒント札）」の 2 軸で整理する案。画面の遷移（プレイ中→指名→種明かし→結果）で見た目が切れない作り、画面ごとの文言の長さ・口調の規則、オーバーレイの重ね順と透明度の段階、タップできる要素の最小サイズと位置、動きの長さの規則。条文 15 条以内、各条に根拠と自動検査の方法。
 4. 3 つのルール集に共通する「優先順位つきの原則 5 つ」と、ルールどうしが衝突したときの解決順（例：判定の公平さ ＞ 可読性 ＞ 見た目）。
-5. 実装の順序：ルールを (a) 文書（docs/ui-system-w1.md）、(b) 検査（test/ui-rules.test.js）、(c) 画面の修正 の順に落とすときの、効果の大きい順の着手リスト（上位 8 件）。
+5. 実装の順序：ルールを (a) 文書（docs/rules-ui-system.md）、(b) 検査（test/ui-rules.test.js）、(c) 画面の修正 の順に落とすときの、効果の大きい順の着手リスト（上位 8 件）。
 
 【返してほしいもの】
 - 日本語の設計メモ（表と条文）。見本として、単一 HTML（白・黒・灰のみ、外部ライブラリなし、揺れ・点滅なし、600 行以内）で、(1) コックピットの良い例と悪い例の対比（390×211px の図）、(2) 人の形を遠さ別（高さ 6・12・24・48・96px）に並べた見本、(3) 画面遷移の絵コンテ（5 コマ）を描いてよい。
 - 約束：コードは本体向けには書かない（見本 HTML のみ）。確定している事実を変えた前提で考えない。迷ったら「要実測」と書き、推測で数字を作らない。
 ```
 
-私の接続作業：SA-16〜18 の報告と突き合わせ、ルールの条文を docs/ui-system-w1.md に、検査を test/ui-rules.test.js に落とす（保護ファイルは tokens 以外を触らない）。
+私の接続作業：SA-16〜18 の報告と突き合わせ、ルールの条文を docs/rules-ui-system.md に、検査を test/ui-rules.test.js に落とす（保護ファイルは tokens 以外を触らない）。
 
 ## AIS-32　犯人の位置の分布・ヒント文・待ちボタン・動きを減らす設定（検討と見本。コードは書かない）
 
-用途：ルール集（docs/ui-rules-w1.md）の着手 A（U-K9/K10/K11、U-S4、U-S9）と U-P10（犯人の位置の分布）を、サブエージェントの実装と並行して外側から検討する。
+用途：ルール集（docs/rules-ui.md）の着手 A（U-K9/K10/K11、U-S4、U-S9）と U-P10（犯人の位置の分布）を、サブエージェントの実装と並行して外側から検討する。
 
 ```
 【背景】歩くだけの白黒ゲーム W1「ピント」（縦画面スマホ 390×844、Canvas 2D、白・黒・灰のみ、外部ライブラリなし、録音音声なし、画面を揺らさない・点滅させない）。プレイヤーは駅の通路を奥へ歩き（基準 1.0 m/s、アイテム 3 個で ×1.5）、前を歩く群衆（17 人）の中から犯人（靴底に欠けがある 1 人）を見つける。制限 60 秒のあと、残り 15 秒が指名の時間（人をタップ→確定ボタン）。速さはコックピット（下 1/4、390×211px）のリングを縦に動かして 0.1〜1.0 に変える。犯人を追い越してしまったら、減速して抜き返されるのを待つ。コードは書かせない。数値・条文・見本 HTML だけが欲しい。

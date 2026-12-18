@@ -26,7 +26,7 @@
 2. [x] `render/face/` だけ移し、ESLint と dependency-cruiser の層の検査がサブフォルダでも効くことを確認
 3. [x] 残りを移し、`npm run verify:quiet` と見た目の比較を通す（`golden.mjs` に加え、指名・種明かし・結果まで操作した 1,230 時点で画素と状態が一致）
 4. [x] コード内の名前：`focusTick` → `leverTick`、`FOOTPRINT` → `STEP_ZONE`
-5. [ ] `docs/` の文書を改名する
+5. [x] `docs/` の文書を改名する
 6. [ ] 担当表をフォルダ単位に直し、連番と同名ファイルを防ぐ検査を足す
 
 - この整理に限り、保護ファイルの移動と参照の書き換えもユーザーが了解済み。
@@ -61,5 +61,5 @@
 
 ## 主な文書（`proto/w1/`）
 
-- 設計 `ARCHITECTURE.md`、関数の約束 `CONTRACT.md`、UI のルール `docs/ui-rules-w1.md`・`docs/ui-system-w1.md`
-- 調査 `docs/sa*-w1.md`、AI Studio への依頼文 `docs/aistudio-prompts-w1.md`（直接は呼べない。返答はユーザーが貼る）
+- 設計 `ARCHITECTURE.md`、関数の約束 `CONTRACT.md`、UI のルール `docs/rules-ui.md`・`docs/rules-ui-system.md`
+- 調査 `docs/research-*.md`、AI Studio への依頼文 `docs/aistudio-prompts.md`（直接は呼べない。返答はユーザーが貼る）

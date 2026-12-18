@@ -1,4 +1,4 @@
-// プレイ中の操作域（下 1/4）の描画リストを作る純粋関数（docs/ui-system-w1.md の 2.1・8.2）。
+// プレイ中の操作域（下 1/4）の描画リストを作る純粋関数（docs/rules-ui-system.md の 2.1・8.2）。
 // 座標は画面座標（390×844px、左上原点）。色・字・線・透明度は ui-tokens.js のトークン名で指定する。
 import { BRAKE, SCREEN } from '../../core/constants.js';
 import { GAP, GRID, HUD_COLUMNS, HUD_HINT, HUD_ZONE, MARGIN, MOTION } from './ui-tokens.js';

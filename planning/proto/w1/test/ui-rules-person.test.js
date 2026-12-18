@@ -1,4 +1,4 @@
-// 人の形のルール（docs/ui-rules-w1.md）：U-P3（外形と判定）・U-P4（傾き）・U-P6（矩形の式は 1 か所）
+// 人の形のルール（docs/rules-ui.md）：U-P3（外形と判定）・U-P4（傾き）・U-P6（矩形の式は 1 か所）
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PERSON_BODY } from '../src/core/constants.js';

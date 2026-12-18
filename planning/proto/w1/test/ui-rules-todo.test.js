@@ -1,11 +1,11 @@
-// デザインルール（docs/ui-rules-w1.md）の自動検査の予定表。実装したら it.todo を外して本物の検査にする。
+// デザインルール（docs/rules-ui.md）の自動検査の予定表。実装したら it.todo を外して本物の検査にする。
 import { describe, expect, it } from 'vitest';
 import { resultLayout } from '../src/render/ui/ui-layout.js';
 import { RESULT_BUTTON } from '../src/render/ui/ui-layout-result-button.js';
 import { tipLayout } from '../src/render/ui/ui-layout-tips.js';
 import { ALPHA } from '../src/render/ui/ui-tokens.js';
 
-describe('ui-rules todo（docs/ui-rules-w1.md）', () => {
+describe('ui-rules todo（docs/rules-ui.md）', () => {
   it.todo(
     'U-K1（修正）部品は `HUD_ZONE`（y 633〜844）内、確定ボタンなど押す的は操作域の外（下端が 633 以下）。部品は自',
   );

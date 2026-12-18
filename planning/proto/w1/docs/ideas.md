@@ -1,7 +1,7 @@
 # 検討中のアイデアと、AI Studio・サブエージェントへの指示（ライブウンコ７）
 
 作成日: 2026-12-13。前提：1 ラウンド 90 秒、残り 30 秒から「犯人を指名」モード（`designateSeconds` 30。0 で従来）。
-共通の約束は `docs/aistudio-prompts-w1.md` の AIS-1〜10 と同じ（日本語コメント・ESLint の複雑さ 10・色や字の直書きなし・画面を揺らさない）。
+共通の約束は `docs/aistudio-prompts.md` の AIS-1〜10 と同じ（日本語コメント・ESLint の複雑さ 10・色や字の直書きなし・画面を揺らさない）。
 **サブエージェントに渡すときの必須文**：「`git stash`・`git checkout`・`git add`・`git commit`・`git push` をしない／自分以外のプロセスを止めない／セッション操作の道具を使わない／スクラッチのファイル名は固有にする（担当名を付ける）」。担当ファイルは重ならないよう下の表のとおりに分ける。
 
 ## 検討中のアイデア（ユーザーの判断待ち）
@@ -27,10 +27,10 @@
 
 ## AIS-11　指名モードの見た目（見本 HTML・白黒）
 
-読むファイル：`planning/proto/w1/src/render/designate.js`（今の仮の見た目）、`src/render/ui-tokens.js`、`docs/ui-system-w1.md`
+読むファイル：`planning/proto/w1/src/render/designate/designate-view.js`（今の仮の見た目）、`src/render/ui/ui-tokens.js`、`docs/rules-ui-system.md`
 
 ```
-あなたは HTML と Canvas 2D の JavaScript で、見本を 1 つ作ります。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/designate.js と src/render/ui-tokens.js、docs/ui-system-w1.md を読んでから始めてください。
+あなたは HTML と Canvas 2D の JavaScript で、見本を 1 つ作ります。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/designate/designate-view.js と src/render/ui/ui-tokens.js、docs/rules-ui-system.md を読んでから始めてください。
 【作るもの】docs/ui-mock-w1/designate-preview.html（単独で開ける 1 ファイル。外部通信なし）。390×844 の画面に、人が 6 人並ぶ場面（四角と丸で作った仮の人でよい）を描き、次の 4 状態を並べて見せる：
  1. 指名モードに入った瞬間（残り 30 秒。案内帯「犯人だと思う人をタップ」）
  2. 1 人を指名した状態（その人を囲む枠。「確定」ボタンが押せる見た目）
@@ -42,10 +42,10 @@
 
 ## AIS-12　ピントの合い具合ヒント（純粋関数＋見本）
 
-読むファイル：`src/core/sim.js` の `clueGain`、`src/core/constants.js` の `CLUE`・`FOCUS`、`src/render/ui-layout-hud.js`（ピントのリング）
+読むファイル：`src/core/sim.js` の `clueGain`、`src/core/constants.js` の `CLUE`・`FOCUS`、`src/render/ui/ui-layout-hud.js`（ピントのリング）
 
 ```
-あなたは JavaScript（ES モジュール、JSDoc 型つき）で、純粋関数を 1 ファイルと見本 HTML を作ります。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/core/sim.js（clueGain）・src/core/constants.js（CLUE・FOCUS）・src/render/ui-layout-hud.js を読んでから始めてください。
+あなたは JavaScript（ES モジュール、JSDoc 型つき）で、純粋関数を 1 ファイルと見本 HTML を作ります。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/core/sim.js（clueGain）・src/core/constants.js（CLUE・FOCUS）・src/render/ui/ui-layout-hud.js を読んでから始めてください。
 【背景】ゲームはカメラのピントを合わせて犯人の靴底の欠けを見抜く。犯人が目から CLUE.range（5m）以内にいて、|1/犯人の距離 − 1/焦点| が CLUE.maxDiopter（0.06）以下のあいだ「見抜き」が貯まる。ユーザーから「ピントの合わせ方・合っているかがわかりづらい」と言われた。
 【作るもの】src/core/focus-hint.js と test/focus-hint.test.js
  export function focusHint(q)：q = { dz: number | null（見えている犯人までの距離。見えない・5m より遠いなら null）, focus: number }。戻り値 { band: 'none' | 'far' | 'near' | 'on', direction: -1 | 0 | 1, error: number }。
@@ -60,10 +60,10 @@
 
 ## AIS-13　結果画面で正解を見せる（見本 HTML・白黒）
 
-読むファイル：`src/render/ui-layout-result.js`、`src/render/result.js`、`src/core/types.js`（`Score`・`Player.pick`）
+読むファイル：`src/render/ui/ui-layout-result.js`、`src/render/result/result.js`、`src/core/types.js`（`Score`・`Player.pick`）
 
 ```
-あなたは HTML と Canvas 2D の JavaScript で見本を作ります。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/ui-layout-result.js と result.js、src/core/types.js を読んでから始めてください。
+あなたは HTML と Canvas 2D の JavaScript で見本を作ります。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/ui/ui-layout-result.js と result.js、src/core/types.js を読んでから始めてください。
 【背景】結果画面は「見抜いた（次へ）」「取り逃がし」「踏みすぎ」の 3 種。新ルールでは、指名した人が犯人なら次へ、違えば「取り逃がし」になる。
 【作るもの】docs/ui-mock-w1/result-designate-preview.html（単独 1 ファイル）。次の 4 状態を並べる：
  1. 正解（指名した人＝犯人。犯人の靴底の欠けの絵を見せる）
@@ -76,10 +76,10 @@
 
 ## AIS-14　横向きに歩く人（見本 HTML・白黒）
 
-読むファイル：`docs/sprite-mock-w1/people-back.html`（後ろ姿の見本）、`src/render/person-pose.js`
+読むファイル：`docs/sprite-mock-w1/people-back.html`（後ろ姿の見本）、`src/render/people/person-pose.js`
 
 ```
-あなたは HTML と Canvas 2D の JavaScript で見本を作ります。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の docs/sprite-mock-w1/people-back.html と src/render/person-pose.js を読んでから始めてください。
+あなたは HTML と Canvas 2D の JavaScript で見本を作ります。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の docs/sprite-mock-w1/people-back.html と src/render/people/person-pose.js を読んでから始めてください。
 【背景】横断歩行者は、通路を左右に横切る。今は後ろ姿のまま横にすべるだけで、向きも脚の振りも進行方向に合っていない。ゲームの人は 100px 前後なので細部は見えない。
 【作るもの】docs/sprite-mock-w1/people-side.html（単独 1 ファイル）。people-back.html の 8 人（髪型・コート丈・かばんで見分ける）を、右向き・左向きの横向きで、歩きの 4 コマ（脚の入れ替わり）ずつ描く。100px と 40px の実寸の並びも付ける。
 【条件】白黒灰のみ。シルエット・髪型・かばんの差で 8 人が見分けられる。左向きは右向きの鏡像でよい（かばんの持ち手の側だけ注意）。腕は体に添えた簡単な形でよい。
@@ -107,7 +107,7 @@
 あなたは W1「ピント」(planning/proto/w1) の作業者です。リポジトリは /home/user/unc9、ブランチは変えない。
 禁止：git stash・git checkout・git add・git commit・git push／自分以外のプロセスを止める／セッション操作の道具／共有のスクラッチファイルの上書き（ファイル名に担当名を付ける）。
 触ってよいのは【担当ファイル】だけ。終わったら `npm run verify:quiet` が全部 ✓ になるのを確かめ、変えたファイルと検査の結果を日本語で報告する。コメントは日本語。モデル名はどこにも書かない。
-先に docs/ideas-w1.md の「検証結果」と src/core/designate.js を読む。
+先に docs/ideas.md の「検証結果」と src/core/designate.js を読む。
 ```
 
 ### SA-1　横断者の足音（案 D）
@@ -120,10 +120,10 @@ src/audio/mix.js の足音の集計は state.people だけを数えるので、�
 
 ### SA-2　横道の口と横断者の位置合わせ（案 E。ユーザーの了解後に投げる）
 
-【担当ファイル】`src/render/side-opening.js`・`test/side-opening.test.js`（`docs/aistudio-imports/*.txt` から戻す）、`src/render/walls.js`、`src/core/crossing.js`、`test/crossing-sim.test.js`、`test/walls.test.js`
+【担当ファイル】`src/render/world/side-opening.js`・`test/side-opening.test.js`（`docs/aistudio-imports/*.txt` から戻す）、`src/render/world/walls.js`、`src/core/crossers-sim.js`、`test/crossers-sim.test.js`、`test/walls.test.js`
 
 ```
-docs/aistudio-imports/side-opening.js.txt と side-opening.test.js.txt を src/render/side-opening.js と test/side-opening.test.js に戻してつなぐ。口は左右の壁ごとに 12〜20m 間隔（seed で決める）に置く。横断者は直近の口から出す（crosserStart に渡す奥行きを口の位置に丸める）。口は walls.js で描き、sideOpeningShapes に透視投影の関数を渡す。テスト：横断者の出る奥行きは必ず口の位置に一致する／口の間隔が 12〜20m に収まる／同じ seed で同じ配置。深さの丸めで横断者の出現数（crossRate）が変わらないこと。
+docs/aistudio-imports/side-opening.js.txt と side-opening.test.js.txt を src/render/world/side-opening.js と test/side-opening.test.js に戻してつなぐ。口は左右の壁ごとに 12〜20m 間隔（seed で決める）に置く。横断者は直近の口から出す（crosserStart に渡す奥行きを口の位置に丸める）。口は walls.js で描き、sideOpeningShapes に透視投影の関数を渡す。テスト：横断者の出る奥行きは必ず口の位置に一致する／口の間隔が 12〜20m に収まる／同じ seed で同じ配置。深さの丸めで横断者の出現数（crossRate）が変わらないこと。
 ```
 
 ### SA-3　90 秒・指名ルールの難しさ再調整（案 F）
@@ -136,7 +136,7 @@ node tools/designate-check.mjs 60 0.5 で、指名ルールのクリア率が 0.
 
 ### SA-4　ピントの合い具合ヒントの接続（案 A。AIS-12 の取り込み後）
 
-【担当ファイル】`src/core/focus-hint.js`・`test/focus-hint.test.js`（AIS-12 から）、`src/render/hud-model.js`、`src/render/ui-layout-hud.js`、`test/hud-model.test.js`、`test/ui-layout-hud.test.js`
+【担当ファイル】`src/core/focus-hint.js`・`test/focus-hint.test.js`（AIS-12 から）、`src/render/ui/hud-model.js`、`src/render/ui/ui-layout-hud.js`、`test/hud-model.test.js`、`test/ui-layout-hud.test.js`
 
 ```
 AIS-12 の focusHint を、HUD モデルに hint（band・direction）として加え、ピントのリングの横に表示する。見えない犯人の距離は、プレイヤーが知らないはずの情報を漏らさないよう、人に隠れていない（tools/tune-vis.mjs の考え方）ときだけ渡す。漏らす懸念があれば報告して止まる。点滅は 1 秒に 2 回以下。
@@ -144,7 +144,7 @@ AIS-12 の focusHint を、HUD モデルに hint（band・direction）として�
 
 ### SA-5　結果画面で正解を見せる（案 C。AIS-13 の取り込み後）
 
-【担当ファイル】`src/render/ui-layout-result.js`、`src/render/result.js`、`test/ui-layout-result.test.js`、`test/result.test.js`
+【担当ファイル】`src/render/ui/ui-layout-result.js`、`src/render/result/result.js`、`test/ui-layout-result.test.js`、`test/result.test.js`
 
 ```
 AIS-13 の見本に従い、結果画面に指名の正誤を出す。必要な値（指名した人の id・犯人の id）は state.player.pick と state.people から読む。core は変えない。
@@ -152,12 +152,12 @@ AIS-13 の見本に従い、結果画面に指名の正誤を出す。必要な�
 
 ### SA-6　UI・デザインの最新の外部情報の調査と提案（案 H）
 
-【担当ファイル】`docs/ui-research-w1.md`（新規。ほかは触らない）
+【担当ファイル】`docs/research-ui.md`（新規。ほかは触らない）
 
 ```
 W1（縦画面スマホ・白黒・Canvas 2D の一人称ゲーム。ピントを合わせて犯人を見抜き、残り 30 秒で犯人を指名する）の UI とデザインについて、最新の外部情報を調べて提案をまとめる。WebSearch で複数の検索を同時に出し、出典（URL と日付）を必ず付ける。古い情報（2 年以上前）や出典のない主張は採らない。
 調べる項目：(1) モバイルゲームの HUD・親指操作域の最新の指針（片手操作・タップ目標の大きさ）(2) 白黒・低彩度・グレースケールのゲームの視認性とコントラストの設計 (3) 「選んで確定する」操作（指名・確認）の誤タップ防止と気持ちよさ (4) ピントやぼけを遊びにするゲームのフィードバック設計 (5) アクセシビリティ（色に頼らない・動きの少なさ・字の大きさ）(6) 縦長 Canvas の字体・文字描画の最新の工夫。
-出力：docs/ui-research-w1.md に、項目ごとに「分かったこと（出典つき）」「W1 に当てはめた具体案（実装の大きさ：小・中・大）」「やらない方がよいこと」を書く。最後に、効果が大きく実装が小さい順に上位 5 つの提案を表にする。実装はしない（調査と提案だけ）。ユーザーの個人情報や、プロジェクトの内部の詳しい中身を検索語に入れない。
+出力：docs/research-ui.md に、項目ごとに「分かったこと（出典つき）」「W1 に当てはめた具体案（実装の大きさ：小・中・大）」「やらない方がよいこと」を書く。最後に、効果が大きく実装が小さい順に上位 5 つの提案を表にする。実装はしない（調査と提案だけ）。ユーザーの個人情報や、プロジェクトの内部の詳しい中身を検索語に入れない。
 ```
 
 ### AIS-16　最新のアプリ・ゲームから取り込める候補を探す（調査・提案）
@@ -197,7 +197,7 @@ AI Studio（検索が使える設定、または Google 検索の根拠づけを
 
 AI Studio（検索が使える設定、または Google 検索の根拠づけをオンにして）に投げる。返ってきた Markdown を私（Claude）に渡す。調査と設計の提案までで、実装はしない。見本の HTML は、下の【返してほしいもの】の 5 だけ作る。
 
-読むファイル（接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1）：`docs/ui-system-w1.md`（UI の構造・トークン・描画リスト）、`src/render/ui-tokens.js`、`src/render/ui-layout-hud.js`（操作盤の配置）、`src/render/toes.js`・`src/render/step-zone.js`（足の目盛りと自分の靴）、`src/render/item.js`・`src/render/crystal.js`（拾う物）、`docs/footprint-candidates/candidates.html`、`docs/ui-mock-w1/recommended.html`
+読むファイル（接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1）：`docs/rules-ui-system.md`（UI の構造・トークン・描画リスト）、`src/render/ui/ui-tokens.js`、`src/render/ui/ui-layout-hud.js`（操作盤の配置）、`src/render/player/toes.js`・`src/render/player/step-zone.js`（足の目盛りと自分の靴）、`src/render/items/item.js`・`src/render/items/crystal.js`（拾う物）、`docs/footprint-candidates/candidates.html`、`docs/ui-mock-w1/recommended.html`
 
 ```
 あなたは、家庭用ゲーム機とスマホゲームの UI・アート・手触りの設計に詳しい専門家です。Google 検索などの最新の情報を使い、下の試作の「パーツ（絵の部品）・操作盤（画面下のコックピット）・UI」を、Nintendo Switch 2 世代のゲームの水準まで引き上げる調査と設計の提案をしてください。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の上記ファイルを先に読んでください。実装（コードの変更）はしないでください。
@@ -266,10 +266,10 @@ AI Studio に投げる。検索は不要。返ってきた音色データと試�
 
 AI Studio に投げる。検索は不要。返ってきた描画関数と見本を私（Claude）に渡す。
 
-読むファイル：`src/render/ceiling-lights.js`、`src/render/sprites.js`（registerPainter の形：`bounds` と `paint`）、`src/render/blur.js`、`src/render/palette.js`、`src/render/grade.js`、`docs/graphics-research-ext-w1.md`（§上位 7）
+読むファイル：`src/render/world/ceiling-lights.js`、`src/render/sprites/sprites.js`（registerPainter の形：`bounds` と `paint`）、`src/render/sprites/blur.js`、`src/render/shared/palette.js`、`src/render/effects/grade.js`、`docs/research-graphics.md`（§上位 7）
 
 ```
-あなたは、2D ゲームの絵作りと Canvas 2D の描画に詳しいテクニカルアーティストです。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/ceiling-lights.js・src/render/sprites.js・src/render/blur.js・src/render/palette.js・src/render/grade.js と、docs/graphics-research-ext-w1.md（上位 7 の提案）を先に読んでください。実装（既存ファイルの変更）はしないでください。
+あなたは、2D ゲームの絵作りと Canvas 2D の描画に詳しいテクニカルアーティストです。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/world/ceiling-lights.js・src/render/sprites/sprites.js・src/render/sprites/blur.js・src/render/shared/palette.js・src/render/effects/grade.js と、docs/research-graphics.md（上位 7 の提案）を先に読んでください。実装（既存ファイルの変更）はしないでください。
 
 【背景】縦画面スマホ向けの白黒の一人称ゲーム（駅の通路。390×844、Canvas 2D）。カメラのピントを合わせる遊びなので、ぼけの質が見た目の核。いまの天井灯は、ぼけた台形の面。写真のレンズのような「円盤状のボケ」と、遠くほど白く霞む距離霧、強い光のまわりのにじみ（ハレーション）を、少ない描画量で足したい。
 
@@ -277,7 +277,7 @@ AI Studio に投げる。検索は不要。返ってきた描画関数と見本�
  1. 円盤状のボケ（bokehDisc）：遠くの天井灯が、ピントが外れると、縁が少し明るい円盤になる。ぼけ量（px）に応じて円盤が大きくなり、中心が薄くなる。複数の灯が重なったとき、明るさが加算される（'lighter'）。
  2. 距離霧（depthFog）：遠い物ほど、地の灰色に溶ける。奥行き（m）から、乗せる白の量（0〜1）を返す純粋関数。
  3. ハレーション（halation）：明るい面（天井灯）の外側に、薄い光のにじみ。大きさと濃さは、ぼけ量に比例して広がる。
- 1 と 3 は、src/render/sprites.js の Painter の形（`{ bounds(size) → {l,r,u,d}, paint(ctx, size) }`）で書く。絵は種類・大きさ・ぼけ量ごとに 1 回だけ作って使い回す（作り置き）ので、作るときの時間は 1 枚 5ms 以内を目安にする。
+ 1 と 3 は、src/render/sprites/sprites.js の Painter の形（`{ bounds(size) → {l,r,u,d}, paint(ctx, size) }`）で書く。絵は種類・大きさ・ぼけ量ごとに 1 回だけ作って使い回す（作り置き）ので、作るときの時間は 1 枚 5ms 以内を目安にする。
 
 【条件】
  - 色は白・黒・灰のみ。ざらつきは別の層が足すので、ここでは入れない。
@@ -296,10 +296,10 @@ AI Studio に投げる。検索は不要。返ってきた描画関数と見本�
 
 AI Studio（検索が使える設定、または Google 検索の根拠づけをオンにして）に投げる。返ってきた Markdown を私（Claude）に渡す。
 
-読むファイル：`src/render/blur.js`、`src/render/sprites.js`、`docs/graphics-research-ext-w1.md`（§1）
+読むファイル：`src/render/sprites/blur.js`、`src/render/sprites/sprites.js`、`docs/research-graphics.md`（§1）
 
 ```
-あなたは、モバイル Web の描画性能に詳しい技術調査員です。Google 検索などの最新の情報を使い、下の調査をしてください。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/blur.js と src/render/sprites.js を先に読んでください。実装（既存ファイルの変更）はしないでください。
+あなたは、モバイル Web の描画性能に詳しい技術調査員です。Google 検索などの最新の情報を使い、下の調査をしてください。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/sprites/blur.js と src/render/sprites/sprites.js を先に読んでください。実装（既存ファイルの変更）はしないでください。
 
 【背景】縦画面スマホ向けのゲーム（Canvas 2D、60fps を目標）。ぼけた絵（スプライト）を、種類・大きさ・ぼけ量ごとに OffscreenCanvas に 1 回だけ作って使い回している（最大 300 枚、1 枚は最大 256×256 の実画素）。iPhone の Safari（実機 iOS 18.7 で確認）では ctx.filter が、読み戻しは 'blur(4px)' なのに実際にはぼかさない。そこで、いまは次の代わりの方法でぼかしている：(1) 絵をくっきり描いた canvas を作り、(2) getImageData で全画素を読んで平均色を出し、(3) 絵を画面の左外に描いて shadowBlur の影だけを取り込み（shadowOffsetX で右へずらす）、(4) 縮小→拡大を繰り返した絵を source-atop で重ねて濃淡を戻す。ピントを動かすと、新しいぼけ量の絵が初めて必要になり、その瞬間に作る。そのとき引っかかる（フレームが落ちる）のが心配。
 
@@ -325,12 +325,12 @@ AI Studio（検索が使える設定、または Google 検索の根拠づけを
 
 ### AIS-22　人の形状と自分の足跡の、全く違う 5 案（見本 HTML・白黒。人間工学・最新技術の意識）
 
-AI Studio（検索が使える設定、または Google 検索の根拠づけをオンにして）に投げる。サブエージェント SA-7（`docs/sa7-shape-footprint-w1.md`）が同じ題を文書で調べるので、こちらは**絵（見本 HTML）で見せる**のが役目。返ってきた HTML を私（Claude）に渡す。
+AI Studio（検索が使える設定、または Google 検索の根拠づけをオンにして）に投げる。サブエージェント SA-7（`docs/research-person-shape-ideas.md`）が同じ題を文書で調べるので、こちらは**絵（見本 HTML）で見せる**のが役目。返ってきた HTML を私（Claude）に渡す。
 
-読むファイル：`src/render/people.js`、`src/render/person-pose.js`、`src/render/trail.js`、`src/render/toes.js`、`src/render/sprites.js`、`src/render/palette.js`、`planning/player-figure-w1.md`、`planning/focus-footprints-w1.md`
+読むファイル：`src/render/people/people.js`、`src/render/people/person-pose.js`、`src/render/items/culprit-trail-view.js`、`src/render/player/toes.js`、`src/render/sprites/sprites.js`、`src/render/shared/palette.js`、`planning/player-figure-w1.md`、`planning/focus-footprints-w1.md`
 
 ```
-あなたは、モバイルゲームの人物表現とUIの人間工学に詳しいキャラクターデザイナー兼テクニカルアーティストです。Google 検索などの最新の情報（2025〜2026 年を優先）を使ってください。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/people.js・person-pose.js・trail.js・toes.js・sprites.js・palette.js と、planning/player-figure-w1.md・planning/focus-footprints-w1.md を先に読んでください。実装（既存ファイルの変更）はしないでください。
+あなたは、モバイルゲームの人物表現とUIの人間工学に詳しいキャラクターデザイナー兼テクニカルアーティストです。Google 検索などの最新の情報（2025〜2026 年を優先）を使ってください。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/people/people.js・person-pose.js・culprit-trail-view.js・toes.js・sprites.js・palette.js と、planning/player-figure-w1.md・planning/focus-footprints-w1.md を先に読んでください。実装（既存ファイルの変更）はしないでください。
 
 【背景】縦画面スマホ向けの白黒の一人称ゲーム（駅の通路。390×844、Canvas 2D）。カメラのピントを合わせて、群衆の中の「ウンコを落とす犯人」を歩き方・体の揺れ・足跡から見抜く。ウンコを踏むと自分の足跡が残る。いまの人は、頭＋胴の丸い筒＋細い手足のシルエット。自分の足跡は、画面下に出る足（つま先）と、歩いた跡の筋。
 
@@ -358,10 +358,10 @@ AI Studio（検索が使える設定、または Google 検索の根拠づけを
 
 AI Studio に投げる。検索は不要（あれば、モンタージュ写真・似顔絵作成の最新の UI 表現を参考にしてよい）。返ってきた HTML を私（Claude）に渡す。**演出の置き場所はまだ決まっていない**ので、3 つの置き場所の案を、見本で並べて見せてもらう。
 
-読むファイル：`src/render/designate.js`、`src/render/ui-tokens.js`、`src/render/ui-draw.js`、`src/render/result.js`、`src/render/palette.js`、`src/render/people.js`
+読むファイル：`src/render/designate/designate-view.js`、`src/render/ui/ui-tokens.js`、`src/render/ui/ui-draw.js`、`src/render/result/result.js`、`src/render/shared/palette.js`、`src/render/people/people.js`
 
 ```
-あなたは、モバイルゲームの演出と UI に詳しいデザイナー兼テクニカルアーティストです。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/designate.js・ui-tokens.js・ui-draw.js・result.js・palette.js・people.js を先に読んでください。実装（既存ファイルの変更）はしないでください。
+あなたは、モバイルゲームの演出と UI に詳しいデザイナー兼テクニカルアーティストです。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/designate/designate-view.js・ui-tokens.js・ui-draw.js・result.js・palette.js・people.js を先に読んでください。実装（既存ファイルの変更）はしないでください。
 
 【背景】縦画面スマホ向けの白黒の一人称ゲーム（駅の通路。390×844、Canvas 2D）。群衆の中の「ウンコを落とす犯人」を見抜く。残り 15 秒になると、画面の人をタップして指名し、「この人で確定」を押す（確定後 5 秒だけ「取り消す」ができる）。判定は時間が 0 になった時点。いまの人は顔のないシルエット（頭の円＋胴の丸い筒）なので、顔の絵は新しく作る必要がある。
 
@@ -386,10 +386,10 @@ AI Studio に投げる。検索は不要（あれば、モンタージュ写真�
 
 AI Studio に投げる。検索は不要。返ってきた HTML を私（Claude）に渡す。
 
-読むファイル：`src/render/tutorial.js`、`src/render/ui-tokens.js`、`src/render/ui-draw.js`、`src/render/ui-layout.js`、`src/render/result.js`、`src/render/palette.js`
+読むファイル：`src/render/ui/tutorial.js`、`src/render/ui/ui-tokens.js`、`src/render/ui/ui-draw.js`、`src/render/ui/ui-layout.js`、`src/render/result/result.js`、`src/render/shared/palette.js`
 
 ```
-あなたは、モバイルゲームの UI とモーションに詳しいデザイナーです。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/tutorial.js・ui-tokens.js・ui-draw.js・ui-layout.js・result.js・palette.js を先に読んでください。実装（既存ファイルの変更）はしないでください。
+あなたは、モバイルゲームの UI とモーションに詳しいデザイナーです。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/ui/tutorial.js・ui-tokens.js・ui-draw.js・ui-layout.js・result.js・palette.js を先に読んでください。実装（既存ファイルの変更）はしないでください。
 
 【背景】縦画面スマホ向けの白黒の一人称ゲーム（駅の通路。390×844、Canvas 2D）。いまはタップするとすぐラウンド（90 秒）が始まる。開始の前に「3・2・1」の 3 秒カウント画面を入れたい。カウント中は、時間は進まず、操作はできない（背景に通路の最初の場面を静止で薄く見せる）。
 
@@ -413,7 +413,7 @@ AI Studio に投げる。検索は不要。返ってきた HTML を私（Claude�
 AI Studio に投げる。検索は不要。返ってきた HTML を私（Claude）に渡す。
 
 ```
-あなたは、モバイルゲームの演出・カメラワークに詳しいデザイナー兼テクニカルアーティストです。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/result.js・ui-layout-result.js・ui-layout-verdict.js・designate.js・ui-tokens.js・ui-draw.js・people.js・palette.js と、docs/graphics-mock-w1/montage-preview.html（採用済みの福笑い顔の見本）を先に読んでください。実装（既存ファイルの変更）はしないでください。まずブレスト（案出し）をしてください。
+あなたは、モバイルゲームの演出・カメラワークに詳しいデザイナー兼テクニカルアーティストです。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 の src/render/result/result.js・ui-layout-result.js・ui-layout-verdict.js・designate.js・ui-tokens.js・ui-draw.js・people.js・palette.js と、docs/graphics-mock-w1/montage-preview.html（採用済みの福笑い顔の見本）を先に読んでください。実装（既存ファイルの変更）はしないでください。まずブレスト（案出し）をしてください。
 
 【背景】縦画面スマホ向けの白黒の一人称ゲーム（駅の通路。390×844、Canvas 2D）。群衆の中の「ウンコを落とす犯人」を見抜く。残り 15 秒で画面の人をタップして指名し「この人で確定」を押す。判定は時間が 0 になった時点。顔は福笑い方式（輪郭・髪・眉・目・鼻・口・特徴のパーツが順に置かれて完成。表情は neutral/困った/悲しい/驚き/ニヤリ）。いまの結果画面は、判定の文言と、指名した人と本物の犯人の顔を小さく並べる程度。ここに「最後の種明かし画面」を入れたい。
 
@@ -443,7 +443,7 @@ AI Studio に投げる。検索は不要。返ってきた HTML を私（Claude�
 AI Studio に投げる。検索は不要。返ってきた HTML とレビューを私（Claude）に渡す。
 
 ```
-あなたは、モバイルゲームのゲームデザイナー兼 UX レビュアーです（ペース配分・緊張と緩和・オンボーディング・失敗の扱いに詳しい）。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 を読み、実装（既存ファイルの変更）はせず、レビューと提案だけをしてください。必ず読むもの: planning/handoff-w1.md、docs/ideas-w1.md、src/core/ramp.js、src/core/rules.js、src/core/constants.js、src/core/designate.js、src/render/tutorial.js、src/render/hud.js、src/render/result.js、src/render/ui-layout-result.js、src/render/ui-layout-verdict.js、src/render/designate.js、src/render/ui-layout-countdown.js、src/app/main.js、src/app/countdown.js、docs/sa8-screen-structure-w1.md、docs/graphics-mock-w1/reveal-preview.html（案1を採用）。
+あなたは、モバイルゲームのゲームデザイナー兼 UX レビュアーです（ペース配分・緊張と緩和・オンボーディング・失敗の扱いに詳しい）。接続済みの GitHub リポジトリ desirelabo/unc9 の planning/proto/w1 を読み、実装（既存ファイルの変更）はせず、レビューと提案だけをしてください。必ず読むもの: planning/handoff-w1.md、docs/ideas.md、src/core/ramp.js、src/core/rules.js、src/core/constants.js、src/core/designate.js、src/render/ui/tutorial.js、src/render/ui/hud.js、src/render/result/result.js、src/render/ui/ui-layout-result.js、src/render/ui/ui-layout-verdict.js、src/render/designate/designate-view.js、src/render/ui/ui-layout-countdown.js、src/app/main.js、src/app/countdown.js、docs/research-screen-structure.md、docs/graphics-mock-w1/reveal-preview.html（案1を採用）。
 
 【前提】縦画面スマホ向けの白黒の一人称ゲーム「ピント」（駅の通路。390×844、Canvas 2D）。群衆の中の「ウンコを落とす犯人」を見抜く。1 ラウンド 90 秒（調整値 roundSeconds）。プレイヤーは足を動かして（画面をなぞる）、ピント（距離）を合わせ、ウンコを避ける（5 回踏むと失敗）／本物（拾う）を目標数（3 個）集める。ラウンド終盤の 15 秒（designateSeconds）から、人をタップして指名し「この人で確定」（確定後 5 秒だけ取り消せる）。判定は時間 0。ラウンドが進むと難しくなる（ramp.js）。現在の流れは「開始前 3 秒カウント → 最初の 5 秒の操作案内（初回のみか毎回かは実装を確認して）→ プレイ → 指名 → 確定 → 時間 0 → 種明かし（群衆が避けて、指名した人と本物の犯人の顔がズーム。実装中）→ 結果カード → 次ラウンド（取り逃がしなら 1 面からやり直し）」。**いまは全クリがなく、ラウンドは無限に続く**。
 
