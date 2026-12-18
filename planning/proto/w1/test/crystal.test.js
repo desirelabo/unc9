@@ -2,7 +2,7 @@
 // 遠景の本物と擬態の明るさ、チョコの切子面の明暗（どのコマでも 3 段以上）、白黒だけであること、作り置きの上限
 import { describe, expect, it } from 'vitest';
 import { ITEM_KINDS } from '../src/core/constants.js';
-import { createSpriteCache } from '../src/render/sprites.js';
+import { createSpriteCache } from '../src/render/sprites/sprites.js';
 import {
   FRAMES,
   LEVELS,
@@ -12,9 +12,9 @@ import {
   paintCrystal,
   shadesOfFrame,
   stageOfLevel,
-} from '../src/render/crystal.js';
-import { CLOUD_FILL, FLOAT_INK } from '../src/render/item-windows.js';
-import '../src/render/item.js'; // 結晶の絵の登録（作り置きの名前）を読み込む
+} from '../src/render/items/crystal.js';
+import { CLOUD_FILL, FLOAT_INK } from '../src/render/items/item-tells.js';
+import '../src/render/items/item.js'; // 結晶の絵の登録（作り置きの名前）を読み込む
 import { proxyRecorder } from './helpers/fake-ctx.js';
 
 /** 結晶の絵を 1 つ描いたときの記録 */

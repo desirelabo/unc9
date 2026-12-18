@@ -1,6 +1,6 @@
 // 明度の帯（LUMA_BANDS）と色の入れ口（THEME・tone）の性質を確認する。描画は行わない。
 import { describe, expect, it } from 'vitest';
-import { LUMA_BANDS, THEME, tone } from '../src/render/palette.js';
+import { LUMA_BANDS, THEME, tone } from '../src/render/shared/palette.js';
 
 /** 指揮役が決めた 10 系統＋墨の人 crowdInkの帯（organic-materials-w1.md の 2.5 の表に合わせた値。ceiling と sole は表に無く、現行 GRAY を中心に決めた） */
 const EXPECTED = {

@@ -4,12 +4,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { CANCEL_SECONDS, LOCK_BUTTON } from '../src/core/designate.js';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { startRound } from '../src/core/rules.js';
-import { designateLayout } from '../src/render/designate.js';
-import { MONTAGE_CARD, lockCardItems, lockProgress } from '../src/render/montage.js';
-import { reduceMotion, setReduceMotion } from '../src/render/motion-pref.js';
-import { culpritIdOf, faceProgress, resultElapsed, resultFaceItems } from '../src/render/result-faces.js';
-import { resultLayout } from '../src/render/ui-layout.js';
-import { BANNER, MOTION } from '../src/render/ui-tokens.js';
+import { designateLayout } from '../src/render/designate/designate-view.js';
+import { MONTAGE_CARD, lockCardItems, lockProgress } from '../src/render/designate/montage.js';
+import { reduceMotion, setReduceMotion } from '../src/render/shared/motion-pref.js';
+import {
+  culpritIdOf,
+  faceProgress,
+  resultElapsed,
+  resultFaceItems,
+} from '../src/render/result/result-faces.js';
+import { resultLayout } from '../src/render/ui/ui-layout.js';
+import { BANNER, MOTION } from '../src/render/ui/ui-tokens.js';
 
 const T = { ...DEFAULT_TUNABLES, roundSeconds: 90, designateSeconds: 30, stepLimit: 3, crowdCount: 6 };
 const base = startRound(3, T);
@@ -134,8 +139,8 @@ describe('kind は犯人の特定にしか使わない', () => {
   });
   it('顔を作る描画ファイルは kind を読まない（result-faces.js は culpritIdOf の 1 か所だけ）', () => {
     const src = (f) => readFileSync(new URL(`../src/render/${f}`, import.meta.url), 'utf8');
-    expect(src('montage.js')).not.toMatch(/\.kind\b/);
-    expect(src('result-faces.js').match(/\bp\.kind\b/g) ?? []).toHaveLength(1);
+    expect(src('designate/montage.js')).not.toMatch(/\.kind\b/);
+    expect(src('result/result-faces.js').match(/\bp\.kind\b/g) ?? []).toHaveLength(1);
   });
 
   it('経過が無限大（種明かしのあと）なら顔は完成済み（0 に戻らない）', () => {

@@ -4,16 +4,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TUNABLES, SCREEN } from '../src/core/constants.js';
 import { deepFreeze } from '../src/core/state.js';
 import { REVEAL_SECONDS, startRound } from '../src/core/rules.js';
-import { itemSpriteKind } from '../src/render/item.js';
-import { drawResult } from '../src/render/result.js';
-import { drawSprite } from '../src/render/sprites.js';
-import { resultLayout } from '../src/render/ui-layout.js';
-import { TYPE, UI_COLOR, fontOf } from '../src/render/ui-tokens.js';
+import { itemSpriteKind } from '../src/render/items/item.js';
+import { drawResult } from '../src/render/result/result.js';
+import { drawSprite } from '../src/render/sprites/sprites.js';
+import { resultLayout } from '../src/render/ui/ui-layout.js';
+import { TYPE, UI_COLOR, fontOf } from '../src/render/ui/ui-tokens.js';
 import { plainCtx } from './helpers/fake-ctx.js';
 
 // 描画の登録（CSS Paint API）はブラウザ専用なので、テストでは読み込みを空にする
-vi.mock('../src/render/trail.js', () => ({}));
-vi.mock('../src/render/sprites.js', () => ({ drawSprite: vi.fn(), registerPainter: vi.fn() }));
+vi.mock('../src/render/items/culprit-trail-view.js', () => ({}));
+vi.mock('../src/render/sprites/sprites.js', () => ({ drawSprite: vi.fn(), registerPainter: vi.fn() }));
 
 /** 描いた文字（字・色・不透明度つき）と、塗った四角を記録する偽の描画先。実際には描かない */
 function recordingCtx() {

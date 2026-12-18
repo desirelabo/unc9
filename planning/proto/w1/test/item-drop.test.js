@@ -1,14 +1,14 @@
-// 本物のアイテムを人の足元に出す（core/item-drop.js）と、落ちる弧（render/item-arc.js・trail.js）の検査
+// 本物のアイテムを人の足元に出す（core/item-drop.js）と、落ちる弧（render/items/item-arc.js・culprit-trail-view.js）の検査
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TUNABLES, ITEM_KINDS } from '../src/core/constants.js';
 import { DROP_RANGE, dropItem } from '../src/core/item-drop.js';
 import { advance } from '../src/core/sim.js';
 import { createInitialState, createRng } from '../src/core/state.js';
-import * as item from '../src/render/item.js';
-import { DROP_SECONDS, dropOffset } from '../src/render/item-arc.js';
-import { drawTrail } from '../src/render/trail.js';
+import * as item from '../src/render/items/item.js';
+import { DROP_SECONDS, dropOffset } from '../src/render/items/item-arc.js';
+import { drawTrail } from '../src/render/items/culprit-trail-view.js';
 
-vi.mock('../src/render/item.js', async (orig) => ({ ...(await orig()), drawItem: vi.fn() }));
+vi.mock('../src/render/items/item.js', async (orig) => ({ ...(await orig()), drawItem: vi.fn() }));
 
 const P = { z: 10 };
 const person = (id, dz, x = 0, kind = 'crowd') => ({ id, kind, x, z: P.z + dz });

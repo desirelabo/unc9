@@ -1,6 +1,6 @@
 // drawHud の検査：プレイ中だけ新しい UI（hudLayout → drawItems）を描き、結果画面では何も描かない。字は fontOf の形式。
 import { describe, expect, it } from 'vitest';
-import { drawHud } from '../src/render/hud.js';
+import { drawHud } from '../src/render/ui/hud.js';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { deepFreeze } from '../src/core/state.js';
 import { startRound } from '../src/core/rules.js';

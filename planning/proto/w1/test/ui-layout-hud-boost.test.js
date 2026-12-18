@@ -1,8 +1,8 @@
 // 速くなった印（hudLayout の「速い ×1.5」）のテスト：有無・操作域内・トークンのキーのみ
 import { describe, expect, it } from 'vitest';
 import { SCREEN } from '../src/core/constants.js';
-import { hudLayout } from '../src/render/ui-layout.js';
-import { ALPHA, GRID, HUD_COLUMNS, HUD_ZONE, LINE, TYPE, UI_COLOR } from '../src/render/ui-tokens.js';
+import { hudLayout } from '../src/render/ui/ui-layout.js';
+import { ALPHA, GRID, HUD_COLUMNS, HUD_ZONE, LINE, TYPE, UI_COLOR } from '../src/render/ui/ui-tokens.js';
 
 const BASE = Object.freeze({
   round: 3,

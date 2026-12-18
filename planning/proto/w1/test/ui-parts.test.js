@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { SCREEN } from '../src/core/constants.js';
 import { LOCK_BUTTON } from '../src/core/designate.js';
-import { banner, button, ln, rc, scrim, tx } from '../src/render/ui-parts.js';
-import { ALPHA, BANNER, BUTTON, MARGIN, UI_COLOR } from '../src/render/ui-tokens.js';
+import { banner, button, ln, rc, scrim, tx } from '../src/render/ui/ui-parts.js';
+import { ALPHA, BANNER, BUTTON, MARGIN, UI_COLOR } from '../src/render/ui/ui-tokens.js';
 
 /** 相対輝度（WCAG） */
 const lum = (hex) => {

@@ -2,8 +2,8 @@
   "id": "T27",
   "title": "操作域に見抜きゲージを出す",
   "depends": ["T24"],
-  "owns": ["src/render/hud.js", "test/hud.test.js"],
-  "reads": ["src/core/types.js", "src/core/constants.js", "src/render/floor.js", "CONTRACT.md"],
+  "owns": ["src/render/ui/hud.js", "test/hud.test.js"],
+  "reads": ["src/core/types.js", "src/core/constants.js", "src/render/shared/grays.js", "CONTRACT.md"],
   "goal": "いまどれだけ犯人を見抜けているかが、操作域の左側で一目で分かるようにする",
   "steps": [
     "hud.js の左側（「犯人まで あと N秒」「踏める あと N回」の下）に「見抜き」の横棒ゲージを足す。割合 = min(1, player.clue / tunables.clueSeconds)。枠は GRAY の線、中身は塗り。グレースケールのみ",

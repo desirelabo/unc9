@@ -1,5 +1,5 @@
 // 人の大きさ（小・中・大の 3 段）の決め方。seed と id だけで決まる純粋関数で、人の kind（犯人かどうか）は読まない。
-// 描画（render/person-look.js）と指名の当たり判定（designate.js）が同じ大きさを使うように、core に置く。
+// 描画（render/people/person-variant.js）と指名の当たり判定（designate.js）が同じ大きさを使うように、core に置く。
 import { hash01 } from './rand.js';
 
 /** 大きさの倍率（小・中・大）。作り置きの絵は変えず、置くときの拡大率で出す */

@@ -1,7 +1,7 @@
 // 描画リスト（DrawItem）を Canvas に描く drawItems を確かめる。ブラウザは使わず、呼び出しを記録する偽の ctx で見る。
 import { describe, expect, it } from 'vitest';
-import { drawItems } from '../src/render/ui-draw.js';
-import { ALPHA, LINE, UI_COLOR, fontOf } from '../src/render/ui-tokens.js';
+import { drawItems } from '../src/render/ui/ui-draw.js';
+import { ALPHA, LINE, UI_COLOR, fontOf } from '../src/render/ui/ui-tokens.js';
 
 /** 描画の状態（save / restore で戻す対象） */
 const STATE_KEYS = [

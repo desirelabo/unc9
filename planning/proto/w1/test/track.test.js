@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CAMERA, PLATFORM } from '../src/core/constants.js';
 import { project } from '../src/core/perspective.js';
 import { deepFreeze } from '../src/core/state.js';
-import { drawTrackBed, lowered, NEAR_M, RAIL_X, sleeperZs, TRACK_DEPTH } from '../src/render/track.js';
+import { drawTrackBed, lowered, NEAR_M, RAIL_X, sleeperZs, TRACK_DEPTH } from '../src/render/world/track.js';
 
 /** 描画命令を受け取って数える偽の文脈（何でも受け取り、呼ばれた命令を記録する） */
 function countingCtx() {

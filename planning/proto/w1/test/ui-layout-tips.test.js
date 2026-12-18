@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { REVEAL_SECONDS } from '../src/core/rules.js';
 import { THUMB_ZONE_TOP } from '../src/core/constants.js';
-import { tipLayout } from '../src/render/ui-layout-tips.js';
+import { tipLayout } from '../src/render/ui/ui-layout-tips.js';
 
 /** ヒントの文（絵の字 ×1.5 を除く、最後の字） */
 const texts = (t) => [

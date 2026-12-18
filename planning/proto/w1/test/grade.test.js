@@ -1,7 +1,7 @@
 // 全画面の色調合成 drawGrade の性質を、記録用の偽の Canvas コンテキストで確認する
 import { describe, expect, it } from 'vitest';
 import { SCREEN } from '../src/core/constants.js';
-import { drawGrade } from '../src/render/grade.js';
+import { drawGrade } from '../src/render/effects/grade.js';
 
 /** 描画系のメソッド名。これらが呼ばれたかどうかを記録する */
 const DRAW_METHODS = ['fillRect', 'drawImage', 'strokeRect', 'clearRect', 'putImageData', 'fill'];

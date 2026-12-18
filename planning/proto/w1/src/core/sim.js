@@ -10,9 +10,9 @@ import { footDepth, footStep } from './foot.js';
 import { driftX, lateral, wanderX } from './wander.js';
 import { culpritTrail } from './culprit-trail.js';
 import { culpritPace } from './culprit-speed.js';
-import { stepPrints } from './prints.js';
+import { stepPrints } from './player-prints.js';
 import { createRng, crowdX } from './state.js';
-import { crossingPatch } from './crossing.js';
+import { crossingPatch } from './crossers-sim.js';
 import { dropItem } from './item-drop.js';
 /** プレイヤーの前進速度 [m/s]（減速していないときの速さ） */
 const PLAYER_SPEED = 1.0;

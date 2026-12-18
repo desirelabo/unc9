@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { EXPRESSIONS, faceOf } from '../src/core/face.js';
 import { faceItems } from '../src/render/face/face-parts.js';
-import { ALPHA, LINE, UI_COLOR } from '../src/render/ui-tokens.js';
+import { ALPHA, LINE, UI_COLOR } from '../src/render/ui/ui-tokens.js';
 
 const BOX = { x: 20, y: 30, w: 150, h: 180 };
 const NUMS = ['x', 'y', 'w', 'h', 'r', 'x1', 'y1', 'x2', 'y2'];

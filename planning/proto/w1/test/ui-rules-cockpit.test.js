@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { TUNABLE_RANGES } from '../src/core/tunables.js';
 import { createInitialState } from '../src/core/state.js';
-import { buildHudModel } from '../src/render/hud-model.js';
-import { hudLayout } from '../src/render/ui-layout.js';
-import { HUD_HINT, HUD_ZONE, TYPE } from '../src/render/ui-tokens.js';
+import { buildHudModel } from '../src/render/ui/hud-model.js';
+import { hudLayout } from '../src/render/ui/ui-layout.js';
+import { HUD_HINT, HUD_ZONE, TYPE } from '../src/render/ui/ui-tokens.js';
 
 const BASE = buildHudModel(createInitialState(1, DEFAULT_TUNABLES), DEFAULT_TUNABLES);
 const texts = (list) => list.filter((it) => it.kind === 'text');

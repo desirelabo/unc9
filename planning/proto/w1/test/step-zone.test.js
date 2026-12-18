@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FOOTPRINT } from '../src/core/constants.js';
 import { footDepth } from '../src/core/foot.js';
 import { project } from '../src/core/perspective.js';
-import { drawStepZone, stepZoneCorners } from '../src/render/step-zone.js';
+import { drawStepZone, stepZoneCorners } from '../src/render/player/step-zone.js';
 import { proxyRecorder } from './helpers/fake-ctx.js';
 
 describe('step-zone.js（踏む範囲の輪郭）', () => {

@@ -2,11 +2,11 @@
   "id": "T39",
   "title": "人に接地影と上からの光の陰影を足す",
   "depends": ["T34", "T10", "T17", "T2"],
-  "owns": ["src/render/people.js"],
+  "owns": ["src/render/people/people.js"],
   "reads": [
-    "src/render/sprites.js",
+    "src/render/sprites/sprites.js",
     "src/core/constants.js",
-    "src/render/floor.js",
+    "src/render/shared/grays.js",
     "../../graphics-highend-w1.md"
   ],
   "goal": "人が床に立っている感じと、天井照明に照らされた立体感を出す",

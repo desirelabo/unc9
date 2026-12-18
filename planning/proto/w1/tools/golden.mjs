@@ -8,7 +8,7 @@
 //   - seed は 1（?seed=1）。既定の調整値（?t= は付けない）。DPR 1、#frame（390×844）だけを撮る
 //   - 時刻：ページの performance.now と requestAnimationFrame を仮想時計に差し替える（読み込みより前に差し込む）。
 //     1 フレーム = 1/60 秒で 60 フレーム進めてから撮る（state.time = 1.0 s）。実時間には依存しない
-//   - 乱数：Math.random を固定の seed の乱数に差し替える（render/post.js の粒状感が使う）。状態の乱数は seed で固定済み
+//   - 乱数：Math.random を固定の seed の乱数に差し替える（render/effects/post.js の粒状感が使う）。状態の乱数は seed で固定済み
 //   - 焦点：既定の 8m（src/core/state.js の INITIAL_FOCUS）から、canvas に送る合成の wheel イベントで合わせる。
 //     ぼかしと同じ式（src/input/gestures.js の 140px＝e 倍）で deltaY を求め、合わせた後に焦点を読み直して確かめる
 //   - 3 枚：人に焦点 2m ／ 奥にぼけ 8m（焦点 8m のまま）／ 足跡が見える 1.5m

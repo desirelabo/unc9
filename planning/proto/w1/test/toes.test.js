@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMERA, FOOT, FOOTPRINT, SCREEN } from '../src/core/constants.js';
 import { project } from '../src/core/perspective.js';
-import { footSpot, shoePoses, stepSwing } from '../src/render/toes.js';
+import { footSpot, shoePoses, stepSwing } from '../src/render/player/toes.js';
 
 /** 足の点の位置の確認用（歩いていない状態の既定値） */
 const player = (footOffset = 0, z = 0) => ({ footOffset, z });

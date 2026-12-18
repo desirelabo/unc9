@@ -2,7 +2,7 @@ import { CAMERA } from '../src/core/constants.js';
 // 立った壁の帯（wallItems）の性質を確認する。描画（draw）は呼ばず、数と dz だけを見る。
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
-import { wallItems } from '../src/render/walls.js';
+import { wallItems } from '../src/render/world/walls.js';
 
 /** 目の前 0.5m〜40m を 0.5m 刻みに分けた帯の数（walls.js の定義どおり） */
 const BANDS = 79;

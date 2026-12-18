@@ -25,8 +25,8 @@
   ],
   "owns": [
     "src/core/sim.js",
-    "src/render/toes.js",
-    "src/render/step-zone.js",
+    "src/render/player/toes.js",
+    "src/render/player/step-zone.js",
     "tools/tune-bot.mjs",
     "test/sim.test.js",
     "test/toes.test.js",
@@ -41,7 +41,7 @@
     "src/core/foot.js",
     "src/core/perspective.js",
     "src/core/course.js",
-    "src/render/fx.js",
+    "src/render/effects/fx.js",
     "CONTRACT.md"
   ],
   "goal": "ユーザーの指摘『靴の位置が浮いて見える』『判定エリアが感覚と一致していない』を直す。床の物が靴のつま先に触れた瞬間に拾う（踏む）。靴が床に貼りついて見える",

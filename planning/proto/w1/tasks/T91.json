@@ -2,11 +2,17 @@
   "id": "T91",
   "title": "手前の大きな人の絵に上限を設け、速さの低下（9fps）を直す",
   "depends": ["T69", "T79", "T81", "T87", "T90"],
-  "owns": ["src/render/sprites.js", "test/sprites.test.js"],
-  "reads": ["src/render/people.js", "src/core/focus.js", "tools/fps.mjs", "tools/shot.mjs", "CONTRACT.md"],
+  "owns": ["src/render/sprites/sprites.js", "test/sprites.test.js"],
+  "reads": [
+    "src/render/people/people.js",
+    "src/core/focus.js",
+    "tools/fps.mjs",
+    "tools/shot.mjs",
+    "CONTRACT.md"
+  ],
   "goal": "CPU 4 倍・DPR 2 の fps が約 11 に落ちている（以前は約 28）。原因は、手前を歩く遅い人（crowdNear）が画面いっぱいに大きく映り、その大きさのぼかした絵（OffscreenCanvas）を作って描いているため（t=crowdNear:0 で 22fps）。大きな絵の作り置きに上限を設け、上限より大きい人は縮めた絵を引き伸ばして置く（大きい人はもともと強くぼけるので見た目はほぼ同じ）。目標：同じ条件で fps が 20 以上、見た目はほぼ変わらない",
   "steps": [
-    "背景：src/render/sprites.js の frameOf と createSpriteCache。実画素の大きさ real = size × dpr を bucketOf で 4px 刻みに丸め、その大きさで絵（キャンバス）を作り置きする。人の絵は高さが画面いっぱいになると数百〜千 px を超え、ぼかしの px も大きいので作るのも描くのも重い。最初に変更前の fps を `node tools/fps.mjs --runs 3 --sec 3` で測り、報告に書く（約 11 のはず）。",
+    "背景：src/render/sprites/sprites.js の frameOf と createSpriteCache。実画素の大きさ real = size × dpr を bucketOf で 4px 刻みに丸め、その大きさで絵（キャンバス）を作り置きする。人の絵は高さが画面いっぱいになると数百〜千 px を超え、ぼかしの px も大きいので作るのも描くのも重い。最初に変更前の fps を `node tools/fps.mjs --runs 3 --sec 3` で測り、報告に書く（約 11 のはず）。",
     "実装：sprites.js に定数 MAX_BUCKET = 256（実画素の上限）を足す。frameOf で bucket = bucketOf(min(real, MAX_BUCKET)) とし、拡大率 f = real / bucket / dpr（これで上限を超える絵は引き伸ばされる）。ぼかし px は、引き伸ばし後に元と同じ見た目になるよう px = round(blur / (real / bucket)) に直す（real <= MAX_BUCKET のときは従来と完全に同じ値になること）。drawSprite・drawSpriteSlice・sliceRows はいずれも frameOf を使っているので、3 つの結果が互いにずれないこと（同じ fr を使うこと）。",
     "注意：bucket が小さくなる分、layoutOf（ぼかしの余白 pad など）の計算は bucket とそのぼかし px で行う。作り置きのキー（kind|bucket|px|tint）の仕組みと LIMIT 300 は変えない。size が MAX_BUCKET 以下の絵（結晶・靴・小さな人）は、これまでと同じ画素になること（変更前後で bucket・px・f が一致するテストを書く）。",
     "テスト（test/sprites.test.js に追加。1 件 1 秒以内。ブラウザなし）：(a) real が 100・256 のとき bucket・px・f が変更前と同じ（real 100 → bucket 100・f 1。blur 4 → px 4）。(b) real 1024・blur 12 のとき bucket 256、f = 4、px = 3。(c) drawSprite と drawSpriteSlice と sliceRows が、real 1024 で同じ bucket・px のキャッシュキーを使う（キャッシュの size() が増えるのは 1 回だけ）。(d) real が 256 を超えて増えても、キャッシュに作られるキャンバスの幅・高さが一定以下（上限 256 から決まる値）。テスト用のキャンバスは createSpriteCache の makeCanvas に偽物を渡す。",

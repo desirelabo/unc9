@@ -10,7 +10,12 @@
     "test/pick.test.js",
     "test/gestures.test.js"
   ],
-  "reads": ["src/core/update.js", "src/core/constants.js", "src/render/floor.js", "src/render/people.js"],
+  "reads": [
+    "src/core/update.js",
+    "src/core/constants.js",
+    "src/render/shared/grays.js",
+    "src/render/people/people.js"
+  ],
   "goal": "左右スワイプ（と矢印キー）で半歩横へよけられるようにし、自分の進路にかかる跡を避けられるようにする",
   "steps": [
     "Action { type: 'sidestep', dir: -1 | 1 } と player.targetX、update.js での目標位置の決定（範囲 SIDESTEP.minX〜maxX）は指揮役が用意済み。形を変えない",

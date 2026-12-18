@@ -14,25 +14,25 @@
 
 ## 担当ごとの関数
 
-| ファイル                     | 関数                                                                                                        | 担当 |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------- | ---- |
-| `src/app/loop.js`            | `startLoop({ step(dt), render() }) → { stop() }`                                                            | T1   |
-| `src/render/scene.js`        | `drawScene(ctx, state, tunables) → void`                                                                    | T2   |
-| `src/core/focus.js`          | `blurForDepth(depth, focus, strength) → number`（px, 0〜12）                                                | T3   |
-| `src/input/gestures.js`      | `attachGestures(canvas, dispatch, getState) → detach()`                                                     | T4   |
-| `src/core/sim.js`            | `advance(state, dt, tunables) → WorldState`                                                                 | T5   |
-| `src/core/rules.js`          | `applyRuleAction(state, action, tunables) → WorldState`、`evaluateRound(state, tunables) → WorldState`      | T6   |
-| `src/render/result.js`       | `drawResult(ctx, state, tunables?, nowMs?) → void`                                                          | T6   |
-| `src/debug/panel.js`         | `createDebugPanel(container, initial, onChange) → detach()`                                                 | T7   |
-| `src/core/course.js`         | `toWorld(course, s, x) → { X, Y }`、`toCamera(course, eye, s, x) → { x, dz }`、`headingAt(course, s) → rad` | C1   |
-| `src/core/course-gen.js`     | `generateCourse(seed, curviness) → Course`（まっすぐなホームと、90°・45° で折れる連絡通路）                 | C2   |
-| `src/render/course-floor.js` | `drawCourseFloor(ctx, state, blurStrength?) → void`（床・ホーム端・壁・天井照明）                           | C3   |
-| `src/render/post.js`         | `drawPost(ctx, time) → void`（周辺減光・粒状感）                                                            | G3   |
-| `tools/tune-lib.mjs`         | `runEpisode(tunables, seed, dt, player?) → metrics`、`scoreOf(metrics, targets) → number`                   | T9   |
-| `src/audio/cues.js`          | `cuesFor(prev, next, tunables) → Cue[]`（前と今の状態の差から鳴らす出来事。純粋関数）                       | T53  |
-| `src/audio/synth.js`         | `renderPatch(patch, sampleRate, seed) → Float32Array`（音色の数値表 `PATCHES` から波形。純粋関数）          | T54  |
-| `src/audio/mix.js`           | `mixFor(state, tunables) → Mix`（焦点に連動する 3 帯のローパスなど、続けて変わる値。純粋関数）              | T55  |
-| `src/audio/index.js`         | `createAudio(makeContext?) → { unlock(), setHidden(h), update(state, tunables) }`（音の入口）               | T56  |
+| ファイル                           | 関数                                                                                                        | 担当 |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---- |
+| `src/app/loop.js`                  | `startLoop({ step(dt), render() }) → { stop() }`                                                            | T1   |
+| `src/render/scene.js`              | `drawScene(ctx, state, tunables) → void`                                                                    | T2   |
+| `src/core/focus.js`                | `blurForDepth(depth, focus, strength) → number`（px, 0〜12）                                                | T3   |
+| `src/input/gestures.js`            | `attachGestures(canvas, dispatch, getState) → detach()`                                                     | T4   |
+| `src/core/sim.js`                  | `advance(state, dt, tunables) → WorldState`                                                                 | T5   |
+| `src/core/rules.js`                | `applyRuleAction(state, action, tunables) → WorldState`、`evaluateRound(state, tunables) → WorldState`      | T6   |
+| `src/render/result/result.js`      | `drawResult(ctx, state, tunables?, nowMs?) → void`                                                          | T6   |
+| `src/debug/panel.js`               | `createDebugPanel(container, initial, onChange) → detach()`                                                 | T7   |
+| `src/core/course.js`               | `toWorld(course, s, x) → { X, Y }`、`toCamera(course, eye, s, x) → { x, dz }`、`headingAt(course, s) → rad` | C1   |
+| `src/core/course-gen.js`           | `generateCourse(seed, curviness) → Course`（まっすぐなホームと、90°・45° で折れる連絡通路）                 | C2   |
+| `src/render/world/course-floor.js` | `drawCourseFloor(ctx, state, blurStrength?) → void`（床・ホーム端・壁・天井照明）                           | C3   |
+| `src/render/effects/post.js`       | `drawPost(ctx, time) → void`（周辺減光・粒状感）                                                            | G3   |
+| `tools/tune-lib.mjs`               | `runEpisode(tunables, seed, dt, player?) → metrics`、`scoreOf(metrics, targets) → number`                   | T9   |
+| `src/audio/cues.js`                | `cuesFor(prev, next, tunables) → Cue[]`（前と今の状態の差から鳴らす出来事。純粋関数）                       | T53  |
+| `src/audio/synth.js`               | `renderPatch(patch, sampleRate, seed) → Float32Array`（音色の数値表 `PATCHES` から波形。純粋関数）          | T54  |
+| `src/audio/mix.js`                 | `mixFor(state, tunables) → Mix`（焦点に連動する 3 帯のローパスなど、続けて変わる値。純粋関数）              | T55  |
+| `src/audio/index.js`               | `createAudio(makeContext?) → { unlock(), setHidden(h), update(state, tunables) }`（音の入口）               | T56  |
 
 ## 調整値（指揮役が管理）
 
@@ -65,4 +65,4 @@
 - core の関数は引数の状態を書き換えず、新しい状態を返す。
 - render / input は状態を読むだけ。
 - 犯人と群衆は描画で区別しない（`kind` は判定にだけ使う）。
-- 色は白黒のみ（`src/render/floor.js` の `GRAY` を使う）。
+- 色は白黒のみ（`src/render/shared/grays.js` の `GRAY` を使う）。

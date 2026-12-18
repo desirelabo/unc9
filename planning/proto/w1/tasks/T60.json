@@ -7,9 +7,9 @@
     "test/gestures.test.js",
     "src/core/rules.js",
     "test/rules.test.js",
-    "src/render/hud.js",
+    "src/render/ui/hud.js",
     "test/hud.test.js",
-    "src/render/result.js",
+    "src/render/result/result.js",
     "test/result.test.js"
   ],
   "reads": ["src/core/types.js", "src/app/main.js", "index.html", "../../screen-review-w1.md"],

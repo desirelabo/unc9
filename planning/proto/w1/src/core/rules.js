@@ -7,7 +7,7 @@ import { isJudgeTime, isSpotted } from './designate.js';
 import { carryOver, decideRound } from './progress.js';
 import { createInitialState } from './state.js';
 
-/** 種明かし（render/reveal-camera.js の T.end）の長さ [s]。結果が出てから結果カードが出るまで。core は render を読めないので値を写し、test/rules.test.js が一致を確かめる */
+/** 種明かし（render/result/reveal-camera.js の T.end）の長さ [s]。結果が出てから結果カードが出るまで。core は render を読めないので値を写し、test/rules.test.js が一致を確かめる */
 export const REVEAL_SECONDS = 7.4;
 /** 結果カードが出てから、やり直しを受け付けるまでの時間 [s]（結果画面の誤タップ防止） */
 const CARD_LOCK = 0.5;

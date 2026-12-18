@@ -3,16 +3,16 @@
   "title": "人の体がゼリーのようにぬめっと揺れる（ゆっくりの波で、体の上下の段を少しずつずらして描く）",
   "depends": ["T2", "T10", "T17", "T34", "T39", "T44", "T51", "T68"],
   "owns": [
-    "src/render/people.js",
-    "src/render/person-pose.js",
+    "src/render/people/people.js",
+    "src/render/people/person-pose.js",
     "test/people.test.js",
     "test/person-pose.test.js",
-    "src/render/sprites.js",
+    "src/render/sprites/sprites.js",
     "test/sprites.test.js"
   ],
   "reads": [
     "../../wobble-w1.md",
-    "src/render/sprites.js",
+    "src/render/sprites/sprites.js",
     "src/core/body.js",
     "src/core/constants.js",
     "CONTRACT.md"

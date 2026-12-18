@@ -2,7 +2,7 @@
   "id": "T50",
   "title": "HUD と結果画面に点数と減速中の表示を出す",
   "depends": ["T27", "T28"],
-  "owns": ["src/render/hud.js", "src/render/result.js", "test/hud.test.js", "test/result.test.js"],
+  "owns": ["src/render/ui/hud.js", "src/render/result/result.js", "test/hud.test.js", "test/result.test.js"],
   "reads": ["src/core/types.js", "src/core/constants.js", "../../mimic-items-w1.md"],
   "goal": "プレイ中は点数と減速中の細い線、結果画面では点数を白黒で表示する",
   "steps": [

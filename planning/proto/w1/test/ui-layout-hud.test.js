@@ -1,8 +1,8 @@
 // hudLayout（プレイ中の操作域の配置計算）のテスト（AIS-6 / U4）
 import { describe, expect, it } from 'vitest';
 import { BRAKE, SCREEN } from '../src/core/constants.js';
-import { hudLayout } from '../src/render/ui-layout.js';
-import { ALPHA, HUD_ZONE, LINE, TYPE, UI_COLOR } from '../src/render/ui-tokens.js';
+import { hudLayout } from '../src/render/ui/ui-layout.js';
+import { ALPHA, HUD_ZONE, LINE, TYPE, UI_COLOR } from '../src/render/ui/ui-tokens.js';
 
 const BASE = Object.freeze({
   round: 3,

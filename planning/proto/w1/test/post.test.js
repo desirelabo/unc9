@@ -87,7 +87,7 @@ async function setup(scale = 1.6) {
   vi.resetModules();
   const log = [];
   installFakeDocument(log);
-  const mod = await import('../src/render/post.js');
+  const mod = await import('../src/render/effects/post.js');
   const screen = makeCtx(log, 'screen');
   screen.setTransform(scale, 0, 0, scale, 0, 0);
   return { log, screen, drawPost: mod.drawPost };
@@ -106,7 +106,7 @@ describe('drawPost（周辺減光・粒状感）', () => {
   it('document が無くても import でエラーにならない', async () => {
     vi.resetModules();
     delete globalThis.document;
-    const mod = await import('../src/render/post.js');
+    const mod = await import('../src/render/effects/post.js');
     expect(typeof mod.drawPost).toBe('function');
   });
 

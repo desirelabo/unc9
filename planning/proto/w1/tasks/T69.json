@@ -2,8 +2,8 @@
   "id": "T69",
   "title": "仕上げの重ね（周辺減光＋粒状感）を、実画素の大きさの作り置き 1 枚を毎フレーム 1 回重ねる方式にして軽くする",
   "depends": ["T68", "T38"],
-  "owns": ["src/render/post.js", "test/post.test.js"],
-  "reads": ["src/core/constants.js", "src/app/main.js", "src/render/sprites.js", "CONTRACT.md"],
+  "owns": ["src/render/effects/post.js", "test/post.test.js"],
+  "reads": ["src/core/constants.js", "src/app/main.js", "src/render/sprites/sprites.js", "CONTRACT.md"],
   "goal": "CPU を 4 倍遅くした条件（DPR 2）で、今の約 22fps を 35fps 以上にする。見た目（四隅の減光の濃さ、粒の細かさと不透明度 0.05〜0.07、12fps で 4 枚を切り替える）はほぼ変えない",
   "steps": [
     "背景：指揮役の計測で、毎フレームの drawPost が重さの半分以上を占めていた。原因は 2 つ。(1) 390×633 の減光の絵を、実画素（例 624×1013）へ拡大して描いている。(2) 粒状感を createPattern ＋ 画面全体の fillRect（globalAlpha つき）で毎フレーム塗っている。試算で、実画素の大きさの絵 1 枚を拡大なしで 1 回描くだけにすると約 43fps になった。",

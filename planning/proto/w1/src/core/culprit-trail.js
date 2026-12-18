@@ -1,6 +1,6 @@
 // 犯人の跡を作る（歩いた距離ごとに 1 歩ぶん。形はウンコか、ウンコを踏んだ足跡）。純粋関数。
 // 犯人が立ち止まれば跡は増えず、歩いた分だけ増える（歩幅は調整値 printStride）。
-import { printsBetween } from './footprints.js';
+import { printsBetween } from './culprit-trail-steps.js';
 import { mimicKindOf } from './state.js';
 
 /**

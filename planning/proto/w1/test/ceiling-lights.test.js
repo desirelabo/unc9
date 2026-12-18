@@ -1,6 +1,6 @@
 // 天井の照明の位置（素数の差の間隔）を確認する。位置は純粋関数なので、描画なしで検査する。
 import { describe, expect, it } from 'vitest';
-import { lightPositions, REFLECT } from '../src/render/ceiling-lights.js';
+import { lightPositions, REFLECT } from '../src/render/world/ceiling-lights.js';
 
 describe('天井の照明の位置（素数の差の間隔）', () => {
   it('(a) 0〜30m に 11 個あり、位置は 0,1,3,5,9,11,15,17,21,27,29', () => {

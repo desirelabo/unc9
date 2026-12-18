@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { deepFreeze } from '../src/core/state.js';
 import { startRound } from '../src/core/rules.js';
-import { drawTutorial } from '../src/render/tutorial.js';
-import { ALPHA, TYPE, fontOf } from '../src/render/ui-tokens.js';
+import { drawTutorial } from '../src/render/ui/tutorial.js';
+import { ALPHA, TYPE, fontOf } from '../src/render/ui/ui-tokens.js';
 import { plainCtx } from './helpers/fake-ctx.js';
 
 /** 描いた文字（字・不透明度つき）と、描いた回数を記録する偽の描画先。実際には描かない */

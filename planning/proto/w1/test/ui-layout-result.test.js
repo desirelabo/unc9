@@ -1,8 +1,8 @@
 // resultLayout（結果画面）と introLayout（最初の 5 秒の操作案内）のテスト（AIS-6 / U4）
 import { describe, expect, it } from 'vitest';
 import { SCREEN } from '../src/core/constants.js';
-import { introLayout, resultLayout } from '../src/render/ui-layout.js';
-import { ALPHA, LINE, TYPE, UI_COLOR } from '../src/render/ui-tokens.js';
+import { introLayout, resultLayout } from '../src/render/ui/ui-layout.js';
+import { ALPHA, LINE, TYPE, UI_COLOR } from '../src/render/ui/ui-tokens.js';
 
 const BASE = Object.freeze({
   reason: 'spotted',

@@ -1,6 +1,6 @@
-// 横道の口（src/render/side-opening.js）の単体テスト。
+// 横道の口（src/render/world/side-opening.js）の単体テスト。
 import { describe, expect, it } from 'vitest';
-import { openingVisible, sideOpeningShapes } from '../src/render/side-opening.js';
+import { openingVisible, sideOpeningShapes } from '../src/render/world/side-opening.js';
 
 /** 手計算しやすい線形投影（仕様 (a) の例と同じ式） */
 const linearProject = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => ({

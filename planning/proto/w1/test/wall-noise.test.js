@@ -1,6 +1,6 @@
 // 壁の素数ノイズ模様（wall-noise.js）の性質を確かめる。描画は偽の canvas で行い、実際の画面は使わない。
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { noiseAlpha, noiseTile, noiseVisibleAlpha, ulamTile } from '../src/render/wall-noise.js';
+import { noiseAlpha, noiseTile, noiseVisibleAlpha, ulamTile } from '../src/render/world/wall-noise.js';
 
 /** 1 から 225 までの素数（テストの中だけで求める。実装とは別に数える） */
 function primesUpTo(n) {

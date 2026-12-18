@@ -1,9 +1,9 @@
 // カウントダウン（ui-layout-countdown.js）：各秒の文言・決定論・範囲外入力・コントラスト・動き・ctx への描画
 import { describe, expect, it, vi } from 'vitest';
 import { SCREEN } from '../src/core/constants.js';
-import { drawItems } from '../src/render/ui-draw.js';
-import { countdownLayout } from '../src/render/ui-layout-countdown.js';
-import { ALPHA, MOTION, TYPE, UI_COLOR } from '../src/render/ui-tokens.js';
+import { drawItems } from '../src/render/ui/ui-draw.js';
+import { countdownLayout } from '../src/render/ui/ui-layout-countdown.js';
+import { ALPHA, MOTION, TYPE, UI_COLOR } from '../src/render/ui/ui-tokens.js';
 
 const nums = (list) => list.flatMap((i) => Object.values(i)).filter((v) => typeof v === 'number');
 const colors = (list) => list.flatMap((i) => [i.fill, i.stroke, i.color]).filter(Boolean);

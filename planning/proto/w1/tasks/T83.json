@@ -3,8 +3,8 @@
   "title": "ホームの線路側を暗い溝にし、レールと枕木を描く",
   "depends": ["T32", "T40", "T43", "T76", "T77"],
   "owns": [
-    "src/render/course-floor.js",
-    "src/render/track.js",
+    "src/render/world/course-floor.js",
+    "src/render/world/track.js",
     "test/track.test.js",
     "test/course-floor.test.js"
   ],
@@ -12,16 +12,16 @@
     "src/core/perspective.js",
     "src/core/course.js",
     "src/core/constants.js",
-    "src/render/floor.js",
-    "src/render/walls.js",
-    "src/render/ceiling-lights.js",
+    "src/render/shared/grays.js",
+    "src/render/world/walls.js",
+    "src/render/world/ceiling-lights.js",
     "CONTRACT.md"
   ],
   "goal": "ユーザーの依頼『ホームの線路部分は暗くして線路を描いて』。ホームの左側（線路側）が、一段低い暗い溝に見え、そこに 2 本のレールと枕木が奥へ続く。ホームの端の縁（段差の側面）も見える",
   "steps": [
-    "背景：今は線路側（x が PLATFORM.trackEdgeX より左、TRACK_FAR_X まで）を、床と同じ高さの面として GRAY.track（指揮役が floor.js で #3a3a3a に暗くし済み）で塗っているだけ。区間の種類が platform のところだけが対象（corridor は壁なので線路は無い）。実在の鉄道会社のデザインは使わない。",
-    "一段低い面の投影：床の面は project(x, dz) で、目の高さを EYE_H = 1.6m とみなすと、床より h m 低い面の点は sy' = CAMERA.horizonY + (sy − CAMERA.horizonY) × (1 + h / EYE_H)（sx と scale はそのまま）。src/render/track.js に純粋関数 lowered(p, h) を作り、溝の底は h = TRACK_DEPTH = 1.1m とする（定数に理由のコメント）。",
-    "描くもの（src/render/track.js を新しく作り、course-floor.js の床を塗る処理から platform の区間ごとに呼ぶ。曲がりは無いが、点は toCamera(course, eye, s, x) で出す。区切りは walls.js の cutsFrom と同じ区切りを使ってよい）：(1) 溝の底：x = TRACK_FAR_X〜trackEdgeX の帯を lowered で投影して GRAY.track で塗る。(2) ホーム端の側面：ホームの縁の線（床の高さ、x = trackEdgeX）と、その真下の溝の底の線のあいだを、#555555 で塗る（段差の側面）。縁の上に明るい線（#c8c8c8、太さ 2px）を引く。(3) 枕木：s が 0.6m おきに、レールの外側 0.3m まで伸びる横長の四角（奥行き 0.2m）を #4a4a4a で、溝の底の面に描く（目の前 25m まで）。(4) レール：x = trackEdgeX − 1.2 と trackEdgeX − 1.2 − 1.067 の 2 本を、溝の底の面に、奥へ続く線として描く。色 #9a9a9a、上面の光 #d0d0d0 の細い線を重ねる。太さは 0.07m × CAMERA.lateralScale × scale（1px 以上）。奥から手前へ順に描く。",
+    "背景：今は線路側（x が PLATFORM.trackEdgeX より左、TRACK_FAR_X まで）を、床と同じ高さの面として GRAY.track（指揮役が grays.js で #3a3a3a に暗くし済み）で塗っているだけ。区間の種類が platform のところだけが対象（corridor は壁なので線路は無い）。実在の鉄道会社のデザインは使わない。",
+    "一段低い面の投影：床の面は project(x, dz) で、目の高さを EYE_H = 1.6m とみなすと、床より h m 低い面の点は sy' = CAMERA.horizonY + (sy − CAMERA.horizonY) × (1 + h / EYE_H)（sx と scale はそのまま）。src/render/world/track.js に純粋関数 lowered(p, h) を作り、溝の底は h = TRACK_DEPTH = 1.1m とする（定数に理由のコメント）。",
+    "描くもの（src/render/world/track.js を新しく作り、course-floor.js の床を塗る処理から platform の区間ごとに呼ぶ。曲がりは無いが、点は toCamera(course, eye, s, x) で出す。区切りは walls.js の cutsFrom と同じ区切りを使ってよい）：(1) 溝の底：x = TRACK_FAR_X〜trackEdgeX の帯を lowered で投影して GRAY.track で塗る。(2) ホーム端の側面：ホームの縁の線（床の高さ、x = trackEdgeX）と、その真下の溝の底の線のあいだを、#555555 で塗る（段差の側面）。縁の上に明るい線（#c8c8c8、太さ 2px）を引く。(3) 枕木：s が 0.6m おきに、レールの外側 0.3m まで伸びる横長の四角（奥行き 0.2m）を #4a4a4a で、溝の底の面に描く（目の前 25m まで）。(4) レール：x = trackEdgeX − 1.2 と trackEdgeX − 1.2 − 1.067 の 2 本を、溝の底の面に、奥へ続く線として描く。色 #9a9a9a、上面の光 #d0d0d0 の細い線を重ねる。太さは 0.07m × CAMERA.lateralScale × scale（1px 以上）。奥から手前へ順に描く。",
     "重なりの順：溝と側面とレールは、床（ホームの面）より先に描き、ホームの床がそれを上から覆う形にする。ホームの床の線路側の縁がそのまま段差の上端になる。床の物・人・壁より前に描く（今の床と同じ順）。",
     "course-floor.js は 220 行以内に収める（増える処理は track.js に置く）。",
     "テスト（test/track.test.js）：(a) lowered は h=0 で元の点と同じ、h>0 で sy が地平線から遠ざかる（下へ）。(b) 枕木の位置が 0.6m おきで、目の前 25m まで。(c) レールの 2 本の x の差が 1.067m。(d) corridor の区間では何も描かない（偽の ctx に記録が無い）。(e) 状態を凍結しても例外が出ない。",

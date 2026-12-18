@@ -1,9 +1,9 @@
-// 人の描画項目（src/render/people.js）：群衆と犯人は同じ規則・描画できる・数が合う
+// 人の描画項目（src/render/people/people.js）：群衆と犯人は同じ規則・描画できる・数が合う
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { startRound } from '../src/core/rules.js';
-import { peopleItems } from '../src/render/people.js';
-import { JELLY_BANDS, poseOf } from '../src/render/person-pose.js';
+import { peopleItems } from '../src/render/people/people.js';
+import { JELLY_BANDS, poseOf } from '../src/render/people/person-pose.js';
 import { silentCtx } from './helpers/fake-ctx.js';
 
 /** 絵を作るための偽の OffscreenCanvas（命令は捨てる） */

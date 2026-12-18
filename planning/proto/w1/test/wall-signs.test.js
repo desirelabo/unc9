@@ -1,7 +1,7 @@
 // 通路の壁の案内板（素数の紋章・星形 {p/q}）の性質を確認する。描画（draw）は呼ばず、星の頂点と板の位置だけを見る。
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from '../src/core/state.js';
-import { signItems, starFor, starPoints } from '../src/render/wall-signs.js';
+import { signItems, starFor, starPoints } from '../src/render/world/wall-signs.js';
 
 /** 直線のホーム（区間が空。既定の STRAIGHT_COURSE と同じ） */
 const STRAIGHT = { segments: [] };

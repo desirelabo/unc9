@@ -11,6 +11,6 @@
     "tools/verify-quiet.mjs"
   ],
   "project": ["src/**/*.js", "tools/**/*.mjs", "test/**/*.js"],
-  "ignore": ["src/render/palette.js", "src/render/grade.js"],
+  "ignore": ["src/render/shared/palette.js", "src/render/effects/grade.js"],
   "ignoreDependencies": ["playwright"]
 }

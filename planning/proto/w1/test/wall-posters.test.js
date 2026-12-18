@@ -2,9 +2,9 @@
 // 紙は実際の Canvas ではなく、呼んだ描画命令を記録するだけの代わりの ctx と canvas に描かせる（Node で動かすため）。
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
-import { signItems } from '../src/render/wall-signs.js';
-import { posterItems, posterKindAt } from '../src/render/wall-posters.js';
-import { wallItems } from '../src/render/walls.js';
+import { signItems } from '../src/render/world/wall-signs.js';
+import { posterItems, posterKindAt } from '../src/render/world/wall-posters.js';
+import { wallItems } from '../src/render/world/walls.js';
 
 /** 全体が通路（両側が壁）の直線 */
 const CORRIDOR_ONLY = { segments: [{ kind: 'straight', length: 100, zone: 'corridor' }] };
@@ -120,7 +120,7 @@ describe('posterItems の位置（右の壁・ホームと通路・目の前 2�
 describe('紙の作り置き（同じ種類・字形は一度だけ描く）', () => {
   it('同じ種類と字形の紙は、呼ぶたびに作り直さない（canvas は 300×450 で 1 回だけ作る）', async () => {
     vi.resetModules();
-    const fresh = await import('../src/render/wall-posters.js');
+    const fresh = await import('../src/render/world/wall-posters.js');
     const make = vi.fn(() => fakeCanvas());
     const first = fresh.paperFor('C', 1, make);
     const again = fresh.paperFor('C', 1, make);
@@ -132,7 +132,7 @@ describe('紙の作り置き（同じ種類・字形は一度だけ描く）', (
 
   it('同じ状態でポスターを 2 回描いても、紙の canvas は増えない', async () => {
     vi.resetModules();
-    const fresh = await import('../src/render/wall-posters.js');
+    const fresh = await import('../src/render/world/wall-posters.js');
     const { createElement } = stubDocument();
     const state = stateAt(CORRIDOR_ONLY, 0.5);
     const drawAll = () => fresh.posterItems(state).forEach((it) => it.draw(fakeContext().ctx));

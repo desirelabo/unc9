@@ -1,12 +1,12 @@
 // 画面の重ね順を 1 か所にまとめる（main.js はここを呼ぶだけ）。結果の間は、scene の代わりに reveal.js の drawReveal を呼ぶ。scene・post の上に、fx → 案内 → 指名 → HUD → 結果 → カウントの順。
-import { drawFx } from './fx.js';
-import { drawTutorial } from './tutorial.js';
-import { drawDesignate } from './designate.js';
-import { drawHud } from './hud.js';
-import { drawResult } from './result.js';
-import { revealActive, revealPlan } from './reveal.js';
-import { drawItems } from './ui-draw.js';
-import { countdownLayout } from './ui-layout-countdown.js';
+import { drawFx } from './effects/fx.js';
+import { drawTutorial } from './ui/tutorial.js';
+import { drawDesignate } from './designate/designate-view.js';
+import { drawHud } from './ui/hud.js';
+import { drawResult } from './result/result.js';
+import { revealActive, revealPlan } from './result/reveal.js';
+import { drawItems } from './ui/ui-draw.js';
+import { countdownLayout } from './ui/ui-layout-countdown.js';
 
 /**
  * ゲーム画面の上に載る層をすべて描く。

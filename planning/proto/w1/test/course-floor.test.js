@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
 import { CAMERA } from '../src/core/constants.js';
 import { project } from '../src/core/perspective.js';
-import { drawCourseFloor } from '../src/render/course-floor.js';
-import { GRAY } from '../src/render/floor.js';
-import { NEAR_M } from '../src/render/track.js';
+import { drawCourseFloor } from '../src/render/world/course-floor.js';
+import { GRAY } from '../src/render/shared/grays.js';
+import { NEAR_M } from '../src/render/world/track.js';
 
 /** 描画命令の数を数える偽の文脈（何でも受け取り、呼ばれた命令を記録する） */
 function countingCtx() {

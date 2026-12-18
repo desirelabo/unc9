@@ -2,10 +2,10 @@
   "id": "T66",
   "title": "操作域の焦点の目盛りを、指で回すレンズのピントリングの見た目にする",
   "depends": ["T62"],
-  "owns": ["src/render/hud.js", "src/render/focus-ring.js", "test/hud.test.js", "test/focus-ring.test.js"],
+  "owns": ["src/render/ui/hud.js", "src/render/focus-ring.js", "test/hud.test.js", "test/focus-ring.test.js"],
   "reads": [
     "src/core/constants.js",
-    "src/render/floor.js",
+    "src/render/shared/grays.js",
     "src/input/gestures.js",
     "../../design-review-w1.md"
   ],

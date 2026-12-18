@@ -3,7 +3,7 @@
 // ui-draw.js の図形（四角・丸・線）だけで描くため、曲線は折れ線に、太い線は丸い筆（丸を並べる）に、塗りは走査線に直す。
 
 /** @typedef {[number, number]} Pt */
-/** @typedef {import('../ui-draw.js').ColorName} ColorName */
+/** @typedef {import('../ui/ui-draw.js').ColorName} ColorName */
 /** 図形：poly＝折れ線の輪郭（stroke）と塗り（fill）、brush＝太さ w の丸い筆の線、dot＝丸
  * @typedef {{ k: 'poly', pts: Pt[], fill?: ColorName, stroke?: ColorName, open?: boolean }
  *  | { k: 'brush', pts: Pt[], w: number, color: ColorName }

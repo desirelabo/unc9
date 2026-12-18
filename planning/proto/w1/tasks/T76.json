@@ -3,8 +3,8 @@
   "title": "カーブのシャギーを消す：壁の帯の継ぎ目と幅木の折れ線を、継ぎ目なく滑らかに描く",
   "depends": ["T43", "T44", "T34", "T40", "T32"],
   "owns": [
-    "src/render/walls.js",
-    "src/render/course-floor.js",
+    "src/render/world/walls.js",
+    "src/render/world/course-floor.js",
     "test/walls.test.js",
     "test/course-floor.test.js"
   ],

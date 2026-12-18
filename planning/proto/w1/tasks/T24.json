@@ -2,7 +2,7 @@
   "id": "T24",
   "title": "操作域と結果画面を新しいルールに合わせる",
   "depends": ["T21", "T19"],
-  "owns": ["src/render/hud.js", "src/render/result.js"],
+  "owns": ["src/render/ui/hud.js", "src/render/result/result.js"],
   "reads": ["src/core/rules.js", "src/core/types.js", "src/core/constants.js"],
   "goal": "指名の操作がなくなり「制限時間までよけ続ければ犯人に追いつく／stepLimit 回踏むと失敗」になったことを画面に反映する",
   "steps": [

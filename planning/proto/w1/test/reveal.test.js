@@ -5,12 +5,12 @@ import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { wallsAt } from '../src/core/course.js';
 import { startRound } from '../src/core/rules.js';
 import { deepFreeze } from '../src/core/state.js';
-import { setReduceMotion } from '../src/render/motion-pref.js';
-import { projectOnCourse, peopleItems } from '../src/render/people.js';
-import { kindOfStage, poseOf } from '../src/render/person-pose.js';
-import { lookOf } from '../src/render/person-look.js';
-import { IDENTITY, T, focusView, headOf, revealHead, viewAt } from '../src/render/reveal-camera.js';
-import { revealState, revealTargets } from '../src/render/reveal-state.js';
+import { setReduceMotion } from '../src/render/shared/motion-pref.js';
+import { projectOnCourse, peopleItems } from '../src/render/people/people.js';
+import { kindOfStage, poseOf } from '../src/render/people/person-pose.js';
+import { lookOf } from '../src/render/people/person-variant.js';
+import { IDENTITY, T, focusView, headOf, revealHead, viewAt } from '../src/render/result/reveal-camera.js';
+import { revealState, revealTargets } from '../src/render/result/reveal-state.js';
 import {
   drawReveal,
   revealActive,
@@ -18,12 +18,12 @@ import {
   revealDuration,
   revealFaces,
   revealPlan,
-} from '../src/render/reveal.js';
+} from '../src/render/result/reveal.js';
 import { drawScene } from '../src/render/scene.js';
 
 /** 描く絵の登録（painter）を記録し、帯ごとの描画（drawFigureRows）を行列つきで記録する。実際の絵は作らない */
 const { painters, rows } = vi.hoisted(() => ({ painters: new Map(), rows: [] }));
-vi.mock('../src/render/sprites.js', () => ({
+vi.mock('../src/render/sprites/sprites.js', () => ({
   registerPainter: (kind, p) => painters.set(kind, p),
   beginSpriteFrame: () => undefined,
   setSpriteDpr: () => undefined,
@@ -331,10 +331,10 @@ describe('drawReveal', () => {
 describe('kind（犯人かどうか）', () => {
   it('reveal*.js は人の kind を読まない（犯人の特定は result-faces.js の culpritIdOf の 1 か所）', () => {
     for (const f of ['reveal.js', 'reveal-camera.js', 'reveal-state.js']) {
-      const src = readFileSync(new URL(`../src/render/${f}`, import.meta.url), 'utf8');
+      const src = readFileSync(new URL(`../src/render/result/${f}`, import.meta.url), 'utf8');
       expect(src, f).not.toMatch(/\.kind\b|\bkind\s*[:=]=?=?\s*'(culprit|crowd)'|'culprit'/);
     }
-    const all = readFileSync(new URL('../src/render/reveal.js', import.meta.url), 'utf8');
+    const all = readFileSync(new URL('../src/render/result/reveal.js', import.meta.url), 'utf8');
     expect(all).toContain('culpritIdOf');
   });
 

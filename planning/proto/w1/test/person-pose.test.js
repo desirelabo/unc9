@@ -1,4 +1,4 @@
-// 人の姿勢（src/render/person-pose.js）の約束を確かめる：コマ落とし・かがみ・傾き・呼吸・段階の数
+// 人の姿勢（src/render/people/person-pose.js）の約束を確かめる：コマ落とし・かがみ・傾き・呼吸・段階の数
 import { describe, expect, it } from 'vitest';
 import { PERSON_BODY } from '../src/core/constants.js';
 import {
@@ -13,7 +13,7 @@ import {
   leanAngle,
   poseOf,
   stageOf,
-} from '../src/render/person-pose.js';
+} from '../src/render/people/person-pose.js';
 
 const DEG = Math.PI / 180;
 const TUN = { bodyChaos: 0.7, peopleFps: 12 };

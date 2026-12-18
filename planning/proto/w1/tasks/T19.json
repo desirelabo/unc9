@@ -2,8 +2,8 @@
   "id": "T19",
   "title": "操作域の表示（焦点の目盛り・残り時間・踏んだ回数）",
   "depends": ["T17"],
-  "owns": ["src/render/hud.js"],
-  "reads": ["src/core/constants.js", "src/render/floor.js", "src/core/types.js"],
+  "owns": ["src/render/ui/hud.js"],
+  "reads": ["src/core/constants.js", "src/render/shared/grays.js", "src/core/types.js"],
   "goal": "画面の下 1/4（操作域）に、今の焦点距離と残り時間・踏んだ回数を、白黒で控えめに表示する",
   "steps": [
     "drawHud(ctx, state, tunables) の形は変えない。最初に操作域（y = THUMB_ZONE_TOP 〜 SCREEN.height）を GRAY.white で塗り、上端に 1.5px の黒線を引く（今の仮実装と同じ）",

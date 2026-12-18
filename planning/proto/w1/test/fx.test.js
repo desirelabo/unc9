@@ -1,10 +1,10 @@
-// 手応えの表示（render/fx.js）の振る舞いを確かめる。偽の描画先に記録して、描く・描かないの切り替わりを見る
+// 手応えの表示（render/effects/fx.js）の振る舞いを確かめる。偽の描画先に記録して、描く・描かないの切り替わりを見る
 import { describe, expect, it } from 'vitest';
 import { CAMERA, DEFAULT_TUNABLES, SCREEN, SLOW, THUMB_ZONE_TOP } from '../src/core/constants.js';
 import { footDepth } from '../src/core/foot.js';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
-import { drawFx, dimAt, pumpAt, ringAt, sparklesAt } from '../src/render/fx.js';
-import { GRAY } from '../src/render/floor.js';
+import { drawFx, dimAt, pumpAt, ringAt, sparklesAt } from '../src/render/effects/fx.js';
+import { GRAY } from '../src/render/shared/grays.js';
 import { plainCtx } from './helpers/fake-ctx.js';
 
 /** 描いた文字・矩形・濃さ・楕円・塗りを記録する偽の描画先。実際には描かない */

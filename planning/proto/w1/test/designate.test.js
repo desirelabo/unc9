@@ -13,7 +13,7 @@ import { SIZE_SCALES, sizeScaleOf } from '../src/core/person-size.js';
 import { startRound } from '../src/core/rules.js';
 import { update } from '../src/core/update.js';
 import { paintHalfWidth } from '../src/core/visibility.js';
-import { projectOnCourse } from '../src/render/people.js';
+import { projectOnCourse } from '../src/render/people/people.js';
 
 const T = { ...DEFAULT_TUNABLES, roundSeconds: 90, designateSeconds: 30, stepLimit: 99, crowdCount: 6 };
 const at = (time) => ({ ...startRound(3, T), time });

@@ -1,8 +1,8 @@
 // 床の物（item.js）の回転の性質を確かめる：itemSpin の秒数で 1 コマずつ進むこと、itemSpin 0 では回らないこと、
 // 物ごとの位相で同じ時刻でもコマがばらけること
 import { describe, expect, it } from 'vitest';
-import { FRAMES } from '../src/render/crystal.js';
-import { phaseOf, spinFrame } from '../src/render/item.js';
+import { FRAMES } from '../src/render/items/crystal.js';
+import { phaseOf, spinFrame } from '../src/render/items/item.js';
 import { createBrain, recognizeRate, recognizes } from '../tools/tune-bot.mjs';
 
 describe('item.js の回転のコマ（spinFrame）', () => {

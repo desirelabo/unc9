@@ -2,12 +2,12 @@
   "id": "T40",
   "title": "床に擦れ跡の質感と照明の映り込みを足す",
   "depends": ["T32", "T34"],
-  "owns": ["src/render/course-floor.js"],
+  "owns": ["src/render/world/course-floor.js"],
   "reads": [
     "src/core/course.js",
     "src/core/focus.js",
-    "src/render/sprites.js",
-    "src/render/trail.js",
+    "src/render/sprites/sprites.js",
+    "src/render/items/culprit-trail-view.js",
     "../../graphics-highend-w1.md"
   ],
   "goal": "駅の床らしい使い込まれた質感を出す。床の擦れは、本物の足跡と紛らわしい「おとり」にもなる",

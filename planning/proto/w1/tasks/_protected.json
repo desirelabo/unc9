@@ -10,7 +10,7 @@
     "src/core/body.js",
     "src/core/tunables.js",
     "src/app/main.js",
-    "src/render/floor.js",
+    "src/render/shared/grays.js",
     "tools/task.mjs",
     "tools/tasklib.mjs",
     "tools/tasklib-merge.mjs",

@@ -1,7 +1,7 @@
 // ctx.filter が効かない端末（iPhone の Safari）向けの代わりのぼかし：検出の既定と、shadowBlur への置き換えを確かめる
 import { afterEach, describe, expect, it } from 'vitest';
-import { canvasFilterWorks, drawBlurred, setCanvasFilterSupport } from '../src/render/blur.js';
-import { createSpriteCache, registerPainter } from '../src/render/sprites.js';
+import { canvasFilterWorks, drawBlurred, setCanvasFilterSupport } from '../src/render/sprites/blur.js';
+import { createSpriteCache, registerPainter } from '../src/render/sprites/sprites.js';
 
 afterEach(() => setCanvasFilterSupport(null));
 

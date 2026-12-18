@@ -13,8 +13,8 @@
   "reads": [
     "src/core/constants.js",
     "src/core/types.js",
-    "src/render/course-floor.js",
-    "src/render/walls.js",
+    "src/render/world/course-floor.js",
+    "src/render/world/walls.js",
     "CONTRACT.md"
   ],
   "goal": "ユーザーの指摘『カーブのときに速度が落ちているように見える』を直す。曲がりがゆるやかになり、カーブの中でも前へ進む感じが直線と同じになる",

@@ -18,28 +18,28 @@ import {
   TYPE,
   UI_COLOR,
   fontOf,
-} from '../src/render/ui-tokens.js';
+} from '../src/render/ui/ui-tokens.js';
 import { SCREEN } from '../src/core/constants.js';
-import { loadUiFonts } from '../src/render/ui-font.js';
+import { loadUiFonts } from '../src/render/ui/ui-font.js';
 
 /** UI の描画ファイル（字・色をトークンで書く対象）。新しい UI のファイル（ui-*.js）は自動で対象 */
 const UI_FILES = [
-  'hud.js',
-  'tutorial.js',
-  'result.js',
-  'result-fake.js',
-  'designate.js',
-  'ui-parts.js',
-  'ui-layout-countdown.js',
+  'ui/hud.js',
+  'ui/tutorial.js',
+  'result/result.js',
+  'result/result-fake.js',
+  'designate/designate-view.js',
+  'ui/ui-parts.js',
+  'ui/ui-layout-countdown.js',
   'face/face-parts.js',
   'face/face-features.js',
   'face/face-extras.js',
   'face/face-shapes.js',
   'face/face-geom.js',
-  'montage.js',
-  'result-faces.js',
-  'motion-pref.js',
-  'ui-layout-verdict.js',
+  'designate/montage.js',
+  'result/result-faces.js',
+  'shared/motion-pref.js',
+  'ui/ui-layout-verdict.js',
 ];
 /** まだトークンに替えていない UI のファイル。替えたらここから外す（U5・U6 で空にする） */
 const LEGACY = [];
@@ -96,9 +96,9 @@ describe('UI の描画ファイルに直書きが無い', () => {
   });
 });
 
-describe('座標の直書きが無い（designate.js・ui-parts.js）', () => {
+describe('座標の直書きが無い（designate-view.js・ui-parts.js）', () => {
   it('x・y・w・h に 0 以外の数字を直書きしない（トークン・定数から引く）', () => {
-    for (const f of ['designate.js', 'ui-parts.js', 'ui-layout-countdown.js']) {
+    for (const f of ['designate/designate-view.js', 'ui/ui-parts.js', 'ui/ui-layout-countdown.js']) {
       expect(read(f), `${f} に座標の直書き`).not.toMatch(/\b[xywh]\s*:\s*[1-9]\d*\b/);
     }
   });

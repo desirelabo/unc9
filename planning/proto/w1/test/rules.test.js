@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNABLES } from '../src/core/constants.js';
 import { CANCEL_SECONDS } from '../src/core/designate.js';
-import { T as REVEAL_T } from '../src/render/reveal-camera.js';
+import { T as REVEAL_T } from '../src/render/result/reveal-camera.js';
 import {
   REVEAL_SECONDS,
   applyRuleAction,

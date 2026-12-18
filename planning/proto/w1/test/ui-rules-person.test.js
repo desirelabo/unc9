@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PERSON_BODY } from '../src/core/constants.js';
 import { PAINT_PAD, bodyRect, paintRect } from '../src/core/visibility.js';
-import { leanAngle } from '../src/render/person-pose.js';
+import { leanAngle } from '../src/render/people/person-pose.js';
 
 describe('U-P3 絵の外形（paintRect）は胴体の矩形を、ダウンの腕・傘のはみ出し分だけ横へ広げる', () => {
   it('左右に PAINT_PAD × 体の高さ（0.08 S）広い。上端・足元は同じ', () => {

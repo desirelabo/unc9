@@ -7,7 +7,7 @@ import { browPrims, eyePrims, mouthPrims, nosePrims } from './face-features.js';
 import { extraPrims, flairPrims } from './face-extras.js';
 import { hairPrims, shapeOf } from './face-shapes.js';
 
-/** @typedef {import('../ui-draw.js').DrawItem} DrawItem */
+/** @typedef {import('../ui/ui-draw.js').DrawItem} DrawItem */
 /** @typedef {import('./face-features.js').Prim} Prim */
 /** @typedef {import('./face-features.js').Pt} Pt */
 /** @typedef {import('../../core/face.js').Face} Face */
@@ -56,7 +56,7 @@ function toScreen([x, y], t) {
 
 /**
  * 多角形の塗りを、水平の細い四角の積み重ねにする（走査線。偶奇で穴も扱う）
- * @param {Pt[]} pts @param {import('../ui-draw.js').ColorName} fill
+ * @param {Pt[]} pts @param {import('../ui/ui-draw.js').ColorName} fill
  * @returns {DrawItem[]}
  */
 function scanFill(pts, fill) {
@@ -82,7 +82,7 @@ function scanFill(pts, fill) {
 
 /**
  * 丸い筆：折れ線に沿って丸を並べる（太さは 1・2px の線では足りないため）
- * @param {Pt[]} pts 画面の座標 @param {number} wPx 太さ @param {import('../ui-draw.js').ColorName} color
+ * @param {Pt[]} pts 画面の座標 @param {number} wPx 太さ @param {import('../ui/ui-draw.js').ColorName} color
  * @returns {DrawItem[]}
  */
 function brushItems(pts, wPx, color) {

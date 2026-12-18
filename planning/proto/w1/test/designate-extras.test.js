@@ -5,10 +5,10 @@ import { tapDesignate } from '../src/core/designate.js';
 import { project } from '../src/core/perspective.js';
 import { evaluateRound } from '../src/core/rules.js';
 import { createInitialState } from '../src/core/state.js';
-import { designateLayout } from '../src/render/designate.js';
-import { MONTAGE_CARD } from '../src/render/montage.js';
-import { setReduceMotion } from '../src/render/motion-pref.js';
-import { resultLayout } from '../src/render/ui-layout.js';
+import { designateLayout } from '../src/render/designate/designate-view.js';
+import { MONTAGE_CARD } from '../src/render/designate/montage.js';
+import { setReduceMotion } from '../src/render/shared/motion-pref.js';
+import { resultLayout } from '../src/render/ui/ui-layout.js';
 
 const T = { ...DEFAULT_TUNABLES, designateSeconds: 15 };
 const inWindow = (s, left = 10) => ({ ...s, time: T.roundSeconds - left });

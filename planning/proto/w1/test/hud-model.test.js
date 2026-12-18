@@ -1,6 +1,6 @@
 // HUD の入力（buildHudModel）と、点数の数え上がり（countUp）を確かめる。ブラウザは使わない。
 import { describe, expect, it } from 'vitest';
-import { buildHudModel, countUp } from '../src/render/hud-model.js';
+import { buildHudModel, countUp } from '../src/render/ui/hud-model.js';
 import { DEFAULT_TUNABLES, FOOT } from '../src/core/constants.js';
 import { createInitialState } from '../src/core/state.js';
 import { startRound } from '../src/core/rules.js';

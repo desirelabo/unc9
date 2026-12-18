@@ -3,8 +3,8 @@
   "title": "自分の足を、足の位置に立つリアルな靴（交互に出る足・接地の影）で描く",
   "depends": ["T62", "T34", "T44", "T59"],
   "owns": [
-    "src/render/toes.js",
-    "src/render/step-zone.js",
+    "src/render/player/toes.js",
+    "src/render/player/step-zone.js",
     "src/render/scene.js",
     "test/step-zone.test.js",
     "test/toes.test.js"
@@ -14,9 +14,9 @@
     "src/core/constants.js",
     "src/core/perspective.js",
     "src/core/focus.js",
-    "src/render/sprites.js",
-    "src/render/floor.js",
-    "src/render/item.js",
+    "src/render/sprites/sprites.js",
+    "src/render/shared/grays.js",
+    "src/render/items/item.js",
     "CONTRACT.md",
     "../../player-figure-w1.md",
     "../../mocks/src/player-mocks.mjs",

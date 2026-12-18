@@ -24,7 +24,7 @@
 
 1. [x] 引き継ぎメモを今の状態だけにする
 2. [x] `render/face/` だけ移し、ESLint と dependency-cruiser の層の検査がサブフォルダでも効くことを確認
-3. [ ] 残りを移し、`npm run verify:quiet` と見た目の比較（`tools/golden.mjs`）を通す
+3. [x] 残りを移し、`npm run verify:quiet` と見た目の比較を通す（`golden.mjs` に加え、指名・種明かし・結果まで操作した 1,230 時点で画素と状態が一致）
 4. [ ] コード内の名前：`focusTick` → `leverTick`、`FOOTPRINT` → `STEP_ZONE`
 5. [ ] `docs/` の文書を改名する
 6. [ ] 担当表をフォルダ単位に直し、連番と同名ファイルを防ぐ検査を足す

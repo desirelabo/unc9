@@ -2,12 +2,12 @@
   "id": "T80",
   "title": "拾ったときの見え方（第 1 段）：床の輪・きらめき・周りが一瞬沈む・+N の弾み・点数の数え上がり",
   "depends": ["T19", "T24", "T27", "T50", "T58", "T60", "T66"],
-  "owns": ["src/render/fx.js", "src/render/hud.js", "test/fx.test.js", "test/hud.test.js"],
+  "owns": ["src/render/effects/fx.js", "src/render/ui/hud.js", "test/fx.test.js", "test/hud.test.js"],
   "reads": [
     "../../pickup-feedback-w1.md",
     "src/core/perspective.js",
     "src/core/constants.js",
-    "src/render/floor.js",
+    "src/render/shared/grays.js",
     "src/app/main.js",
     "CONTRACT.md"
   ],

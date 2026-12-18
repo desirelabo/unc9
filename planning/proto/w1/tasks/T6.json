@@ -2,7 +2,7 @@
   "id": "T6",
   "title": "ルールと結果画面",
   "depends": ["T4", "T5"],
-  "owns": ["src/core/rules.js", "src/render/result.js", "test/rules.test.js"],
+  "owns": ["src/core/rules.js", "src/render/result/result.js", "test/rules.test.js"],
   "goal": "制限時間内に犯人を指名する1プレイを成立させ、結果を表示する",
   "steps": [
     "applyRuleAction / evaluateRound / drawResult の形は変えない",

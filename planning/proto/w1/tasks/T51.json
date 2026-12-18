@@ -2,8 +2,8 @@
   "id": "T51",
   "title": "スプライトのキャッシュに色の版（tint）と DPR の受け取り口を入れる",
   "depends": ["T46", "T10"],
-  "owns": ["src/render/sprites.js", "test/sprites.test.js"],
-  "reads": ["src/render/palette.js", "src/app/main.js", "../../organic-materials-w1.md"],
+  "owns": ["src/render/sprites/sprites.js", "test/sprites.test.js"],
+  "reads": ["src/render/shared/palette.js", "src/app/main.js", "../../organic-materials-w1.md"],
   "goal": "色の版を変えるとスプライトが作り直される仕組みを、見た目を変えずに用意する",
   "steps": [
     "背景：今は白黒で作り、最後に一気に色と質感を上げる方針。その準備で、見た目は一切変えない。設計は planning/organic-materials-w1.md の 6.2 の P2。",

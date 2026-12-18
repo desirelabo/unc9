@@ -2,7 +2,7 @@
 // キー：seed・人の番号・表情・枠の大きさと位置。状態を持つので、ラウンドの札（round）が変わったら全部捨てる。
 import { faceItems } from './face-parts.js';
 
-/** @typedef {import('../ui-draw.js').DrawItem} DrawItem */
+/** @typedef {import('../ui/ui-draw.js').DrawItem} DrawItem */
 
 /** 持つ顔の数の上限（指名札 1＋結果 2 のほか、枠が変わった分の余裕） */
 const MAX_FACES = 8;

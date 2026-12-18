@@ -10,8 +10,8 @@ import {
   setSpriteTint,
   sliceRows,
   tintOf,
-} from '../src/render/sprites.js';
-import { THEME } from '../src/render/palette.js';
+} from '../src/render/sprites/sprites.js';
+import { THEME } from '../src/render/shared/palette.js';
 
 /** 描画命令を数えるだけの偽の canvas を作る */
 function fakeFactory() {
