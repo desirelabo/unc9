@@ -12,27 +12,58 @@
 - 足：踏む判定の点とつま先の絵は、目の前 `footDepth(player)`＝`FOOT.ahead`（1.25m）＋`player.footOffset`（±`FOOT.range`、`src/core/foot.js`）の床。目（カメラ・`player.z`）は動かさない。前後は `{ type: 'footTo', offset }` で行き先を決め、`footStep` で `FOOT.speed` 以下で近づく。
 - 画面：論理解像度 390×844。ゲーム画面は上 633px（`THUMB_ZONE_TOP`）、下は操作域。
 
-## 担当ごとの関数
+## フォルダごとの担当
 
-| ファイル                           | 関数                                                                                                        | 担当 |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---- |
-| `src/app/loop.js`                  | `startLoop({ step(dt), render() }) → { stop() }`                                                            | T1   |
-| `src/render/scene.js`              | `drawScene(ctx, state, tunables) → void`                                                                    | T2   |
-| `src/core/focus.js`                | `blurForDepth(depth, focus, strength) → number`（px, 0〜12）                                                | T3   |
-| `src/input/gestures.js`            | `attachGestures(canvas, dispatch, getState) → detach()`                                                     | T4   |
-| `src/core/sim.js`                  | `advance(state, dt, tunables) → WorldState`                                                                 | T5   |
-| `src/core/rules.js`                | `applyRuleAction(state, action, tunables) → WorldState`、`evaluateRound(state, tunables) → WorldState`      | T6   |
-| `src/render/result/result.js`      | `drawResult(ctx, state, tunables?, nowMs?) → void`                                                          | T6   |
-| `src/debug/panel.js`               | `createDebugPanel(container, initial, onChange) → detach()`                                                 | T7   |
-| `src/core/course.js`               | `toWorld(course, s, x) → { X, Y }`、`toCamera(course, eye, s, x) → { x, dz }`、`headingAt(course, s) → rad` | C1   |
-| `src/core/course-gen.js`           | `generateCourse(seed, curviness) → Course`（まっすぐなホームと、90°・45° で折れる連絡通路）                 | C2   |
-| `src/render/world/course-floor.js` | `drawCourseFloor(ctx, state, blurStrength?) → void`（床・ホーム端・壁・天井照明）                           | C3   |
-| `src/render/effects/post.js`       | `drawPost(ctx, time) → void`（周辺減光・粒状感）                                                            | G3   |
-| `tools/tune-lib.mjs`               | `runEpisode(tunables, seed, dt, player?) → metrics`、`scoreOf(metrics, targets) → number`                   | T9   |
-| `src/audio/cues.js`                | `cuesFor(prev, next, tunables) → Cue[]`（前と今の状態の差から鳴らす出来事。純粋関数）                       | T53  |
-| `src/audio/synth.js`               | `renderPatch(patch, sampleRate, seed) → Float32Array`（音色の数値表 `PATCHES` から波形。純粋関数）          | T54  |
-| `src/audio/mix.js`                 | `mixFor(state, tunables) → Mix`（焦点に連動する 3 帯のローパスなど、続けて変わる値。純粋関数）              | T55  |
-| `src/audio/index.js`               | `createAudio(makeContext?) → { unlock(), setHidden(h), update(state, tunables) }`（音の入口）               | T56  |
+作業はフォルダ単位で分ける。同時に動く 2 人に、同じフォルダを渡さない。タスク定義（`tasks/*.json`）の `owns` には、その中で触るファイルを 1 つずつ書く。
+
+| フォルダ                | 役割                                                                  |
+| ----------------------- | --------------------------------------------------------------------- |
+| `src/app/`              | 組み立ての起点・ループ・開始カウント（`main.js` は指揮役）            |
+| `src/core/`             | 状態・計算・ルール。平置き（保護ファイルは指揮役）                    |
+| `src/input/`            | 画面操作を Action に変える                                            |
+| `src/audio/`            | 音。平置き                                                            |
+| `src/debug/`            | 調整用のパネル                                                        |
+| `src/render/`（直下）   | `scene.js`・`screens.js` だけ。全体を組み立てる                       |
+| `src/render/shared/`    | 灰色の色見本・色と質感の準備・動きを減らす設定（`grays.js` は指揮役） |
+| `src/render/sprites/`   | 絵の作り置きとぼかし                                                  |
+| `src/render/ui/`        | 字・色・部品・各画面の配置、HUD、最初の案内                           |
+| `src/render/people/`    | 人の形・姿勢・服装                                                    |
+| `src/render/face/`      | 顔の部品と作り置き                                                    |
+| `src/render/world/`     | 床・天井・壁・線路・横道の口                                          |
+| `src/render/items/`     | 床の物（結晶・擬態の手がかり）と犯人の跡                              |
+| `src/render/player/`    | 自分の足・足跡・踏む範囲                                              |
+| `src/render/designate/` | 指名の画面と顔の組み立て                                              |
+| `src/render/result/`    | 結果画面と種明かし                                                    |
+| `src/render/effects/`   | 手応えの表示・周辺減光と粒状感・色の仕上げ                            |
+
+### ファイルの名前
+
+- `src` の中で同じファイル名を 2 回使わない。core と対になる描画側は、末尾に `-view` を付ける（`core/designate.js` と `render/designate/designate-view.js`）。
+- `parts2` のような連番は使わず、中身で名付ける。フォルダに入れても接頭辞は残す（`face/face-parts.js`）。
+- 1 つの概念に 1 つの語を使う。犯人の跡は `culprit-trail`、自分の跡は `player-prints`。廃止したルールの語を、新しい役割の名前に残さない。
+- 同名・連番・`render/` 直下への追加は、`test/naming.test.js` が止める。
+
+## 形を変えない関数
+
+| ファイル                           | 関数                                                                                                        |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `src/app/loop.js`                  | `startLoop({ step(dt), render() }) → { stop() }`                                                            |
+| `src/render/scene.js`              | `drawScene(ctx, state, tunables) → void`                                                                    |
+| `src/core/focus.js`                | `blurForDepth(depth, focus, strength) → number`（px, 0〜12）                                                |
+| `src/input/gestures.js`            | `attachGestures(canvas, dispatch, getState) → detach()`                                                     |
+| `src/core/sim.js`                  | `advance(state, dt, tunables) → WorldState`                                                                 |
+| `src/core/rules.js`                | `applyRuleAction(state, action, tunables) → WorldState`、`evaluateRound(state, tunables) → WorldState`      |
+| `src/render/result/result.js`      | `drawResult(ctx, state, tunables?, nowMs?) → void`                                                          |
+| `src/debug/panel.js`               | `createDebugPanel(container, initial, onChange) → detach()`                                                 |
+| `src/core/course.js`               | `toWorld(course, s, x) → { X, Y }`、`toCamera(course, eye, s, x) → { x, dz }`、`headingAt(course, s) → rad` |
+| `src/core/course-gen.js`           | `generateCourse(seed, curviness) → Course`（まっすぐなホームと、90°・45° で折れる連絡通路）                 |
+| `src/render/world/course-floor.js` | `drawCourseFloor(ctx, state, blurStrength?) → void`（床・ホーム端・壁・天井照明）                           |
+| `src/render/effects/post.js`       | `drawPost(ctx, time) → void`（周辺減光・粒状感）                                                            |
+| `tools/tune-lib.mjs`               | `runEpisode(tunables, seed, dt, player?) → metrics`、`scoreOf(metrics, targets) → number`                   |
+| `src/audio/cues.js`                | `cuesFor(prev, next, tunables) → Cue[]`（前と今の状態の差から鳴らす出来事。純粋関数）                       |
+| `src/audio/synth.js`               | `renderPatch(patch, sampleRate, seed) → Float32Array`（音色の数値表 `PATCHES` から波形。純粋関数）          |
+| `src/audio/mix.js`                 | `mixFor(state, tunables) → Mix`（焦点に連動する 3 帯のローパスなど、続けて変わる値。純粋関数）              |
+| `src/audio/index.js`               | `createAudio(makeContext?) → { unlock(), setHidden(h), update(state, tunables) }`（音の入口）               |
 
 ## 調整値（指揮役が管理）
 
