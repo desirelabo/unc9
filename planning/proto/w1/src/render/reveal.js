@@ -2,7 +2,7 @@
 // 別画面に切り替えず、drawScene を拡大・平行移動した ctx で描き、顔はその変換後の頭の位置に重ねる（顔は拡大しても鮮明）。経過秒は state.time − score.endedAt。
 // 状態は読むだけ。閃光・揺れは無い。動きを減らす設定では、避けきった配置と顔の完成形をそのまま見せる。
 import { expressionFor, faceOf } from '../core/face.js';
-import { faceItems } from './face-parts.js';
+import { faceItems } from './face/face-parts.js';
 import { motionProgress, reduceMotion } from './motion-pref.js';
 import { verdictOf } from './result.js';
 import { culpritIdOf } from './result-faces.js';

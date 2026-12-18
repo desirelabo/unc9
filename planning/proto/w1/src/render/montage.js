@@ -2,7 +2,7 @@
 // 位置は案内帯の下・左寄り。確定／取り消しボタン（LOCK_BUTTON）・案内帯とは重ならない。進み具合は確定からの経過 ÷ 取り消し猶予。
 import { CANCEL_SECONDS } from '../core/designate.js';
 import { faceOf } from '../core/face.js';
-import { cachedFaceItems } from './face-cache.js';
+import { cachedFaceItems } from './face/face-cache.js';
 import { motionProgress } from './motion-pref.js';
 import { rc as box, tx as label } from './ui-parts.js';
 import { BANNER, GAP, GRID, MARGIN } from './ui-tokens.js';

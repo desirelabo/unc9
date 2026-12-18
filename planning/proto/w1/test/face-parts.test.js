@@ -1,7 +1,7 @@
-// 顔の描画リスト（render/face-parts.js）：全表情が描ける・座標が有限・progress の範囲外が安全・白黒のトークンだけ・点滅しない。
+// 顔の描画リスト（render/face/face-parts.js）：全表情が描ける・座標が有限・progress の範囲外が安全・白黒のトークンだけ・点滅しない。
 import { describe, expect, it } from 'vitest';
 import { EXPRESSIONS, faceOf } from '../src/core/face.js';
-import { faceItems } from '../src/render/face-parts.js';
+import { faceItems } from '../src/render/face/face-parts.js';
 import { ALPHA, LINE, UI_COLOR } from '../src/render/ui-tokens.js';
 
 const BOX = { x: 20, y: 30, w: 150, h: 180 };

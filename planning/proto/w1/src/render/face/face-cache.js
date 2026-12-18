@@ -2,7 +2,7 @@
 // キー：seed・人の番号・表情・枠の大きさと位置。状態を持つので、ラウンドの札（round）が変わったら全部捨てる。
 import { faceItems } from './face-parts.js';
 
-/** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
+/** @typedef {import('../ui-draw.js').DrawItem} DrawItem */
 
 /** 持つ顔の数の上限（指名札 1＋結果 2 のほか、枠が変わった分の余裕） */
 const MAX_FACES = 8;
@@ -20,7 +20,7 @@ export const faceCacheSize = () => cache.faces.size;
 /**
  * 顔の DrawItem。progress が 1 以上なら作り置きを返す（返した配列は書き換えない）。
  * @param {{ round: string, seed: number, id: number, expression: string }} key round はラウンドの札（変われば捨てる）
- * @param {import('../core/face.js').Face} face
+ * @param {import('../../core/face.js').Face} face
  * @param {{ x: number, y: number, w: number, h: number }} area
  * @param {number} progress
  * @returns {DrawItem[]}

@@ -1,8 +1,8 @@
 // 福笑いの顔の作り置き：完成（progress 1）だけ使い回し、ラウンドの札が変われば捨てる
 import { beforeEach, describe, expect, it } from 'vitest';
 import { faceOf } from '../src/core/face.js';
-import { cachedFaceItems, clearFaceCache, faceCacheSize } from '../src/render/face-cache.js';
-import { faceItems } from '../src/render/face-parts.js';
+import { cachedFaceItems, clearFaceCache, faceCacheSize } from '../src/render/face/face-cache.js';
+import { faceItems } from '../src/render/face/face-parts.js';
 
 const area = { x: 10, y: 20, w: 200, h: 240 };
 const key = (o = {}) => ({ round: '3:1', seed: 3, id: 2, expression: 'smirk', ...o });

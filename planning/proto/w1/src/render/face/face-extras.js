@@ -1,9 +1,9 @@
 // 顔の特徴（メガネ・ひげなど）と、顔の外の効果（汗・驚きの線）（face-parts.js が使う）。座標は「顔の半径 = 1」の単位。
 import { qpath, quad } from './face-geom.js';
-import { BRUSH, EXPR, drop } from './face-parts2.js';
+import { BRUSH, EXPR, drop } from './face-features.js';
 
 /** @typedef {import('./face-geom.js').Prim} Prim */
-/** @typedef {import('./face-parts2.js').Expr} Expr */
+/** @typedef {import('./face-features.js').Expr} Expr */
 
 /** 特徴（5 種：なし・メガネ・ひげ・ほくろ・ほほの点） @param {number} kind @returns {Prim[]} */
 export function extraPrims(kind) {

@@ -1,16 +1,16 @@
 // 顔の描画リスト（福笑い）：faceItems が、顔（core/face.js）と表情から DrawItem[] を作る。描くのは ui-draw.js の drawItems。
 // progress（0→1）で、輪郭だけの状態から、パーツが順にずれた位置へ飛んできて置かれ、完成する。
 // 閃光・画面の揺れ・点滅は無い（透明度は half の 1 段だけ。置かれる瞬間の薄れ）。色は ui-tokens の白黒だけ。
-import { EXPRESSIONS } from '../core/face.js';
-import { clamp } from '../core/math.js';
-import { browPrims, eyePrims, mouthPrims, nosePrims } from './face-parts2.js';
-import { extraPrims, flairPrims } from './face-parts3.js';
+import { EXPRESSIONS } from '../../core/face.js';
+import { clamp } from '../../core/math.js';
+import { browPrims, eyePrims, mouthPrims, nosePrims } from './face-features.js';
+import { extraPrims, flairPrims } from './face-extras.js';
 import { hairPrims, shapeOf } from './face-shapes.js';
 
-/** @typedef {import('./ui-draw.js').DrawItem} DrawItem */
-/** @typedef {import('./face-parts2.js').Prim} Prim */
-/** @typedef {import('./face-parts2.js').Pt} Pt */
-/** @typedef {import('../core/face.js').Face} Face */
+/** @typedef {import('../ui-draw.js').DrawItem} DrawItem */
+/** @typedef {import('./face-features.js').Prim} Prim */
+/** @typedef {import('./face-features.js').Pt} Pt */
+/** @typedef {import('../../core/face.js').Face} Face */
 
 /** 顔の半径 = 枠の短い辺 ÷ これ（髪・驚きの線が枠からはみ出ない余白を含む） */
 const FIT = 2.7;
@@ -56,7 +56,7 @@ function toScreen([x, y], t) {
 
 /**
  * 多角形の塗りを、水平の細い四角の積み重ねにする（走査線。偶奇で穴も扱う）
- * @param {Pt[]} pts @param {import('./ui-draw.js').ColorName} fill
+ * @param {Pt[]} pts @param {import('../ui-draw.js').ColorName} fill
  * @returns {DrawItem[]}
  */
 function scanFill(pts, fill) {
@@ -82,7 +82,7 @@ function scanFill(pts, fill) {
 
 /**
  * 丸い筆：折れ線に沿って丸を並べる（太さは 1・2px の線では足りないため）
- * @param {Pt[]} pts 画面の座標 @param {number} wPx 太さ @param {import('./ui-draw.js').ColorName} color
+ * @param {Pt[]} pts 画面の座標 @param {number} wPx 太さ @param {import('../ui-draw.js').ColorName} color
  * @returns {DrawItem[]}
  */
 function brushItems(pts, wPx, color) {

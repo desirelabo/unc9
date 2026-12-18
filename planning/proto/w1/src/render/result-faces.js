@@ -2,7 +2,7 @@
 // ハズレ＝2 人（困った・悲しい／ニヤリ）、当たり＝犯人 1 人（驚き・ニヤリ）、指名なし＝犯人だけ。顔は seed と人の番号だけから作る（kind は犯人を探すためにだけ読む）。
 // 進み具合は純関数（経過秒を引数に取る）。最初に描いた時刻からの経過は resultElapsed が持つ（決定論でなくてよい）。
 import { expressionFor, faceOf } from '../core/face.js';
-import { cachedFaceItems } from './face-cache.js';
+import { cachedFaceItems } from './face/face-cache.js';
 import { motionProgress } from './motion-pref.js';
 import { rc as box } from './ui-parts.js';
 import { GRID, MOTION } from './ui-tokens.js';

@@ -23,7 +23,7 @@
 決定済み（ユーザー、12/18）。新旧対応表：https://claude.ai/artifact/U4p2AAQB84xjoNjDDh6vDs
 
 1. [x] 引き継ぎメモを今の状態だけにする
-2. [ ] `render/` の 1 フォルダだけ移し、ESLint の層の検査がサブフォルダでも効くか確かめる
+2. [x] `render/face/` だけ移し、ESLint と dependency-cruiser の層の検査がサブフォルダでも効くことを確認
 3. [ ] 残りを移し、`npm run verify:quiet` と見た目の比較（`tools/golden.mjs`）を通す
 4. [ ] コード内の名前：`focusTick` → `leverTick`、`FOOTPRINT` → `STEP_ZONE`
 5. [ ] `docs/` の文書を改名する
