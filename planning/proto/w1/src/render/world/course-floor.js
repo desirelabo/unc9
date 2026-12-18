@@ -8,6 +8,7 @@ import { hash01 } from '../../core/rand.js';
 import { drawCeilingLights, drawReflections } from './ceiling-lights.js';
 import { GRAY } from '../shared/grays.js';
 import { drawSprite, registerPainter } from '../sprites/sprites.js';
+import { drawFloorSeams } from './floor-seams.js';
 import { drawTrackBed, drawTrackEdge, edgeLine, fillStrip, NEAR_M } from './track.js';
 import { cutsFrom } from './walls.js';
 
@@ -136,6 +137,7 @@ export function drawCourseFloor(ctx, state, blurStrength = DEFAULT_TUNABLES.blur
     runs,
     xs.map((x) => edgeLine(state.course, eye, x, cuts)),
   );
+  drawFloorSeams(ctx, state.course, eye);
   drawReflections(ctx, state, eye);
   drawScuffs(ctx, state, eye, blurStrength);
 }
