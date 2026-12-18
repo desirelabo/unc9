@@ -53,8 +53,8 @@ export function loadTasks(cfg) {
     const t = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
     tasks[t.id] = t;
   }
-  const protectedFiles = JSON.parse(fs.readFileSync(path.join(dir, '_protected.json'), 'utf8')).files;
-  return { tasks, protectedFiles };
+  const guard = JSON.parse(fs.readFileSync(path.join(dir, '_protected.json'), 'utf8'));
+  return { tasks, protectedFiles: guard.files, formerOwners: guard.formerOwners ?? {} };
 }
 
 function schemaErrors(t, file) {
@@ -67,13 +67,13 @@ function schemaErrors(t, file) {
   return errs;
 }
 
-function ownershipErrors(tasks, protectedFiles) {
+function ownershipErrors(tasks, isGuarded) {
   const errs = [];
   const owner = new Map();
   for (const t of Object.values(tasks)) {
     for (const f of t.owns ?? []) {
       if (!ALLOWED_ROOTS.some((r) => f.startsWith(r))) errs.push(`${t.id}: ${f} は許可された場所の外です`);
-      if (protectedFiles.includes(f)) errs.push(`${t.id}: ${f} は指揮役専用のファイルです`);
+      if (isGuarded(f, t.id)) errs.push(`${t.id}: ${f} は指揮役専用のファイルです`);
       const clash = (owner.get(f) ?? []).filter((other) => !ordered(tasks, other, t.id));
       errs.push(...clash.map((other) => `${f} を ${other} と ${t.id} が同時に担当しています`));
       owner.set(f, [...(owner.get(f) ?? []), t.id]);
@@ -111,10 +111,29 @@ function cycleErrors(tasks) {
   return errs;
 }
 
-/** タスク定義の整合性を検証し、エラー文の配列を返す（空なら正常）。 */
-export function validateTasks({ tasks, protectedFiles }) {
+/** formerOwners（後から保護したファイル → 保護する前に担当を終えたタスク）の記録が、実際と合っているか */
+function formerOwnerErrors(tasks, protectedFiles, formerOwners) {
+  return Object.entries(formerOwners).flatMap(([f, ids]) => [
+    ...(protectedFiles.includes(f) ? [] : [`formerOwners: ${f} は保護ファイルにありません`]),
+    ...ids
+      .filter((id) => !tasks[id]?.owns?.includes(f))
+      .map((id) => `formerOwners: ${id} は ${f} を担当していません`),
+  ]);
+}
+
+/**
+ * タスク定義の整合性を検証し、エラー文の配列を返す（空なら正常）。
+ * 完了したかは git の履歴から分かるが、浅いクローンでは履歴が欠けるので、保護の例外は formerOwners の記録で決める。
+ */
+export function validateTasks({ tasks, protectedFiles, formerOwners = {} }) {
+  const isGuarded = (f, id) => protectedFiles.includes(f) && !formerOwners[f]?.includes(id);
   const errs = Object.entries(tasks).flatMap(([file, t]) => schemaErrors(t, file));
-  return [...errs, ...ownershipErrors(tasks, protectedFiles), ...cycleErrors(tasks)];
+  return [
+    ...errs,
+    ...ownershipErrors(tasks, isGuarded),
+    ...formerOwnerErrors(tasks, protectedFiles, formerOwners),
+    ...cycleErrors(tasks),
+  ];
 }
 
 // ---------- 状態（git から導く） ----------

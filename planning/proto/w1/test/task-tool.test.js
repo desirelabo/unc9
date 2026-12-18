@@ -89,6 +89,23 @@ describe('タスク定義の検証', () => {
     expect(errs).toMatch('T9 が存在しません');
     expect(errs).toMatch('許可された場所の外');
   });
+  it('後から保護したファイルは、記録した過去のタスクだけが担当に持てる', () => {
+    const tasks = { T1: task('T1', ['src/x.js']), T2: task('T2', ['src/x.js'], ['T1']) };
+    const base = { protectedFiles: ['src/x.js'], tasks };
+    expect(validateTasks({ ...base, formerOwners: { 'src/x.js': ['T1'] } })).toEqual([
+      'T2: src/x.js は指揮役専用のファイルです',
+    ]);
+    expect(validateTasks(base)).toHaveLength(2);
+  });
+  it('formerOwners の記録が古いとき（保護していないファイル・無いタスク）は知らせる', () => {
+    const errs = validateTasks({
+      protectedFiles: ['src/x.js'],
+      formerOwners: { 'src/x.js': ['T9'], 'src/y.js': ['T1'] },
+      tasks: { T1: task('T1', ['src/y.js']) },
+    }).join('\n');
+    expect(errs).toMatch('T9');
+    expect(errs).toMatch('src/y.js は保護ファイルにありません');
+  });
   it('依存関係で前後が決まっているタスク同士は、担当ファイルを引き継げる', () => {
     const tasks = {
       T1: task('T1', ['src/x.js'], []),

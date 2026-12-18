@@ -23,11 +23,11 @@
 - `render/` を役割ごとの 11 フォルダに分けた（直下は `scene.js`・`screens.js` だけ）。分担と命名ルールは `CONTRACT.md` の「フォルダごとの担当」、検査は `test/naming.test.js`。
 - 名前の変更：`focusTick` → `leverTick`、`FOOTPRINT` → `STEP_ZONE`。`docs/` は「種類-主題」の名前。新旧対応表：https://claude.ai/artifact/U4p2AAQB84xjoNjDDh6vDs
 - 移動前（c64308a）と、指名・種明かし・結果まで操作した 1,230 時点で、画素と状態が一致した。
+- `sim.js` を保護ファイルに加えた（12/18、ユーザー決定）。過去に担当した 14 件だけは `_protected.json` の `formerOwners` で例外にしている。
 - 遊べる版 v24 は旧パスのまま。次の公開では `src` の全ファイルを渡し、旧パスの 65 ファイルを `remove` に入れる（`git diff --name-status -M c64308a HEAD -- planning/proto/w1/src` の R の左側）。
 
 ## ユーザーの判断待ち
 
-- `sim.js` を保護ファイルに加えるか：以前のメモでは保護扱いだが `tasks/_protected.json` に無い。加えると、過去のタスク 14 件の `owns` と衝突して `task.mjs validate`（pre-push）が落ちるため、検査側の調整も要る
 - v24 の感想：種明かしの速さ、早押し 3 点/秒、ヒント文、指名の流れ
 - 難しさ（AIS-28 の案）：本物の出る数 0.28/秒、踏める回数 4、指名時間の縮み 1 秒・下限 11 秒
 - 全体の流れ（AIS-26）：案内を初回だけにするか、失敗時の戻し方、全クリ画面、ハイスコア保存

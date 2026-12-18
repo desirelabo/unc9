@@ -6,6 +6,7 @@
     "src/core/perspective.js",
     "src/core/state.js",
     "src/core/update.js",
+    "src/core/sim.js",
     "src/core/foot.js",
     "src/core/body.js",
     "src/core/tunables.js",
@@ -19,5 +20,24 @@
     "test/task-tool.test.js",
     "test/core-contract.test.js",
     "test/tunables.test.js"
-  ]
+  ],
+  "formerOwnersNote": "後から保護したファイルと、保護する前に担当を終えたタスク。ここに書いたタスクだけ owns に残せる（新しいタスクは足さない）",
+  "formerOwners": {
+    "src/core/sim.js": [
+      "T5",
+      "T11",
+      "T13",
+      "T23",
+      "T26",
+      "T33",
+      "T49",
+      "T58",
+      "T62",
+      "T63",
+      "T67",
+      "T75",
+      "T84",
+      "T89"
+    ]
+  }
 }
