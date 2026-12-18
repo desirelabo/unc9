@@ -1,7 +1,7 @@
-// 自分の靴（toes.js）の寸法と位置の約束を確認する。靴は踏む判定の矩形（FOOTPRINT）と同じ寸法で、つま先＝奥の縁、かかと＝手前の縁に合う。
+// 自分の靴（toes.js）の寸法と位置の約束を確認する。靴は踏む判定の矩形（STEP_ZONE）と同じ寸法で、つま先＝奥の縁、かかと＝手前の縁に合う。
 // 歩きの前後の出入りは ±0.04m 程度（交互の動きは左右反対）。
 import { describe, expect, it } from 'vitest';
-import { CAMERA, FOOT, FOOTPRINT, SCREEN } from '../src/core/constants.js';
+import { CAMERA, FOOT, STEP_ZONE, SCREEN } from '../src/core/constants.js';
 import { project } from '../src/core/perspective.js';
 import { footSpot, shoePoses, stepSwing } from '../src/render/player/toes.js';
 
@@ -24,8 +24,8 @@ describe('toes.js（自分の靴の位置と寸法）', () => {
       [-0.25, 0],
     ]) {
       const [left, right] = shoePoses(player(offset, z));
-      const far = project(0, footSpot(player(offset)).depth + FOOTPRINT.depthHalf).sy;
-      const near = project(0, footSpot(player(offset)).depth - FOOTPRINT.depthHalf).sy;
+      const far = project(0, footSpot(player(offset)).depth + STEP_ZONE.depthHalf).sy;
+      const near = project(0, footSpot(player(offset)).depth - STEP_ZONE.depthHalf).sy;
       for (const shoe of [left, right]) {
         expect(Math.abs(shoe.toe.y - far)).toBeLessThanOrEqual(2);
         expect(Math.abs(shoe.heel.y - near)).toBeLessThanOrEqual(2);
@@ -37,16 +37,16 @@ describe('toes.js（自分の靴の位置と寸法）', () => {
     const [left, right] = shoePoses(player(0, 0));
     const mid = SCREEN.width / 2;
     const scale = CAMERA.lateralScale / D;
-    expect(left.center.x).toBeCloseTo(mid - FOOTPRINT.shoeGap * scale, 6);
-    expect(right.center.x).toBeCloseTo(mid + FOOTPRINT.shoeGap * scale, 6);
+    expect(left.center.x).toBeCloseTo(mid - STEP_ZONE.shoeGap * scale, 6);
+    expect(right.center.x).toBeCloseTo(mid + STEP_ZONE.shoeGap * scale, 6);
     expect(left.center.x + right.center.x).toBeCloseTo(2 * mid, 6);
-    expect(left.width).toBeCloseTo(FOOTPRINT.shoeWidth * scale, 6);
+    expect(left.width).toBeCloseTo(STEP_ZONE.shoeWidth * scale, 6);
     expect(right.width).toBeCloseTo(left.width, 6);
   });
 
   it('靴の長さ（つま先からかかと）は 2 × depthHalf の床の長さに合う（実寸を透視で写した値）', () => {
     const [left] = shoePoses(player(0, 0));
-    const want = project(0, D - FOOTPRINT.depthHalf).sy - project(0, D + FOOTPRINT.depthHalf).sy;
+    const want = project(0, D - STEP_ZONE.depthHalf).sy - project(0, D + STEP_ZONE.depthHalf).sy;
     expect(left.heel.y - left.toe.y).toBeCloseTo(want, 6);
   });
 
@@ -66,8 +66,8 @@ describe('toes.js（自分の靴の位置と寸法）', () => {
     for (let i = 0; i < 50; i++) {
       const [l, r] = shoePoses(player(0, i * 0.01));
       // 出入りの範囲：つま先の y は、奥行き 1.25±0.04 の床の範囲に入る
-      const lo = project(0, D + FOOTPRINT.depthHalf + 0.04).sy;
-      const hi = project(0, D + FOOTPRINT.depthHalf - 0.04).sy;
+      const lo = project(0, D + STEP_ZONE.depthHalf + 0.04).sy;
+      const hi = project(0, D + STEP_ZONE.depthHalf - 0.04).sy;
       for (const shoe of [l, r]) {
         expect(shoe.toe.y).toBeGreaterThanOrEqual(lo - 1e-9);
         expect(shoe.toe.y).toBeLessThanOrEqual(hi + 1e-9);

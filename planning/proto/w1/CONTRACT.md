@@ -55,7 +55,7 @@
 ## 音（audio 層）の約束
 
 - audio は render と同じく状態を読むだけ。core に音のための値を足さない。型（`Cue`・`Mix`・`Patch`）は audio 層の JSDoc で持つ。
-- `Cue` は `{ type: string, ... }`。type は `focusTick`・`sidestep`・`pickReal`（`kind` 付き）・`stepFake`・`slowStart`・`spotted`・`countdown`・`caught`・`failed`・`restart`。
+- `Cue` は `{ type: string, ... }`。type は `leverTick`・`sidestep`・`pickReal`（`kind` 付き）・`stepFake`・`slowStart`・`spotted`・`countdown`・`caught`・`failed`・`restart`。
 - 犯人の `kind` は接近と見抜きの計算にだけ使い、犯人だけ違う音を出さない。ウンコの音は「空気が抜ける」程度まで（排泄を思わせる音は使わない）。
 - 実在の駅の発車メロディ・案内放送・既存作品の有名な効果音を真似しない。音声ファイルは使わず、すべてその場で合成する。
 - 設計は `planning/sound-w1.md`。

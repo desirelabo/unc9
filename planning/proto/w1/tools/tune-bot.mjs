@@ -4,7 +4,7 @@
 // 犯人探し：見えている犯人が VIEW_RANGE 以内にいれば、findRate ÷（犯人の周りで見えている紛らわしい人の数）の確率で見つけ、
 // 見失う（人に隠れる）まで追い続ける。人が多いほど紛れて見つけにくい（群衆の人数＝見抜きの難しさ）。
 // 乱数は createBrain が作る rnd だけを使う（同じシードなら同じ結果）。
-import { FOOT, FOOTPRINT, REAL_ITEM, SIDESTEP } from '../src/core/constants.js';
+import { FOOT, STEP_ZONE, REAL_ITEM, SIDESTEP } from '../src/core/constants.js';
 import { footDepth } from '../src/core/foot.js';
 import { toCamera } from '../src/core/course.js';
 import { createRng } from '../src/core/state.js';
@@ -52,8 +52,8 @@ const LOOK_SEC = 0.5;
 const LANE_HALF = 0.3;
 /** これより近い跡は、もう間に合わないので見ない [m]（足の点の前後で測る） */
 const MIN_AHEAD = 0.5;
-/** 足の点より手前このくらい（足の矩形の手前の縁 −depthHalf）までの跡は、まだ踏む範囲に入るので見る [m]（FOOTPRINT から出す） */
-const FOOT_BACK = FOOTPRINT.depthHalf;
+/** 足の点より手前このくらい（足の矩形の手前の縁 −depthHalf）までの跡は、まだ踏む範囲に入るので見る [m]（STEP_ZONE から出す） */
+const FOOT_BACK = STEP_ZONE.depthHalf;
 /** よける先を探す段数の上限（1段は SIDESTEP.step） */
 const LANE_SEARCH = 6;
 

@@ -19,8 +19,8 @@ const MASTER_GAIN = 0.8; // engine.js の全体音量と同じ値（読むだけ
 
 /** 測る音の一覧。pickup は music.js の拾う音（pickReal は kind を区別せず、鍵盤の音 2 つを鳴らす） */
 const SOUNDS = [
-  { name: 'focusTick near', cue: { type: 'focusTick', dir: 'near' } },
-  { name: 'focusTick far', cue: { type: 'focusTick', dir: 'far' } },
+  { name: 'leverTick near', cue: { type: 'leverTick', dir: 'near' } },
+  { name: 'leverTick far', cue: { type: 'leverTick', dir: 'far' } },
   { name: 'stepFake', cue: { type: 'stepFake' } },
   { name: 'spotted', cue: { type: 'spotted' } },
   { name: 'countdown 5', cue: { type: 'countdown', sec: 5 } },

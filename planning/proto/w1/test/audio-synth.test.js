@@ -24,7 +24,7 @@ const ALL = flatPatches();
 describe('PATCHES（音色の数値表）', () => {
   it('SE を 7 種以上持ち、必要な出来事をすべて含む', () => {
     expect(ALL.length).toBeGreaterThanOrEqual(7);
-    for (const key of ['focusTick', 'sidestep', 'stepFake', 'countdown', 'caught', 'failed']) {
+    for (const key of ['leverTick', 'sidestep', 'stepFake', 'countdown', 'caught', 'failed']) {
       expect(PATCHES[key]).toBeDefined();
     }
   });

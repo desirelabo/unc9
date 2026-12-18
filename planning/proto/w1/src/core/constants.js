@@ -61,7 +61,7 @@ export const FOOT = Object.freeze({ ahead: 1.25, range: 0.25, speed: 0.6 });
  * 判定の奥の縁が靴のつま先と一致するように、靴の絵も同じ寸法で描く（planning/foot-feel-w1.md 案2）。
  * shoeWidth は靴 1 つの幅、shoeGap は左右の靴の中心の間隔の半分 [m]。
  */
-export const FOOTPRINT = Object.freeze({ halfWidth: 0.3, depthHalf: 0.135, shoeWidth: 0.28, shoeGap: 0.16 });
+export const STEP_ZONE = Object.freeze({ halfWidth: 0.3, depthHalf: 0.135, shoeWidth: 0.28, shoeGap: 0.16 });
 
 export const SIDESTEP = Object.freeze({
   step: 0.5,
@@ -81,7 +81,7 @@ export const PERSON_BODY = Object.freeze({ halfWidth: 42, height: 330 });
 export const CROWD_GAP = Object.freeze({ x: 1.1, z: 0.9 });
 
 /** 制限時間の終わりに犯人とぶつかる距離 [m]（犯人はこの距離まで少しずつ近づいてくる）。
- * 足元の判定（FOOT.ahead 1.25 + range 0.25 = 最大 1.5m ＋ FOOTPRINT.depthHalf）より外にして、犯人が靴より手前に入り込まないようにする */
+ * 足元の判定（FOOT.ahead 1.25 + range 0.25 = 最大 1.5m ＋ STEP_ZONE.depthHalf）より外にして、犯人が靴より手前に入り込まないようにする */
 export const CATCH_GAP = 1.8;
 
 /** 焦点距離の範囲 [m]。ringPxPerEfold：操作域（下 1/4）の縦ドラッグで焦点距離が e 倍になる移動量 [px]。

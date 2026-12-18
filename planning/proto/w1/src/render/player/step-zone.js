@@ -1,6 +1,6 @@
-// 踏む判定の矩形（FOOTPRINT：足の点を中心に、奥行き ±depthHalf・横 ±halfWidth）を、床の上の細い輪郭（透視の台形）で描く。
+// 踏む判定の矩形（STEP_ZONE：足の点を中心に、奥行き ±depthHalf・横 ±halfWidth）を、床の上の細い輪郭（透視の台形）で描く。
 // 判定と同じ寸法・同じ位置を床の透視で写すので、輪郭の 4 隅は判定の 4 隅と一致する。scene.js で床の後・物の前に描く。
-import { FOOTPRINT } from '../../core/constants.js';
+import { STEP_ZONE } from '../../core/constants.js';
 import { footDepth } from '../../core/foot.js';
 import { project } from '../../core/perspective.js';
 import { GRAY } from '../shared/grays.js';
@@ -16,9 +16,9 @@ const ALPHA = 0.35;
  */
 export function stepZoneCorners(player) {
   const d = footDepth(player);
-  const far = d + FOOTPRINT.depthHalf;
-  const near = d - FOOTPRINT.depthHalf;
-  const w = FOOTPRINT.halfWidth;
+  const far = d + STEP_ZONE.depthHalf;
+  const near = d - STEP_ZONE.depthHalf;
+  const w = STEP_ZONE.halfWidth;
   return [
     [-w, far],
     [w, far],

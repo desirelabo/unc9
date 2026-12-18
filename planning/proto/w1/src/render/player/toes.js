@@ -1,8 +1,8 @@
-// 自分の靴（足の点に立つ、上から見た 2 足）。寸法は踏む判定の矩形（FOOTPRINT）と同じで、つま先＝奥の縁、かかと＝手前の縁。
+// 自分の靴（足の点に立つ、上から見た 2 足）。寸法は踏む判定の矩形（STEP_ZONE）と同じで、つま先＝奥の縁、かかと＝手前の縁。
 // 寸法は床の透視（project）で出し、靴は画面へ直接描く（縦横を別々に実寸で写すため。拡大縮小の絵は使わない）。
 // 靴底の縁は暗い線、甲は明るい面。接地の影は靴のすぐ下に濃く置く。ぼかしはかけない（床の物と同じくくっきり）。
 // 歩くと左右が交互に前後へ小さく出入りする。カメラ・床・人は揺らさない。
-import { CAMERA, FOOTPRINT, SCREEN } from '../../core/constants.js';
+import { CAMERA, STEP_ZONE, SCREEN } from '../../core/constants.js';
 import { footDepth } from '../../core/foot.js';
 import { project } from '../../core/perspective.js';
 
@@ -106,10 +106,10 @@ export function stepSwing(z) {
  */
 function shoePose(depth, adv, side) {
   const shift = adv * ADV_M;
-  const far = depth + FOOTPRINT.depthHalf + shift; // つま先＝奥の縁
-  const near = depth - FOOTPRINT.depthHalf + shift; // かかと＝手前の縁
-  const cx = side * FOOTPRINT.shoeGap;
-  const hw = FOOTPRINT.shoeWidth / 2;
+  const far = depth + STEP_ZONE.depthHalf + shift; // つま先＝奥の縁
+  const near = depth - STEP_ZONE.depthHalf + shift; // かかと＝手前の縁
+  const cx = side * STEP_ZONE.shoeGap;
+  const hw = STEP_ZONE.shoeWidth / 2;
   /** @param {number} u @param {number} v 靴の点（u 横、v 奥行き 0＝つま先〜1＝かかと） */
   const at = (u, v) => toScreen(cx + u * hw, far - v * (far - near));
   const mid = (far + near) / 2;
@@ -123,7 +123,7 @@ function shoePose(depth, adv, side) {
     toe: toScreen(cx, far),
     heel: toScreen(cx, near),
     center: toScreen(cx, mid),
-    width: (FOOTPRINT.shoeWidth * CAMERA.lateralScale) / mid,
+    width: (STEP_ZONE.shoeWidth * CAMERA.lateralScale) / mid,
   };
 }
 

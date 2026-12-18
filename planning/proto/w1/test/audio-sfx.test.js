@@ -145,10 +145,10 @@ describe('残り秒（countdown）(c)', () => {
   });
 });
 
-describe('ピントの音（focusTick）(d)', () => {
+describe('速さレバーの音（leverTick）(d)', () => {
   it('30ms おきに 3 回呼ぶと、70ms の間隔のため 1 回だけ鳴り、100ms で呼ぶと 2 回目が鳴る', () => {
     const { ctx, sfx } = setup();
-    const cue = { type: 'focusTick', dir: 'near' };
+    const cue = { type: 'leverTick', dir: 'near' };
     sfx.play(cue, 0);
     sfx.play(cue, 0.03);
     sfx.play(cue, 0.06);
@@ -161,7 +161,7 @@ describe('ピントの音（focusTick）(d)', () => {
 describe('同じ音のゆらぎ（連打の単調さを和らげる）', () => {
   it('ピントの音は、同じ種類でも鳴らすたびに高さが変わり、基準から ±2.5% を超えない', () => {
     const { ctx, sfx } = setup();
-    const cue = { type: 'focusTick', dir: 'near' };
+    const cue = { type: 'leverTick', dir: 'near' };
     for (let i = 0; i < 8; i++) sfx.play(cue, i * 0.2);
     const freqs = ctx.oscs.map((o) => o.frequency.value);
     expect(new Set(freqs.map((f) => f.toFixed(3))).size).toBeGreaterThan(1);

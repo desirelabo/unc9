@@ -1,6 +1,6 @@
 // 踏む判定の点を足の位置（目の前 footDepth m）に移したことを確かめる（core/sim.js・core/foot.js）
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TUNABLES, FOOT, FOOTPRINT } from '../src/core/constants.js';
+import { DEFAULT_TUNABLES, FOOT, STEP_ZONE } from '../src/core/constants.js';
 import { toCamera } from '../src/core/course.js';
 import { advance } from '../src/core/sim.js';
 import { createInitialState } from '../src/core/state.js';
@@ -53,7 +53,7 @@ describe('足の位置で踏む（目の前 FOOT.ahead m の床）', () => {
   });
 });
 
-describe('踏む判定は足の矩形（FOOTPRINT：奥行き ±depthHalf・横 ±halfWidth）', () => {
+describe('踏む判定は足の矩形（STEP_ZONE：奥行き ±depthHalf・横 ±halfWidth）', () => {
   /** 目の真下・横 0 の位置から、足の点より dz m 先・横 x の所に跡を 1 つ置き、dt=0 で 1 フレーム進めた踏んだ数 */
   const stepsAt = (dz, x) => {
     const b = createInitialState(2);
@@ -79,9 +79,9 @@ describe('踏む判定は足の矩形（FOOTPRINT：奥行き ±depthHalf・横 
     expect(stepsAt(FOOT.ahead, -0.29)).toBe(1);
     expect(stepsAt(FOOT.ahead, -0.31)).toBe(0);
   });
-  it('判定の大きさは FOOTPRINT の値どおり（奥行き ±0.135m・横 ±0.3m）', () => {
-    expect(FOOTPRINT.depthHalf).toBeCloseTo(0.135, 9);
-    expect(FOOTPRINT.halfWidth).toBeCloseTo(0.3, 9);
+  it('判定の大きさは STEP_ZONE の値どおり（奥行き ±0.135m・横 ±0.3m）', () => {
+    expect(STEP_ZONE.depthHalf).toBeCloseTo(0.135, 9);
+    expect(STEP_ZONE.halfWidth).toBeCloseTo(0.3, 9);
   });
 
   it('曲がりの中でも、目から見た前後と横（toCamera）で判定する（円弧の上の跡を格子で試す）', () => {
@@ -89,7 +89,7 @@ describe('踏む判定は足の矩形（FOOTPRINT：奥行き ±depthHalf・横 
     const course = { segments: [{ kind: 'arc', length: (3 * Math.PI) / 2, turn: Math.PI / 2 }] };
     const eye = { s: 0.5, x: 0.4 };
     const inside = (c) =>
-      Math.abs(c.dz - FOOT.ahead) <= FOOTPRINT.depthHalf && Math.abs(c.x) <= FOOTPRINT.halfWidth;
+      Math.abs(c.dz - FOOT.ahead) <= STEP_ZONE.depthHalf && Math.abs(c.x) <= STEP_ZONE.halfWidth;
     let hits = 0;
     let misses = 0;
     // 格子の刻みは判定の縁とぴったり重ならないようずらす（浮動小数点の境目で揺れないように）

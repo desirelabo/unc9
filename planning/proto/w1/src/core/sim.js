@@ -2,7 +2,7 @@
 // 引数の状態は書き換えず、新しい状態を返す。
 import { advanceAlong, toCamera } from './course.js';
 import { BOOST, ITEM_POINTS, REAL_ITEM, SIDESTEP, SLOW } from './constants.js';
-import { FOCUS, FOOT, FOOTPRINT } from './constants.js';
+import { FOCUS, FOOT, STEP_ZONE } from './constants.js';
 import { speedFactor } from './pace.js';
 import { bodyPose } from './body.js';
 import { separate } from './crowd.js';
@@ -135,7 +135,7 @@ function moveCrowd(people, dt, state, tunables) {
 }
 
 /**
- * 足の矩形（FOOTPRINT）の中の物は踏んだとして取り除く（目から見た前後と横で測る）。ウンコは数（fake）、本物は配列（real）で返す。
+ * 足の矩形（STEP_ZONE）の中の物は踏んだとして取り除く（目から見た前後と横で測る）。ウンコは数（fake）、本物は配列（real）で返す。
  * @param {import('./types.js').Course} course @param {import('./types.js').TrailStamp[]} trail @param {{ x: number, z: number, footOffset?: number }} player
  * @returns {{ trail: import('./types.js').TrailStamp[], fake: number, real: import('./types.js').TrailStamp[], hits: { x: number, z: number }[] }}
  */
@@ -148,7 +148,7 @@ function stepOnTrail(course, trail, player) {
   for (const t of trail) {
     const c = toCamera(course, { s: player.z, x: player.x }, t.z, t.x);
     const hit =
-      Math.abs(c.dz - footDepth(player)) <= FOOTPRINT.depthHalf && Math.abs(c.x) <= FOOTPRINT.halfWidth;
+      Math.abs(c.dz - footDepth(player)) <= STEP_ZONE.depthHalf && Math.abs(c.x) <= STEP_ZONE.halfWidth;
     if (!hit) kept.push(t);
     else if (t.fake === false) real.push(t);
     else hits.push({ x: t.x, z: t.z });

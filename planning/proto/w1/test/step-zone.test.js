@@ -1,6 +1,6 @@
-// 踏む範囲の輪郭（step-zone.js）の性質を確認する：4 隅は踏む判定の矩形（FOOTPRINT）を床の透視で写したもの（e）、輪郭は閉じた 1 本の線（塗らない）
+// 踏む範囲の輪郭（step-zone.js）の性質を確認する：4 隅は踏む判定の矩形（STEP_ZONE）を床の透視で写したもの（e）、輪郭は閉じた 1 本の線（塗らない）
 import { describe, expect, it } from 'vitest';
-import { FOOTPRINT } from '../src/core/constants.js';
+import { STEP_ZONE } from '../src/core/constants.js';
 import { footDepth } from '../src/core/foot.js';
 import { project } from '../src/core/perspective.js';
 import { drawStepZone, stepZoneCorners } from '../src/render/player/step-zone.js';
@@ -10,9 +10,9 @@ describe('step-zone.js（踏む範囲の輪郭）', () => {
   it('(e) 4 隅は、判定の矩形の 4 隅（横 ±halfWidth・奥行き footDepth ± depthHalf）の床の透視と一致する', () => {
     const player = { footOffset: 0.1 };
     const d = footDepth(player);
-    const far = d + FOOTPRINT.depthHalf;
-    const near = d - FOOTPRINT.depthHalf;
-    const w = FOOTPRINT.halfWidth;
+    const far = d + STEP_ZONE.depthHalf;
+    const near = d - STEP_ZONE.depthHalf;
+    const w = STEP_ZONE.halfWidth;
     const want = [project(-w, far), project(w, far), project(w, near), project(-w, near)].map((p) => ({
       x: p?.sx,
       y: p?.sy,

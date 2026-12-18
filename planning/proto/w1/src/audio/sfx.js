@@ -13,7 +13,7 @@ import { keyVoice, mtof } from './music-voices.js';
 /** @typedef {{ freq: number, partials: readonly { ratio: number, amp: number }[], peak: number, attack: number, tau: number, t: number, drop?: { to: number, over: number }, rnd?: () => number }} PlainVoice  部分音を並べた音 1 つ。rnd があれば、音ごとにピッチ ±2.5%・音量 ±1dB の小さなゆらぎを足す（同じ音の連打の単調さと疲れを和らげる） */
 /** @typedef {{ ctx: BaseAudioContext, t: number, use: readonly number[], rnd: () => number, route: (send: number) => AudioNode }} Env  1 回の再生に渡す材料。route は残響の送り量を受け、音をつなぐ入口を返す */
 
-/** 同じ種類の音の最短の間隔 [s]。focusTick だけ短い */
+/** 同じ種類の音の最短の間隔 [s]。leverTick だけ短い */
 const MIN_GAP = 0.15;
 const FOCUS_GAP = 0.07;
 /** 成功の 1 音のピーク（設計の 0.1 の 0.6 倍。−18〜−12 dBFS に入れる） */
@@ -101,9 +101,9 @@ function keyPlayer(e, dest) {
 const VOICES = {
   // 速さレバーが境目を越えた「カチ」。近くへ 1175Hz・遠くへ 988Hz。残響なし。
   // 実測で −36 dBFS と小さすぎ・立ち上がり 2.4ms と速すぎたため、ピーク 0.02→0.08（約 −24 dBFS）・立ち上がり 3→6ms に直した（ライブウンコ８）
-  focusTick: (c, e) =>
+  leverTick: (c, e) =>
     plainVoice(e.ctx, e.route(0), {
-      freq: c.type === 'focusTick' && c.dir === 'near' ? 1175 : 988,
+      freq: c.type === 'leverTick' && c.dir === 'near' ? 1175 : 988,
       partials: SINGLE,
       peak: 0.08,
       attack: 0.006,
@@ -194,7 +194,7 @@ export function createSfx(ctx, music, { seed }) {
     const voice = VOICES[cue.type];
     if (!voice) return;
     if (cue.type === 'countdown' && cue.sec > COUNTDOWN_MAX_SEC) return;
-    const gap = cue.type === 'focusTick' ? FOCUS_GAP : MIN_GAP;
+    const gap = cue.type === 'leverTick' ? FOCUS_GAP : MIN_GAP;
     if (when - (lastAt.get(cue.type) ?? -Infinity) < gap) return;
     lastAt.set(cue.type, when);
     const use = CHORDS[music.chordAt(when)].use;

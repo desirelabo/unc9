@@ -31,17 +31,17 @@ describe('変化がないとき', () => {
   });
 });
 
-describe('focusTick（速さレバーが 0.1 の境目を越えたとき。音の名前はピント時代のまま）', () => {
+describe('leverTick（速さレバーが 0.1 の境目を越えたとき）', () => {
   it('遅い側へ境目を 1 つ越えると near を 1 回', () => {
     const prev = withState({ player: { speedLevel: 0.75 } });
     const next = withState({ player: { speedLevel: 0.65 } });
-    expect(cuesFor(prev, next, T)).toEqual([{ type: 'focusTick', dir: 'near' }]);
+    expect(cuesFor(prev, next, T)).toEqual([{ type: 'leverTick', dir: 'near' }]);
   });
 
   it('速い側へ境目を 1 つ越えると far を 1 回', () => {
     const prev = withState({ player: { speedLevel: 0.65 } });
     const next = withState({ player: { speedLevel: 0.75 } });
-    expect(cuesFor(prev, next, T)).toEqual([{ type: 'focusTick', dir: 'far' }]);
+    expect(cuesFor(prev, next, T)).toEqual([{ type: 'leverTick', dir: 'far' }]);
   });
 
   it('同じ区間の中で動いたときは鳴らさない', () => {
@@ -61,7 +61,7 @@ describe('focusTick（速さレバーが 0.1 の境目を越えたとき。音�
     const next = withState({ player: { speedLevel: 0.7 } });
     const cues = cuesFor(prev, next, T);
     expect(cues).toHaveLength(3);
-    expect(cues.every((c) => c.type === 'focusTick' && c.dir === 'near')).toBe(true);
+    expect(cues.every((c) => c.type === 'leverTick' && c.dir === 'near')).toBe(true);
   });
 });
 
@@ -197,6 +197,6 @@ describe('1 フレームに複数の変化があるとき', () => {
     const prev = withState({ player: { speedLevel: 1, stepped: 0 }, time: 0 });
     const next = withState({ player: { speedLevel: 0.5, stepped: 1 }, time: 1 });
     const types = cuesFor(prev, next, T).map((c) => c.type);
-    expect(types).toEqual(expect.arrayContaining(['focusTick', 'stepFake']));
+    expect(types).toEqual(expect.arrayContaining(['leverTick', 'stepFake']));
   });
 });

@@ -9,7 +9,7 @@ import { ITEM_KINDS, ITEM_POINTS, SIDESTEP } from '../core/constants.js';
 
 /**
  * 音の出来事 1 つ。type で種類を分け、音の作り分けに必要な値を添える。
- * @typedef {{ type: 'focusTick', dir: 'near' | 'far' }
+ * @typedef {{ type: 'leverTick', dir: 'near' | 'far' }
  *   | { type: 'sidestep', dir: -1 | 1 }
  *   | { type: 'pickReal', kind: ItemKind }
  *   | { type: 'stepFake' }
@@ -39,7 +39,7 @@ function leverBin(level) {
 }
 
 /**
- * レバーが境目を越えた数だけ focusTick（音の名前はピント時代のまま）。遅くする向きなら near、速くする向きなら far。
+ * レバーが境目を越えた数だけ leverTick。遅くする向きなら near、速くする向きなら far。
  * @param {WorldState} prev
  * @param {WorldState} next
  * @returns {Cue[]}
@@ -47,7 +47,7 @@ function leverBin(level) {
 function focusCues(prev, next) {
   const crossings = Math.abs(leverBin(next.player.speedLevel) - leverBin(prev.player.speedLevel));
   const dir = next.player.speedLevel < prev.player.speedLevel ? 'near' : 'far';
-  return Array.from({ length: crossings }, () => /** @type {Cue} */ ({ type: 'focusTick', dir }));
+  return Array.from({ length: crossings }, () => /** @type {Cue} */ ({ type: 'leverTick', dir }));
 }
 
 /**
