@@ -551,7 +551,15 @@
                   grow *
                   (mode === 'line' ? 1 : 1 + 0.8 * (1 - fade)),
               );
-              if (r > 0.0035) s += C(x, y, r, color, 1);
+              // 縁ほど位置と大きさをばらつかせて、丸が輪のように揃わないようにする（決まった乱数なので毎回同じ）
+              const h1 = Math.sin(x * 91.7 + y * 47.3) * 43758.5453;
+              const h2 = Math.sin(x * 12.9 + y * 78.2) * 24634.6345;
+              const h3 = Math.sin(x * 39.3 + y * 11.1) * 8942.123;
+              const j = (1 - fade) * step * 0.4;
+              const dx = (h1 - Math.floor(h1) - 0.5) * 2 * j;
+              const dy = (h2 - Math.floor(h2) - 0.5) * 2 * j;
+              const rj = r * (1 + (h3 - Math.floor(h3) - 0.5) * 0.9 * (1 - fade));
+              if (r > 0.0035) s += C(x + dx, y + dy, rj, color, 1);
             }
           }
         } else if (id === 'C2') {
