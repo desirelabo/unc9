@@ -131,7 +131,12 @@ describe('shadePerson', () => {
   const size = 64;
   const H = TOTAL * size;
   const grid = { w: 40, h: 90, ax: 20, ay: 75 };
-  const px = shadePerson(bodyParts(size, 0, 1), grid, { H, lw: 1, hairLow: 0 });
+  const px = shadePerson(bodyParts(size, 0, 1), grid, {
+    H,
+    lw: 1,
+    hairLow: 0,
+    tone: { coat: 1, trousers: 1 },
+  });
   const at = (x, y) => px.slice(((75 + y) * grid.w + (20 + x)) * 4, ((75 + y) * grid.w + (20 + x)) * 4 + 4);
 
   it('出力は幅×高さ×4 で、人の中は不透明・外は透明', () => {
@@ -149,7 +154,12 @@ describe('shadePerson', () => {
   });
 
   it('毎回同じ画素を作る（決定的）', () => {
-    const again = shadePerson(bodyParts(size, 0, 1), grid, { H, lw: 1, hairLow: 0 });
+    const again = shadePerson(bodyParts(size, 0, 1), grid, {
+      H,
+      lw: 1,
+      hairLow: 0,
+      tone: { coat: 1, trousers: 1 },
+    });
     expect(again).toEqual(px);
   });
 });

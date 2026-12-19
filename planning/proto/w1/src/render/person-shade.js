@@ -21,7 +21,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
  * @param {import('./person-sdf.js').Parts} parts
  * @param {{ w: number, h: number, ax: number, ay: number }} grid
  */
-function distanceField(parts, grid) {
+export function distanceField(parts, grid) {
   const { w, h, ax, ay } = grid;
   const field = new Float32Array(w * h);
   for (let j = 0; j < h; j++) {
@@ -68,7 +68,7 @@ function blurPass(src, dim, r, horizontal) {
  * 箱ぼかし（横→縦→横→縦の 4 回で、ほぼ釣り鐘形）
  * @param {Float32Array} src @param {{ w: number, h: number }} dim @param {number} r 半径 [px]
  */
-const boxBlur = (src, dim, r) =>
+export const boxBlur = (src, dim, r) =>
   [true, false, true, false].reduce((cur, horizontal) => blurPass(cur, dim, r, horizontal), src);
 
 /**
@@ -88,7 +88,7 @@ function hairAt(head, low, x, y) {
 /**
  * 画素の灰色（0〜255）。n は表面の法線（長さ 1、z が手前）、d は縁からの距離（内が負）、cavity はくぼみの深さ（0〜1）、hair は髪の度合い。
  * @param {{ d: number, nx: number, ny: number, nz: number, cavity: number, hair: number }} px
- * @param {{ H: number, y: number, lw: number, hem: number, leg: boolean }} ctx H：総身長 [px]、y：足元からの縦位置（上が負）、lw：輪郭の太さ [px]、hem：上着の裾の y、leg：脚（ズボン）の画素か
+ * @param {{ H: number, y: number, lw: number, hem: number, leg: boolean, tone: number }} ctx H：総身長 [px]、y：足元からの縦位置（上が負）、lw：輪郭の太さ [px]、hem：上着の裾の y、leg：脚（ズボン）の画素か、tone：服の明るさの倍率
  */
 function grayAt(px, ctx) {
   const half = 0.5 + 0.5 * (px.nx * LIGHT[0] + px.ny * LIGHT[1] + px.nz * LIGHT[2]);
@@ -102,7 +102,8 @@ function grayAt(px, ctx) {
     (BASE * (0.3 + 1.15 * half) * (0.8 + 0.34 * up) * ao + rim) *
     (1 - 0.3 * px.hair) *
     (1 - 0.22 * trousers) *
-    hemShade;
+    hemShade *
+    (1 + (ctx.tone - 1) * (1 - px.hair)); // 服の明るさ（髪には掛けない）
   const line = clamp((px.d + ctx.lw * 0.7) / (ctx.lw * 0.4), 0, 1);
   return clamp(lit + (LINE - lit) * line * 0.9, 0, 255);
 }
@@ -111,7 +112,7 @@ function grayAt(px, ctx) {
  * 陰影つきの RGBA 画素列。縁は 1px の範囲で滑らかに透明へ。
  * @param {import('./person-sdf.js').Parts} parts
  * @param {{ w: number, h: number, ax: number, ay: number }} grid
- * @param {{ H: number, lw: number, hairLow: number }} look hairLow：髪の生え際（hairAt の low）
+ * @param {{ H: number, lw: number, hairLow: number, tone: { coat: number, trousers: number } }} look hairLow：髪の生え際（hairAt の low）、tone：服の明るさの倍率
  */
 export function shadePerson(parts, grid, look) {
   const { w, h, ax, ay } = grid;
@@ -133,12 +134,14 @@ export function shadePerson(parts, grid, look) {
       const cavity = clamp((zWide[j * w + i] - z[j * w + i]) / (0.03 * look.H), 0, 1);
       const hair = hairAt(parts.head, look.hairLow, i + 0.5 - ax, j + 0.5 - ay);
       const px = { d, nx: -zx / nl, ny: -zy / nl, nz: 1 / nl, cavity, hair };
+      const leg = legsDist(i + 0.5 - ax, j + 0.5 - ay, parts) < 1;
       const v = grayAt(px, {
         H: look.H,
         y: j + 0.5 - ay,
         lw: look.lw,
         hem: parts.hemY,
-        leg: legsDist(i + 0.5 - ax, j + 0.5 - ay, parts) < 1,
+        leg,
+        tone: leg && j + 0.5 - ay > parts.hemY - 1.5 ? look.tone.trousers : look.tone.coat,
       });
       out.set([v, v, v, a * 255], (j * w + i) * 4);
     }

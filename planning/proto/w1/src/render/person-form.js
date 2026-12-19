@@ -2,6 +2,7 @@
 // 解剖の比率：頭頂 1.0・あご 0.87・肩 0.82・胸 0.72・腰 0.62・骨盤 0.53・膝 0.28・足首 0.045（総身長 H に対する高さ）。
 import { PERSON_BODY } from '../core/constants.js';
 import { capsule as cap, ellipse as ell } from './person-sdf.js';
+import { actArm, actMods } from './person-act.js';
 
 /** 総身長 H と size（PERSON_BODY.height の倍率で決めた大きさ）の比。今の絵の頭頂（約 1.12 size）に合わせる */
 export const TOTAL = 1.1;
@@ -12,6 +13,22 @@ const TYPE = Object.freeze([
   { shoulder: 0.92, hip: 1.1 },
   { shoulder: 1.1, hip: 0.94 },
 ]);
+
+/**
+ * 体型クラスごとの服の明るさ（基準の灰色に掛ける倍率）。ぼかしても平均の明るさは残るので、輪郭よりぼけに強い「別の人」の手がかり（H4）。
+ * 形が近いクラス（隣り合う太さ・型）ほど明るさが離れるように並べた。群衆全体で同じ分布なので、犯人の手がかりにはならない。
+ */
+const TONES = Object.freeze([
+  { coat: 1, trousers: 0.95 },
+  { coat: 0.8, trousers: 1.08 },
+  { coat: 1.1, trousers: 0.9 },
+  { coat: 0.9, trousers: 1.1 },
+  { coat: 1.04, trousers: 0.82 },
+  { coat: 0.85, trousers: 1 },
+]);
+
+/** @param {number} cls 体型クラス（0〜5） */
+export const toneOf = (cls) => TONES[cls];
 
 /**
  * 人の絵の外形（基準点から各方向へ広がる量 [px]）。傾きは描くときの回転なので、外形は直立の大きさで足りる。
@@ -89,46 +106,6 @@ function armOf(s, m, shY, w) {
 }
 
 /**
- * 微小な行動（act）による頭と腕の差。1 振り返る（頭を横へ向ける）・2 スマホを見る（うつむき、肘を張る）・3 髪に触れる（片腕を頭へ）。
- * どれも立ち姿の下半身のまま（立ち止まっているあいだの行動）。左右は描くときの反転で入れ替わる。
- * @param {number} act 0〜3
- * @param {number} H 総身長
- */
-function actMods(act, H) {
-  return {
-    headDx: act === 1 ? -0.022 * H : act === 3 ? -0.006 * H : 0,
-    headDy: act === 2 ? 0.032 * H : 0,
-    headRx: act === 1 ? 0.064 * H : 0.058 * H,
-    headRy: act === 2 ? 0.058 * H : 0.066 * H,
-    turn: act === 1 ? 1 : 0, // 顔が見える向き（髪の薄れ）。0〜1
-  };
-}
-
-/**
- * 行動で形が変わる腕（なければ null）。スマホは両肘を前へ張る（後ろ姿では肘が外へ出て、前腕は胴の陰）。髪に触れるは右腕を頭へ。
- * @param {number} s -1 か 1 @param {{ H: number, sx: number }} m @param {number} shY @param {number} act
- */
-function actArm(s, m, shY, act) {
-  const { H, sx } = m;
-  if (act === 2) {
-    const ex = s * (sx + 0.05 * H);
-    return [
-      cap([s * sx * 0.92, shY], [ex, shY + 0.15 * H], [0.044 * H, 0.036 * H]),
-      cap([ex, shY + 0.15 * H], [s * 0.05 * H, shY + 0.2 * H], [0.036 * H, 0.029 * H]),
-    ];
-  }
-  if (act === 3 && s > 0) {
-    const ex = sx + 0.075 * H;
-    return [
-      cap([sx * 0.92, shY], [ex, shY - 0.01 * H], [0.044 * H, 0.036 * H]),
-      cap([ex, shY - 0.01 * H], [0.07 * H, shY - 0.1 * H], [0.036 * H, 0.029 * H]),
-      ell(0.066 * H, shY - 0.115 * H, 0.024 * H, 0.03 * H),
-    ];
-  }
-  return null;
-}
-
-/**
  * 上着の腰から裾まで。長いコートは裾が広がり、短い上着は腰で箱型に止まる。裾は平らな楕円で、丸い棒に見えないようにする。
  * @param {{ H: number, dy: number, g: number, hip: number, sway: number }} m
  * @param {boolean} longCoat
@@ -183,8 +160,11 @@ export function bodyParts(size, crouch, cls, mode = {}) {
       [-0.4 * sway, -0.835 * H + dy],
       [0.036 * H, 0.04 * H],
     ),
-    ell(-sx * 0.88, shY + w.shL, 0.043 * H, 0.043 * H),
-    ell(sx * 0.88, shY + w.shR, 0.043 * H, 0.043 * H),
+    // 肩：首の付け根から肩先へなだらかに下る僧帽筋の線（カプセル）に、小さめの肩先を足す（丸い玉が飛び出して見えないように）
+    cap([-0.4 * sway, -0.845 * H + dy], [-sx * 0.86, shY + w.shL + 0.022 * H], [0.042 * H, 0.036 * H]),
+    cap([-0.4 * sway, -0.845 * H + dy], [sx * 0.86, shY + w.shR + 0.022 * H], [0.042 * H, 0.036 * H]),
+    ell(-sx * 0.88, shY + w.shL + 0.014 * H, 0.036 * H, 0.036 * H),
+    ell(sx * 0.88, shY + w.shR + 0.014 * H, 0.036 * H, 0.036 * H),
     ell(-0.4 * sway, -0.72 * H + dy, sx * 0.98, 0.12 * H),
     ...coatOf({ H, dy, g, hip, sway }, longCoat),
   ];

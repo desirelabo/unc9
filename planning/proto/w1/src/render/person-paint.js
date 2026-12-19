@@ -4,7 +4,7 @@ import { PERSON_BODY } from '../core/constants.js';
 import { SHAPE_CLASSES } from '../core/body-shape.js';
 import { GAIT_LEVELS } from './gait.js';
 import { CROUCH_STAGES, crouchOfStage } from './person-pose.js';
-import { TOTAL, bodyParts, boundsOf } from './person-form.js';
+import { TOTAL, bodyParts, boundsOf, toneOf } from './person-form.js';
 import { shadePerson } from './person-shade.js';
 import { registerPainter } from './sprites.js';
 
@@ -48,6 +48,7 @@ function bitmapOf(cls, v, size) {
     H: TOTAL * size,
     lw: Math.max(1, 3 * (size / PERSON_BODY.height)),
     hairLow: cls % 2 === 0 ? 0.95 : 0.4,
+    tone: toneOf(cls),
   });
   const canvas = new OffscreenCanvas(grid.w, grid.h);
   const ctx = /** @type {CanvasRenderingContext2D} */ (/** @type {unknown} */ (canvas.getContext('2d')));
