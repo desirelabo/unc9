@@ -40,10 +40,10 @@ function status(g, i) {
   for (let x = 0; x < W; x += 2) put(g, x, ROW.rule);
   if (i.stepLimit <= ICONS.shoes) {
     for (let n = 0; n < i.stepLimit; n++)
-      sprite(g, n < i.stepsLeft ? SHOE_ON : SHOE_OFF, 1 + n * 9, ROW.status);
+      sprite(g, n < i.stepsLeft ? SHOE_ON : SHOE_OFF, 2 + n * 8, ROW.status);
   } else {
-    sprite(g, SHOE_ON, 1, ROW.status);
-    tinyNumber(g, String(i.stepsLeft), 17);
+    sprite(g, SHOE_ON, 2, ROW.status);
+    tinyNumber(g, String(i.stepsLeft), 16);
   }
   tinyNumber(g, String(Math.round(i.points)), 70);
   if (i.itemGoal <= ICONS.gems) {
