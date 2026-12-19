@@ -77,6 +77,19 @@ describe('文言', () => {
       for (const age of [0, 2, 3, 6, 20]) endingPage(info, reason, age);
     expect(said.filter((s) => s.w > BOARD_SIZE.cols && !s.text.includes('。'))).toEqual([]);
   });
+
+  it('踏みすぎたときは、見分け方（偽物＝湯気とハエ、本物＝湯気なし）を止めて交互に出す。ほかの結果では出さない', () => {
+    const texts = (reason, age) => {
+      said.length = 0;
+      endingPage(info, reason, age);
+      return said.map((s) => s.text);
+    };
+    expect(texts('stepped', 1)).toContain('踏みすぎました');
+    expect(texts('stepped', 3)).toEqual(expect.arrayContaining(['偽物は', '湯気とハエ']));
+    expect(texts('stepped', 6)).toEqual(expect.arrayContaining(['本物は', '湯気なし']));
+    expect(texts('stepped', 8)).toContain('湯気とハエ');
+    for (const reason of ['spotted', 'escaped']) expect(texts(reason, 3)).not.toContain('湯気とハエ');
+  });
 });
 
 describe('下の段', () => {

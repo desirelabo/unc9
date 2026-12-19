@@ -1,5 +1,5 @@
 // 掲示板の画面：場面ごとに、駅と電車の案内の言い回しで点の盤へ書く。1 段目・2 段目は 16 点の字、その下に残り回数・点数・宝石。
-import { GEM_BIG, GEM_OFF, GEM_ON, SHOE_OFF, SHOE_ON, TINY_DIGITS, TRAIN } from './dot-art.js';
+import { GEM_BIG, GEM_FAKE, GEM_OFF, GEM_ON, SHOE_OFF, SHOE_ON, TINY_DIGITS, TRAIN } from './dot-art.js';
 import { createGrid, fill, put, say, sprite, tag, ticker, wrap } from './dot-grid.js';
 
 /** @typedef {import('./dot-grid.js').Grid} Grid */
@@ -12,6 +12,9 @@ const [W, MID] = [BOARD_SIZE.cols, BOARD_SIZE.cols / 2];
 const ROW = Object.freeze({ second: 19, rule: 36, status: 38 });
 /** 印を並べる上限（超えたら印 1 つと数字にする） */
 const ICONS = Object.freeze({ shoes: 5, gems: 3 });
+
+/** 結果の見出しを止めておく秒 */
+const HELD = 2.2;
 
 const NEWS = [
   'この電車は 犯人ゆき です。',
@@ -167,15 +170,25 @@ export function boardPage(scene) {
   return g;
 }
 
+/** 踏みすぎたときの、見分け方の案内。偽物と本物を 1 枚ずつ、止めて交互に出す。手がかりは床の絵（item-tells.js）と合わせる @param {Grid} g @param {number} time */
+function fakeGuide(g, time) {
+  const fake = alternate(time, 2.6);
+  tag(g, 'お忘れ物');
+  say(g, fake ? '偽物は' : '本物は', [W - 1, 0], right);
+  sprite(g, fake ? GEM_FAKE : GEM_BIG, 8, ROW.second + (fake ? 1 : 3));
+  say(g, fake ? '湯気とハエ' : '湯気なし', [(W + 26) / 2, ROW.second], center);
+}
+
 /** 結果の画面 @param {BoardInfo} info @param {import('../../core/types.js').WorldState['score']['reason']} reason @param {number} age 結果が出てからの秒 @returns {Grid} */
 export function endingPage(info, reason, age) {
   const g = createGrid(BOARD_SIZE.cols, BOARD_SIZE.rows);
-  const held = age < 2.2; // はじめは止めて見せ、そのあと流す
-  const time = age - 2.2;
+  const held = age < HELD; // はじめは止めて見せ、そのあと案内に替える
+  const time = age - HELD;
   if (reason === 'stepped') {
-    tag(g, '運転見合わせ');
-    if (held) say(g, '踏みすぎました', [MID, ROW.second], center);
-    else ticker(g, '靴の汚れが 基準を 超えたため 運転を 見合わせています。', ROW.second, { time });
+    if (held) {
+      tag(g, '運転見合わせ');
+      say(g, '踏みすぎました', [MID, ROW.second], center);
+    } else fakeGuide(g, time);
   } else {
     const caught = reason === 'spotted';
     tag(g, caught ? '到着' : '発車済');
