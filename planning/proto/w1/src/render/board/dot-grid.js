@@ -4,15 +4,23 @@ import { GLYPH_H, dotsOf } from './dot-text.js';
 
 /** 流れる字の速さ [点/s] と、動きを減らす設定で 1 枚ずつ替える間隔 [s] */
 const TICKER = Object.freeze({ speed: 34, page: 2.4, glyph: 16 });
+/** 枠に収まらない行を動かすとき：初めと終わりに止める秒と、動く速さ [点/s] */
+const FLOW = Object.freeze({ hold: 1.6, speed: 24 });
 
-/** @typedef {{ cols: number, rows: number, cells: Uint8Array }} Grid */
+/** @typedef {{ cols: number, rows: number, cells: Uint8Array, time: number, tagEnd: number }} Grid time は動かす行の時計 [s]、tagEnd は札の右端（札のない段は 0） */
 /** @typedef {{ align?: 'left' | 'center' | 'right', zoom?: number, x0?: number, x1?: number, lit?: 0 | 1 }} SayOption x0・x1 は字を出す範囲 [点]。lit 0 は光った地から字を抜く */
 
 /** @param {number} a @param {number} n */
 export const wrap = (a, n) => ((a % n) + n) % n;
 
-/** @param {number} cols @param {number} rows @returns {Grid} */
-export const createGrid = (cols, rows) => ({ cols, rows, cells: new Uint8Array(cols * rows) });
+/** @param {number} cols @param {number} rows @param {number} [time] @returns {Grid} */
+export const createGrid = (cols, rows, time = 0) => ({
+  cols,
+  rows,
+  cells: new Uint8Array(cols * rows),
+  time,
+  tagEnd: 0,
+});
 
 /** 1 点を変える（外は無視） @param {Grid} g @param {number} x @param {number} y @param {0 | 1} [lit] */
 export function put(g, x, y, lit = 1) {
@@ -35,8 +43,8 @@ export function sprite(g, art, x, y) {
 /** 字の左端 @param {number} x @param {number} w @param {SayOption['align']} align */
 const leftOf = (x, w, align) => Math.round(align === 'center' ? x - w / 2 : align === 'right' ? x - w : x);
 
-/** 字を置く @param {Grid} g @param {string} text @param {[number, number]} at @param {SayOption} [o] */
-export function say(g, text, [x, y], o = {}) {
+/** 字を決まった位置へ置く（枠に合わせない。範囲 x0〜x1 の外は描かない） @param {Grid} g @param {string} text @param {[number, number]} at @param {SayOption} [o] */
+function draw(g, text, [x, y], o = {}) {
   const { align, zoom, x0, x1, lit } = { ...{ align: undefined, zoom: 1, x0: 0, x1: g.cols, lit: 1 }, ...o };
   const { w, pts } = dotsOf(text);
   const left = leftOf(x, w * zoom, align);
@@ -48,11 +56,47 @@ export function say(g, text, [x, y], o = {}) {
   }
 }
 
+/** 動かす行の、左へずらす量 [点]。止めて見せて、端まで動かし、止める（動きを減らす設定では入るだけを 1 枚ずつ） @param {number} time @param {number} view 見える幅 @param {number} rest はみ出す長さ */
+function shiftOf(time, view, rest) {
+  if (!reduceMotion()) {
+    const t = wrap(time, FLOW.hold * 2 + rest / FLOW.speed);
+    return Math.round(Math.min(rest, Math.max(0, (t - FLOW.hold) * FLOW.speed)));
+  }
+  const page = Math.max(1, Math.floor(view / TICKER.glyph) * TICKER.glyph);
+  return Math.min(rest, Math.floor(wrap(time / TICKER.page, Math.ceil(rest / page) + 1)) * page);
+}
+
+/** 枠からはみ出す行を、動かして全部見せる @param {Grid} g @param {string} text @param {number} y @param {{ x0: number, x1: number, zoom: number, lit: 0 | 1 }} o */
+function flow(g, text, y, { x0, x1, zoom, lit }) {
+  const [view, ink] = [x1 - x0, (dotsOf(text).w - 1) * zoom];
+  draw(g, text, [x0 - shiftOf(g.time, view, ink - view), y], { zoom, x0, x1, lit });
+}
+
+/** 字を置ける左端：左寄せは置いた位置から、中央・右は（同じ段の）札の右から @param {Grid} g @param {SayOption} o @param {[number, number]} at */
+function windowStart(g, o, [x, y]) {
+  const left = o.align === undefined || o.align === 'left';
+  return Math.max(o.x0 ?? 0, left ? x : y < GLYPH_H ? g.tagEnd : 0);
+}
+
+/**
+ * 字を置く。置く範囲（札の右・x0〜x1）に収まらない行は、縮めず flow で動かして全部見せる。
+ * @param {Grid} g @param {string} text @param {[number, number]} at @param {SayOption} [o]
+ */
+export function say(g, text, at, o = {}) {
+  const { align, zoom = 1, x1 = g.cols, lit = 1 } = o;
+  const x0 = windowStart(g, o, at);
+  const ink = (dotsOf(text).w - 1) * zoom;
+  const left = leftOf(at[0], ink + zoom, align);
+  if (left >= x0 && left + ink <= x1) return draw(g, text, at, o);
+  flow(g, text, at[1], { x0, x1, zoom, lit });
+}
+
 /** 種別の札：光った地に字を抜く @param {Grid} g @param {string} text @returns {number} 札の右の、次の字を置ける位置 */
 export function tag(g, text) {
   const w = dotsOf(text).w + 2;
   fill(g, [0, 0, w, GLYPH_H - 1]);
-  say(g, text, [1, 0], { lit: 0 });
+  draw(g, text, [1, 0], { lit: 0 });
+  g.tagEnd = w + 2;
   return w + 2;
 }
 
@@ -65,8 +109,8 @@ export function ticker(g, text, y, { time, x1 = g.cols }) {
   if (reduceMotion()) {
     const page = Math.floor(x1 / TICKER.glyph) * TICKER.glyph;
     const n = Math.floor(wrap(time / TICKER.page, Math.ceil(w / page)));
-    say(g, text, [-n * page, y], { x1: Math.min(x1, page) });
+    draw(g, text, [-n * page, y], { x1: Math.min(x1, page) });
     return;
   }
-  say(g, text, [x1 - wrap(time * TICKER.speed, w + x1), y], { x1 });
+  draw(g, text, [x1 - wrap(time * TICKER.speed, w + x1), y], { x1 });
 }
