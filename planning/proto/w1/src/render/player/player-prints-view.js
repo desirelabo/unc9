@@ -8,6 +8,8 @@ import { paintSole, smoothClosed } from './sole-art.js';
 const INK = '#2c2c2c';
 const PRESSED = '#e9e9e9';
 /** 靴底の幅・踏みつぶした塊の半径・その中の靴底の幅 [m] */
+/** 靴底の画面での幅 [px] がこれを超えたら、細かい丸（big）で描く */
+const BIG_PX = 40;
 const SIZE = Object.freeze({ sole: 0.15, blob: 0.27, pressed: 0.2 });
 
 /** 潰れた塊の輪郭（半径 1。seed で形が決まる） @param {number} seed @param {number} [n] @returns {number[][]} */
@@ -19,8 +21,8 @@ export function blobPoints(seed, n = 13) {
   });
 }
 
-/** 踏みつぶした跡（単位は m） @param {CanvasRenderingContext2D} ctx @param {number} seed @param {import('../../core/sole-trait.js').SoleTrait} trait */
-function paintSplat(ctx, seed, trait) {
+/** 踏みつぶした跡（単位は m） @param {CanvasRenderingContext2D} ctx @param {number} seed @param {import('../../core/sole-trait.js').SoleTrait} trait @param {'big' | 'floor'} lod */
+function paintSplat(ctx, seed, trait, lod) {
   ctx.fillStyle = INK;
   smoothClosed(
     ctx,
@@ -35,7 +37,7 @@ function paintSplat(ctx, seed, trait) {
     ctx.fill();
   }
   ctx.scale(SIZE.pressed, SIZE.pressed);
-  paintSole(ctx, { mode: 'line', color: PRESSED, trait });
+  paintSole(ctx, { mode: 'stamp', color: PRESSED, trait, lod }); // 塊の中に、淡い靴底の形（穴から塊の黒が見える）
 }
 
 /** 1 つの足跡 @param {CanvasRenderingContext2D} ctx @param {import('../../core/types.js').PrintMark} p @param {{ s: { sx: number, sy: number, scale: number } }} it @param {import('../../core/sole-trait.js').SoleTrait} trait */
@@ -46,10 +48,11 @@ function paintMark(ctx, p, it, trait) {
   ctx.scale(1, (CAMERA.floorScale / CAMERA.lateralScale) * it.s.scale);
   ctx.rotate(p.side * 0.07);
   ctx.scale(unit * p.side, unit);
-  if (p.form === 'splat') paintSplat(ctx, p.z, trait);
+  const wide = (m) => (unit * m * 0.65 > BIG_PX ? 'big' : 'floor'); // 画面での靴底の幅が広いほど、丸を細かくする
+  if (p.form === 'splat') paintSplat(ctx, p.z, trait, wide(SIZE.pressed));
   else {
     ctx.scale(SIZE.sole, SIZE.sole);
-    paintSole(ctx, { mode: 'line', color: INK, trait, ink: p.level });
+    paintSole(ctx, { mode: 'line', color: INK, trait, ink: p.level, lod: wide(SIZE.sole) });
   }
   ctx.restore();
 }
