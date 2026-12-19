@@ -96,12 +96,12 @@ describe('案内・手応え・目盛り', () => {
     expect(calls(10 + FX_SECONDS.pick + 0.01, { pickedAt: 10 })).toBe(0);
   });
 
-  it('目盛りは速いほど光る点が多く、長さは指の距離と同じ。0 は「停車」', () => {
+  it('目盛りは速いほど光る点が多く、長さは指の距離と同じ。0 は「停止」', () => {
     const sum = (v) => gaugeGrid(v).grid.cells.reduce((a, b) => a + b, 0);
     expect(sum(1)).toBeGreaterThan(sum(0.5));
     expect(sum(0.5)).toBeGreaterThan(sum(0));
     expect(Math.abs(gaugeGrid(1).grid.rows * 3.8 - BRAKE.fullPx)).toBeLessThanOrEqual(3.8);
-    expect([0, 0.5, 1].map(speedLabel)).toEqual(['停車', '50', '100']);
+    expect([0, 0.5, 1].map(speedLabel)).toEqual(['停止', '50', '100']);
   });
 
   it('床の矢印は床に固定（歩くと近づく）で、止まれば動かない', () => {

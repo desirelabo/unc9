@@ -2,6 +2,7 @@
 import { SCREEN } from '../../core/constants.js';
 import { clamp } from '../../core/math.js';
 import { restartWait } from '../../core/rules.js';
+import { copy } from '../board/board-copy.js';
 import { drawEndingBoard } from '../board/board-view.js';
 import { drawDotText, drawPlate } from '../board/dot-paint.js';
 import { paintSole } from '../player/sole-art.js';
@@ -42,8 +43,8 @@ export function verdictOf(state, tunables) {
 /** 板の文言 @param {State} state @returns {{ text: string, lit: boolean }} */
 export function nextPlate(state) {
   const wait = restartWait(state);
-  if (wait > 0) return { text: `あと ${Math.ceil(wait)} 秒`, lit: false };
-  return { text: state.score.reason === 'spotted' ? '次の面へ' : 'もう一度', lit: true };
+  if (wait > 0) return { text: copy('result.wait', { wait: Math.ceil(wait) }), lit: false };
+  return { text: copy(state.score.reason === 'spotted' ? 'result.next' : 'result.again'), lit: true };
 }
 
 /** at 秒から 0.3 秒で、少し下から現れる @param {Sheet} sheet @param {number} at @param {(ctx: CanvasRenderingContext2D) => void} draw */
@@ -72,11 +73,11 @@ function drawFaces(sheet, verdict) {
   appear(sheet, AT.first, (c) => {
     const who = { seed: state.seed, id: state.player.pick, outcome: /** @type {const} */ ('picked-miss') };
     drawPortrait(c, who, { x: 96, y: 324, size: 106, line: theme.fg });
-    drawDotText(c, '指名した人', { x: 96, y: 398, d: 1, color: theme.soft });
+    drawDotText(c, copy('reveal.picked'), { x: 96, y: 398, d: 1, color: theme.soft });
   });
   appear(sheet, AT.second, (c) => {
     drawPortrait(c, { ...culprit, outcome: 'culprit-miss' }, { x: 266, y: 308, size: 166, line: theme.fg });
-    drawDotText(c, '犯人', { x: 266, y: 410, d: 1.1, color: theme.fg });
+    drawDotText(c, copy('result.culprit'), { x: 266, y: 410, d: 1.1, color: theme.fg });
   });
 }
 
@@ -85,7 +86,7 @@ function drawStamp(sheet) {
   appear(sheet, AT.stamp, (c) => {
     c.translate(288, 386);
     c.rotate(-0.16);
-    drawPlate(c, { x: -42, y: -20, w: 84, h: 40 }, '一致');
+    drawPlate(c, { x: -42, y: -20, w: 84, h: 40 }, copy('result.match'));
   });
 }
 
@@ -105,8 +106,8 @@ function drawSoleMatch(sheet) {
     soleAt(c, [138, 484, 38], { fill: bg, line: fg, cut: fg, chip: bg });
     soleAt(c, [252, 484, 38], { fill: fg, line: fg, cut: bg, chip: bg });
     drawDotText(c, '＝', { x: CX, y: 484, d: 1.4, color: fg });
-    drawDotText(c, '自分の靴', { x: 138, y: 534, d: 1, color: soft });
-    drawDotText(c, '犯人の足跡', { x: 252, y: 534, d: 1, color: soft });
+    drawDotText(c, copy('result.mine'), { x: 138, y: 534, d: 1, color: soft });
+    drawDotText(c, copy('result.prints'), { x: 252, y: 534, d: 1, color: soft });
   });
 }
 
@@ -117,11 +118,11 @@ function drawScore(sheet) {
   const shown = Math.round(points * clamp(motionProgress((age - AT.score) / 0.6), 0, 1));
   ctx.fillStyle = theme.soft;
   ctx.fillRect(40, 572, SCREEN.width - 80, 1);
-  drawDotText(ctx, '点数', { x: 40, y: 606, d: 1, align: 'left', color: theme.soft });
+  drawDotText(ctx, copy('result.points'), { x: 40, y: 606, d: 1, align: 'left', color: theme.soft });
   drawDotText(ctx, String(shown), { x: 350, y: 606, d: 2, align: 'right', color: theme.fg });
   if (bonus > 0)
     appear(sheet, AT.bonus, (c) =>
-      drawDotText(c, `早押し +${Math.round(bonus)}`, {
+      drawDotText(c, copy('result.bonus', { bonus: Math.round(bonus) }), {
         x: 350,
         y: 640,
         d: 1,

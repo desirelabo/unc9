@@ -2,6 +2,7 @@
 import { BRAKE, THUMB_ZONE_TOP } from '../../core/constants.js';
 import { clamp } from '../../core/math.js';
 import { LAMP } from '../ui/ui-tokens.js';
+import { copy } from './board-copy.js';
 import { createGrid, fill } from './dot-grid.js';
 import { drawPlate, paintLit, paintUnlit } from './dot-paint.js';
 
@@ -21,7 +22,7 @@ export function gaugeGrid(level) {
 }
 
 /** @param {number} level */
-export const speedLabel = (level) => (level < 0.02 ? '停車' : String(Math.round(level * 100)));
+export const speedLabel = (level) => (level < 0.02 ? copy('gauge.stopped') : String(Math.round(level * 100)));
 
 /** @param {CanvasRenderingContext2D} ctx @param {number} level 速さレバー 0〜1 */
 export function drawSpeedGauge(ctx, level) {

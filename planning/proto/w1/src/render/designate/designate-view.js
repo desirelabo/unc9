@@ -1,8 +1,9 @@
-// 指名の時間の表示（人の上）：指名した人の足元の輪と頭の上の矢印、確定・取り消しの板、選べないタップへの返事。案内の文は掲示板（board-scene.js）が出す。
+// 指名の時間の表示（人の上）：指名した人の足元の輪と頭の上の矢印、確定・取り消しの板、選べないタップへの返事。案内の文は掲示板（board-scene.js）が出す。文言は board-copy.js。
 import { PERSON_BODY } from '../../core/constants.js';
 import { clamp } from '../../core/math.js';
 import { paintHalfWidth } from '../../core/visibility.js';
 import { CANCEL_SECONDS, LOCK_BUTTON, canCancel, inDesignateWindow } from '../../core/designate.js';
+import { copy } from '../board/board-copy.js';
 import { drawDotText, drawPlate } from '../board/dot-paint.js';
 import { projectOnCourse } from '../people/people.js';
 import { sizeScaleOf } from '../people/person-variant.js';
@@ -15,7 +16,7 @@ import { UI_COLOR } from '../ui/ui-tokens.js';
 const PLATE_INSET = Object.freeze({ x: 4, y: 8 });
 /** 選べないタップへの返事を出す秒数 [s] */
 const MISS_SECONDS = 1;
-const MISS_TEXT = Object.freeze({ hidden: '隠れている', none: '誰もいない' });
+const MISS_TEXT = Object.freeze({ hidden: copy('designate.hidden'), none: copy('designate.none') });
 
 /**
  * 指名した人に付ける印（指名なし・画面の外なら null）。輪は絵の外形の幅、矢印は頭の上。確定後の輪は、判定までの残りだけ弧が残る。
@@ -38,9 +39,9 @@ export function pickMark(state) {
 
 /** 板の文言（出さないときは null）。lit は光った地＝押して進む @param {State} state @returns {{ text: string, lit: boolean } | null} */
 export function lockPlate(state) {
-  if (canCancel(state)) return { text: '取り消す', lit: false };
+  if (canCancel(state)) return { text: copy('designate.cancel'), lit: false };
   if (state.player.locked || state.player.pick < 0) return null;
-  return { text: 'この人です', lit: true };
+  return { text: copy('designate.confirm'), lit: true };
 }
 
 /** 選べないタップへの返事（出さないときは null） @param {State} state */

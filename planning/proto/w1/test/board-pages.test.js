@@ -8,6 +8,7 @@ import { setReduceMotion } from '../src/render/shared/motion-pref.js';
 import { BOARD_SIZE, boardPage, endingPage } from '../src/render/board/board-pages.js';
 import { boardInfo } from '../src/render/board/board-scene.js';
 import { createGrid, say, tag, ticker } from '../src/render/board/dot-grid.js';
+import { copy } from '../src/render/board/board-copy.js';
 import { FONT_SAMPLE } from '../src/render/ui/ui-font.js';
 
 const { said } = vi.hoisted(() => ({ said: [] }));
@@ -40,17 +41,17 @@ describe('文言', () => {
   it('どの場面も描け、止めて出す字は盤の幅に収まる（流す字は長くてよい）', () => {
     for (const kind of KINDS)
       for (const age of ages) expect(() => boardPage({ ...info, kind, age, count: 3 })).not.toThrow();
-    const long = said.filter((s) => s.w > BOARD_SIZE.cols && !/。|込み|調整/.test(s.text));
+    const long = said.filter((s) => s.w > BOARD_SIZE.cols && !/。/.test(s.text));
     expect(long).toEqual([]);
   });
 
-  it('1 段目の左と右の字が重ならない（残り 60 秒・急行・10 面でも）', () => {
+  it('1 段目の左と右の字が重ならない（残り 240 秒・加速・10 面でも）', () => {
     /** 1 段目に置く字の数（札は 1 回の描画で幅も測るので 2 回記録される） */
-    const top = { walk: 4, step: 3, gem: 3, boost: 3, confirm: 3, aim: 2, near: 2, route: 3, count: 3 };
+    const top = { walk: 4, step: 2, gem: 3, boost: 3, confirm: 3, aim: 2, near: 2, route: 2, count: 3 };
     for (const [kind, n] of Object.entries(top)) {
       for (const age of [0, 3.2, 4.5]) {
         said.length = 0;
-        boardPage({ ...info, round: 10, sec: 60, express: true, kind, age, count: 3 });
+        boardPage({ ...info, round: 10, sec: 240, until: 240, express: true, kind, age, count: 3 });
         const width = new Map(said.slice(0, n).map((s) => [s.text, s.w]));
         const sum = [...width.values()].reduce((a, b) => a + b, 0);
         expect(sum, `${kind}：${[...width.keys()]}`).toBeLessThanOrEqual(BOARD_SIZE.cols);
@@ -78,17 +79,17 @@ describe('文言', () => {
     expect(said.filter((s) => s.w > BOARD_SIZE.cols && !s.text.includes('。'))).toEqual([]);
   });
 
-  it('踏みすぎたときは、見分け方（偽物＝湯気とハエ、本物＝湯気なし）を止めて交互に出す。ほかの結果では出さない', () => {
+  it('踏みすぎたときは、見分け方（偽物＝湯気とハエ、本物＝湯気が ない）を止めて交互に出す。ほかの結果では出さない', () => {
     const texts = (reason, age) => {
       said.length = 0;
       endingPage(info, reason, age);
       return said.map((s) => s.text);
     };
-    expect(texts('stepped', 1)).toContain('踏みすぎました');
-    expect(texts('stepped', 3)).toEqual(expect.arrayContaining(['偽物は', '湯気とハエ']));
-    expect(texts('stepped', 6)).toEqual(expect.arrayContaining(['本物は', '湯気なし']));
-    expect(texts('stepped', 8)).toContain('湯気とハエ');
-    for (const reason of ['spotted', 'escaped']) expect(texts(reason, 3)).not.toContain('湯気とハエ');
+    expect(texts('stepped', 1)).toContain(copy('stepped.held'));
+    expect(texts('stepped', 3)).toEqual(expect.arrayContaining([copy('guide.fakeHead'), copy('guide.fake')]));
+    expect(texts('stepped', 6)).toEqual(expect.arrayContaining([copy('guide.realHead'), copy('guide.real')]));
+    expect(texts('stepped', 8)).toContain(copy('guide.fake'));
+    for (const reason of ['spotted', 'escaped']) expect(texts(reason, 3)).not.toContain(copy('guide.fake'));
   });
 });
 
@@ -128,7 +129,7 @@ describe('点の盤', () => {
     expect(lit(g, [34, 40, 0, 18])).toBe(0);
     expect(lit(g, [30, 34, 0, 18])).toBe(64);
     const t = createGrid(60, 18);
-    expect(tag(t, '急行')).toBe(37);
+    expect(tag(t, '加速')).toBe(37);
     expect(lit(t, [1, 33, 0, 16])).toBe(0);
     expect(lit(t, [0, 35, 16, 17])).toBe(35);
   });
@@ -136,7 +137,7 @@ describe('点の盤', () => {
   it('流れる字は右から左へ。動きを減らす設定では流さず、1 枚ずつ替わる', () => {
     const left = (time) => {
       const g = createGrid(64, 18);
-      ticker(g, '次の電車', 0, { time });
+      ticker(g, '流れる字', 0, { time });
       return g.cells.slice(0, 64).indexOf(1);
     };
     expect(left(1)).toBeLessThan(left(0.5));
