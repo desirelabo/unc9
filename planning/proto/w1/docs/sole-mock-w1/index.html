@@ -670,7 +670,12 @@
           )
           .join('');
         if (shoe.rim) g += inkRibbon(sampleSmooth(shoe.parts[0]), true, T, INK, outSw, 'line');
-        g += `<defs><clipPath id="c${id}">${paths.map((d) => `<path d="${d}"/>`).join('')}</clipPath></defs><g clip-path="url(#c${id})">${pattern(shoe.id, lod, T, patSw, pc, k, mode)}</g>`;
+        if (mode === 'stamp' && shoe.id === 'C3') {
+          // 反転の丸は白を塗らず、黒いベタに穴を開ける（透明）。床がそのまま透ける
+          const holes = pattern(shoe.id, lod, T, patSw, '#000', k, mode);
+          g = `<defs><mask id="h${id}" maskUnits="userSpaceOnUse" x="-50" y="-50" width="500" height="500"><rect x="-50" y="-50" width="500" height="500" fill="#fff"/>${holes}</mask></defs><g mask="url(#h${id})">${g}</g>`;
+        } else
+          g += `<defs><clipPath id="c${id}">${paths.map((d) => `<path d="${d}"/>`).join('')}</clipPath></defs><g clip-path="url(#c${id})">${pattern(shoe.id, lod, T, patSw, pc, k, mode)}</g>`;
         if (!notch) return g;
         const [nx, ny] = T([0.3, -0.56]);
         return `<defs><mask id="m${id}" maskUnits="userSpaceOnUse" x="-50" y="-50" width="500" height="500"><rect x="-50" y="-50" width="500" height="500" fill="#fff"/><circle cx="${f(nx)}" cy="${f(ny)}" r="${f(w * 0.1)}" fill="#000"/></mask></defs><g mask="url(#m${id})">${g}</g>`;
