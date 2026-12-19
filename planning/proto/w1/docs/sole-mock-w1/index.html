@@ -244,7 +244,7 @@
         ],
       ];
       const SHOES = [
-        { id: 'C3', name: 'C3 ドットの大きさで調節（半濃淡）', parts: NEUTRAL },
+        { id: 'C3', name: 'C3 ドットの大きさで調節（枠なし）', parts: NEUTRAL, frameless: true },
         { id: 'C2', name: 'C+ 丸ドット（圧力で濃さ変化）', parts: NEUTRAL, rim: true },
         { id: 'C', name: 'C 丸ドット（前回）', parts: NEUTRAL },
         { id: 'A', name: 'A ヘリンボン', parts: NEUTRAL },
@@ -446,14 +446,14 @@
           const step = big ? 0.07 : 0.1;
           const rmax = step * 0.5;
           const grow = mode === 'line' ? 1 + 0.18 * dirtLevel : 1 - 0.18 * dirtLevel;
-          const INS = NEUTRAL[0].map(([x, y]) => [x * 0.86, y * 0.95]);
+          const INS = NEUTRAL[0].map(([x, y]) => [x * 1.08, y * 1.04]); // 輪郭より少し外まで敷き、透明な枠（クリップ）で切り取る
           let row = 0;
-          for (let y = -0.8; y <= 0.82; y += step * 0.87, row++) {
-            for (let x = -0.36 + (row % 2 ? step / 2 : 0); x <= 0.36; x += step) {
+          for (let y = -0.9; y <= 0.92; y += step * 0.87, row++) {
+            for (let x = -0.42 + (row % 2 ? step / 2 : 0); x <= 0.42; x += step) {
               if (!inPoly(INS, x, y)) continue;
               const p = pressureAt(x, y);
               const t = mode === 'line' ? p : 1 - p;
-              const r = Math.min(rmax * 1.02, rmax * (0.1 + 0.9 * Math.pow(t, 0.8)) * grow);
+              const r = Math.min(rmax * 1.02, rmax * (0.16 + 0.84 * Math.pow(t, 0.8)) * grow);
               if (r > 0.006) s += C(x, y, r, color, 1);
             }
           }
@@ -561,7 +561,7 @@
         let g = paths
           .map(
             (d) =>
-              `<path d="${d}" fill="${fill}" stroke="${shoe.rim ? 'none' : INK}" stroke-width="${outSw}" stroke-linejoin="round"/>`,
+              `<path d="${d}" fill="${fill}" stroke="${shoe.rim || shoe.frameless ? 'none' : INK}" stroke-width="${outSw}" stroke-linejoin="round"/>`,
           )
           .join('');
         if (shoe.rim) g += inkRibbon(sampleSmooth(shoe.parts[0]), true, T, INK, outSw, 'line');
