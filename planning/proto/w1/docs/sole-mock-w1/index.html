@@ -531,7 +531,7 @@
         if (id === 'C3') {
           // 輪郭は一定の線。模様は、足全体に敷いた丸の大きさだけで表す。強く踏む所は丸が大きく、土踏まずは小さい。反転では白い丸が逆になる
           const step = big ? 0.066 : 0.095;
-          const rmax = step * 0.36;
+          const rmax = step * (big ? 0.36 : 0.45); // 床サイズは小さく見えるので、丸を大きめにして濃くする
           const grow = mode === 'line' ? 1 + 0.08 * dirtLevel : 1 - 0.12 * dirtLevel;
           const INS = NEUTRAL[0].map(([x, y]) => [x * 1.08, y * 1.04]); // 輪郭より少し外まで敷き、透明な枠（クリップ）で切り取る
           let row = 0;
@@ -540,9 +540,9 @@
               if (!inPoly(INS, x, y)) continue;
               const p = pressureAt(x, y);
               const fade = 0.15 + 0.85 * Math.min(1, edgeDist(x, y) / 0.1) ** 1.2; // 縁ほど接地が浅く、模様が薄れる（輪郭をくっきりさせない）
-              const pb = Math.min(1, 0.3 + 0.95 * p) * fade; // 全体を濃いめに底上げ
+              const pb = Math.min(1, (big ? 0.3 : 0.5) + 0.95 * p) * (big ? fade : 0.5 + 0.5 * fade); // 全体を濃いめに底上げ
               const t = mode === 'line' ? pb : 1 - pb;
-              const lo = mode === 'line' ? 0.2 : 0.3; // 反転でも、強く踏む所の白い丸が消えて塊にならないよう下限を持たせる
+              const lo = mode === 'line' ? (big ? 0.2 : 0.4) : 0.3; // 反転でも、強く踏む所の白い丸が消えて塊にならないよう下限を持たせる
               const cap = mode === 'line' ? rmax : rmax + (step * 0.56 - rmax) * (1 - fade); // 反転は縁ほど白い丸が大きくなり、輪郭が崩れる
               const r = Math.min(
                 cap,
