@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>5 本 1 セット制の見本</title>
+    <meta
+      name="claude:search"
+      content="スマホ向けの試作ゲーム「ピント」に、5 プレイを 1 セットにして結果を出し、次のセットへ進む流れを足す案の見本。案内板の画面を 6 枚並べ、5 本の成否とノルマを切り替えて結果の出方を試せる。白黒の点字体の案内板風。セット制、ノルマ制、ステージ制と呼べる構成。"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* 配色は白黒の 5 トークン。案内板だけ黒地に白い点字。見た目は白基調（v27 の決定）に合わせる。 */
+      :root {
+        --paper: #efefee;
+        --ink: #151515;
+        --mute: #6b6b6b;
+        --board: #121212;
+        --dot: #f4f4f4;
+        --line: #cfcfcd;
+        --dot-font: 'DotGothic16', 'Zen Kaku Gothic New', monospace;
+        --body-font: 'Zen Kaku Gothic New', system-ui, sans-serif;
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--body-font);
+        line-height: 1.7;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 40px;
+      }
+      h1 {
+        font-size: 24px;
+        margin: 0 0 8px;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0 0 4px;
+        text-wrap: balance;
+      }
+      p {
+        margin: 0;
+      }
+      .lead {
+        color: var(--mute);
+        max-width: 65ch;
+      }
+      .flow {
+        display: flex;
+        gap: 16px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding: 8px 2px 16px;
+      }
+      .card {
+        flex: 0 0 300px;
+        min-width: 0;
+        scroll-snap-align: start;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .step {
+        font-size: 13px;
+        color: var(--mute);
+      }
+      .board {
+        background: var(--board);
+        color: var(--dot);
+        padding: 14px 14px 12px;
+        border-radius: 4px;
+        border: 3px solid #2a2a2a;
+        background-image: radial-gradient(#2c2c2c 1px, transparent 1.2px);
+        background-size: 4px 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 132px;
+      }
+      .board .l1,
+      .board .l2 {
+        font-family: var(--dot-font);
+        font-size: 18px;
+        line-height: 1.35;
+        letter-spacing: 0.02em;
+        overflow-wrap: anywhere;
+      }
+      .board .l1 {
+        font-size: 22px;
+      }
+      .board .l1 b {
+        background: var(--dot);
+        color: var(--board);
+        font-weight: 400;
+        padding: 0 4px;
+      }
+      .slots {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: auto;
+      }
+      .slot {
+        width: 22px;
+        height: 22px;
+        border: 2px solid var(--dot);
+        border-radius: 50%;
+      }
+      .slot.ok {
+        background: var(--dot);
+      }
+      .slot.ng {
+        border-radius: 0;
+        background: repeating-linear-gradient(45deg, var(--dot) 0 2px, transparent 2px 5px);
+      }
+      .slot.now {
+        outline: 2px solid var(--dot);
+        outline-offset: 3px;
+      }
+      .slots .tail {
+        margin-left: auto;
+        font-family: var(--dot-font);
+        font-size: 14px;
+      }
+      .note {
+        font-size: 13px;
+        color: var(--ink);
+      }
+      .note small {
+        display: block;
+        color: var(--mute);
+      }
+      .panel {
+        border: 1px solid var(--line);
+        background: #fff;
+        padding: 16px;
+        display: grid;
+        grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+        gap: 24px;
+      }
+      @media (max-width: 720px) {
+        .panel {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .controls .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .controls .row > span {
+        font-size: 13px;
+        color: var(--mute);
+        flex: 0 0 100%;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 6px 12px;
+        border: 2px solid var(--ink);
+        background: #fff;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        background: var(--ink);
+        color: #fff;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font-weight: 700;
+      }
+      .tablewrap {
+        overflow-x: auto;
+      }
+      ul {
+        margin: 0;
+        padding-left: 1.2em;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>5 本 1 セット制の見本</h1>
+        <p class="lead">
+          5 プレイを 1
+          セットにして、終わったら結果を出す。ノルマを満たせば次のセットへ、足りなければ同じセットをやり直す。1
+          本の失敗ではゲームオーバーにしない。案内板の文言は「電車」の言い回しを使わず、起きたことをそのまま書いている。
+        </p>
+      </header>
+
+      <section aria-labelledby="flow-h">
+        <h2 id="flow-h">セットの流れ（6 画面）</h2>
+        <p class="lead">横にスクロールして読む。点灯が見抜き、斜線が失敗、枠付きが今の 1 本。</p>
+        <div class="flow" id="flow"></div>
+      </section>
+
+      <section aria-labelledby="try-h">
+        <h2 id="try-h">5 本の成否を入れて結果を見る</h2>
+        <div class="panel">
+          <div class="controls">
+            <div class="row" id="plays" role="group" aria-label="5 本の成否">
+              <span>各ボタンで、その本を見抜き／失敗に切り替える</span>
+            </div>
+            <div class="row" id="quota" role="group" aria-label="ノルマ">
+              <span>ノルマ（見抜き何本で次へ進むか）</span>
+            </div>
+            <div class="card" style="flex: none" id="result-card"></div>
+          </div>
+          <div>
+            <p class="step">1 本あたりの見抜き率を 0.48 としたときの、セット達成率（二項分布の概算）</p>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ノルマ</th>
+                    <th>達成率</th>
+                    <th>感触</th>
+                  </tr>
+                </thead>
+                <tbody id="odds"></tbody>
+              </table>
+            </div>
+            <p class="step" style="margin-top: 10px">
+              0.48
+              は、模擬プレイヤーの現在のクリア率。実際の人は「ピントを合わせる」「抜き返しを読む」などで変わるので、遊んでもらってから決める。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="ask-h">
+        <h2 id="ask-h">決めたいこと</h2>
+        <ul>
+          <li>ノルマは 3 本（達成率 46%）か 2 本（同 79%）か。目標のクリア率 0.5 に近いのは 3 本。</li>
+          <li>5 本目に特殊な条件を入れるか。この見本は「指名の時間が 3 秒短い」を入れている。</li>
+          <li>未達成のとき、点数は持ち越さずやり直し、でよいか。</li>
+        </ul>
+      </section>
+    </main>
+
+    <script>
+      // 文言は 1 つの表にまとめる（本実装でも board-copy の 1 ファイルに集める想定）。
+      const COPY = Object.freeze({
+        start: {
+          l1: '第1セット',
+          l2: '5本中 3本 見抜けば 次へ',
+          tail: '1本目 スタート',
+          note: '最初の画面。ノルマと残りの本数を先に見せる。',
+        },
+        won: {
+          l1: '1本目 <b>見抜いた</b>',
+          l2: '早押し ＋36点',
+          tail: 'つぎ 2本目',
+          note: '1 本ごとの結果は短く。続けてすぐ次の本へ。',
+        },
+        lost: {
+          l1: '2本目 <b>逃げられた</b>',
+          l2: '靴が 汚れすぎた',
+          tail: 'つぎ 3本目',
+          note: '失敗してもセットは続く。理由を 1 行で書く。',
+        },
+        last: {
+          l1: '最終 5本目',
+          l2: '指名の時間が 3秒 短い',
+          tail: 'あと 1本',
+          note: '5 本目だけ条件を少し厳しくする（例）。',
+        },
+        clear: {
+          l1: '<b>セット達成</b>',
+          l2: '見抜き 3/5　612点',
+          tail: '次は 第2セット',
+          note: '次のセットで変わること（例）：本物 4個で 速くなる／指名の時間 2秒 短い／横断する人が 出る',
+          small: '難しさは ramp.js で上げる。',
+        },
+        fail: {
+          l1: '<b>あと1本</b> 足りない',
+          l2: '見抜き 2/5',
+          tail: '第1セットを やり直す',
+          note: '同じセットを最初から。点数は持ち越さない（案）。',
+        },
+      });
+
+      /** @param {string[]} slots 'ok' | 'ng' | '' | 'now' を空白区切り */
+      function board(c, slots) {
+        const dots = slots.map((s) => `<span class="slot ${s}"></span>`).join('');
+        return `<div class="board"><div class="l1">${c.l1}</div><div class="l2">${c.l2}</div><div class="slots">${dots}<span class="tail">${c.tail}</span></div></div>`;
+      }
+      function card(step, c, slots) {
+        const small = c.small ? `<small>${c.small}</small>` : '';
+        return `<article class="card"><div class="step">${step}</div>${board(c, slots)}<p class="note">${c.note}${small}</p></article>`;
+      }
+
+      const flow = [
+        ['1　セット開始', COPY.start, ['now', '', '', '', '']],
+        ['2　1本目が終わる（見抜いた）', COPY.won, ['ok', 'now', '', '', '']],
+        ['3　2本目が終わる（失敗）', COPY.lost, ['ok', 'ng', 'now', '', '']],
+        ['4　5本目に入る', COPY.last, ['ok', 'ng', 'ok', 'ng', 'now']],
+        ['5　結果：ノルマ達成', COPY.clear, ['ok', 'ng', 'ok', 'ng', 'ok']],
+        ['6　結果：ノルマ未達成', COPY.fail, ['ok', 'ng', 'ok', 'ng', 'ng']],
+      ];
+      document.getElementById('flow').innerHTML = flow.map((f) => card(...f)).join('');
+
+      // 試す
+      const state = { plays: [true, false, true, false, true], quota: 3 };
+      const playsEl = document.getElementById('plays');
+      const quotaEl = document.getElementById('quota');
+      const resultEl = document.getElementById('result-card');
+
+      function render() {
+        const hits = state.plays.filter(Boolean).length;
+        const slots = state.plays.map((p) => (p ? 'ok' : 'ng'));
+        const done = hits >= state.quota;
+        const c = done
+          ? {
+              l1: '<b>セット達成</b>',
+              l2: `見抜き ${hits}/5　ノルマ ${state.quota}`,
+              tail: '次は 第2セット',
+              note: '次のセットへ進める。',
+            }
+          : {
+              l1: `<b>あと${state.quota - hits}本</b> 足りない`,
+              l2: `見抜き ${hits}/5　ノルマ ${state.quota}`,
+              tail: '第1セットを やり直す',
+              note: '同じセットを最初から。',
+            };
+        resultEl.innerHTML = board(c, slots) + `<p class="note">${c.note}</p>`;
+        playsEl.querySelectorAll('button').forEach((b, i) => {
+          b.setAttribute('aria-pressed', String(state.plays[i]));
+          b.textContent = `${i + 1}本目 ${state.plays[i] ? '見抜き' : '失敗'}`;
+        });
+        quotaEl
+          .querySelectorAll('button')
+          .forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.q) === state.quota)));
+        window.claude?.hot?.snapshot?.(() => state);
+      }
+      state.plays.forEach((_, i) => {
+        const b = document.createElement('button');
+        b.addEventListener('click', () => {
+          state.plays[i] = !state.plays[i];
+          render();
+        });
+        playsEl.appendChild(b);
+      });
+      [2, 3, 4].forEach((q) => {
+        const b = document.createElement('button');
+        b.dataset.q = String(q);
+        b.textContent = `${q}本`;
+        b.addEventListener('click', () => {
+          state.quota = q;
+          render();
+        });
+        quotaEl.appendChild(b);
+      });
+
+      // 達成率（二項分布）
+      const P = 0.48;
+      const C = (n, k) => (k === 0 ? 1 : (C(n, k - 1) * (n - k + 1)) / k);
+      const atLeast = (k) => {
+        let s = 0;
+        for (let i = k; i <= 5; i++) s += C(5, i) * P ** i * (1 - P) ** (5 - i);
+        return s;
+      };
+      const feel = { 1: 'ほぼ全員が通る', 2: '多くが通る', 3: '半々', 4: '上手い人向け', 5: 'ほぼ通らない' };
+      document.getElementById('odds').innerHTML = [1, 2, 3, 4, 5]
+        .map(
+          (k) => `<tr><td>${k}本以上</td><td>${(atLeast(k) * 100).toFixed(1)}%</td><td>${feel[k]}</td></tr>`,
+        )
+        .join('');
+
+      const restore = window.claude?.hot?.ready;
+      if (restore)
+        restore((d) => {
+          if (d?.plays) Object.assign(state, d);
+          render();
+        });
+      else render();
+    </script>
+  </body>
+</html>
