@@ -1,6 +1,7 @@
 // 人体の寸法（純粋な計算）。体型クラス・かがみ・大きさから、SDF の部品（カプセルと楕円）を作る。
 // 解剖の比率：頭頂 1.0・あご 0.87・肩 0.82・胸 0.72・腰 0.62・骨盤 0.53・膝 0.28・足首 0.045（総身長 H に対する高さ）。
 import { PERSON_BODY } from '../core/constants.js';
+import { capsule as cap, ellipse as ell } from './person-sdf.js';
 
 /** 総身長 H と size（PERSON_BODY.height の倍率で決めた大きさ）の比。今の絵の頭頂（約 1.12 size）に合わせる */
 export const TOTAL = 1.1;
@@ -21,21 +22,8 @@ export const boundsOf = (size) => {
   return { l: 0.26 * size + 2, r: 0.26 * size + 2, u: size + 58 * k + 2, d: 15 * k + 2 };
 };
 
-/** @param {[number, number]} a @param {[number, number]} b @param {[number, number]} r 両端の半径 */
-const cap = (a, b, r) => ({
-  t: /** @type {const} */ ('c'),
-  ax: a[0],
-  ay: a[1],
-  bx: b[0],
-  by: b[1],
-  ra: r[0],
-  rb: r[1],
-});
-/** @param {number} cx @param {number} cy @param {number} rx @param {number} ry */
-const ell = (cx, cy, rx, ry) => ({ t: /** @type {const} */ ('e'), cx, cy, rx, ry });
-
 /**
- * 脚 1 本（ズボンの腿・すね、靴）。靴は動かず、膝は外へ出る（かがみの量に応じて。広がりすぎないよう 0.55 倍）。
+ * 脚 1 本（ズボンの腿・すね、靴）。靴は動かず、膝は外へ出る（かがみの量に応じて。広がりすぎないよう 0.3 倍）。
  * @param {number} s -1（左）か 1（右） @param {number} H 総身長 @param {number} hipY 股関節の y @param {number} g 太さの倍率
  */
 function legOf(s, H, hipY, g) {
@@ -43,7 +31,7 @@ function legOf(s, H, hipY, g) {
   const hx = s * 0.07 * H * g ** 0.8 + (s < 0 ? -relax * 0.4 : 0);
   const ankleY = -0.05 * H;
   const d = ankleY - hipY;
-  const bend = 0.55 * Math.sqrt(Math.max(0, (0.2375 * H) ** 2 - (d / 2) ** 2));
+  const bend = 0.3 * Math.sqrt(Math.max(0, (0.2375 * H) ** 2 - (d / 2) ** 2));
   const knee = [hx + s * bend - relax, (hipY + ankleY) / 2];
   const rt = 0.062 * H * Math.sqrt(g);
   return [
@@ -70,6 +58,26 @@ function armOf(s, H, sx, shY) {
 }
 
 /**
+ * 上着の腰から裾まで。長いコートは裾が広がり、短い上着は腰で箱型に止まる。裾は平らな楕円で、丸い棒に見えないようにする。
+ * @param {{ H: number, dy: number, g: number, hip: number, sway: number }} m
+ * @param {boolean} longCoat
+ */
+function coatOf(m, longCoat) {
+  const { H, dy, g, hip, sway } = m;
+  const waist = [sway * 0.3, -0.62 * H + dy];
+  if (longCoat) {
+    return [
+      cap([waist[0], waist[1]], [sway, -0.47 * H + dy], [0.1 * H * g, 0.12 * H * g * hip]),
+      ell(sway, -0.4 * H + dy, 0.13 * H * g * hip, 0.034 * H),
+    ];
+  }
+  return [
+    cap([waist[0], waist[1]], [sway, -0.52 * H + dy], [0.1 * H * g, 0.112 * H * g * hip]),
+    ell(sway, -0.49 * H + dy, 0.115 * H * g * hip, 0.03 * H),
+  ];
+}
+
+/**
  * 体型クラス・かがみ・大きさから人体（上着とズボンを着た姿）の部品を作る。足元が原点・y は上が負。かがむと腰より上が dy だけ下がる。
  * 型 0 は裾の広がる長いコート（腰が張る）、型 1 は肩の張った短い上着。
  * @param {number} size 体の高さ [px]（PERSON_BODY.height の倍率）
@@ -87,20 +95,21 @@ export function bodyParts(size, crouch, cls) {
   const hipY = -0.52 * H + dy;
   const longCoat = cls % 2 === 0;
   const sway = 0.012 * H; // 重心を右脚に乗せた体の揺れ（骨盤は右、頭と胸は左へ）
+  const head = { cx: -0.8 * sway, cy: -0.935 * H + dy, rx: 0.058 * H, ry: 0.066 * H };
   const trunk = [
-    ell(-0.8 * sway, -0.935 * H + dy, 0.058 * H, 0.066 * H),
+    ell(head.cx, head.cy, head.rx, head.ry),
     cap([-0.6 * sway, -0.875 * H + dy], [-0.4 * sway, -0.835 * H + dy], [0.036 * H, 0.04 * H]),
     ell(-sx * 0.88, shY + 0.02 * H, 0.043 * H, 0.043 * H),
     ell(sx * 0.88, shY + 0.006 * H, 0.043 * H, 0.043 * H),
     ell(-0.4 * sway, -0.72 * H + dy, sx * 0.98, 0.12 * H),
-    ell(0, -0.62 * H + dy, 0.1 * H * g, 0.07 * H),
-    ell(sway, -0.54 * H + dy, 0.115 * H * g * hip, 0.085 * H),
-    ...(longCoat ? [ell(sway, -0.44 * H + dy, 0.125 * H * g * hip, 0.07 * H)] : []),
+    ...coatOf({ H, dy, g, hip, sway }, longCoat),
   ];
   return {
     trunk,
     legs: [...legOf(-1, H, hipY, g), ...legOf(1, H, hipY, g)],
     arms: [...armOf(-1, H, sx, shY + 0.02 * H), ...armOf(1, H, sx, shY + 0.006 * H)],
     k: { trunk: 0.03 * H, legs: 0.014 * H, arms: 0.008 * H, join: 0.03 * H },
+    head,
+    hemY: (longCoat ? -0.366 : -0.46) * H + dy,
   };
 }

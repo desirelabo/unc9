@@ -100,7 +100,7 @@ export function peopleItems(state, tunables) {
         blur: run.blur,
         b: boundsOf(size),
         bands,
-        pose,
+        pose: { ...pose, sx: pose.sx * shape.flip },
       };
       out.push({ dz: it.dz, draw: (ctx) => drawPosed(ctx, fig, { x: it.s.sx, y: it.s.sy }) });
     }

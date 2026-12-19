@@ -13,11 +13,13 @@ import { drawPost } from '../render/post.js';
 import { drawFx } from '../render/fx.js';
 import { drawTutorial } from '../render/tutorial.js';
 import { loadUiFonts } from '../render/ui-font.js';
+import { prewarmPersonBitmaps } from '../render/person-paint.js';
 import { createDebugPanel } from '../debug/panel.js';
 import { createAudio } from '../audio/index.js';
 import { startLoop } from './loop.js';
 
 void loadUiFonts(); // UI の字体（読めるまでは sans-serif）
+void prewarmPersonBitmaps(); // 人の絵を空き時間に作っておく（初めて見える瞬間の引っかかりを避ける）
 const DEV = new URLSearchParams(location.search).get('dev') !== '0';
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 1);

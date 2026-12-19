@@ -24,11 +24,11 @@ function gauss(id, seed, axis) {
 }
 
 /**
- * 人の体型。scale は身長の倍率（1 が平均）、cls は絵のクラス（0〜SHAPE_CLASSES-1）。
+ * 人の体型。scale は身長の倍率（1 が平均）、cls は絵のクラス（0〜SHAPE_CLASSES-1）、flip は描くときの左右反転（±1）。
  * cls = 太さ（0 細・1 中・2 太）×2 + 型（0 腰が張る・1 肩が張る）。
  * @param {{ id: number }} p
  * @param {number} seed
- * @returns {{ scale: number, cls: number }}
+ * @returns {{ scale: number, cls: number, flip: 1 | -1 }}
  */
 export function bodyShapeOf(p, seed) {
   const zH = gauss(p.id, seed, 0);
@@ -36,5 +36,6 @@ export function bodyShapeOf(p, seed) {
   const zT = gauss(p.id, seed, 2);
   const scale = Math.min(HEIGHT.max, Math.max(HEIGHT.min, 1 + HEIGHT.sd * zH));
   const girth = zW < -GIRTH_EDGE ? 0 : zW > GIRTH_EDGE ? 2 : 1;
-  return { scale, cls: girth * 2 + (zT > 0 ? 1 : 0) };
+  const flip = hash01(p.id, seed, 399) < 0.5 ? -1 : 1; // 左右反転で見た目を倍にする（絵は作り増やさない）
+  return { scale, cls: girth * 2 + (zT > 0 ? 1 : 0), flip };
 }

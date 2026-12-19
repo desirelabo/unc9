@@ -39,6 +39,13 @@ describe('bodyShapeOf', () => {
     expect(mean(tall)).toBeGreaterThan(mean(short));
   });
 
+  it('左右反転は ±1 で、半々に近い', () => {
+    const f = shapes(5).map((v) => v.flip);
+    expect(new Set(f)).toEqual(new Set([-1, 1]));
+    expect(f.filter((v) => v === 1).length / N).toBeGreaterThan(0.45);
+    expect(f.filter((v) => v === 1).length / N).toBeLessThan(0.55);
+  });
+
   it('シードが違えば並びが変わる', () => {
     const a = shapes(1)
       .map((v) => v.cls)

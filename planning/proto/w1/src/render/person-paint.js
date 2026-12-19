@@ -12,7 +12,7 @@ export const personKind = (/** @type {number} */ cls, /** @type {number} */ stag
   `person-s${cls}-c${stage}`;
 
 /** 画像を作る大きさ（段）。要求の大きさ以上で最小の段で作り、置くときに拡縮する（刻みごとの作り直しで画面が止まるのを防ぐ） */
-const MIPS = Object.freeze([64, 128, 256]);
+const MIPS = Object.freeze([64, 128, 192]);
 /** 作った画像の保存数の上限（体型 6 × かがみ 5 × 段 3 = 90 に余裕を足した数） */
 const BITMAP_LIMIT = 100;
 /** @param {number} size */
@@ -31,7 +31,11 @@ function bitmapOf(cls, stage, size) {
   const b = boundsOf(size);
   const grid = { w: Math.ceil(b.l + b.r), h: Math.ceil(b.u + b.d), ax: Math.ceil(b.l), ay: Math.ceil(b.u) };
   const parts = bodyParts(size, crouchOfStage(stage), cls);
-  const px = shadePerson(parts, grid, { H: TOTAL * size, lw: Math.max(1, 3 * (size / PERSON_BODY.height)) });
+  const px = shadePerson(parts, grid, {
+    H: TOTAL * size,
+    lw: Math.max(1, 3 * (size / PERSON_BODY.height)),
+    hairLow: cls % 2 === 0 ? 0.95 : 0.4,
+  });
   const canvas = new OffscreenCanvas(grid.w, grid.h);
   const ctx = /** @type {CanvasRenderingContext2D} */ (/** @type {unknown} */ (canvas.getContext('2d')));
   const img = ctx.createImageData(grid.w, grid.h);
@@ -70,4 +74,35 @@ for (let cls = 0; cls < SHAPE_CLASSES; cls++) {
       },
     });
   }
+}
+
+/**
+ * 全体型×かがみの画像を、小さい段（64・128）から 1 枚ずつ空き時間に作っておく。
+ * 初めて見える瞬間の作成（数 ms）で画面が引っかかるのを避ける。大きい段（192）は近づいたときに作る。
+ * @param {(job: () => void) => void} [schedule] 1 枚ぶんの仕事を後回しにする関数（既定は requestIdleCallback か setTimeout）
+ * @returns {Promise<void>} 全部作り終えたら解決する
+ */
+export function prewarmPersonBitmaps(schedule = defaultSchedule) {
+  /** @type {(() => void)[]} */
+  const jobs = [];
+  for (const mip of MIPS.slice(0, 2)) {
+    for (let cls = 0; cls < SHAPE_CLASSES; cls++) {
+      for (let stage = 0; stage < CROUCH_STAGES; stage++) jobs.push(() => void bitmapOf(cls, stage, mip));
+    }
+  }
+  return new Promise((resolve) => {
+    const next = () => {
+      const job = jobs.shift();
+      if (!job) return resolve();
+      job();
+      schedule(next);
+    };
+    schedule(next);
+  });
+}
+
+/** @param {() => void} job */
+function defaultSchedule(job) {
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => job());
+  else setTimeout(job, 0);
 }

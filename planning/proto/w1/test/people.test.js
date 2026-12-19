@@ -37,6 +37,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('prewarmPersonBitmaps', () => {
+  it('全部を作り終えて解決し、作り終えたあとの描画では画像を作り足さない', async () => {
+    let made = 0;
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class extends FakeCanvas {
+        constructor(w, h) {
+          super(w, h);
+          made++;
+        }
+      },
+    );
+    const { prewarmPersonBitmaps } = await import('../src/render/person-paint.js');
+    await prewarmPersonBitmaps((job) => job());
+    expect(made).toBe(60); // 体型 6 × かがみ 5 × 段 2
+    await prewarmPersonBitmaps((job) => job());
+    expect(made).toBe(60); // 2 回目は作らない（保存済み）
+  });
+});
+
 describe('peopleItems', () => {
   it('人ごとに 1 項目（奥行き dz と描く関数）を返し、描いても例外にならない', () => {
     vi.stubGlobal('OffscreenCanvas', FakeCanvas);

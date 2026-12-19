@@ -17,7 +17,7 @@ describe('bodyDist / bodyParts', () => {
   it.each([0, 1, 2, 3, 4, 5])('体型 %i：胴の中心は内側（負）、遠い外は正', (cls) => {
     const parts = bodyParts(size, 0, cls);
     expect(bodyDist(0, -0.7 * H, parts)).toBeLessThan(0);
-    expect(bodyDist(0, -0.935 * H, parts)).toBeLessThan(0);
+    expect(bodyDist(parts.head.cx, parts.head.cy, parts)).toBeLessThan(0);
     expect(bodyDist(0.6 * H, -0.5 * H, parts)).toBeGreaterThan(0);
     expect(bodyDist(0, -1.3 * H, parts)).toBeGreaterThan(0);
   });
@@ -50,11 +50,31 @@ describe('bodyDist / bodyParts', () => {
   });
 });
 
+describe('箱の外を測らない高速化', () => {
+  it('全部品を測る場合と、縁の近く（距離 0.5px 以下）でほぼ同じ距離になる', () => {
+    const size = 120;
+    const H = TOTAL * size;
+    const parts = bodyParts(size, 0.5, 3);
+    const wide = (list) => list.map((p) => ({ ...p, box: { x0: -1e9, y0: -1e9, x1: 1e9, y1: 1e9 } }));
+    const brute = { ...parts, trunk: wide(parts.trunk), legs: wide(parts.legs), arms: wide(parts.arms) };
+    let checked = 0;
+    for (let x = -0.3 * H; x < 0.3 * H; x += 1.7) {
+      for (let y = -1.05 * H; y < 0.05 * H; y += 1.7) {
+        const d = bodyDist(x, y, brute);
+        if (d > 0.5) continue;
+        expect(Math.abs(bodyDist(x, y, parts) - d)).toBeLessThan(0.1);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(200);
+  });
+});
+
 describe('shadePerson', () => {
   const size = 64;
   const H = TOTAL * size;
   const grid = { w: 40, h: 90, ax: 20, ay: 75 };
-  const px = shadePerson(bodyParts(size, 0, 1), grid, { H, lw: 1 });
+  const px = shadePerson(bodyParts(size, 0, 1), grid, { H, lw: 1, hairLow: 0 });
   const at = (x, y) => px.slice(((75 + y) * grid.w + (20 + x)) * 4, ((75 + y) * grid.w + (20 + x)) * 4 + 4);
 
   it('出力は幅×高さ×4 で、人の中は不透明・外は透明', () => {
@@ -72,7 +92,7 @@ describe('shadePerson', () => {
   });
 
   it('毎回同じ画素を作る（決定的）', () => {
-    const again = shadePerson(bodyParts(size, 0, 1), grid, { H, lw: 1 });
+    const again = shadePerson(bodyParts(size, 0, 1), grid, { H, lw: 1, hairLow: 0 });
     expect(again).toEqual(px);
   });
 });
