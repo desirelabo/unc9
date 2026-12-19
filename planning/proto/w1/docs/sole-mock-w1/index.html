@@ -382,11 +382,14 @@
       const ampOf = (name) => Math.min(1.1, PHASES[state.phase][name] * (HABITS[state.habit][name] ?? 1));
       let edgePts;
       /** 輪郭までの近さによる弱まり（縁は接地が浅いので、圧力が少し下がる） */
-      function edgeFactor(x, y) {
+      function edgeDist(x, y) {
         edgePts ??= sampleSmooth(NEUTRAL[0]);
         let d = 9;
         for (const [ex, ey] of edgePts) d = Math.min(d, Math.hypot(x - ex, y - ey));
-        return 0.6 + 0.4 * Math.min(1, d / 0.07);
+        return d;
+      }
+      function edgeFactor(x, y) {
+        return 0.6 + 0.4 * Math.min(1, edgeDist(x, y) / 0.07);
       }
       /** (x, y) の圧力（0〜1）。山の和に、縁の弱まりと細かいむらを掛ける */
       function pressureAt(x, y) {
@@ -536,10 +539,12 @@
             for (let x = -0.42 + (row % 2 ? step / 2 : 0); x <= 0.42; x += step) {
               if (!inPoly(INS, x, y)) continue;
               const p = pressureAt(x, y);
-              const pb = Math.min(1, 0.3 + 0.95 * p); // 全体を濃いめに底上げ
+              const fade = 0.15 + 0.85 * Math.min(1, edgeDist(x, y) / 0.1) ** 1.2; // 縁ほど接地が浅く、模様が薄れる（輪郭をくっきりさせない）
+              const pb = Math.min(1, 0.3 + 0.95 * p) * fade; // 全体を濃いめに底上げ
               const t = mode === 'line' ? pb : 1 - pb;
               const lo = mode === 'line' ? 0.2 : 0.3; // 反転でも、強く踏む所の白い丸が消えて塊にならないよう下限を持たせる
-              const r = Math.min(rmax, rmax * (lo + (1 - lo) * Math.pow(t, 0.7)) * grow);
+              const cap = mode === 'line' ? rmax : rmax + (step * 0.56 - rmax) * (1 - fade); // 反転は縁ほど白い丸が大きくなり、輪郭が崩れる
+              const r = Math.min(cap, rmax * (lo + (1 - lo) * Math.pow(t, 0.7)) * grow * (mode === 'line' ? 1 : 1 + 0.8 * (1 - fade)));
               if (r > 0.0035) s += C(x, y, r, color, 1);
             }
           }
