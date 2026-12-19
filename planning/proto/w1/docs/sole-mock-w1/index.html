@@ -283,34 +283,118 @@
         return d + 'Z';
       }
 
-      /** 足の圧力の分布。[x, y, 横の広がり, 縦の広がり, 基準の強さ, 部位]（靴底の座標。右足の内側が左） */
+      /**
+       * 足の圧力の分布（足底圧の測定図に近い形）。[x, y, 横の広がり, 縦の広がり, 部位名]（靴底の座標。右足の内側が左）
+       * かかとは外寄りの 1 つの山、前足部は第 1〜5 中足骨頭が弧を描く 5 つの山（第 2・3 が最大）、親指は大きく、ほかの指は小さい。
+       * 土踏まず（内側の中ほど）はほぼ無圧で、外側の縁に細い帯がある。
+       */
       const SPOTS = [
-        [0.0, 0.62, 0.16, 0.17, 'heel'],
-        [-0.1, -0.3, 0.14, 0.15, 'ballIn'],
-        [0.12, -0.3, 0.13, 0.15, 'ballOut'],
-        [-0.12, -0.72, 0.09, 0.08, 'toe'],
-        [0.14, -0.68, 0.1, 0.07, 'toeOut'],
-        [0.2, 0.15, 0.06, 0.2, 'edge'],
+        [-0.17, -0.74, 0.06, 0.07, 'hallux'],
+        [-0.05, -0.77, 0.038, 0.04, 'toe2'],
+        [0.04, -0.74, 0.036, 0.038, 'toe3'],
+        [0.12, -0.69, 0.034, 0.036, 'toe4'],
+        [0.2, -0.6, 0.032, 0.034, 'toe5'],
+        [-0.2, -0.4, 0.06, 0.07, 'mt1'],
+        [-0.1, -0.45, 0.05, 0.06, 'mt2'],
+        [0.0, -0.44, 0.05, 0.06, 'mt3'],
+        [0.09, -0.4, 0.05, 0.06, 'mt4'],
+        [0.19, -0.33, 0.05, 0.06, 'mt5'],
+        [0.2, 0.08, 0.05, 0.17, 'mid'],
+        [0.04, 0.62, 0.12, 0.14, 'heel'],
+        [-0.06, 0.56, 0.07, 0.09, 'heelIn'],
       ];
       /** 局面ごとの強さ（0 かかと着地 / 1 接地中 / 2 蹴り出し） */
       const PHASES = [
-        { heel: 1, ballIn: 0.2, ballOut: 0.2, toe: 0.08, toeOut: 0.05, edge: 0.2 },
-        { heel: 0.8, ballIn: 0.8, ballOut: 0.7, toe: 0.4, toeOut: 0.25, edge: 0.45 },
-        { heel: 0.1, ballIn: 1, ballOut: 0.85, toe: 0.9, toeOut: 0.5, edge: 0.15 },
+        {
+          hallux: 0,
+          toe2: 0,
+          toe3: 0,
+          toe4: 0,
+          toe5: 0,
+          mt1: 0.1,
+          mt2: 0.12,
+          mt3: 0.12,
+          mt4: 0.1,
+          mt5: 0.1,
+          mid: 0,
+          heel: 1,
+          heelIn: 0.5,
+        },
+        {
+          hallux: 0.3,
+          toe2: 0.15,
+          toe3: 0.12,
+          toe4: 0.1,
+          toe5: 0.08,
+          mt1: 0.7,
+          mt2: 0.85,
+          mt3: 0.8,
+          mt4: 0.65,
+          mt5: 0.5,
+          mid: 0.45,
+          heel: 0.75,
+          heelIn: 0.4,
+        },
+        {
+          hallux: 1,
+          toe2: 0.55,
+          toe3: 0.45,
+          toe4: 0.35,
+          toe5: 0.25,
+          mt1: 0.9,
+          mt2: 1,
+          mt3: 0.95,
+          mt4: 0.7,
+          mt5: 0.45,
+          mid: 0.1,
+          heel: 0.05,
+          heelIn: 0.03,
+        },
       ];
-      /** 歩き癖による偏り */
+      /** 歩き癖による偏り（外側／内側に体重） */
       const HABITS = {
         std: {},
-        out: { ballIn: 0.55, ballOut: 1.25, toeOut: 1.4, edge: 1.7 },
-        in: { ballIn: 1.3, ballOut: 0.6, toe: 1.3, edge: 0.4 },
+        out: {
+          hallux: 0.5,
+          mt1: 0.55,
+          mt2: 0.8,
+          mt4: 1.2,
+          mt5: 1.6,
+          toe4: 1.4,
+          toe5: 1.8,
+          mid: 1.8,
+          heel: 1.15,
+          heelIn: 0.5,
+        },
+        in: {
+          hallux: 1.3,
+          mt1: 1.35,
+          mt2: 1.1,
+          mt4: 0.8,
+          mt5: 0.5,
+          toe4: 0.6,
+          toe5: 0.4,
+          mid: 0.4,
+          heel: 0.9,
+          heelIn: 1.5,
+        },
       };
-      const ampOf = (name) => Math.min(1, PHASES[state.phase][name] * (HABITS[state.habit][name] ?? 1));
-      /** (x, y) の圧力（0〜1） */
+      const ampOf = (name) => Math.min(1.1, PHASES[state.phase][name] * (HABITS[state.habit][name] ?? 1));
+      let edgePts;
+      /** 輪郭までの近さによる弱まり（縁は接地が浅いので、圧力が少し下がる） */
+      function edgeFactor(x, y) {
+        edgePts ??= sampleSmooth(NEUTRAL[0]);
+        let d = 9;
+        for (const [ex, ey] of edgePts) d = Math.min(d, Math.hypot(x - ex, y - ey));
+        return 0.6 + 0.4 * Math.min(1, d / 0.07);
+      }
+      /** (x, y) の圧力（0〜1）。山の和に、縁の弱まりと細かいむらを掛ける */
       function pressureAt(x, y) {
         let p = 0;
         for (const [cx, cy, sx, sy, name] of SPOTS)
           p += ampOf(name) * Math.exp(-((x - cx) ** 2 / (2 * sx * sx) + (y - cy) ** 2 / (2 * sy * sy)));
-        return Math.min(1, p);
+        const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+        return Math.min(1, p * edgeFactor(x, y) * (0.93 + 0.14 * (n - Math.floor(n))));
       }
       /** 靴底の輪郭を細かい点列にする（辺の中点をつなぐなめらかな曲線） */
       function sampleSmooth(pts) {
@@ -443,7 +527,7 @@
         let s = '';
         if (id === 'C3') {
           // 輪郭は一定の線。模様は、足全体に敷いた丸の大きさだけで表す。強く踏む所は丸が大きく、土踏まずは小さい。反転では白い丸が逆になる
-          const step = big ? 0.07 : 0.1;
+          const step = big ? 0.055 : 0.082;
           const rmax = step * 0.5;
           const grow = mode === 'line' ? 1 + 0.18 * dirtLevel : 1 - 0.18 * dirtLevel;
           const INS = NEUTRAL[0].map(([x, y]) => [x * 1.08, y * 1.04]); // 輪郭より少し外まで敷き、透明な枠（クリップ）で切り取る
