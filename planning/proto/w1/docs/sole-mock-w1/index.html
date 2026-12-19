@@ -528,7 +528,7 @@
         if (id === 'C3') {
           // 輪郭は一定の線。模様は、足全体に敷いた丸の大きさだけで表す。強く踏む所は丸が大きく、土踏まずは小さい。反転では白い丸が逆になる
           const step = big ? 0.055 : 0.082;
-          const rmax = step * 0.5;
+          const rmax = step * 0.46;
           const grow = mode === 'line' ? 1 + 0.08 * dirtLevel : 1 - 0.12 * dirtLevel;
           const INS = NEUTRAL[0].map(([x, y]) => [x * 1.08, y * 1.04]); // 輪郭より少し外まで敷き、透明な枠（クリップ）で切り取る
           let row = 0;
@@ -538,7 +538,7 @@
               const p = pressureAt(x, y);
               const pb = Math.min(1, 0.3 + 0.95 * p); // 全体を濃いめに底上げ
               const t = mode === 'line' ? pb : 1 - pb;
-              const r = Math.min(rmax * 1.02, rmax * (0.3 + 0.7 * Math.pow(t, 0.7)) * grow);
+              const r = Math.min(rmax, rmax * (0.3 + 0.7 * Math.pow(t, 0.7)) * grow);
               if (r > 0.006) s += C(x, y, r, color, 1);
             }
           }
