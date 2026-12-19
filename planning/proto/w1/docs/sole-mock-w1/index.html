@@ -530,8 +530,8 @@
         let s = '';
         if (id === 'C3') {
           // 輪郭は一定の線。模様は、足全体に敷いた丸の大きさだけで表す。強く踏む所は丸が大きく、土踏まずは小さい。反転では白い丸が逆になる
-          const step = big ? 0.066 : 0.095;
-          const rmax = step * (big ? 0.36 : 0.45); // 床サイズは小さく見えるので、丸を大きめにして濃くする
+          const step = big ? 0.066 : 0.125;
+          const rmax = step * (big ? 0.36 : 0.46); // 床サイズは小さく見えるので、丸を大きめにして濃くする
           const grow = mode === 'line' ? 1 + 0.08 * dirtLevel : 1 - 0.12 * dirtLevel;
           const INS = NEUTRAL[0].map(([x, y]) => [x * 1.08, y * 1.04]); // 輪郭より少し外まで敷き、透明な枠（クリップ）で切り取る
           let row = 0;
