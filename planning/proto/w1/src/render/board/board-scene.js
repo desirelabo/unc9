@@ -22,6 +22,7 @@ const ROUTE = Object.freeze({ cycle: 16, from: 11 });
  * @property {number} picked 直前に拾った点
  * @property {boolean} express 速くなっているか
  * @property {number} progress 指名の時間までの進み（0〜1）
+ * @property {number} until 指名の時間が始まるまでの秒（切り上げ。指名なしの設定では残り秒と同じ）
  * @typedef {{ kind: BoardKind, age: number, count: number }} Moment 場面・始まってからの秒・大きく出す数
  * @typedef {BoardInfo & Moment} BoardScene
  * @typedef {{ state: Readonly<import('../../core/types.js').WorldState>, tunables: import('../../core/types.js').Tunables, countLeft: number | null, since: number }} Input since は指名の時間が始まってからの秒（前は負）
@@ -80,6 +81,7 @@ export function boardInfo({ score, player, time }, tunables) {
     points: score.points,
     picked: player.pickedPoints,
     express: score.items >= tunables.itemGoal,
+    until: Math.ceil(Math.max(0, tunables.roundSeconds - tunables.designateSeconds - time)),
     progress: clamp(time / Math.max(1, tunables.roundSeconds - tunables.designateSeconds), 0, 1),
   };
 }

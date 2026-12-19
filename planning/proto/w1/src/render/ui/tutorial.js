@@ -1,6 +1,7 @@
 // 最初の面の、はじめの数秒だけ出す操作の案内。触る場所のそばに短い字を置く。
 import { SCREEN, THUMB_ZONE_TOP } from '../../core/constants.js';
 import { clamp } from '../../core/math.js';
+import { copy } from '../board/board-copy.js';
 import { drawDotText } from '../board/dot-paint.js';
 import { HALO } from './ui-tokens.js';
 
@@ -19,8 +20,8 @@ export function drawTutorial(ctx, state) {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha = alpha;
-  drawDotText(ctx, 'なぞって よける', { x: SCREEN.width / 2, y: 490, d: 1, halo: HALO });
-  drawDotText(ctx, '下げると 止まる', {
+  drawDotText(ctx, copy('tutorial.draw'), { x: SCREEN.width / 2, y: 490, d: 1, halo: HALO });
+  drawDotText(ctx, copy('tutorial.brake'), {
     x: SCREEN.width - 14,
     y: THUMB_ZONE_TOP - 5,
     d: 1,

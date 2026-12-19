@@ -12,13 +12,13 @@ const at = (time, player = {}, score = {}) => {
 const kind = (s, left = null) => boardScene(s, T, left).kind;
 
 describe('場面の選び方', () => {
-  it('開始カウントは 3・2・1、0 以下で発車', () => {
+  it('開始カウントは 3・2・1、0 以下で歩き出す合図', () => {
     expect([2.9, 1.5, 0.1].map((l) => boardScene(at(0), T, l).count)).toEqual([3, 2, 1]);
     expect(kind(at(0), 0.1)).toBe('count');
     expect(kind(at(0), -0.2)).toBe('go');
   });
 
-  it('何もなければ発車標と路線図が交互、止まれば停車、指名が近づくと「まもなく」', () => {
+  it('何もなければ歩行の案内と指名までの図が交互、止まれば停止の案内、指名が近づくと「まもなく」', () => {
     expect([3, 12, 18].map((t) => kind(at(t)))).toEqual(['walk', 'route', 'walk']);
     expect(kind(at(3, { speedLevel: 0 }))).toBe('stop');
     expect(kind(at(open - 5))).toBe('near');
@@ -32,7 +32,7 @@ describe('場面の選び方', () => {
     expect(locked).toMatchObject({ kind: 'lock', count: 3 });
   });
 
-  it('踏んだ・拾った知らせは 2.6 秒。同時なら新しいほう。3 個そろうと急行', () => {
+  it('踏んだ・拾った知らせは 2.6 秒。同時なら新しいほう。3 個そろうと加速', () => {
     expect(kind(at(10, { steppedAt: 9 }))).toBe('step');
     expect(kind(at(10, { steppedAt: 9, pickedAt: 9.5 }, { items: 1 }))).toBe('gem');
     expect(kind(at(10, { pickedAt: 9.5 }, { items: T.itemGoal }))).toBe('boost');

@@ -4,6 +4,7 @@
 import { expressionFor, faceOf } from '../../core/face.js';
 import { faceItems } from '../face/face-parts.js';
 import { motionProgress, reduceMotion } from '../shared/motion-pref.js';
+import { copy } from '../board/board-copy.js';
 import { verdictOf } from './result.js';
 import { culpritIdOf } from './result-faces.js';
 import { IDENTITY, T, revealHead, seg, viewAt } from './reveal-camera.js';
@@ -70,7 +71,7 @@ export function revealFaces(plan, t) {
     outcome: culpritOutcome,
     progress: motionProgress(seg(t, miss ? T.culpritFace : T.hitFace)),
     started: reduceMotion() || t >= (miss ? T.culpritFace[0] : T.hitZoom[0]),
-    tag: plan.verdict === 'correct' ? '犯人' : '本当の犯人',
+    tag: plan.verdict === 'correct' ? copy('reveal.culprit') : copy('reveal.realCulprit'),
   };
   if (!miss) return [culprit];
   const picked = {
@@ -78,7 +79,7 @@ export function revealFaces(plan, t) {
     outcome: 'picked-miss',
     progress: motionProgress(seg(t, T.pickFace)),
     started: reduceMotion() || t >= T.pickZoom[0],
-    tag: '指名した人',
+    tag: copy('reveal.picked'),
   };
   return [picked, culprit];
 }
