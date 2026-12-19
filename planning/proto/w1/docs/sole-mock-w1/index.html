@@ -544,7 +544,13 @@
               const t = mode === 'line' ? pb : 1 - pb;
               const lo = mode === 'line' ? 0.2 : 0.3; // 反転でも、強く踏む所の白い丸が消えて塊にならないよう下限を持たせる
               const cap = mode === 'line' ? rmax : rmax + (step * 0.56 - rmax) * (1 - fade); // 反転は縁ほど白い丸が大きくなり、輪郭が崩れる
-              const r = Math.min(cap, rmax * (lo + (1 - lo) * Math.pow(t, 0.7)) * grow * (mode === 'line' ? 1 : 1 + 0.8 * (1 - fade)));
+              const r = Math.min(
+                cap,
+                rmax *
+                  (lo + (1 - lo) * Math.pow(t, 0.7)) *
+                  grow *
+                  (mode === 'line' ? 1 : 1 + 0.8 * (1 - fade)),
+              );
               if (r > 0.0035) s += C(x, y, r, color, 1);
             }
           }
