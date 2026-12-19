@@ -166,7 +166,7 @@
   <body>
     <main>
       <header>
-        <h1>靴底 4 案の一覧見本</h1>
+        <h1>靴底の一覧見本（丸ドットの本物らしさ版）</h1>
         <p class="lead">
           男女どちらにも違和感のない、ふつうの普段履きの靴底に作り直した（細身の輪郭、土踏まずのくびれ、丸いつま先、かかとの段差なし）。模様の違う
           4 つ × 線画／ベタ × 汚れ 3 段階 ×
@@ -231,11 +231,24 @@
         ],
       ];
       const SHOES = [
+        { id: 'C2', name: 'C+ 丸ドット（本物らしさ）', parts: NEUTRAL, rim: true },
+        { id: 'C', name: 'C 丸ドット（前回）', parts: NEUTRAL },
         { id: 'A', name: 'A ヘリンボン', parts: NEUTRAL },
         { id: 'B', name: 'B 波線', parts: NEUTRAL },
-        { id: 'C', name: 'C 丸ドット', parts: NEUTRAL },
         { id: 'D', name: 'D ミニマル', parts: NEUTRAL },
       ];
+      const MAIN = new Set(['C2', 'C']);
+      /** 点が輪郭の中にあるか */
+      const inPoly = (pts, x, y) => {
+        let c = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const [xi, yi] = pts[i],
+            [xj, yj] = pts[j];
+          if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+        }
+        return c;
+      };
+      const INSET = NEUTRAL[0].map(([x, y]) => [x * 0.8, y * 0.94]);
       const MODES = [
         { id: 'line', name: '線画（自分）' },
         { id: 'stamp', name: 'ベタ（犯人）' },
@@ -260,6 +273,7 @@
       /** 模様（靴底座標）。lod は 'big' か 'floor'。k は汚れによる線・点の太さの倍率 */
       function pattern(id, lod, T, sw, color, k) {
         const big = lod === 'big';
+        const kd = 1 + (k - 1) * 0.45; // 丸は汚れでの膨らみを控えめに
         const P = (pts) =>
           pts
             .map((q) => T(q))
@@ -279,7 +293,66 @@
           return `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}" stroke="${fill === 'none' ? color : 'none'}" stroke-width="${sw}"/>`;
         };
         let s = '';
-        if (id === 'A') {
+        if (id === 'C2') {
+          // 縁の帯の内側に、場所で大きさの違う丸。かかとは同心の弧、母指球は輪、土踏まずは無地の札
+          const step = big ? 0.085 : 0.115;
+          const px = 0,
+            py = -0.25;
+          let row = 0;
+          for (let y = -0.68; y <= -0.04; y += step * 0.87, row++) {
+            for (let x = -0.3 + (row % 2 ? step / 2 : 0); x <= 0.3; x += step) {
+              if (!inPoly(INSET, x, y) || Math.hypot(x - px, y - py) < 0.19) continue;
+              const near = 1 - Math.min(1, Math.abs(y + 0.3) / 0.45);
+              s += C(x, y, (big ? 0.022 : 0.03) * (0.75 + 0.5 * near) * kd, color);
+            }
+          }
+          for (let i = 0; i < 8; i++) {
+            const a = (Math.PI * 2 * i) / 8;
+            s += C(px + 0.115 * Math.cos(a), py + 0.115 * Math.sin(a), (big ? 0.02 : 0.026) * kd, color);
+          }
+          s += C(px, py, (big ? 0.03 : 0.04) * kd, color) + C(px, py, 0.175);
+          const hx = 0.0,
+            hy = 0.64;
+          for (const rad of big ? [0.07, 0.14, 0.21] : [0.08, 0.17]) {
+            const n = Math.round((Math.PI * 1.7 * rad) / (step * 0.95));
+            for (let i = 0; i <= n; i++) {
+              const a = Math.PI * (0.05 + (0.9 * i) / n) - 0.0;
+              const x = hx + rad * Math.cos(a),
+                y = hy + rad * Math.sin(a) * 1.05 - 0.04;
+              if (inPoly(INSET, x, y) && y > 0.44) s += C(x, y, (big ? 0.02 : 0.027) * kd, color);
+            }
+          }
+          if (big) {
+            s += PL([
+              [-0.12, 0.17],
+              [0.12, 0.17],
+              [0.14, 0.23],
+              [0.12, 0.29],
+              [-0.12, 0.29],
+              [-0.14, 0.23],
+              [-0.12, 0.17],
+            ]);
+            s += L(-0.07, 0.23, 0.07, 0.23);
+            s += PL([
+              [-0.22, -0.02],
+              [-0.08, -0.05],
+              [0.08, -0.05],
+              [0.24, -0.02],
+            ]);
+          }
+          s += PL([
+            [-0.2, 0.42],
+            [-0.07, 0.45],
+            [0.07, 0.45],
+            [0.2, 0.42],
+          ]);
+          s += PL([
+            [-0.16, -0.76],
+            [-0.05, -0.8],
+            [0.07, -0.8],
+            [0.16, -0.75],
+          ]);
+        } else if (id === 'A') {
           for (const y of big ? [-0.7, -0.58, -0.46] : [-0.68, -0.52])
             s += PL([
               [-0.2, y + 0.07],
@@ -346,6 +419,8 @@
               `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${outSw}" stroke-linejoin="round"/>`,
           )
           .join('');
+        if (shoe.rim)
+          g += `<path d="${smooth(INSET, T)}" fill="none" stroke="${pc}" stroke-width="${(lod === 'big' ? 1.6 : 1.1) * (mode === 'line' ? 1 : 1)}" stroke-linejoin="round"/>`;
         g += `<defs><clipPath id="c${id}">${paths.map((d) => `<path d="${d}"/>`).join('')}</clipPath></defs><g clip-path="url(#c${id})">${pattern(shoe.id, lod, T, patSw, pc, k)}</g>`;
         if (!notch) return g;
         const [nx, ny] = T([0.3, -0.56]);
@@ -375,7 +450,7 @@
       function renderSections() {
         labels.clear();
         const cols = 3;
-        sections.innerHTML = SHOES.map((shoe) => {
+        const parts = SHOES.map((shoe) => {
           const rows = [];
           for (const notch of [false, true]) for (const m of MODES) rows.push({ m, notch });
           const minw = state.size === 'big' ? 150 : 140;
@@ -390,7 +465,10 @@
             }
           }
           return h + '</div></section>';
-        }).join('');
+        });
+        const main = SHOES.map((sh, i) => (MAIN.has(sh.id) ? parts[i] : '')).join('');
+        const rest = SHOES.map((sh, i) => (MAIN.has(sh.id) ? '' : parts[i])).join('');
+        sections.innerHTML = main + `<details><summary>他の案（A・B・D）</summary>${rest}</details>`;
       }
 
       // 点
