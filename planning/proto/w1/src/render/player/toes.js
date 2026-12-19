@@ -6,8 +6,8 @@ import { CAMERA, STEP_ZONE, SCREEN } from '../../core/constants.js';
 import { footDepth } from '../../core/foot.js';
 import { project } from '../../core/perspective.js';
 import { UI_COLOR } from '../ui/ui-tokens.js';
-import { blobPoints } from './player-prints-view.js';
-import { smoothClosed } from './sole-art.js';
+import { traitOf } from '../../core/sole-trait.js';
+import { lodOf, paintSole } from './sole-art.js';
 
 /** 歩きで片足が前後に出入りする最大量 [m]（左右は反対向き） */
 const ADV_M = 0.04;
@@ -15,16 +15,11 @@ const ADV_M = 0.04;
 const STRIDE_M = 0.7;
 /** 靴の絵の大きさ（絵の座標。幅・長さ）。幅とつま先は判定の矩形に合わせ、かかとは手前へ少し長い（かかと側の余りは踏んだことにしない） */
 const ART = Object.freeze({ w: 43, h: 78 });
-/** 甲に付く汚れの位置（絵の座標）。踏むたびに増える */
-const STAINS = Object.freeze([
-  [-11, -26],
-  [12, -20],
-  [5, 2],
-  [-6, 24],
-  [13, 14],
-  [-13, 6],
-]);
-const STAIN = '#3a3a3a';
+/** 靴底の単位での長さ・幅（sole-outline.js の輪郭） */
+const SOLE_LENGTH = 1.71;
+const SOLE_WIDTH = 0.65;
+/** この回数踏むと、靴底の濃さが最大になる */
+const STAINED = 5;
 const SHADE = 'rgba(0, 0, 0, 0.22)';
 
 /**
@@ -101,70 +96,21 @@ export function shoePoses(player) {
   return [shoePose(depth, swing.left, -1), shoePose(depth, swing.right, 1)];
 }
 
-/** 靴の外形（絵の座標） @param {CanvasRenderingContext2D} ctx */
-function shoePath(ctx) {
-  ctx.beginPath();
-  ctx.moveTo(-13, -36);
-  ctx.quadraticCurveTo(0, -43, 13, -36);
-  ctx.quadraticCurveTo(22, -26, 21, -4);
-  ctx.lineTo(18, 30);
-  ctx.quadraticCurveTo(16, 39, 8, 39);
-  ctx.lineTo(-8, 39);
-  ctx.quadraticCurveTo(-16, 39, -18, 30);
-  ctx.lineTo(-21, -4);
-  ctx.quadraticCurveTo(-22, -26, -13, -36);
-  ctx.closePath();
+/** 踏んだ回数に応じた濃さ（きれいなうちは淡く、踏むほど濃い。0.5〜1） @param {number} stepped */
+export function inkOf(stepped) {
+  return 0.5 + 0.5 * Math.min(1, stepped / STAINED);
 }
 
-/** 踏んだ回数に応じた汚れ（左右に振り分ける） @param {number} stepped @param {number} foot 0＝左、1＝右 @returns {number[]} STAINS の番号 */
-export function stainsOf(stepped, foot) {
-  const n = Math.min(stepped, STAINS.length);
-  return Array.from({ length: n }, (_, i) => i).filter((i) => i % 2 === foot || stepped > 3);
-}
-
-/** 甲の線（つま先の段差と靴ひも） @param {CanvasRenderingContext2D} ctx */
-function shoeLines(ctx) {
-  ctx.lineWidth = 1.7;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-19, -14);
-  ctx.quadraticCurveTo(0, -23, 19, -14);
-  for (const y of [0, 8, 16, 24]) {
-    ctx.moveTo(-8, y);
-    ctx.lineTo(8, y);
-  }
-  ctx.stroke();
-}
-
-/** 靴 1 足（前に出た靴は少し浮いて大きく見える） @param {CanvasRenderingContext2D} ctx @param {ShoePose} pose @param {number} foot @param {number} stepped */
-function paintShoe(ctx, pose, foot, stepped) {
+/** 靴 1 足（前に出た靴は少し浮いて大きく見える）。絵は足跡と同じ靴底（sole-art.js） @param {CanvasRenderingContext2D} ctx @param {ShoePose} pose @param {{ foot: number, ink: number, trait: import('../../core/sole-trait.js').SoleTrait }} o */
+function paintShoe(ctx, pose, { foot, ink, trait }) {
   const up = Math.max(0, pose.adv);
   const grow = 1 + up * 0.05;
   const k = pose.width / ART.w;
+  const unit = (ART.h * k * grow) / SOLE_LENGTH; // 靴底の単位（長さ 約 1.7）を、絵の長さに合わせる
   ctx.save();
   ctx.translate(pose.center.x, pose.toe.y + (ART.h / 2) * k - up * 5);
-  ctx.scale(k * grow * (foot ? -1 : 1), k * grow);
-  shoePath(ctx);
-  ctx.fillStyle = '#f7f7f7';
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-  ctx.fillStyle = STAIN;
-  for (const i of stainsOf(stepped, foot)) {
-    const r = 6 + i * 0.8;
-    smoothClosed(
-      ctx,
-      blobPoints(i + 1, 9).map(([x, y]) => [STAINS[i][0] + x * r, STAINS[i][1] + y * r]),
-    );
-    ctx.fill();
-  }
-  ctx.restore();
-  shoePath(ctx);
-  ctx.strokeStyle = UI_COLOR.ink;
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 2.4;
-  ctx.stroke();
-  shoeLines(ctx);
+  ctx.scale(unit * (foot ? 1 : -1), unit); // 靴底は右足の形。左足は反転
+  paintSole(ctx, { mode: 'line', color: UI_COLOR.ink, trait, ink, lod: lodOf(unit * SOLE_WIDTH) });
   ctx.restore();
 }
 
@@ -185,5 +131,7 @@ function paintShadow(ctx, pose) {
 export function drawToes(ctx, state) {
   const poses = shoePoses(state.player);
   for (const pose of poses) paintShadow(ctx, pose);
-  poses.forEach((pose, foot) => paintShoe(ctx, pose, foot, state.player.stepped));
+  const ink = inkOf(state.player.stepped);
+  const trait = traitOf(state.seed);
+  poses.forEach((pose, foot) => paintShoe(ctx, pose, { foot, ink, trait }));
 }

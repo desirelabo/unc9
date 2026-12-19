@@ -11,6 +11,11 @@ export { smoothClosed } from './sole-outline.js';
  * @property {number} [ink]  濃さ 0〜1（薄れるほど小さい）。既定は 1
  */
 
+/** 靴底の画面での幅 [px] がこれを超えたら、細かい丸（big）で描く */
+const BIG_PX = 40;
+/** 画面での靴底の幅 [px] から、丸の細かさを決める @param {number} widthPx @returns {'big' | 'floor'} */
+export const lodOf = (widthPx) => (widthPx > BIG_PX ? 'big' : 'floor');
+
 /** 靴底を、単位に変換済みの描画面へ描く @param {CanvasRenderingContext2D} ctx @param {SoleStyle} style */
 export function paintSole(ctx, style) {
   paintDots(ctx, style);

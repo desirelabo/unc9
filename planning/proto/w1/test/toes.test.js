@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMERA, FOOT, STEP_ZONE, SCREEN } from '../src/core/constants.js';
 import { project } from '../src/core/perspective.js';
-import { footSpot, shoePoses, stainsOf, stepSwing } from '../src/render/player/toes.js';
+import { footSpot, inkOf, shoePoses, stepSwing } from '../src/render/player/toes.js';
 
 /** 足の点の位置の確認用（歩いていない状態の既定値） */
 const player = (footOffset = 0, z = 0) => ({ footOffset, z });
@@ -75,12 +75,11 @@ describe('toes.js（自分の靴の位置と寸法）', () => {
   });
 });
 
-describe('靴の汚れ', () => {
-  it('踏むたびに増え、左右に振り分ける。踏んでいなければ無い', () => {
-    expect([stainsOf(0, 0), stainsOf(0, 1)]).toEqual([[], []]);
-    expect([stainsOf(2, 0), stainsOf(2, 1)]).toEqual([[0], [1]]);
-    const total = (n) => stainsOf(n, 0).length + stainsOf(n, 1).length;
-    for (let n = 1; n < 6; n++) expect(total(n)).toBeGreaterThan(total(n - 1));
-    expect(stainsOf(99, 0)).toHaveLength(6);
+describe('靴底の濃さ', () => {
+  it('踏むたびに濃くなり、5 回で最大（1）。踏んでいなければ淡い', () => {
+    expect(inkOf(0)).toBe(0.5);
+    for (let n = 1; n <= 5; n++) expect(inkOf(n)).toBeGreaterThan(inkOf(n - 1));
+    expect(inkOf(5)).toBe(1);
+    expect(inkOf(99)).toBe(1);
   });
 });

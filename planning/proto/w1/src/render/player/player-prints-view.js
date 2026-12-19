@@ -3,14 +3,15 @@
 import { CAMERA } from '../../core/constants.js';
 import { traitOf } from '../../core/sole-trait.js';
 import { projectOnCourse } from '../people/people.js';
-import { paintSole, smoothClosed } from './sole-art.js';
+import { footDepth } from '../../core/foot.js';
+import { lodOf, paintSole, smoothClosed } from './sole-art.js';
 
 const INK = '#2c2c2c';
 const PRESSED = '#e9e9e9';
 /** 靴底の幅・踏みつぶした塊の半径・その中の靴底の幅 [m] */
-/** 靴底の画面での幅 [px] がこれを超えたら、細かい丸（big）で描く */
-const BIG_PX = 40;
-const SIZE = Object.freeze({ sole: 0.15, blob: 0.27, pressed: 0.2 });
+const SIZE = Object.freeze({ sole: 0.3, blob: 0.27, pressed: 0.26 });
+/** 靴（足元）の手前へ抜けた足跡を消していく範囲：足元の手前の縁からこの距離 [m] のあいだで薄れ、目から END の奥行きで消える */
+const PASS = Object.freeze({ fadeFrom: 0.1, end: 0.9 });
 
 /** 潰れた塊の輪郭（半径 1。seed で形が決まる） @param {number} seed @param {number} [n] @returns {number[][]} */
 export function blobPoints(seed, n = 13) {
@@ -40,16 +41,17 @@ function paintSplat(ctx, seed, trait, lod) {
   paintSole(ctx, { mode: 'stamp', color: PRESSED, trait, lod }); // 塊の中に、淡い靴底の形（穴から塊の黒が見える）
 }
 
-/** 1 つの足跡 @param {CanvasRenderingContext2D} ctx @param {import('../../core/types.js').PrintMark} p @param {{ s: { sx: number, sy: number, scale: number } }} it @param {import('../../core/sole-trait.js').SoleTrait} trait */
-function paintMark(ctx, p, it, trait) {
+/** 1 つの足跡 @param {CanvasRenderingContext2D} ctx @param {import('../../core/types.js').PrintMark} p @param {{ s: { sx: number, sy: number, scale: number } }} it @param {{ trait: import('../../core/sole-trait.js').SoleTrait, alpha: number }} look 靴底の手がかりと、手前へ抜けるほど薄い度合い（0〜1） */
+function paintMark(ctx, p, it, { trait, alpha }) {
   const unit = CAMERA.lateralScale * it.s.scale;
   ctx.save();
+  if (alpha < 1) ctx.globalAlpha = alpha;
   ctx.translate(it.s.sx, it.s.sy);
   ctx.scale(1, (CAMERA.floorScale / CAMERA.lateralScale) * it.s.scale);
   ctx.rotate(p.side * 0.07);
   ctx.scale(unit * p.side, unit);
   /** @param {number} m */
-  const wide = (m) => (unit * m * 0.65 > BIG_PX ? 'big' : 'floor'); // 画面での靴底の幅が広いほど、丸を細かくする
+  const wide = (m) => lodOf(unit * m * 0.65); // 画面での靴底の幅が広いほど、丸を細かくする
   if (p.form === 'splat') paintSplat(ctx, p.z, trait, wide(SIZE.pressed));
   else {
     ctx.scale(SIZE.sole, SIZE.sole);
@@ -71,5 +73,9 @@ export function drawPrints(ctx, state) {
   }
   items.sort((a, b) => b.it.dz - a.it.dz);
   const trait = traitOf(state.seed);
-  for (const { p, it } of items) paintMark(ctx, p, it, trait);
+  const from = footDepth(state.player) - PASS.fadeFrom;
+  for (const { p, it } of items) {
+    const alpha = Math.min(1, Math.max(0, (it.dz - PASS.end) / (from - PASS.end)));
+    if (alpha > 0) paintMark(ctx, p, it, { trait, alpha });
+  }
 }
