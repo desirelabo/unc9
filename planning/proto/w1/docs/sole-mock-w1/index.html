@@ -166,7 +166,7 @@
   <body>
     <main>
       <header>
-        <h1>靴底の一覧見本（足の圧力で濃さが変わる）</h1>
+        <h1>靴底の一覧見本（足の圧力で線の濃さが変わる）</h1>
         <p class="lead">
           男女どちらにも違和感のない、ふつうの普段履きの靴底に作り直した（細身の輪郭、土踏まずのくびれ、丸いつま先、かかとの段差なし）。模様の違う
           4 つ × 線画／ベタ × 汚れ 3 段階 ×
@@ -311,17 +311,6 @@
           p += ampOf(name) * Math.exp(-((x - cx) ** 2 / (2 * sx * sx) + (y - cy) ** 2 / (2 * sy * sy)));
         return Math.min(1, p);
       }
-      /** 圧力のぼかし図形（足のどこが濃いか）。T は靴底座標から画面座標への変換 */
-      function toneLayer(T, w, color, scale, id) {
-        const blobs = SPOTS.map(([cx, cy, sx, sy, name]) => {
-          const [x, y] = T([cx, cy]);
-          const rx = Math.abs(T([cx + sx * 1.6, cy])[0] - x);
-          const ry = Math.abs(T([cx, cy + sy * 1.6])[1] - y);
-          return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${color}" opacity="${f(ampOf(name) * scale)}"/>`;
-        }).join('');
-        return `<defs><filter id="bf${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f(w * 0.06)}"/></filter></defs><g filter="url(#bf${id})">${blobs}</g>`;
-      }
-
       /** 靴底の輪郭を細かい点列にする（辺の中点をつなぐなめらかな曲線） */
       function sampleSmooth(pts) {
         const n = pts.length;
@@ -344,6 +333,11 @@
       /** 圧力による線の太さの倍率と濃さ。線画は強いほど太く濃く、ベタは強いほど白い溝が細くなる */
       const inkW = (p, mode) => (mode === 'line' ? 0.55 + 1.1 * p : 1.5 - 1.05 * p);
       const inkA = (p, mode) => (mode === 'line' ? 0.45 + 0.55 * p : 1);
+      /** 濃さ（0.45〜1）を、重なっても玉にならない不透明な灰色にする */
+      const gray = (a) => {
+        const g = Math.round(21 + (1 - a) * 300);
+        return `rgb(${g},${g},${g})`;
+      };
       /** 点列を、圧力に応じた太さと濃さの短い線に分けて描く。T は靴底座標から画面座標への変換 */
       function inkLine(pts, closed, T, color, base, mode) {
         const dense = [];
@@ -364,7 +358,7 @@
           const p = pressureAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
           const [x1, y1] = T(a),
             [x2, y2] = T(b);
-          s += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${color}" stroke-width="${f(base * inkW(p, mode))}" stroke-opacity="${f(inkA(p, mode))}" stroke-linecap="round"/>`;
+          s += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${mode === 'line' ? gray(inkA(p, mode)) : color}" stroke-width="${f(base * inkW(p, mode))}" stroke-linecap="round"/>`;
         }
         return s;
       }
@@ -521,9 +515,10 @@
         const T = ([u, v]) => [cx + (flip ? -u : u) * w, cy + v * w * sy];
         const paths = shoe.parts.map((pts) => smooth(pts, T));
         const outSw = lod === 'big' ? 3 : 2;
-        const k = mode === 'line' ? 1 + 0.7 * dirt : 1 - 0.3 * dirt;
+        const k = mode === 'line' ? 1 + 0.9 * dirt : 1 - 0.3 * dirt;
         const patSw = (lod === 'big' ? 2 : 1.4) * k;
-        const fill = mode === 'stamp' ? INK : ['none', 'rgba(21,21,21,.2)', 'rgba(21,21,21,.5)'][dirt];
+        // 跡なので、塗りで背景を変えない。線画は床が透け、ベタは反転（黒地に白い溝）だけ
+        const fill = mode === 'stamp' ? INK : 'none';
         const pc = mode === 'stamp' ? '#f2f2f2' : INK;
         const id = ++uid;
         let g = paths
@@ -700,12 +695,14 @@
       function renderHeat() {
         const one = (flip) => {
           const T = ([u, v]) => [60 + (flip ? -u : u) * 100, 90 + v * 100];
-          const d = smooth(NEUTRAL[0], T);
-          const id = ++uid;
-          return `<svg viewBox="0 0 120 180" width="96" role="img" aria-label="圧力の分布"><defs><clipPath id="h${id}"><path d="${d}"/></clipPath></defs><path d="${d}" fill="#fff" stroke="${INK}" stroke-width="2"/><g clip-path="url(#h${id})">${toneLayer(T, 100, INK, 1, 'h' + id)}</g><path d="${d}" fill="none" stroke="${INK}" stroke-width="2"/></svg>`;
+          const ring = Array.from({ length: 33 }, (_, i) => [
+            0.175 * Math.cos((i / 32) * Math.PI * 2),
+            -0.25 + 0.175 * Math.sin((i / 32) * Math.PI * 2),
+          ]);
+          return `<svg viewBox="0 0 120 180" width="96" role="img" aria-label="線の太さの分布">${inkLine(sampleSmooth(NEUTRAL[0]), true, T, INK, 4, 'line')}${inkLine(sampleSmooth(INSET), true, T, INK, 2.4, 'line')}${inkLine(ring, false, T, INK, 2.4, 'line')}</svg>`;
         };
         document.getElementById('heat').innerHTML =
-          `<span>圧力の分布（濃いほど強く踏んでいる）</span>${one(false)}${one(true)}`;
+          `<span>線の太さと濃さの目安（太く濃いほど強く踏んでいる）</span>${one(false)}${one(true)}`;
       }
       function start(d) {
         if (d?.picks) state.picks = d.picks;
