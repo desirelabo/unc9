@@ -164,7 +164,7 @@ const PAGES = Object.freeze({
 
 /** 場面の画面 @param {BoardScene} scene @returns {Grid} */
 export function boardPage(scene) {
-  const g = createGrid(BOARD_SIZE.cols, BOARD_SIZE.rows);
+  const g = createGrid(BOARD_SIZE.cols, BOARD_SIZE.rows, scene.age);
   PAGES[scene.kind](g, scene);
   status(g, scene);
   return g;
@@ -181,7 +181,7 @@ function fakeGuide(g, time) {
 
 /** 結果の画面 @param {BoardInfo} info @param {import('../../core/types.js').WorldState['score']['reason']} reason @param {number} age 結果が出てからの秒 @returns {Grid} */
 export function endingPage(info, reason, age) {
-  const g = createGrid(BOARD_SIZE.cols, BOARD_SIZE.rows);
+  const g = createGrid(BOARD_SIZE.cols, BOARD_SIZE.rows, age);
   const held = age < HELD; // はじめは止めて見せ、そのあと案内に替える
   const time = age - HELD;
   if (reason === 'stepped') {
