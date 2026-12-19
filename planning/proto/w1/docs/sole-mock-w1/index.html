@@ -6,7 +6,7 @@
     <title>靴底 4 案の一覧見本</title>
     <meta
       name="claude:search"
-      content="スマホ向けの試作ゲーム「ピント」の足跡に使う靴底の絵を、4 つの種類（スニーカー、波、格子、革靴）で比べる一覧。線画かベタか、汚れの 3 段階、欠けの有無の全組み合わせを並べ、よいものに印を付けて選べる。選んだ組み合わせは一覧にまとまり、文章としてコピーできる。白黒の平面の絵。"
+      content="スマホ向けの試作ゲーム「ピント」の足跡に使う靴底の絵を、4 つの種類（スニーカー、波、格子、革靴）で比べる一覧。線画かベタか、汚れの 3 段階、手がかり（かたより・キズ）の有無の全組み合わせを並べ、よいものに印を付けて選べる。選んだ組み合わせは一覧にまとまり、文章としてコピーできる。白黒の平面の絵。"
     />
     <style>
       /* 白黒 5 トークン。床の灰色は、ゲームの床に近い明るさ。 */
@@ -169,8 +169,8 @@
         <h1>靴底の一覧見本（足の圧力で線の濃さが変わる）</h1>
         <p class="lead">
           男女どちらにも違和感のない、ふつうの普段履きの靴底に作り直した（細身の輪郭、土踏まずのくびれ、丸いつま先、かかとの段差なし）。模様の違う
-          4 つ × 線画／ベタ × 汚れ 3 段階 ×
-          欠けの有無を並べた。気に入ったものを押すと印が付き、下の一覧にまとまる。線画は自分の足跡、ベタは犯人の足跡の想定。欠けは、犯人の手がかりとして輪郭を切り欠いたもの。
+          4 つ × 線画／ベタ × 汚れ 3 段階 × 手がかり（なし／かたより／キズ）を並べた（圧力で模様を描く C3・C+
+          のみ）。気に入ったものを押すと印が付き、下の一覧にまとまる。線画は自分の足跡、ベタは犯人の足跡の想定。かたよりは、外側に体重が乗る歩き癖とかかと外側のすり減りで、丸の大きさが片側に寄ったもの。キズは、裏面の線状の傷で、その上は接地しないので丸が小さい（ベタは穴が大きい）。
         </p>
         <div class="bar" role="group" aria-label="大きさ">
           <span>大きさ</span>
@@ -196,7 +196,7 @@
 
       <section aria-labelledby="dot-h">
         <h2 id="dot-h">案内板の点（残り回数のアイコン）</h2>
-        <p class="lead">点灯が残り、淡い点が踏んだ分。欠けは省いてある。</p>
+        <p class="lead">点灯が残り、淡い点が踏んだ分。手がかりは付けていない。</p>
         <div class="grid board" id="dots" style="grid-template-columns: repeat(4, minmax(110px, 1fr))"></div>
       </section>
     </main>
@@ -244,8 +244,14 @@
         ],
       ];
       const SHOES = [
-        { id: 'C3', name: 'C3 ドットの大きさで調節（枠なし）', parts: NEUTRAL, frameless: true },
-        { id: 'C2', name: 'C+ 丸ドット（圧力で濃さ変化）', parts: NEUTRAL, rim: true },
+        {
+          id: 'C3',
+          name: 'C3 ドットの大きさで調節（枠なし）',
+          parts: NEUTRAL,
+          frameless: true,
+          traits: true,
+        },
+        { id: 'C2', name: 'C+ 丸ドット（圧力で濃さ変化）', parts: NEUTRAL, rim: true, traits: true },
         { id: 'C', name: 'C 丸ドット（前回）', parts: NEUTRAL },
         { id: 'A', name: 'A ヘリンボン', parts: NEUTRAL },
         { id: 'B', name: 'B 波線', parts: NEUTRAL },
@@ -379,7 +385,39 @@
           heelIn: 1.5,
         },
       };
-      const ampOf = (name) => Math.min(1.1, PHASES[state.phase][name] * (HABITS[state.habit][name] ?? 1));
+      /**
+       * 犯人の手がかり（欠けの代わり）。輪郭は切らず、圧力の分布だけを動かす。
+       *  bias   かたより … 外側に体重が乗る歩き癖＋かかと外側のすり減り（接地が増え、丸が大きくなる）
+       *  scratch キズ    … 裏面の線状の傷。傷の上は接地しないので、ドットが小さく（ベタは穴が大きく）なる
+       */
+      const TRAITS = [
+        { id: 'none', name: '' },
+        { id: 'bias', name: '＋かたより' },
+        { id: 'scratch', name: '＋キズ' },
+      ];
+      const WEAR = [0.13, 0.66, 0.09, 0.1, 1.0]; // かかと外側のすり減り [x, y, 横, 縦, 強さ]
+      const SCRATCH = [-0.14, 0.5, 0.16, 0.8, 0.045]; // かかとを斜めに横切る傷 [x1, y1, x2, y2, 幅]
+      let traitNow = 'none';
+      const ampOf = (name) =>
+        Math.min(
+          1.1,
+          PHASES[state.phase][name] *
+            (HABITS[traitNow === 'bias' ? 'out' : state.habit][name] ?? 1) *
+            (traitNow === 'bias' && name === 'heel' ? 1.15 : 1),
+        );
+      /** キズの上は 0（接地しない）、離れるほど 1 に戻る。キズの手がかりが無いときは常に 1 */
+      function scratchFactor(x, y) {
+        if (traitNow !== 'scratch') return 1;
+        const d = distToSegment(x, y, SCRATCH);
+        return Math.min(1, Math.max(0, (d - SCRATCH[4]) / SCRATCH[4]));
+      }
+      /** 点から線分までの距離 */
+      function distToSegment(x, y, [x1, y1, x2, y2]) {
+        const dx = x2 - x1,
+          dy = y2 - y1;
+        const t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)));
+        return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
+      }
       let edgePts;
       /** 輪郭までの近さによる弱まり（縁は接地が浅いので、圧力が少し下がる） */
       function edgeDist(x, y) {
@@ -397,6 +435,11 @@
         for (const [cx, cy, sx, sy, name] of SPOTS)
           p += ampOf(name) * Math.exp(-((x - cx) ** 2 / (2 * sx * sx) + (y - cy) ** 2 / (2 * sy * sy)));
         const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+        if (traitNow === 'bias') {
+          const [wx, wy, sx, sy, a] = WEAR;
+          p *= 1 + a * Math.exp(-((x - wx) ** 2 / (2 * sx * sx) + (y - wy) ** 2 / (2 * sy * sy)));
+        }
+        p *= scratchFactor(x, y);
         return Math.min(1, p * edgeFactor(x, y) * (0.93 + 0.14 * (n - Math.floor(n))));
       }
       /** 靴底の輪郭を細かい点列にする（辺の中点をつなぐなめらかな曲線） */
@@ -540,7 +583,10 @@
               if (!inPoly(INS, x, y)) continue;
               const p = pressureAt(x, y);
               const fade = 0.15 + 0.85 * Math.min(1, edgeDist(x, y) / 0.1) ** 1.2; // 縁ほど接地が浅く、模様が薄れる（輪郭をくっきりさせない）
-              const pb = Math.min(1, (big ? 0.3 : 0.5) + 0.95 * p) * (big ? fade : 0.5 + 0.5 * fade); // 全体を濃いめに底上げ
+              const pb =
+                Math.min(1, (big ? 0.3 : 0.5) + 0.95 * p) *
+                (big ? fade : 0.5 + 0.5 * fade) *
+                (0.1 + 0.9 * scratchFactor(x, y)); // 全体を濃いめに底上げ
               const t = mode === 'line' ? pb : 1 - pb;
               const lo = mode === 'line' ? (big ? 0.2 : 0.4) : 0.3; // 反転でも、強く踏む所の白い丸が消えて塊にならないよう下限を持たせる
               const cap = mode === 'line' ? rmax : rmax + (step * 0.56 - rmax) * (1 - fade); // 反転は縁ほど白い丸が大きくなり、輪郭が崩れる
@@ -653,7 +699,7 @@
       }
 
       /** 靴底 1 足分の SVG 部品 */
-      function sole({ shoe, mode, dirt, notch, lod, cx, cy, w, sy, flip }) {
+      function sole({ shoe, mode, dirt, trait = 'none', lod, cx, cy, w, sy, flip }) {
         const T = ([u, v]) => [cx + (flip ? -u : u) * w, cy + v * w * sy];
         const paths = shoe.parts.map((pts) => smooth(pts, T));
         const outSw = lod === 'big' ? 3 : 2;
@@ -663,6 +709,7 @@
         const fill = mode === 'stamp' ? INK : 'none';
         const pc = mode === 'stamp' ? '#f2f2f2' : INK;
         const id = ++uid;
+        traitNow = shoe.traits ? trait : 'none';
         let g = paths
           .map(
             (d) =>
@@ -676,12 +723,11 @@
           g = `<defs><mask id="h${id}" maskUnits="userSpaceOnUse" x="-50" y="-50" width="500" height="500"><rect x="-50" y="-50" width="500" height="500" fill="#fff"/>${holes}</mask></defs><g mask="url(#h${id})">${g}</g>`;
         } else
           g += `<defs><clipPath id="c${id}">${paths.map((d) => `<path d="${d}"/>`).join('')}</clipPath></defs><g clip-path="url(#c${id})">${pattern(shoe.id, lod, T, patSw, pc, k, mode)}</g>`;
-        if (!notch) return g;
-        const [nx, ny] = T([0.3, -0.56]);
-        return `<defs><mask id="m${id}" maskUnits="userSpaceOnUse" x="-50" y="-50" width="500" height="500"><rect x="-50" y="-50" width="500" height="500" fill="#fff"/><circle cx="${f(nx)}" cy="${f(ny)}" r="${f(w * 0.1)}" fill="#000"/></mask></defs><g mask="url(#m${id})">${g}</g>`;
+        traitNow = 'none';
+        return g;
       }
 
-      function cellSvg(shoe, mode, dirt, notch, size) {
+      function cellSvg(shoe, mode, dirt, trait, size) {
         const big = size === 'big';
         const W = big ? 200 : 120,
           H = big ? 220 : 96;
@@ -689,9 +735,9 @@
           sy = big ? 1 : 0.74;
         const cy = H / 2;
         const body = big
-          ? sole({ shoe, mode, dirt, notch, lod: 'big', cx: W / 2, cy, w, sy })
-          : sole({ shoe, mode, dirt, notch, lod: 'floor', cx: W / 2 - 20, cy, w, sy }) +
-            sole({ shoe, mode, dirt, notch, lod: 'floor', cx: W / 2 + 20, cy, w, sy, flip: true });
+          ? sole({ shoe, mode, dirt, trait, lod: 'big', cx: W / 2, cy, w, sy })
+          : sole({ shoe, mode, dirt, trait, lod: 'floor', cx: W / 2 - 20, cy, w, sy }) +
+            sole({ shoe, mode, dirt, trait, lod: 'floor', cx: W / 2 + 20, cy, w, sy, flip: true });
         return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${shoe.name} ${mode}">${body}</svg>`;
       }
 
@@ -706,16 +752,17 @@
         const cols = 3;
         const parts = SHOES.map((shoe) => {
           const rows = [];
-          for (const notch of [false, true]) for (const m of MODES) rows.push({ m, notch });
+          for (const t of TRAITS.filter((t) => shoe.traits || t.id === 'none'))
+            for (const m of MODES) rows.push({ m, t });
           const minw = state.size === 'big' ? 150 : 140;
           let h = `<section aria-label="${shoe.name}"><h2>${shoe.name}</h2><div class="grid" style="grid-template-columns: 110px repeat(${cols}, minmax(${minw}px, 1fr))"><div></div>`;
           h += DIRTS.map((d) => `<div class="colhead">${d}</div>`).join('');
-          for (const { m, notch } of rows) {
-            h += `<div class="rowhead">${m.name}${notch ? '＋欠け' : ''}</div>`;
+          for (const { m, t } of rows) {
+            h += `<div class="rowhead">${m.name}${t.name}</div>`;
             for (let dirt = 0; dirt < cols; dirt++) {
-              const key = `${shoe.id}-${m.id}-${dirt}-${notch ? 'n' : 'x'}`;
-              labels.set(key, `${shoe.name} / ${m.name}${notch ? '＋欠け' : ''} / ${DIRTS[dirt]}`);
-              h += `<button class="cell" data-key="${key}" aria-pressed="${state.picks.includes(key)}" aria-label="${labels.get(key)}">${cellSvg(shoe, m.id, dirt, notch, state.size)}<span class="mark" aria-hidden="true">✓</span></button>`;
+              const key = `${shoe.id}-${m.id}-${dirt}-${t.id}`;
+              labels.set(key, `${shoe.name} / ${m.name}${t.name} / ${DIRTS[dirt]}`);
+              h += `<button class="cell" data-key="${key}" aria-pressed="${state.picks.includes(key)}" aria-label="${labels.get(key)}">${cellSvg(shoe, m.id, dirt, t.id, state.size)}<span class="mark" aria-hidden="true">✓</span></button>`;
             }
           }
           return h + '</div></section>';
