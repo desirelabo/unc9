@@ -538,8 +538,9 @@
               const p = pressureAt(x, y);
               const pb = Math.min(1, 0.3 + 0.95 * p); // 全体を濃いめに底上げ
               const t = mode === 'line' ? pb : 1 - pb;
-              const r = Math.min(rmax, rmax * (0.2 + 0.8 * Math.pow(t, 0.7)) * grow);
-              if (r > 0.006) s += C(x, y, r, color, 1);
+              const lo = mode === 'line' ? 0.2 : 0.3; // 反転でも、強く踏む所の白い丸が消えて塊にならないよう下限を持たせる
+              const r = Math.min(rmax, rmax * (lo + (1 - lo) * Math.pow(t, 0.7)) * grow);
+              if (r > 0.0035) s += C(x, y, r, color, 1);
             }
           }
         } else if (id === 'C2') {
