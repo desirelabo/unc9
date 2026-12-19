@@ -7,7 +7,7 @@
 
 - 作業ブランチ：`claude/w1-naming-structure`（`claude/hopeful-rubin-zlnl3i` の 7c129ee から分岐）。`main` は 12/13 で止まっている。
 - 作業フォルダ：`planning/proto/w1`。最初に `npm ci`、検査は `npm run verify:quiet`。
-- 遊べる版：v27（https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY 、slug `be78560f-43f7-43f8-8894-68ddb80bca37`、version `1797642954-2639`、12/19 更新（同日に別スレッドが誤って旧コードで上書きしたため、`2247d01` の内容で復元した版。中身は v27 と同じ）、非公開）。`src` の 114 ファイルは 2247d01 の内容。iPhone での確認はまだ。
+- 遊べる版：v27 ＋ 文字・文言の整理 ＋ 靴底の作り直し（https://claude.ai/artifact/QXAU43oFaustiyZYQ4e5RY 、slug `be78560f-43f7-43f8-8894-68ddb80bca37`、version `1797657011-6fa8`、12/19 更新、非公開）。`src` の 119 ファイルは `6085f5f` の内容（v27 の `2247d01` から、文字のはみ出し修正・文言の統合・靴底の丸への作り直しが入っている）。靴底は、ラウンドごとのかたより・キズが自分と犯人で共通（結果画面で見比べる）。iPhone での確認はまだ。
 - 難しさ：模擬プレイヤーのクリア率は約 0.48（犯人の抜き返しを入れる前は 0.40。目標 0.5、60 シード）。
 
 ## 今のルール（値は `src/core/constants.js` が正）
