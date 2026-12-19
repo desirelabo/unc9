@@ -6,7 +6,8 @@ import { project } from '../core/perspective.js';
 import { bodyShapeOf } from '../core/body-shape.js';
 import { JELLY_MIN_PX, bandsOf, poseOf } from './person-pose.js';
 import { boundsOf } from './person-form.js';
-import { personKind } from './person-paint.js';
+import { personKind, walkKind } from './person-paint.js';
+import { gaitFrame, isWalking } from './gait.js';
 import { drawSpriteSlice, setSpriteDpr, sliceRows } from './sprites.js';
 
 /**
@@ -22,6 +23,12 @@ export function projectOnCourse(state, z, x) {
   const s = project(c.x, c.dz);
   return s ? { dz: c.dz, s } : null;
 }
+
+/**
+ * 歩いた距離の目安 [m]。横断する人（vx を持つ）は横の位置、それ以外は奥行き。
+ * @param {{ x: number, z: number, vx?: number }} p
+ */
+const travelOf = (p) => (p.vx === undefined ? p.z : p.x);
 
 /**
  * 奥から手前に並べ、ぼかし量（整数 px）が同じ連続区間にまとめる。
@@ -73,6 +80,29 @@ function drawPosed(ctx, fig, at) {
 }
 
 /**
+ * 1 人ぶんの描く内容（絵の種類・大きさ・姿勢・帯）。体型・かがみ・歩きのコマで決まる。
+ * @param {{ id: number, x: number, z: number, speed: number, vx?: number }} p
+ * @param {{ scale: number, blur: number }} at 画面での縮尺とぼかし量
+ * @param {Readonly<import('../core/types.js').WorldState>} state
+ * @param {import('../core/types.js').Tunables} tunables
+ */
+function figureOf(p, at, state, tunables) {
+  const pose = poseOf(p, state.seed, state.time, tunables);
+  const shape = bodyShapeOf(p, state.seed);
+  const size = PERSON_BODY.height * at.scale * shape.scale;
+  const bands = size < JELLY_MIN_PX ? [{ dx: 0, sx: 1 }] : bandsOf(p, state.seed, state.time, tunables);
+  const walk = isWalking(pose, p.speed) ? gaitFrame(p, state.seed, travelOf(p)) : null;
+  return {
+    kind: walk ? walkKind(shape.cls, walk.level) : personKind(shape.cls, pose.stage),
+    size,
+    blur: at.blur,
+    b: boundsOf(size),
+    bands,
+    pose: { ...pose, sx: pose.sx * shape.flip * (walk?.sign ?? 1) },
+  };
+}
+
+/**
  * 人を 1 人ずつの描画項目（{ dz, draw(ctx) }）にする。見た目とぼかしは従来どおり（blurRuns の区分けのまま）。
  * 描く順番は scene.js が壁と合わせて決める（奥から手前へ）。描画だけで、状態は読むだけ。
  * @param {Readonly<import('../core/types.js').WorldState>} state
@@ -89,19 +119,7 @@ export function peopleItems(state, tunables) {
   const out = [];
   for (const run of blurRuns(items, state.player.focus, tunables.blurStrength)) {
     for (const it of run.items) {
-      const pose = poseOf(it.p, state.seed, state.time, tunables);
-      const shape = bodyShapeOf(it.p, state.seed);
-      const size = PERSON_BODY.height * it.s.scale * shape.scale;
-      const bands =
-        size < JELLY_MIN_PX ? [{ dx: 0, sx: 1 }] : bandsOf(it.p, state.seed, state.time, tunables);
-      const fig = {
-        kind: personKind(shape.cls, pose.stage),
-        size,
-        blur: run.blur,
-        b: boundsOf(size),
-        bands,
-        pose: { ...pose, sx: pose.sx * shape.flip },
-      };
+      const fig = figureOf(it.p, { scale: it.s.scale, blur: run.blur }, state, tunables);
       out.push({ dz: it.dz, draw: (ctx) => drawPosed(ctx, fig, { x: it.s.sx, y: it.s.sy }) });
     }
   }

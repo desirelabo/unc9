@@ -50,6 +50,33 @@ describe('bodyDist / bodyParts', () => {
   });
 });
 
+describe('歩きの 1 コマ（gait）', () => {
+  const size = 200;
+  const H = TOTAL * size;
+  const ankle = (parts, x) => bodyDist(x, -0.05 * H, parts);
+
+  it('足を上げる強さが増すと、左脚の足元が持ち上がり、右脚は動かない', () => {
+    const low = bodyParts(size, 0, 1, 0);
+    const high = bodyParts(size, 0, 1, 1);
+    const left = -0.07 * H;
+    const right = 0.07 * H;
+    expect(bodyDist(left, -0.022 * H, low)).toBeLessThan(0);
+    expect(bodyDist(left, -0.022 * H, high)).toBeGreaterThan(0); // 左の靴の元の位置は空く
+    expect(ankle(high, right)).toBeCloseTo(ankle(low, right), 0);
+  });
+
+  it('足を上げるほど体が高く（頭が上がり）、重心が右脚へ寄る', () => {
+    const low = bodyParts(size, 0, 1, 0);
+    const high = bodyParts(size, 0, 1, 1);
+    expect(high.head.cy).toBeLessThan(low.head.cy); // y は上が負
+    expect(high.head.cx).toBeLessThan(low.head.cx); // 頭は左へ
+  });
+
+  it('gait が null（立ち姿）と 0（両足が着く瞬間）は別の姿勢', () => {
+    expect(bodyParts(size, 0, 1, null).head).not.toEqual(bodyParts(size, 0, 1, 0).head);
+  });
+});
+
 describe('箱の外を測らない高速化', () => {
   it('全部品を測る場合と、縁の近く（距離 0.5px 以下）でほぼ同じ距離になる', () => {
     const size = 120;

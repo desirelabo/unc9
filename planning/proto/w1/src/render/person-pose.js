@@ -65,13 +65,14 @@ export function breathScale(breath) {
  * @param {number} seed
  * @param {number} t [s]
  * @param {{ bodyChaos: number, peopleFps: number }} tunables
- * @returns {{ crouch: number, stage: number, angle: number, sx: number, sy: number }}
+ * @returns {{ crouch: number, stage: number, stop: number, angle: number, sx: number, sy: number }}
  */
 export function poseOf(p, seed, t, tunables) {
   const b = bodyPose(p, { seed, t: frameTime(t, tunables.peopleFps) }, tunables.bodyChaos);
   return {
     crouch: b.crouch,
     stage: stageOf(b.crouch),
+    stop: b.stop,
     angle: leanAngle(b.lean),
     ...breathScale(b.breath),
   };

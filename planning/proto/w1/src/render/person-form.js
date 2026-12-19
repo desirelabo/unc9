@@ -23,33 +23,64 @@ export const boundsOf = (size) => {
 };
 
 /**
- * 脚 1 本（ズボンの腿・すね、靴）。靴は動かず、膝は外へ出る（かがみの量に応じて。広がりすぎないよう 0.3 倍）。
- * @param {number} s -1（左）か 1（右） @param {number} H 総身長 @param {number} hipY 股関節の y @param {number} g 太さの倍率
+ * 立ち姿（gait が null）と歩きの 1 コマ（gait：0〜1 の「足を上げる強さ」）の違いを、寸法の差としてまとめる。
+ * 歩きは左脚を振り出した向きで作る（右脚が体重を支え、反対側は左右反転で作る）。
+ * 立ち姿は重心を右脚に乗せたゆるい姿勢（左脚は力を抜く）。足を上げる強さ 1 が遊脚の最も高い瞬間で、体も最も高い。
+ * @param {number} H 総身長
+ * @param {number | null} gait
  */
-function legOf(s, H, hipY, g) {
-  const relax = s < 0 ? 0.014 * H : 0; // 左脚は力を抜いて少し外へ（重心は右脚）
-  const hx = s * 0.07 * H * g ** 0.8 + (s < 0 ? -relax * 0.4 : 0);
-  const ankleY = -0.05 * H;
+function modsOf(H, gait) {
+  const st = gait === null ? 1 : 0;
+  const a = gait ?? 0;
+  return {
+    sway: (st ? 0.012 : 0.016 * a) * H, // 体の揺れ：骨盤は右（支える脚）、頭と胸は左へ
+    bob: st ? 0 : 0.008 * H * (1 - a), // 両足が着く瞬間は体がわずかに低い（下が正）
+    relax: st * 0.014 * H, // 立ち姿の左脚の抜き
+    lift: 0.045 * H * a, // 左脚（遊脚）の足首の持ち上がり
+    shL: st ? 0.02 * H : -0.014 * H * a, // 左肩の y（下が正）
+    shR: st ? 0.006 * H : 0.008 * H * a,
+    armWrist: { l: 0.015 * H * a, r: -0.03 * H * a }, // 腕の振り：右腕は前（短く高く）、左腕は後ろ（長く低く）
+    armOut: { l: 0.012 * H * a, r: -0.006 * H * a },
+    wrist0: { l: 0.024 * H, r: (st ? 0.04 : 0.026) * H }, // 手首の外への出（立ち姿は右手を少し離す）
+  };
+}
+
+/**
+ * 脚 1 本（ズボンの腿・すね、靴）。靴は動かず、膝は外へ出る（かがみの量に応じて。広がりすぎないよう 0.3 倍）。
+ * 左脚は立ち姿で力を抜き、歩きでは持ち上がる。
+ * @param {number} s -1（左）か 1（右） @param {{ H: number, g: number }} m 総身長・太さ
+ * @param {number} hipY 股関節の y @param {ReturnType<typeof modsOf>} w
+ */
+function legOf(s, m, hipY, w) {
+  const { H, g } = m;
+  const left = s < 0;
+  const relax = left ? w.relax : 0;
+  const lift = left ? w.lift : 0;
+  const hx = s * 0.07 * H * g ** 0.8 + (left ? -relax * 0.4 + 0.1 * lift : 0);
+  const ankleY = -0.05 * H - lift;
   const d = ankleY - hipY;
-  const bend = 0.3 * Math.sqrt(Math.max(0, (0.2375 * H) ** 2 - (d / 2) ** 2));
+  const bend = 0.3 * Math.sqrt(Math.max(0, (0.2375 * H) ** 2 - (d / 2) ** 2)) + (left ? 0.15 * lift : 0);
   const knee = [hx + s * bend - relax, (hipY + ankleY) / 2];
   const rt = 0.062 * H * Math.sqrt(g);
   return [
     cap([hx, hipY], [knee[0], knee[1]], [rt, 0.05 * H]),
     cap([knee[0], knee[1]], [hx - relax, ankleY], [0.05 * H, 0.042 * H]),
-    ell(hx - relax, -0.022 * H, 0.052 * H * Math.sqrt(g), 0.026 * H),
+    ell(hx - relax, -0.022 * H - lift, 0.052 * H * Math.sqrt(g), 0.026 * H - 0.1 * lift),
   ];
 }
 
 /**
  * 腕 1 本（袖の上腕・前腕、手）。肩から下へ垂らし、肘をわずかに外へ置いて胴との間に細い隙間を残す。
- * @param {number} s -1 か 1 @param {number} H @param {number} sx 肩の半幅 @param {number} shY 肩の y
+ * @param {number} s -1 か 1 @param {{ H: number, sx: number }} m 総身長・肩の半幅
+ * @param {number} shY 肩の y @param {ReturnType<typeof modsOf>} w
  */
-function armOf(s, H, sx, shY) {
-  const ex = s * (sx + 0.03 * H);
-  const wx = s * (sx + (s > 0 ? 0.04 : 0.024) * H);
+function armOf(s, m, shY, w) {
+  const { H, sx } = m;
+  const k = s < 0 ? 'l' : 'r';
+  const ex = s * (sx + 0.03 * H + w.armOut[k]);
+  const wx = s * (sx + w.wrist0[k] + w.armOut[k]);
   const elbowY = shY + 0.18 * H;
-  const wristY = elbowY + 0.17 * H;
+  const wristY = elbowY + 0.17 * H + w.armWrist[k];
   return [
     cap([s * sx * 0.92, shY], [ex, elbowY], [0.044 * H, 0.036 * H]),
     cap([ex, elbowY], [wx, wristY], [0.036 * H, 0.029 * H]),
@@ -83,31 +114,34 @@ function coatOf(m, longCoat) {
  * @param {number} size 体の高さ [px]（PERSON_BODY.height の倍率）
  * @param {number} crouch 0〜1
  * @param {number} cls 体型クラス（0〜5）
+ * @param {number | null} [gait] 歩きの 1 コマ（足を上げる強さ 0〜1）。null は立ち姿
  * @returns {import('./person-sdf.js').Parts}
  */
-export function bodyParts(size, crouch, cls) {
+export function bodyParts(size, crouch, cls, gait = null) {
   const H = TOTAL * size;
+  const w = modsOf(H, gait);
   const g = GIRTH[Math.floor(cls / 2)];
   const { shoulder, hip } = TYPE[cls % 2];
-  const dy = 0.18 * size * crouch;
+  const dy = 0.18 * size * crouch + w.bob;
   const sx = 0.115 * H * g ** 0.6 * shoulder;
   const shY = -0.805 * H + dy;
   const hipY = -0.52 * H + dy;
   const longCoat = cls % 2 === 0;
-  const sway = 0.012 * H; // 重心を右脚に乗せた体の揺れ（骨盤は右、頭と胸は左へ）
+  const { sway } = w;
   const head = { cx: -0.8 * sway, cy: -0.935 * H + dy, rx: 0.058 * H, ry: 0.066 * H };
   const trunk = [
     ell(head.cx, head.cy, head.rx, head.ry),
     cap([-0.6 * sway, -0.875 * H + dy], [-0.4 * sway, -0.835 * H + dy], [0.036 * H, 0.04 * H]),
-    ell(-sx * 0.88, shY + 0.02 * H, 0.043 * H, 0.043 * H),
-    ell(sx * 0.88, shY + 0.006 * H, 0.043 * H, 0.043 * H),
+    ell(-sx * 0.88, shY + w.shL, 0.043 * H, 0.043 * H),
+    ell(sx * 0.88, shY + w.shR, 0.043 * H, 0.043 * H),
     ell(-0.4 * sway, -0.72 * H + dy, sx * 0.98, 0.12 * H),
     ...coatOf({ H, dy, g, hip, sway }, longCoat),
   ];
+  const m = { H, g, sx };
   return {
     trunk,
-    legs: [...legOf(-1, H, hipY, g), ...legOf(1, H, hipY, g)],
-    arms: [...armOf(-1, H, sx, shY + 0.02 * H), ...armOf(1, H, sx, shY + 0.006 * H)],
+    legs: [...legOf(-1, m, hipY, w), ...legOf(1, m, hipY, w)],
+    arms: [...armOf(-1, m, shY + w.shL, w), ...armOf(1, m, shY + w.shR, w)],
     k: { trunk: 0.03 * H, legs: 0.014 * H, arms: 0.008 * H, join: 0.03 * H },
     head,
     hemY: (longCoat ? -0.366 : -0.46) * H + dy,
