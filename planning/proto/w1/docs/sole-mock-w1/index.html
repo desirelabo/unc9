@@ -166,7 +166,7 @@
   <body>
     <main>
       <header>
-        <h1>靴底の一覧見本（丸ドットの本物らしさ版）</h1>
+        <h1>靴底の一覧見本（足の圧力で濃さが変わる）</h1>
         <p class="lead">
           男女どちらにも違和感のない、ふつうの普段履きの靴底に作り直した（細身の輪郭、土踏まずのくびれ、丸いつま先、かかとの段差なし）。模様の違う
           4 つ × 線画／ベタ × 汚れ 3 段階 ×
@@ -177,6 +177,19 @@
           <button class="btn" data-size="big" aria-pressed="true">大（結果画面の見え方）</button>
           <button class="btn" data-size="floor" aria-pressed="false">床（実際に近い大きさ）</button>
         </div>
+        <div class="bar" role="group" aria-label="体重のかけ方（局面）">
+          <span>歩きの局面</span>
+          <button class="btn" data-phase="0" aria-pressed="false">かかと着地</button>
+          <button class="btn" data-phase="1" aria-pressed="true">接地中</button>
+          <button class="btn" data-phase="2" aria-pressed="false">蹴り出し</button>
+        </div>
+        <div class="bar" role="group" aria-label="歩き癖">
+          <span>歩き癖</span>
+          <button class="btn" data-habit="std" aria-pressed="true">標準</button>
+          <button class="btn" data-habit="out" aria-pressed="false">外側に体重</button>
+          <button class="btn" data-habit="in" aria-pressed="false">内側に体重</button>
+        </div>
+        <div id="heat" class="bar"></div>
       </header>
 
       <div id="sections"></div>
@@ -231,7 +244,7 @@
         ],
       ];
       const SHOES = [
-        { id: 'C2', name: 'C+ 丸ドット（本物らしさ）', parts: NEUTRAL, rim: true },
+        { id: 'C2', name: 'C+ 丸ドット（圧力で濃さ変化）', parts: NEUTRAL, rim: true },
         { id: 'C', name: 'C 丸ドット（前回）', parts: NEUTRAL },
         { id: 'A', name: 'A ヘリンボン', parts: NEUTRAL },
         { id: 'B', name: 'B 波線', parts: NEUTRAL },
@@ -269,6 +282,46 @@
         return d + 'Z';
       }
 
+      /** 足の圧力の分布。[x, y, 横の広がり, 縦の広がり, 基準の強さ, 部位]（靴底の座標。右足の内側が左） */
+      const SPOTS = [
+        [0.0, 0.62, 0.16, 0.17, 'heel'],
+        [-0.1, -0.3, 0.14, 0.15, 'ballIn'],
+        [0.12, -0.3, 0.13, 0.15, 'ballOut'],
+        [-0.12, -0.72, 0.09, 0.08, 'toe'],
+        [0.14, -0.68, 0.1, 0.07, 'toeOut'],
+        [0.2, 0.15, 0.06, 0.2, 'edge'],
+      ];
+      /** 局面ごとの強さ（0 かかと着地 / 1 接地中 / 2 蹴り出し） */
+      const PHASES = [
+        { heel: 1, ballIn: 0.2, ballOut: 0.2, toe: 0.08, toeOut: 0.05, edge: 0.2 },
+        { heel: 0.8, ballIn: 0.8, ballOut: 0.7, toe: 0.4, toeOut: 0.25, edge: 0.45 },
+        { heel: 0.1, ballIn: 1, ballOut: 0.85, toe: 0.9, toeOut: 0.5, edge: 0.15 },
+      ];
+      /** 歩き癖による偏り */
+      const HABITS = {
+        std: {},
+        out: { ballIn: 0.55, ballOut: 1.25, toeOut: 1.4, edge: 1.7 },
+        in: { ballIn: 1.3, ballOut: 0.6, toe: 1.3, edge: 0.4 },
+      };
+      const ampOf = (name) => Math.min(1, PHASES[state.phase][name] * (HABITS[state.habit][name] ?? 1));
+      /** (x, y) の圧力（0〜1） */
+      function pressureAt(x, y) {
+        let p = 0;
+        for (const [cx, cy, sx, sy, name] of SPOTS)
+          p += ampOf(name) * Math.exp(-((x - cx) ** 2 / (2 * sx * sx) + (y - cy) ** 2 / (2 * sy * sy)));
+        return Math.min(1, p);
+      }
+      /** 圧力のぼかし図形（足のどこが濃いか）。T は靴底座標から画面座標への変換 */
+      function toneLayer(T, w, color, scale, id) {
+        const blobs = SPOTS.map(([cx, cy, sx, sy, name]) => {
+          const [x, y] = T([cx, cy]);
+          const rx = Math.abs(T([cx + sx * 1.6, cy])[0] - x);
+          const ry = Math.abs(T([cx, cy + sy * 1.6])[1] - y);
+          return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${color}" opacity="${f(ampOf(name) * scale)}"/>`;
+        }).join('');
+        return `<defs><filter id="bf${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f(w * 0.06)}"/></filter></defs><g filter="url(#bf${id})">${blobs}</g>`;
+      }
+
       let uid = 0;
       /** 模様（靴底座標）。lod は 'big' か 'floor'。k は汚れによる線・点の太さの倍率 */
       function pattern(id, lod, T, sw, color, k) {
@@ -302,13 +355,19 @@
           for (let y = -0.68; y <= -0.04; y += step * 0.87, row++) {
             for (let x = -0.3 + (row % 2 ? step / 2 : 0); x <= 0.3; x += step) {
               if (!inPoly(INSET, x, y) || Math.hypot(x - px, y - py) < 0.19) continue;
-              const near = 1 - Math.min(1, Math.abs(y + 0.3) / 0.45);
-              s += C(x, y, (big ? 0.022 : 0.03) * (0.75 + 0.5 * near) * kd, color);
+              s += C(x, y, (big ? 0.024 : 0.032) * (0.3 + 0.95 * pressureAt(x, y)) * kd, color);
             }
           }
           for (let i = 0; i < 8; i++) {
             const a = (Math.PI * 2 * i) / 8;
-            s += C(px + 0.115 * Math.cos(a), py + 0.115 * Math.sin(a), (big ? 0.02 : 0.026) * kd, color);
+            s += C(
+              px + 0.115 * Math.cos(a),
+              py + 0.115 * Math.sin(a),
+              (big ? 0.022 : 0.028) *
+                (0.3 + 0.95 * pressureAt(px + 0.115 * Math.cos(a), py + 0.115 * Math.sin(a))) *
+                kd,
+              color,
+            );
           }
           s += C(px, py, (big ? 0.03 : 0.04) * kd, color) + C(px, py, 0.175);
           const hx = 0.0,
@@ -319,7 +378,8 @@
               const a = Math.PI * (0.05 + (0.9 * i) / n) - 0.0;
               const x = hx + rad * Math.cos(a),
                 y = hy + rad * Math.sin(a) * 1.05 - 0.04;
-              if (inPoly(INSET, x, y) && y > 0.44) s += C(x, y, (big ? 0.02 : 0.027) * kd, color);
+              if (inPoly(INSET, x, y) && y > 0.44)
+                s += C(x, y, (big ? 0.022 : 0.029) * (0.3 + 0.95 * pressureAt(x, y)) * kd, color);
             }
           }
           if (big) {
@@ -410,7 +470,12 @@
         const outSw = lod === 'big' ? 3 : 2;
         const k = mode === 'line' ? 1 + 0.7 * dirt : 1 - 0.3 * dirt;
         const patSw = (lod === 'big' ? 2 : 1.4) * k;
-        const fill = mode === 'stamp' ? INK : ['none', 'rgba(21,21,21,.2)', 'rgba(21,21,21,.5)'][dirt];
+        const fill =
+          mode === 'stamp'
+            ? shoe.rim
+              ? '#9a9a9a'
+              : INK
+            : ['none', 'rgba(21,21,21,.2)', 'rgba(21,21,21,.5)'][dirt];
         const pc = mode === 'stamp' ? '#f2f2f2' : INK;
         const id = ++uid;
         let g = paths
@@ -421,7 +486,7 @@
           .join('');
         if (shoe.rim)
           g += `<path d="${smooth(INSET, T)}" fill="none" stroke="${pc}" stroke-width="${(lod === 'big' ? 1.6 : 1.1) * (mode === 'line' ? 1 : 1)}" stroke-linejoin="round"/>`;
-        g += `<defs><clipPath id="c${id}">${paths.map((d) => `<path d="${d}"/>`).join('')}</clipPath></defs><g clip-path="url(#c${id})">${pattern(shoe.id, lod, T, patSw, pc, k)}</g>`;
+        g += `<defs><clipPath id="c${id}">${paths.map((d) => `<path d="${d}"/>`).join('')}</clipPath></defs><g clip-path="url(#c${id})">${shoe.rim ? toneLayer(T, w, INK, mode === 'stamp' ? 1 : 0.55, id) : ''}${pattern(shoe.id, lod, T, patSw, pc, k)}</g>`;
         if (!notch) return g;
         const [nx, ny] = T([0.3, -0.56]);
         return `<defs><mask id="m${id}" maskUnits="userSpaceOnUse" x="-50" y="-50" width="500" height="500"><rect x="-50" y="-50" width="500" height="500" fill="#fff"/><circle cx="${f(nx)}" cy="${f(ny)}" r="${f(w * 0.1)}" fill="#000"/></mask></defs><g mask="url(#m${id})">${g}</g>`;
@@ -442,7 +507,7 @@
       }
 
       // 状態
-      const state = { size: 'big', picks: [] };
+      const state = { size: 'big', picks: [], phase: 1, habit: 'std' };
       const sections = document.getElementById('sections');
       const labels = new Map();
       const sizeBtns = document.querySelectorAll('[data-size]');
@@ -518,7 +583,12 @@
         try {
           localStorage.setItem('sole-picks', JSON.stringify(state.picks));
         } catch {}
-        window.claude?.hot?.snapshot?.(() => ({ picks: state.picks, size: state.size }));
+        window.claude?.hot?.snapshot?.(() => ({
+          picks: state.picks,
+          size: state.size,
+          phase: state.phase,
+          habit: state.habit,
+        }));
       }
 
       document.addEventListener('click', (e) => {
@@ -526,6 +596,17 @@
         if (cell) {
           const k = cell.dataset.key;
           state.picks = state.picks.includes(k) ? state.picks.filter((x) => x !== k) : [...state.picks, k];
+          renderPick();
+          return;
+        }
+        const ph = e.target.closest('[data-phase]');
+        const hb = e.target.closest('[data-habit]');
+        if (ph || hb) {
+          if (ph) state.phase = Number(ph.dataset.phase);
+          if (hb) state.habit = hb.dataset.habit;
+          syncBtns();
+          renderSections();
+          renderHeat();
           renderPick();
           return;
         }
@@ -552,6 +633,24 @@
         setTimeout(() => (b.textContent = 'コピー'), 1500);
       });
 
+      function syncBtns() {
+        document
+          .querySelectorAll('[data-phase]')
+          .forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.phase) === state.phase)));
+        document
+          .querySelectorAll('[data-habit]')
+          .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.habit === state.habit)));
+      }
+      function renderHeat() {
+        const one = (flip) => {
+          const T = ([u, v]) => [60 + (flip ? -u : u) * 100, 90 + v * 100];
+          const d = smooth(NEUTRAL[0], T);
+          const id = ++uid;
+          return `<svg viewBox="0 0 120 180" width="96" role="img" aria-label="圧力の分布"><defs><clipPath id="h${id}"><path d="${d}"/></clipPath></defs><path d="${d}" fill="#fff" stroke="${INK}" stroke-width="2"/><g clip-path="url(#h${id})">${toneLayer(T, 100, INK, 1, 'h' + id)}</g><path d="${d}" fill="none" stroke="${INK}" stroke-width="2"/></svg>`;
+        };
+        document.getElementById('heat').innerHTML =
+          `<span>圧力の分布（濃いほど強く踏んでいる）</span>${one(false)}${one(true)}`;
+      }
       function start(d) {
         if (d?.picks) state.picks = d.picks;
         else {
@@ -560,6 +659,10 @@
           } catch {}
         }
         if (d?.size) state.size = d.size;
+        if (d?.phase !== undefined) state.phase = d.phase;
+        if (d?.habit) state.habit = d.habit;
+        syncBtns();
+        renderHeat();
         sizeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.size === state.size)));
         renderSections();
         renderDots();
