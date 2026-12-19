@@ -1,0 +1,78 @@
+// 人体の SDF・寸法・陰影（src/render/person-sdf.js・person-form.js・person-shade.js）
+import { describe, expect, it } from 'vitest';
+import { bodyDist, smin } from '../src/render/person-sdf.js';
+import { TOTAL, bodyParts } from '../src/render/person-form.js';
+import { shadePerson } from '../src/render/person-shade.js';
+
+describe('smin', () => {
+  it('離れていれば min と同じ、近ければ min より小さい（なだらかに結ぶ）', () => {
+    expect(smin(10, 0, 1)).toBe(0);
+    expect(smin(0.2, 0.2, 1)).toBeLessThan(0.2);
+  });
+});
+
+describe('bodyDist / bodyParts', () => {
+  const size = 200;
+  const H = TOTAL * size;
+  it.each([0, 1, 2, 3, 4, 5])('体型 %i：胴の中心は内側（負）、遠い外は正', (cls) => {
+    const parts = bodyParts(size, 0, cls);
+    expect(bodyDist(0, -0.7 * H, parts)).toBeLessThan(0);
+    expect(bodyDist(0, -0.935 * H, parts)).toBeLessThan(0);
+    expect(bodyDist(0.6 * H, -0.5 * H, parts)).toBeGreaterThan(0);
+    expect(bodyDist(0, -1.3 * H, parts)).toBeGreaterThan(0);
+  });
+
+  it('足元（足の中心）は内側、足の真下は外側', () => {
+    const parts = bodyParts(size, 0, 1);
+    expect(bodyDist(0.07 * H, -0.022 * H, parts)).toBeLessThan(0);
+    expect(bodyDist(0.07 * H, 0.1 * H, parts)).toBeGreaterThan(0);
+  });
+
+  it('かがむと頭が下がり、足は動かない', () => {
+    const stand = bodyParts(size, 0, 1);
+    const low = bodyParts(size, 1, 1);
+    const dy = 0.18 * size;
+    expect(bodyDist(-0.8 * 0.012 * H, -0.935 * H + dy, low)).toBeLessThan(0);
+    expect(bodyDist(-0.8 * 0.012 * H, -0.935 * H, stand)).toBeLessThan(0);
+    expect(bodyDist(-0.8 * 0.012 * H, -0.935 * H, low)).toBeGreaterThan(0);
+    expect(bodyDist(0.07 * H, -0.022 * H, low)).toBeLessThan(0);
+  });
+
+  it('太い体型ほど腰が広い', () => {
+    const w = (cls) => {
+      const parts = bodyParts(size, 0, cls);
+      let n = 0;
+      for (let x = -0.3 * H; x < 0.3 * H; x += 1) if (bodyDist(x, -0.54 * H, parts) < 0) n++;
+      return n;
+    };
+    expect(w(4)).toBeGreaterThan(w(2));
+    expect(w(2)).toBeGreaterThan(w(0));
+  });
+});
+
+describe('shadePerson', () => {
+  const size = 64;
+  const H = TOTAL * size;
+  const grid = { w: 40, h: 90, ax: 20, ay: 75 };
+  const px = shadePerson(bodyParts(size, 0, 1), grid, { H, lw: 1 });
+  const at = (x, y) => px.slice(((75 + y) * grid.w + (20 + x)) * 4, ((75 + y) * grid.w + (20 + x)) * 4 + 4);
+
+  it('出力は幅×高さ×4 で、人の中は不透明・外は透明', () => {
+    expect(px).toHaveLength(grid.w * grid.h * 4);
+    expect(at(0, -Math.round(0.7 * H))[3]).toBe(255);
+    expect(at(18, 0)[3]).toBe(0);
+  });
+
+  it('白黒（R=G=B）で、明るさは極端に飽和しない', () => {
+    const [r, g, b] = at(0, -Math.round(0.7 * H));
+    expect(r).toBe(g);
+    expect(g).toBe(b);
+    expect(r).toBeGreaterThan(40);
+    expect(r).toBeLessThan(230);
+  });
+
+  it('毎回同じ画素を作る（決定的）', () => {
+    const again = shadePerson(bodyParts(size, 0, 1), grid, { H, lw: 1 });
+    expect(again).toEqual(px);
+  });
+});

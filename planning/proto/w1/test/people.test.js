@@ -13,6 +13,8 @@ function fakeCtx() {
       get: (t, k) => {
         if (k in t) return t[k];
         if (k === 'createLinearGradient') return () => ({ addColorStop: () => undefined });
+        if (k === 'createImageData')
+          return (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h });
         return () => undefined;
       },
       set: (t, k, v) => ((t[k] = v), true),

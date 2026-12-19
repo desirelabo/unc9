@@ -15,7 +15,7 @@ const SLOW_LEAN = Object.freeze({ omega: 0.9, amp: 0.25 });
  * 人とシードと番号から決まる 0〜1 の値
  * @param {number} id @param {number} seed @param {number} salt
  */
-function hash01(id, seed, salt) {
+export function hash01(id, seed, salt) {
   const h = Math.sin(id * 91.345 + seed * 47.853 + salt * 12.989) * 24634.6345;
   return h - Math.floor(h);
 }

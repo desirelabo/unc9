@@ -1,0 +1,73 @@
+// 人の絵（体型クラス × かがみ段階）の登録。SDF で陰影つきの画素を一度だけ作り、画像にして使い回す。
+// 画像はぼかしの前の絵。sprites のキャッシュがぼかして置く。群衆と犯人は同じ作り（kind は体型クラスとかがみだけで決まる）。
+import { PERSON_BODY } from '../core/constants.js';
+import { SHAPE_CLASSES } from '../core/body-shape.js';
+import { CROUCH_STAGES, crouchOfStage } from './person-pose.js';
+import { TOTAL, bodyParts, boundsOf } from './person-form.js';
+import { shadePerson } from './person-shade.js';
+import { registerPainter } from './sprites.js';
+
+/** 体型クラスとかがみ段階に対応する絵の種類（sprites の kind） */
+export const personKind = (/** @type {number} */ cls, /** @type {number} */ stage) =>
+  `person-s${cls}-c${stage}`;
+
+/** 画像を作る大きさ（段）。要求の大きさ以上で最小の段で作り、置くときに拡縮する（刻みごとの作り直しで画面が止まるのを防ぐ） */
+const MIPS = Object.freeze([64, 128, 256]);
+/** 作った画像の保存数の上限（体型 6 × かがみ 5 × 段 3 = 90 に余裕を足した数） */
+const BITMAP_LIMIT = 100;
+/** @param {number} size */
+const mipFor = (size) => MIPS.find((m) => m >= size) ?? MIPS[MIPS.length - 1];
+/** @type {Map<string, { canvas: OffscreenCanvas, ax: number, ay: number }>} */
+const bitmaps = new Map();
+
+/**
+ * 陰影つきの画像（大きさの刻みごとに 1 回だけ作る）
+ * @param {number} cls @param {number} stage @param {number} size
+ */
+function bitmapOf(cls, stage, size) {
+  const key = `${cls}|${stage}|${size}`;
+  const hit = bitmaps.get(key);
+  if (hit) return hit;
+  const b = boundsOf(size);
+  const grid = { w: Math.ceil(b.l + b.r), h: Math.ceil(b.u + b.d), ax: Math.ceil(b.l), ay: Math.ceil(b.u) };
+  const parts = bodyParts(size, crouchOfStage(stage), cls);
+  const px = shadePerson(parts, grid, { H: TOTAL * size, lw: Math.max(1, 3 * (size / PERSON_BODY.height)) });
+  const canvas = new OffscreenCanvas(grid.w, grid.h);
+  const ctx = /** @type {CanvasRenderingContext2D} */ (/** @type {unknown} */ (canvas.getContext('2d')));
+  const img = ctx.createImageData(grid.w, grid.h);
+  img.data.set(px);
+  ctx.putImageData(img, 0, 0);
+  const made = { canvas, ax: grid.ax, ay: grid.ay };
+  bitmaps.set(key, made);
+  if (bitmaps.size > BITMAP_LIMIT) bitmaps.delete(/** @type {string} */ (bitmaps.keys().next().value));
+  return made;
+}
+
+/**
+ * 足元の接地影（黒の楕円、不透明度 0.3）。ぼかしは絵全体にかかる。
+ * @param {CanvasRenderingContext2D} ctx @param {number} size
+ */
+function paintShadow(ctx, size) {
+  const bw = 2 * PERSON_BODY.halfWidth * (size / PERSON_BODY.height);
+  ctx.globalAlpha = 0.3;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, bw / 2, bw * 0.14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+for (let cls = 0; cls < SHAPE_CLASSES; cls++) {
+  for (let stage = 0; stage < CROUCH_STAGES; stage++) {
+    registerPainter(personKind(cls, stage), {
+      bounds: boundsOf,
+      paint: (ctx, size) => {
+        paintShadow(ctx, size);
+        const mip = mipFor(size);
+        const bm = bitmapOf(cls, stage, mip);
+        const f = size / mip;
+        ctx.drawImage(bm.canvas, -bm.ax * f, -bm.ay * f, bm.canvas.width * f, bm.canvas.height * f);
+      },
+    });
+  }
+}
