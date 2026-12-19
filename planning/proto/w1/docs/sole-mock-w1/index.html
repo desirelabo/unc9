@@ -438,6 +438,7 @@
         if (traitNow === 'bias') {
           const [wx, wy, sx, sy, a] = WEAR;
           p *= 1 + a * Math.exp(-((x - wx) ** 2 / (2 * sx * sx) + (y - wy) ** 2 / (2 * sy * sy)));
+          p *= 1 + 0.75 * Math.tanh((x - 0.02) / 0.1); // 足全体で、外側（右）ほど強く、内側（左）ほど弱い
         }
         p *= scratchFactor(x, y);
         return Math.min(1, p * edgeFactor(x, y) * (0.93 + 0.14 * (n - Math.floor(n))));
