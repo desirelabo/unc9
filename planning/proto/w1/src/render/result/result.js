@@ -5,6 +5,7 @@ import { restartWait } from '../../core/rules.js';
 import { copy } from '../board/board-copy.js';
 import { drawEndingBoard } from '../board/board-view.js';
 import { drawDotText, drawPlate } from '../board/dot-paint.js';
+import { traitOf } from '../../core/sole-trait.js';
 import { paintSole } from '../player/sole-art.js';
 import { motionProgress } from '../shared/motion-pref.js';
 import { UI_COLOR } from '../ui/ui-tokens.js';
@@ -99,15 +100,16 @@ function soleAt(ctx, [x, y, w], style) {
   ctx.restore();
 }
 
-/** 自分の靴と犯人の足跡が同じ欠けであることを並べて見せる @param {Sheet} sheet */
+/** 自分の靴と犯人の足跡が同じ手がかり（かたより・キズ）であることを並べて見せる @param {Sheet} sheet */
 function drawSoleMatch(sheet) {
-  const { bg, fg, soft } = sheet.theme;
+  const { fg, soft } = sheet.theme;
+  const trait = traitOf(sheet.state.seed);
   appear(sheet, AT.soles, (c) => {
-    soleAt(c, [138, 484, 38], { fill: bg, line: fg, cut: fg, chip: bg });
-    soleAt(c, [252, 484, 38], { fill: fg, line: fg, cut: bg, chip: bg });
-    drawDotText(c, '＝', { x: CX, y: 484, d: 1.4, color: fg });
-    drawDotText(c, copy('result.mine'), { x: 138, y: 534, d: 1, color: soft });
-    drawDotText(c, copy('result.prints'), { x: 252, y: 534, d: 1, color: soft });
+    soleAt(c, [138, 474, 64], { mode: 'line', color: fg, trait, lod: 'big' });
+    soleAt(c, [252, 474, 64], { mode: 'stamp', color: fg, trait, lod: 'big' });
+    drawDotText(c, '＝', { x: CX, y: 474, d: 1.4, color: fg });
+    drawDotText(c, copy('result.mine'), { x: 138, y: 552, d: 1, color: soft });
+    drawDotText(c, copy('result.prints'), { x: 252, y: 552, d: 1, color: soft });
   });
 }
 
@@ -151,7 +153,13 @@ export function drawResult(ctx, state, tunables, age) {
     drawSoleMatch(sheet);
   } else {
     appear(sheet, AT.first, (c) =>
-      soleAt(c, [CX, 350, 130], { fill: UI_COLOR.paper, cut: UI_COLOR.ink2, wear: 0.7 }),
+      soleAt(c, [CX, 350, 130], {
+        mode: 'line',
+        color: UI_COLOR.ink2,
+        trait: traitOf(state.seed),
+        lod: 'big',
+        ink: 0.7,
+      }),
     );
   }
   drawScore(sheet);

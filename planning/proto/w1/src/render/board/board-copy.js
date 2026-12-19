@@ -65,7 +65,7 @@ const ENTRIES = Object.freeze({
   'route.sec': ({ until }) => `${until}秒`, // 同じく右上。指名の時間が始まるまでの秒
   'walk.news': ({ goal, limit }) =>
     [
-      '犯人の靴底は 欠けている。',
+      '犯人の靴底は かたよりと キズが ある。',
       `偽物を 踏める回数は ${limit}回。`,
       '湯気と ハエが あれば 偽物。',
       `本物を ${goal}個 拾うと 速くなる。`,
@@ -106,7 +106,7 @@ const ENTRIES = Object.freeze({
   'reveal.realCulprit': '本当の犯人', // 外したとき、本当の犯人の顔の札
   'reveal.picked': '指名した人', // 外したとき、指名した人の顔の札（結果の画面の見出しも同じ）
   'result.culprit': '犯人', // 外したとき、本当の犯人の絵の下
-  'result.match': '一致', // 見抜いたとき、靴底の欠けが同じことを示す札
+  'result.match': '一致', // 見抜いたとき、靴底のかたより・キズが同じことを示す札
   'result.mine': '自分の靴', // 靴底を並べた図の左の下
   'result.prints': '犯人の足跡', // 靴底を並べた図の右の下
   'result.points': '点数', // 結果の画面、点数の見出し

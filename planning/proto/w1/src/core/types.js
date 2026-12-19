@@ -89,7 +89,7 @@
 /**
  * @typedef {object} Score
  * @property {boolean | null} caught  結果（true＝次のラウンドへ進める、false＝ゲームオーバー、null＝プレイ中）
- * @property {boolean | null} spotted 犯人の靴底の欠けを見抜いたか（時間切れの時点で指名した人が犯人。null＝プレイ中）
+ * @property {boolean | null} spotted 犯人の靴底の手がかり（かたより・キズ）を見抜いたか（時間切れの時点で指名した人が犯人。null＝プレイ中）
  * @property {number} points  本物の物体を拾って得た点数
  * @property {number} items  このラウンドで本物の物体を拾った数（itemGoal 個以上で歩く速さが BOOST.factor 倍になる）
  * @property {'spotted' | 'escaped' | 'stepped' | null} reason  終わった理由（見抜いた／取り逃がし（時間切れ）／踏みすぎ。null＝プレイ中）

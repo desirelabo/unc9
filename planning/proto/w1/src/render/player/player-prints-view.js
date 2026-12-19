@@ -1,11 +1,11 @@
 // 自分の足跡を床に描く（state.prints。core/player-prints.js が作る）。'sole'＝靴底の跡、'splat'＝踏みつぶした跡（潰れた塊と飛沫の上に靴底が白く残る）。
 // 床の物なのでぼかさない。縦の縮みは床の透視と同じ。
 import { CAMERA } from '../../core/constants.js';
+import { traitOf } from '../../core/sole-trait.js';
 import { projectOnCourse } from '../people/people.js';
 import { paintSole, smoothClosed } from './sole-art.js';
 
 const INK = '#2c2c2c';
-const GROOVE = '#d0d0d0';
 const PRESSED = '#e9e9e9';
 /** 靴底の幅・踏みつぶした塊の半径・その中の靴底の幅 [m] */
 const SIZE = Object.freeze({ sole: 0.15, blob: 0.27, pressed: 0.2 });
@@ -19,8 +19,8 @@ export function blobPoints(seed, n = 13) {
   });
 }
 
-/** 踏みつぶした跡（単位は m） @param {CanvasRenderingContext2D} ctx @param {number} seed */
-function paintSplat(ctx, seed) {
+/** 踏みつぶした跡（単位は m） @param {CanvasRenderingContext2D} ctx @param {number} seed @param {import('../../core/sole-trait.js').SoleTrait} trait */
+function paintSplat(ctx, seed, trait) {
   ctx.fillStyle = INK;
   smoothClosed(
     ctx,
@@ -35,21 +35,21 @@ function paintSplat(ctx, seed) {
     ctx.fill();
   }
   ctx.scale(SIZE.pressed, SIZE.pressed);
-  paintSole(ctx, { fill: PRESSED, cut: INK });
+  paintSole(ctx, { mode: 'line', color: PRESSED, trait });
 }
 
-/** 1 つの足跡 @param {CanvasRenderingContext2D} ctx @param {import('../../core/types.js').PrintMark} p @param {{ s: { sx: number, sy: number, scale: number } }} it */
-function paintMark(ctx, p, it) {
+/** 1 つの足跡 @param {CanvasRenderingContext2D} ctx @param {import('../../core/types.js').PrintMark} p @param {{ s: { sx: number, sy: number, scale: number } }} it @param {import('../../core/sole-trait.js').SoleTrait} trait */
+function paintMark(ctx, p, it, trait) {
   const unit = CAMERA.lateralScale * it.s.scale;
   ctx.save();
   ctx.translate(it.s.sx, it.s.sy);
   ctx.scale(1, (CAMERA.floorScale / CAMERA.lateralScale) * it.s.scale);
   ctx.rotate(p.side * 0.07);
   ctx.scale(unit * p.side, unit);
-  if (p.form === 'splat') paintSplat(ctx, p.z);
+  if (p.form === 'splat') paintSplat(ctx, p.z, trait);
   else {
     ctx.scale(SIZE.sole, SIZE.sole);
-    paintSole(ctx, { fill: INK, cut: GROOVE, wear: 1 - p.level });
+    paintSole(ctx, { mode: 'line', color: INK, trait, ink: p.level });
   }
   ctx.restore();
 }
@@ -66,5 +66,6 @@ export function drawPrints(ctx, state) {
     if (it) items.push({ p, it });
   }
   items.sort((a, b) => b.it.dz - a.it.dz);
-  for (const { p, it } of items) paintMark(ctx, p, it);
+  const trait = traitOf(state.seed);
+  for (const { p, it } of items) paintMark(ctx, p, it, trait);
 }
