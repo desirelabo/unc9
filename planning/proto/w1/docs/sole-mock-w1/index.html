@@ -322,9 +322,56 @@
         return `<defs><filter id="bf${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f(w * 0.06)}"/></filter></defs><g filter="url(#bf${id})">${blobs}</g>`;
       }
 
+      /** 靴底の輪郭を細かい点列にする（辺の中点をつなぐなめらかな曲線） */
+      function sampleSmooth(pts) {
+        const n = pts.length;
+        const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const out = [];
+        for (let i = 0; i < n; i++) {
+          const m0 = mid(pts[(i + n - 1) % n], pts[i]);
+          const c = pts[i];
+          const m1 = mid(pts[i], pts[(i + 1) % n]);
+          for (let j = 0; j < 6; j++) {
+            const t = j / 6;
+            out.push([
+              (1 - t) ** 2 * m0[0] + 2 * (1 - t) * t * c[0] + t * t * m1[0],
+              (1 - t) ** 2 * m0[1] + 2 * (1 - t) * t * c[1] + t * t * m1[1],
+            ]);
+          }
+        }
+        return out;
+      }
+      /** 圧力による線の太さの倍率と濃さ。線画は強いほど太く濃く、ベタは強いほど白い溝が細くなる */
+      const inkW = (p, mode) => (mode === 'line' ? 0.55 + 1.1 * p : 1.5 - 1.05 * p);
+      const inkA = (p, mode) => (mode === 'line' ? 0.45 + 0.55 * p : 1);
+      /** 点列を、圧力に応じた太さと濃さの短い線に分けて描く。T は靴底座標から画面座標への変換 */
+      function inkLine(pts, closed, T, color, base, mode) {
+        const dense = [];
+        const m = closed ? pts.length : pts.length - 1;
+        for (let i = 0; i < m; i++) {
+          const a = pts[i],
+            b = pts[(i + 1) % pts.length];
+          const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.04));
+          for (let j = 0; j < n; j++)
+            dense.push([a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n]);
+        }
+        if (!closed) dense.push(pts[pts.length - 1]);
+        let s = '';
+        const cnt = closed ? dense.length : dense.length - 1;
+        for (let i = 0; i < cnt; i++) {
+          const a = dense[i],
+            b = dense[(i + 1) % dense.length];
+          const p = pressureAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+          const [x1, y1] = T(a),
+            [x2, y2] = T(b);
+          s += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${color}" stroke-width="${f(base * inkW(p, mode))}" stroke-opacity="${f(inkA(p, mode))}" stroke-linecap="round"/>`;
+        }
+        return s;
+      }
+
       let uid = 0;
       /** 模様（靴底座標）。lod は 'big' か 'floor'。k は汚れによる線・点の太さの倍率 */
-      function pattern(id, lod, T, sw, color, k) {
+      function pattern(id, lod, T, sw, color, k, mode) {
         const big = lod === 'big';
         const kd = 1 + (k - 1) * 0.45; // 丸は汚れでの膨らみを控えめに
         const P = (pts) =>
@@ -339,15 +386,21 @@
           ])}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>`;
         const PL = (pts) =>
           `<polyline points="${P(pts)}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
-        const C = (x, y, r, fill = 'none') => {
+        const C = (x, y, r, fill = 'none', op = 1) => {
           const [cx, cy] = T([x, y]);
           const rx = Math.abs(T([x + r, y])[0] - cx);
           const ry = Math.abs(T([x, y + r])[1] - cy);
-          return `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}" stroke="${fill === 'none' ? color : 'none'}" stroke-width="${sw}"/>`;
+          return `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}" fill-opacity="${f(op)}" stroke="${fill === 'none' ? color : 'none'}" stroke-width="${sw}"/>`;
         };
         let s = '';
         if (id === 'C2') {
-          // 縁の帯の内側に、場所で大きさの違う丸。かかとは同心の弧、母指球は輪、土踏まずは無地の札
+          // 線の濃さ・太さ・丸の大きさが、足の圧力で変わる。縁の帯、母指球の輪、かかとの弧、土踏まずの札
+          const SEG = (pts) => inkLine(pts, false, T, color, sw, mode);
+          const dot = (x, y, r) => {
+            const p = pressureAt(x, y);
+            const rr = mode === 'line' ? 0.3 + 0.95 * p : 1.3 - 0.95 * p;
+            return C(x, y, r * rr * kd, color, inkA(p, mode));
+          };
           const step = big ? 0.085 : 0.115;
           const px = 0,
             py = -0.25;
@@ -355,35 +408,32 @@
           for (let y = -0.68; y <= -0.04; y += step * 0.87, row++) {
             for (let x = -0.3 + (row % 2 ? step / 2 : 0); x <= 0.3; x += step) {
               if (!inPoly(INSET, x, y) || Math.hypot(x - px, y - py) < 0.19) continue;
-              s += C(x, y, (big ? 0.024 : 0.032) * (0.3 + 0.95 * pressureAt(x, y)) * kd, color);
+              s += dot(x, y, big ? 0.024 : 0.032);
             }
           }
           for (let i = 0; i < 8; i++) {
             const a = (Math.PI * 2 * i) / 8;
-            s += C(
-              px + 0.115 * Math.cos(a),
-              py + 0.115 * Math.sin(a),
-              (big ? 0.022 : 0.028) *
-                (0.3 + 0.95 * pressureAt(px + 0.115 * Math.cos(a), py + 0.115 * Math.sin(a))) *
-                kd,
-              color,
-            );
+            s += dot(px + 0.115 * Math.cos(a), py + 0.115 * Math.sin(a), big ? 0.022 : 0.028);
           }
-          s += C(px, py, (big ? 0.03 : 0.04) * kd, color) + C(px, py, 0.175);
+          s += dot(px, py, big ? 0.03 : 0.04);
+          const ring = Array.from({ length: 33 }, (_, i) => [
+            px + 0.175 * Math.cos((i / 32) * Math.PI * 2),
+            py + 0.175 * Math.sin((i / 32) * Math.PI * 2),
+          ]);
+          s += SEG(ring);
           const hx = 0.0,
             hy = 0.64;
           for (const rad of big ? [0.07, 0.14, 0.21] : [0.08, 0.17]) {
             const n = Math.round((Math.PI * 1.7 * rad) / (step * 0.95));
             for (let i = 0; i <= n; i++) {
-              const a = Math.PI * (0.05 + (0.9 * i) / n) - 0.0;
+              const a = Math.PI * (0.05 + (0.9 * i) / n);
               const x = hx + rad * Math.cos(a),
                 y = hy + rad * Math.sin(a) * 1.05 - 0.04;
-              if (inPoly(INSET, x, y) && y > 0.44)
-                s += C(x, y, (big ? 0.022 : 0.029) * (0.3 + 0.95 * pressureAt(x, y)) * kd, color);
+              if (inPoly(INSET, x, y) && y > 0.44) s += dot(x, y, big ? 0.022 : 0.029);
             }
           }
           if (big) {
-            s += PL([
+            s += SEG([
               [-0.12, 0.17],
               [0.12, 0.17],
               [0.14, 0.23],
@@ -392,21 +442,24 @@
               [-0.14, 0.23],
               [-0.12, 0.17],
             ]);
-            s += L(-0.07, 0.23, 0.07, 0.23);
-            s += PL([
+            s += SEG([
+              [-0.07, 0.23],
+              [0.07, 0.23],
+            ]);
+            s += SEG([
               [-0.22, -0.02],
               [-0.08, -0.05],
               [0.08, -0.05],
               [0.24, -0.02],
             ]);
           }
-          s += PL([
+          s += SEG([
             [-0.2, 0.42],
             [-0.07, 0.45],
             [0.07, 0.45],
             [0.2, 0.42],
           ]);
-          s += PL([
+          s += SEG([
             [-0.16, -0.76],
             [-0.05, -0.8],
             [0.07, -0.8],
@@ -470,23 +523,26 @@
         const outSw = lod === 'big' ? 3 : 2;
         const k = mode === 'line' ? 1 + 0.7 * dirt : 1 - 0.3 * dirt;
         const patSw = (lod === 'big' ? 2 : 1.4) * k;
-        const fill =
-          mode === 'stamp'
-            ? shoe.rim
-              ? '#9a9a9a'
-              : INK
-            : ['none', 'rgba(21,21,21,.2)', 'rgba(21,21,21,.5)'][dirt];
+        const fill = mode === 'stamp' ? INK : ['none', 'rgba(21,21,21,.2)', 'rgba(21,21,21,.5)'][dirt];
         const pc = mode === 'stamp' ? '#f2f2f2' : INK;
         const id = ++uid;
         let g = paths
           .map(
             (d) =>
-              `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${outSw}" stroke-linejoin="round"/>`,
+              `<path d="${d}" fill="${fill}" stroke="${shoe.rim ? 'none' : INK}" stroke-width="${outSw}" stroke-linejoin="round"/>`,
           )
           .join('');
         if (shoe.rim)
-          g += `<path d="${smooth(INSET, T)}" fill="none" stroke="${pc}" stroke-width="${(lod === 'big' ? 1.6 : 1.1) * (mode === 'line' ? 1 : 1)}" stroke-linejoin="round"/>`;
-        g += `<defs><clipPath id="c${id}">${paths.map((d) => `<path d="${d}"/>`).join('')}</clipPath></defs><g clip-path="url(#c${id})">${shoe.rim ? toneLayer(T, w, INK, mode === 'stamp' ? 1 : 0.55, id) : ''}${pattern(shoe.id, lod, T, patSw, pc, k)}</g>`;
+          g += inkLine(
+            sampleSmooth(shoe.parts[0]),
+            true,
+            T,
+            mode === 'stamp' ? INK : INK,
+            outSw,
+            mode === 'stamp' ? 'line' : 'line',
+          );
+        if (shoe.rim) g += inkLine(sampleSmooth(INSET), true, T, pc, lod === 'big' ? 1.6 : 1.1, mode);
+        g += `<defs><clipPath id="c${id}">${paths.map((d) => `<path d="${d}"/>`).join('')}</clipPath></defs><g clip-path="url(#c${id})">${pattern(shoe.id, lod, T, patSw, pc, k, mode)}</g>`;
         if (!notch) return g;
         const [nx, ny] = T([0.3, -0.56]);
         return `<defs><mask id="m${id}" maskUnits="userSpaceOnUse" x="-50" y="-50" width="500" height="500"><rect x="-50" y="-50" width="500" height="500" fill="#fff"/><circle cx="${f(nx)}" cy="${f(ny)}" r="${f(w * 0.1)}" fill="#000"/></mask></defs><g mask="url(#m${id})">${g}</g>`;
