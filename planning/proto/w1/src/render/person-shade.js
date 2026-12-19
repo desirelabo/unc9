@@ -73,7 +73,7 @@ const boxBlur = (src, dim, r) =>
 
 /**
  * 髪の度合い（0〜1）。頭の楕円の内側で、生え際（low：頭の中心からの縦の位置を半径で割った値）より上が髪。
- * @param {{ cx: number, cy: number, rx: number, ry: number }} head
+ * @param {{ cx: number, cy: number, rx: number, ry: number, turn: number }} head（turn：顔が見える向きの度合い。左頬のほうの髪が薄れる）
  * @param {number} low 生え際（−1 頭頂〜1 あご）
  * @param {number} x @param {number} y
  */
@@ -81,7 +81,8 @@ function hairAt(head, low, x, y) {
   const nx = (x - head.cx) / head.rx;
   const ny = (y - head.cy) / head.ry;
   if (nx * nx + ny * ny > 1.1) return 0;
-  return clamp((low - ny) / 0.25 + 0.5, 0, 1);
+  const hair = clamp((low - ny) / 0.25 + 0.5, 0, 1);
+  return hair * (1 - head.turn * 0.85 * clamp((-nx - 0.1) / 0.5, 0, 1)); // 振り返ると左の頬が見える
 }
 
 /**

@@ -6,7 +6,7 @@ import { project } from '../core/perspective.js';
 import { bodyShapeOf } from '../core/body-shape.js';
 import { JELLY_MIN_PX, bandsOf, poseOf } from './person-pose.js';
 import { boundsOf } from './person-form.js';
-import { personKind, walkKind } from './person-paint.js';
+import { actKind, personKind, walkKind } from './person-paint.js';
 import { gaitFrame, isWalking } from './gait.js';
 import { drawSpriteSlice, setSpriteDpr, sliceRows } from './sprites.js';
 
@@ -80,6 +80,17 @@ function drawPosed(ctx, fig, at) {
 }
 
 /**
+ * 絵の種類。立ち止まっての微小な行動（act）→ 歩きのコマ → かがみの段階の順に決める。
+ * @param {number} cls
+ * @param {{ stage: number, stop: number, act: number }} pose
+ * @param {{ level: number } | null} walk
+ */
+function kindOf(cls, pose, walk) {
+  if (pose.act > 0 && pose.stage === 0 && pose.stop >= 0.3) return actKind(cls, pose.act);
+  return walk ? walkKind(cls, walk.level) : personKind(cls, pose.stage);
+}
+
+/**
  * 1 人ぶんの描く内容（絵の種類・大きさ・姿勢・帯）。体型・かがみ・歩きのコマで決まる。
  * @param {{ id: number, x: number, z: number, speed: number, vx?: number }} p
  * @param {{ scale: number, blur: number }} at 画面での縮尺とぼかし量
@@ -93,7 +104,7 @@ function figureOf(p, at, state, tunables) {
   const bands = size < JELLY_MIN_PX ? [{ dx: 0, sx: 1 }] : bandsOf(p, state.seed, state.time, tunables);
   const walk = isWalking(pose, p.speed) ? gaitFrame(p, state.seed, travelOf(p)) : null;
   return {
-    kind: walk ? walkKind(shape.cls, walk.level) : personKind(shape.cls, pose.stage),
+    kind: kindOf(shape.cls, pose, walk),
     size,
     blur: at.blur,
     b: boundsOf(size),

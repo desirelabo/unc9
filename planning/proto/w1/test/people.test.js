@@ -51,9 +51,9 @@ describe('prewarmPersonBitmaps', () => {
     );
     const { prewarmPersonBitmaps } = await import('../src/render/person-paint.js');
     await prewarmPersonBitmaps((job) => job());
-    expect(made).toBe(108); // 体型 6 ×（かがみ 5 ＋ 歩き 4）× 段 2
+    expect(made).toBe(144); // 体型 6 ×（かがみ 5 ＋ 歩き 4 ＋ 行動 3）× 段 2
     await prewarmPersonBitmaps((job) => job());
-    expect(made).toBe(108); // 2 回目は作らない（保存済み）
+    expect(made).toBe(144); // 2 回目は作らない（保存済み）
   });
 });
 

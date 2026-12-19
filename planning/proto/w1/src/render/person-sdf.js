@@ -5,7 +5,7 @@
 /** @typedef {{ t: 'c', ax: number, ay: number, bx: number, by: number, ra: number, rb: number, box: Box }} Capsule */
 /** @typedef {{ t: 'e', cx: number, cy: number, rx: number, ry: number, box: Box }} Ellipse */
 /** @typedef {Capsule | Ellipse} Prim */
-/** @typedef {{ trunk: Prim[], legs: Prim[], arms: Prim[], k: { trunk: number, legs: number, arms: number, join: number }, head: { cx: number, cy: number, rx: number, ry: number }, hemY: number }} Parts */
+/** @typedef {{ trunk: Prim[], legs: Prim[], arms: Prim[], k: { trunk: number, legs: number, arms: number, join: number }, head: { cx: number, cy: number, rx: number, ry: number, turn: number }, hemY: number }} Parts */
 
 /** @param {number} v @param {number} lo @param {number} hi */
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));

@@ -56,8 +56,8 @@ describe('歩きの 1 コマ（gait）', () => {
   const ankle = (parts, x) => bodyDist(x, -0.05 * H, parts);
 
   it('足を上げる強さが増すと、左脚の足元が持ち上がり、右脚は動かない', () => {
-    const low = bodyParts(size, 0, 1, 0);
-    const high = bodyParts(size, 0, 1, 1);
+    const low = bodyParts(size, 0, 1, { gait: 0 });
+    const high = bodyParts(size, 0, 1, { gait: 1 });
     const left = -0.07 * H;
     const right = 0.07 * H;
     expect(bodyDist(left, -0.022 * H, low)).toBeLessThan(0);
@@ -66,14 +66,44 @@ describe('歩きの 1 コマ（gait）', () => {
   });
 
   it('足を上げるほど体が高く（頭が上がり）、重心が右脚へ寄る', () => {
-    const low = bodyParts(size, 0, 1, 0);
-    const high = bodyParts(size, 0, 1, 1);
+    const low = bodyParts(size, 0, 1, { gait: 0 });
+    const high = bodyParts(size, 0, 1, { gait: 1 });
     expect(high.head.cy).toBeLessThan(low.head.cy); // y は上が負
     expect(high.head.cx).toBeLessThan(low.head.cx); // 頭は左へ
   });
 
   it('gait が null（立ち姿）と 0（両足が着く瞬間）は別の姿勢', () => {
-    expect(bodyParts(size, 0, 1, null).head).not.toEqual(bodyParts(size, 0, 1, 0).head);
+    expect(bodyParts(size, 0, 1, { gait: null }).head).not.toEqual(bodyParts(size, 0, 1, { gait: 0 }).head);
+  });
+});
+
+describe('微小な行動（act）', () => {
+  const size = 200;
+  const H = TOTAL * size;
+  const stand = bodyParts(size, 0, 1);
+
+  it('スマホ：頭が下がり（y 増）、肘が外へ張る', () => {
+    const phone = bodyParts(size, 0, 1, { act: 2 });
+    expect(phone.head.cy).toBeGreaterThan(stand.head.cy);
+    const elbowOut = (parts) => Math.max(...parts.arms.map((p) => p.box.x1));
+    expect(elbowOut(phone)).toBeGreaterThan(elbowOut(stand));
+  });
+
+  it('髪に触れる：右の手が頭の高さまで上がる', () => {
+    const touch = bodyParts(size, 0, 1, { act: 3 });
+    const top = (parts) => Math.min(...parts.arms.map((p) => p.box.y0));
+    expect(top(touch)).toBeLessThan(top(stand) - 0.07 * H);
+  });
+
+  it('振り返る：頭が横へ動き、顔の向き（turn）が 1', () => {
+    const glance = bodyParts(size, 0, 1, { act: 1 });
+    expect(glance.head.cx).toBeLessThan(stand.head.cx);
+    expect(glance.head.turn).toBe(1);
+    expect(stand.head.turn).toBe(0);
+  });
+
+  it('脚は立ち姿のまま（行動の絵でも足は同じ）', () => {
+    for (const act of [1, 2, 3]) expect(bodyParts(size, 0, 1, { act }).legs).toEqual(stand.legs);
   });
 });
 

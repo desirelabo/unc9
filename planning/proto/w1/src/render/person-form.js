@@ -89,6 +89,46 @@ function armOf(s, m, shY, w) {
 }
 
 /**
+ * 微小な行動（act）による頭と腕の差。1 振り返る（頭を横へ向ける）・2 スマホを見る（うつむき、肘を張る）・3 髪に触れる（片腕を頭へ）。
+ * どれも立ち姿の下半身のまま（立ち止まっているあいだの行動）。左右は描くときの反転で入れ替わる。
+ * @param {number} act 0〜3
+ * @param {number} H 総身長
+ */
+function actMods(act, H) {
+  return {
+    headDx: act === 1 ? -0.022 * H : act === 3 ? -0.006 * H : 0,
+    headDy: act === 2 ? 0.032 * H : 0,
+    headRx: act === 1 ? 0.064 * H : 0.058 * H,
+    headRy: act === 2 ? 0.058 * H : 0.066 * H,
+    turn: act === 1 ? 1 : 0, // 顔が見える向き（髪の薄れ）。0〜1
+  };
+}
+
+/**
+ * 行動で形が変わる腕（なければ null）。スマホは両肘を前へ張る（後ろ姿では肘が外へ出て、前腕は胴の陰）。髪に触れるは右腕を頭へ。
+ * @param {number} s -1 か 1 @param {{ H: number, sx: number }} m @param {number} shY @param {number} act
+ */
+function actArm(s, m, shY, act) {
+  const { H, sx } = m;
+  if (act === 2) {
+    const ex = s * (sx + 0.05 * H);
+    return [
+      cap([s * sx * 0.92, shY], [ex, shY + 0.15 * H], [0.044 * H, 0.036 * H]),
+      cap([ex, shY + 0.15 * H], [s * 0.05 * H, shY + 0.2 * H], [0.036 * H, 0.029 * H]),
+    ];
+  }
+  if (act === 3 && s > 0) {
+    const ex = sx + 0.075 * H;
+    return [
+      cap([sx * 0.92, shY], [ex, shY - 0.01 * H], [0.044 * H, 0.036 * H]),
+      cap([ex, shY - 0.01 * H], [0.07 * H, shY - 0.1 * H], [0.036 * H, 0.029 * H]),
+      ell(0.066 * H, shY - 0.115 * H, 0.024 * H, 0.03 * H),
+    ];
+  }
+  return null;
+}
+
+/**
  * 上着の腰から裾まで。長いコートは裾が広がり、短い上着は腰で箱型に止まる。裾は平らな楕円で、丸い棒に見えないようにする。
  * @param {{ H: number, dy: number, g: number, hip: number, sway: number }} m
  * @param {boolean} longCoat
@@ -114,12 +154,13 @@ function coatOf(m, longCoat) {
  * @param {number} size 体の高さ [px]（PERSON_BODY.height の倍率）
  * @param {number} crouch 0〜1
  * @param {number} cls 体型クラス（0〜5）
- * @param {number | null} [gait] 歩きの 1 コマ（足を上げる強さ 0〜1）。null は立ち姿
+ * @param {{ gait?: number | null, act?: number }} [mode] gait：歩きの 1 コマ（足を上げる強さ 0〜1、null か省略は立ち姿）、act：微小な行動（0〜3）
  * @returns {import('./person-sdf.js').Parts}
  */
-export function bodyParts(size, crouch, cls, gait = null) {
+export function bodyParts(size, crouch, cls, mode = {}) {
   const H = TOTAL * size;
-  const w = modsOf(H, gait);
+  const w = modsOf(H, mode.gait ?? null);
+  const a = actMods(mode.act ?? 0, H);
   const g = GIRTH[Math.floor(cls / 2)];
   const { shoulder, hip } = TYPE[cls % 2];
   const dy = 0.18 * size * crouch + w.bob;
@@ -128,10 +169,20 @@ export function bodyParts(size, crouch, cls, gait = null) {
   const hipY = -0.52 * H + dy;
   const longCoat = cls % 2 === 0;
   const { sway } = w;
-  const head = { cx: -0.8 * sway, cy: -0.935 * H + dy, rx: 0.058 * H, ry: 0.066 * H };
+  const head = {
+    cx: -0.8 * sway + a.headDx,
+    cy: -0.935 * H + dy + a.headDy,
+    rx: a.headRx,
+    ry: a.headRy,
+    turn: a.turn,
+  };
   const trunk = [
     ell(head.cx, head.cy, head.rx, head.ry),
-    cap([-0.6 * sway, -0.875 * H + dy], [-0.4 * sway, -0.835 * H + dy], [0.036 * H, 0.04 * H]),
+    cap(
+      [-0.6 * sway + a.headDx * 0.5, -0.875 * H + dy + a.headDy * 0.6],
+      [-0.4 * sway, -0.835 * H + dy],
+      [0.036 * H, 0.04 * H],
+    ),
     ell(-sx * 0.88, shY + w.shL, 0.043 * H, 0.043 * H),
     ell(sx * 0.88, shY + w.shR, 0.043 * H, 0.043 * H),
     ell(-0.4 * sway, -0.72 * H + dy, sx * 0.98, 0.12 * H),
@@ -141,7 +192,10 @@ export function bodyParts(size, crouch, cls, gait = null) {
   return {
     trunk,
     legs: [...legOf(-1, m, hipY, w), ...legOf(1, m, hipY, w)],
-    arms: [...armOf(-1, m, shY + w.shL, w), ...armOf(1, m, shY + w.shR, w)],
+    arms: [-1, 1].flatMap((side) => {
+      const y = shY + (side < 0 ? w.shL : w.shR);
+      return actArm(side, m, y, mode.act ?? 0) ?? armOf(side, m, y, w);
+    }),
     k: { trunk: 0.03 * H, legs: 0.014 * H, arms: 0.008 * H, join: 0.03 * H },
     head,
     hemY: (longCoat ? -0.366 : -0.46) * H + dy,
