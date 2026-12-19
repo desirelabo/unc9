@@ -48,6 +48,7 @@ function paintMark(ctx, p, it, trait) {
   ctx.scale(1, (CAMERA.floorScale / CAMERA.lateralScale) * it.s.scale);
   ctx.rotate(p.side * 0.07);
   ctx.scale(unit * p.side, unit);
+  /** @param {number} m */
   const wide = (m) => (unit * m * 0.65 > BIG_PX ? 'big' : 'floor'); // 画面での靴底の幅が広いほど、丸を細かくする
   if (p.form === 'splat') paintSplat(ctx, p.z, trait, wide(SIZE.pressed));
   else {
