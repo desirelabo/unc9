@@ -41,7 +41,7 @@ const boundaries = {
 };
 
 export default [
-  { ignores: ['node_modules/**', '.husky/**'] },
+  { ignores: ['node_modules/**', '.husky/**', 'gallery/**'] }, // gallery：方向比較の使い捨て試作（lint の対象外）
   js.configs.recommended,
   {
     files: ['**/*.{js,mjs}'],
