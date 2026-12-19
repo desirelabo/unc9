@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMERA, FOOT, STEP_ZONE, SCREEN } from '../src/core/constants.js';
 import { project } from '../src/core/perspective.js';
-import { footSpot, shoePoses, stepSwing } from '../src/render/player/toes.js';
+import { footSpot, shoePoses, stainsOf, stepSwing } from '../src/render/player/toes.js';
 
 /** 足の点の位置の確認用（歩いていない状態の既定値） */
 const player = (footOffset = 0, z = 0) => ({ footOffset, z });
@@ -50,11 +50,9 @@ describe('toes.js（自分の靴の位置と寸法）', () => {
     expect(left.heel.y - left.toe.y).toBeCloseTo(want, 6);
   });
 
-  it('歩いていない間は左右の靴が同じ高さ・同じ濃さ', () => {
+  it('歩いていない間は左右の靴が同じ高さ', () => {
     const [left, right] = shoePoses(player(0, 0));
     expect(left.toe.y).toBeCloseTo(right.toe.y, 6);
-    expect(left.alpha).toBeCloseTo(1, 6);
-    expect(right.alpha).toBeCloseTo(1, 6);
   });
 
   it('交互の動きで左右は反対向きに動き、前後の出入りは ±0.04m 以内（画面では約 10px）', () => {
@@ -77,18 +75,12 @@ describe('toes.js（自分の靴の位置と寸法）', () => {
   });
 });
 
-describe('靴の縁取りと細部（(c)）', () => {
-  it('(c) 靴底の縁の太さ（靴底の外形と甲の外形の差）は前（靴幅の半分の 20%）の半分以下', () => {
-    const [left] = shoePoses(player(0, 0));
-    const rim = Math.max(...left.sole.map((p) => p.x)) - Math.max(...left.upper.map((p) => p.x));
-    // 前の縁は靴幅の半分の 20%（甲が 0.8 倍）。今回は半分の 10% 以下
-    expect(rim).toBeLessThanOrEqual(0.5 * 0.2 * (left.width / 2));
-    expect(rim).toBeGreaterThan(0);
-  });
-
-  it('甲の細部：つま先の丸いゴムの段差 1 本と、靴ひもの短い線 3 本', () => {
-    const [left] = shoePoses(player(0, 0));
-    expect(left.rubber.length).toBeGreaterThanOrEqual(3);
-    expect(left.laces.length).toBe(3);
+describe('靴の汚れ', () => {
+  it('踏むたびに増え、左右に振り分ける。踏んでいなければ無い', () => {
+    expect([stainsOf(0, 0), stainsOf(0, 1)]).toEqual([[], []]);
+    expect([stainsOf(2, 0), stainsOf(2, 1)]).toEqual([[0], [1]]);
+    const total = (n) => stainsOf(n, 0).length + stainsOf(n, 1).length;
+    for (let n = 1; n < 6; n++) expect(total(n)).toBeGreaterThan(total(n - 1));
+    expect(stainsOf(99, 0)).toHaveLength(6);
   });
 });

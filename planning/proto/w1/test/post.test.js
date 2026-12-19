@@ -1,6 +1,6 @@
 // 後処理（周辺減光・粒状感）drawPost の性質を、偽の Canvas で確認する
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SCREEN, THUMB_ZONE_TOP } from '../src/core/constants.js';
+import { SCREEN } from '../src/core/constants.js';
 
 /** 偽の変形行列（単位行列） */
 const IDENTITY = Object.freeze({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
@@ -130,7 +130,7 @@ describe('drawPost（周辺減光・粒状感）', () => {
     expect(draw.alpha).toBe(1);
     // 390×633 に倍率 1.6 を掛けて丸めた大きさ（624×1013）。操作域（下 1/4）の高さまでしか描かない
     expect(draw.src.width).toBe(Math.round(SCREEN.width * 1.6));
-    expect(draw.src.height).toBe(Math.round(THUMB_ZONE_TOP * 1.6));
+    expect(draw.src.height).toBe(Math.round(SCREEN.height * 1.6));
   });
 
   it('(b) drawPost の後、画面の変形は元の倍率のまま（save / restore で守る）', async () => {
@@ -156,7 +156,7 @@ describe('drawPost（周辺減光・粒状感）', () => {
     expect(countOf(log, 'createElement')).toBeGreaterThan(made);
     expect(second).not.toBe(first);
     expect(second.width).toBe(SCREEN.width * 2);
-    expect(second.height).toBe(THUMB_ZONE_TOP * 2);
+    expect(second.height).toBe(SCREEN.height * 2);
   });
 
   it('(d) 時間で 4 枚を 12fps で切り替え、4 フレームで一周する', async () => {
@@ -189,7 +189,7 @@ describe('drawPost の作り置き（減光・粒の中身）', () => {
     const sizes = onScreen(log)
       .filter((e) => e.op === 'drawImage')
       .map((e) => [e.src.width, e.src.height]);
-    expect(sizes).toEqual([[SCREEN.width * 2, THUMB_ZONE_TOP * 2]]);
+    expect(sizes).toEqual([[SCREEN.width * 2, SCREEN.height * 2]]);
   });
 
   it('減光：中心は素通しで、四隅へ向かって単調に濃くなり、最大は黒 35% 以下', async () => {

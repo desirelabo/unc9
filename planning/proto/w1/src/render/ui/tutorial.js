@@ -1,15 +1,31 @@
-// 最初の 5 秒の操作案内。配置（introLayout）の描画リストを描くだけで、状態は書き換えない。
-// 時刻 0〜4 秒は濃く、4〜5 秒は薄くなり、5 秒以降は何も描かない（配置の側が決める）。
-import { drawItems } from './ui-draw.js';
-import { introLayout } from './ui-layout.js';
+// 最初の面の、はじめの数秒だけ出す操作の案内。触る場所のそばに短い字を置く。
+import { SCREEN, THUMB_ZONE_TOP } from '../../core/constants.js';
+import { clamp } from '../../core/math.js';
+import { drawDotText } from '../board/dot-paint.js';
+import { HALO } from './ui-tokens.js';
 
-/**
- * 最初の 5 秒の操作案内を描く（プレイ中だけ。結果画面では何も描かない）。
- * @param {CanvasRenderingContext2D} ctx
- * @param {Readonly<import('../../core/types.js').WorldState>} state
- */
+/** 消える時刻と、薄れる長さ [s] */
+const INTRO = Object.freeze({ end: 4.5, fade: 0.5 });
+
+/** 案内の濃さ（1 面の最初だけ。出さないときは 0） @param {Readonly<import('../../core/types.js').WorldState>} state @returns {number} */
+export function tutorialAlpha({ phase, time, score }) {
+  if (phase !== 'playing' || score.round !== 1) return 0;
+  return clamp((INTRO.end - time) / INTRO.fade, 0, 1);
+}
+
+/** @param {CanvasRenderingContext2D} ctx @param {Readonly<import('../../core/types.js').WorldState>} state */
 export function drawTutorial(ctx, state) {
-  if (state.phase !== 'playing') return;
-  const items = introLayout(state.time);
-  if (items.length > 0) drawItems(ctx, items); // 5 秒以降は空。何も描かないときは ctx の状態にも触らない
+  const alpha = tutorialAlpha(state);
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  drawDotText(ctx, 'なぞって よける', { x: SCREEN.width / 2, y: 490, d: 1, halo: HALO });
+  drawDotText(ctx, '下げると 止まる', {
+    x: SCREEN.width - 14,
+    y: THUMB_ZONE_TOP - 5,
+    d: 1,
+    align: 'right',
+    halo: HALO,
+  });
+  ctx.restore();
 }

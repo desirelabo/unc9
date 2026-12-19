@@ -1,108 +1,159 @@
-// 結果画面（白地か黒地に字）。状態を読むだけで、描くだけの層。
-// 3 段で描く：配置（resultLayout が描画リストを作る）→ 描画（drawItems）→ 偽物の絵（drawFakeIn を配置の slot に）。
-import { DEFAULT_TUNABLES } from '../../core/constants.js';
+// 結果画面（当たり＝白地、それ以外＝黒地）。掲示板・顔・靴底の照合・点数・次へ進む板を、上から順に少しずつ出す。状態を読むだけで、描くだけの層。
+import { SCREEN } from '../../core/constants.js';
+import { clamp } from '../../core/math.js';
 import { restartWait } from '../../core/rules.js';
-import { mimicKindOf } from '../../core/state.js';
-import { FAKE_HINT, drawFakeIn, drawSoleIn } from './result-fake.js';
+import { drawEndingBoard } from '../board/board-view.js';
+import { drawDotText, drawPlate } from '../board/dot-paint.js';
+import { paintSole } from '../player/sole-art.js';
+import { motionProgress } from '../shared/motion-pref.js';
 import { UI_COLOR } from '../ui/ui-tokens.js';
-import { resultLayout } from '../ui/ui-layout.js';
-import { drawItems } from '../ui/ui-draw.js';
-import { culpritIdOf, resultElapsed, resultFaceItems } from './result-faces.js';
+import { culpritIdOf, drawPortrait } from './result-faces.js';
+
+/** @typedef {Readonly<import('../../core/types.js').WorldState>} State */
+/** @typedef {{ bg: string, fg: string, soft: string }} Theme 地・主の字・静の字 */
+/** @typedef {'correct' | 'wrong' | 'none'} Verdict 指名の正誤（none＝指名しなかった） */
+/** @typedef {{ ctx: CanvasRenderingContext2D, state: State, age: number, theme: Theme }} Sheet */
+
+const CX = SCREEN.width / 2;
+/** 出す順番 [s] */
+const AT = Object.freeze({ first: 0.2, second: 0.5, stamp: 0.7, soles: 0.9, score: 1.1, bonus: 1.7 });
+const NEXT_PLATE = Object.freeze({ x: 60, y: 726, w: 270, h: 54 });
+
+/** @param {boolean} win @returns {Theme} */
+const themeOf = (win) =>
+  win
+    ? { bg: UI_COLOR.paper, fg: UI_COLOR.ink, soft: UI_COLOR.mute }
+    : { bg: UI_COLOR.ink, fg: UI_COLOR.paper, soft: UI_COLOR.plate };
 
 /**
- * 結果画面を描く。やり直しを受け付けるまでは、ボタンを中抜きの「あと N 秒」で出す（押せないと分かる）。
- * @param {CanvasRenderingContext2D} ctx
- * @param {Readonly<import('../../core/types.js').WorldState>} state
- * @param {Pick<import('../../core/types.js').Tunables, 'designateSeconds'>} [tunables] 省略時は既定の調整値（指名の有無の判断に使う）
- * @param {number | null} [nowMs] 今の時刻 [ms]（顔の組み立ての経過に使う。省略時は performance.now()。null なら顔は完成済みで出す＝種明かしのあと二重に組み立てない）
- */
-export function drawResult(ctx, state, tunables = DEFAULT_TUNABLES, nowMs = performance.now()) {
-  const kind = mimicKindOf(state.seed);
-  const items = resultLayout({ ...modelOf(state, kind, tunables), wait: restartWait(state) });
-  ctx.save();
-  ctx.filter = 'none'; // 前の描画の ぼかし を引きずらない
-  drawItems(ctx, items);
-  drawFaces(ctx, state, items, nowMs);
-  const slot = items.find(isFakeSlot);
-  if (slot) drawFakeIn(ctx, kind, slot);
-  const sole = items.find((it) => it.kind === 'slot' && it.name === 'sole');
-  if (sole && sole.kind === 'slot') {
-    // 次へ進む結果（見抜いた）は白地に黒、それ以外は黒地に白（配置の配色と同じ）
-    const next = state.score.reason === 'spotted';
-    drawSoleIn(
-      ctx,
-      sole,
-      next ? { fg: UI_COLOR.ink, bg: UI_COLOR.paper } : { fg: UI_COLOR.paper, bg: UI_COLOR.ink },
-    );
-  }
-  ctx.restore();
-}
-
-/**
- * 指名した人と犯人の顔（配置の face-* の slot に）。verdict が無いときは何も描かない
- * @param {CanvasRenderingContext2D} ctx
- * @param {Readonly<import('../../core/types.js').WorldState>} state
- * @param {import('../ui/ui-draw.js').DrawItem[]} items 配置の描画リスト
- * @param {number | null} nowMs 顔の組み立ての時刻（null なら完成済み）
- */
-function drawFaces(ctx, state, items, nowMs) {
-  const slots = items.filter((it) => it.kind === 'slot' && it.name.startsWith('face-'));
-  if (slots.length === 0) return;
-  const id = `${state.seed}:${state.score.round}:${state.score.points}:${state.player.pick}`;
-  const verdict = slots.length === 2 ? 'wrong' : state.player.pick < 0 ? 'none' : 'correct';
-  drawItems(
-    ctx,
-    resultFaceItems({
-      seed: state.seed,
-      round: state.score.round,
-      pickId: state.player.pick,
-      culpritId: culpritIdOf(state.people),
-      verdict,
-      slots,
-      elapsed: nowMs === null ? Infinity : resultElapsed(id, nowMs),
-    }),
-  );
-}
-
-/**
- * 配置の入力（結果の状態から）。itemGoal は既定の調整値（drawResult は調整値を受け取らない）
- * @param {Readonly<import('../../core/types.js').WorldState>} state
- * @param {import('../../core/types.js').ItemKind} fakeKind このラウンドの偽物の種類
+ * 指名の正誤。指名なし（designateSeconds が 0）・踏みすぎ・犯人が見つからないときは undefined
+ * @param {State} state
  * @param {Pick<import('../../core/types.js').Tunables, 'designateSeconds'>} tunables
- * @returns {import('../ui/ui-layout-result.js').ResultModel}
- */
-function modelOf(state, fakeKind, tunables) {
-  return /** @type {import('../ui/ui-layout-result.js').ResultModel} */ ({
-    reason: state.score.reason,
-    round: state.score.round,
-    points: state.score.points,
-    bonus: state.score.bonus ?? 0,
-    items: state.score.items,
-    itemGoal: DEFAULT_TUNABLES.itemGoal,
-    fakeHint: FAKE_HINT[fakeKind],
-    verdict: verdictOf(state, tunables),
-  });
-}
-
-/**
- * 指名の正誤。指名なし（designateSeconds が 0）・踏みすぎ・犯人が見つからないときは undefined（従来の表示）。
- * @param {Readonly<import('../../core/types.js').WorldState>} state
- * @param {Pick<import('../../core/types.js').Tunables, 'designateSeconds'>} tunables
- * @returns {import('../ui/ui-layout-result.js').Verdict | undefined}
+ * @returns {Verdict | undefined}
  */
 export function verdictOf(state, tunables) {
   if (!(tunables.designateSeconds > 0) || state.score.reason === 'stepped') return undefined;
-  const culprit = state.people.find((p) => p.kind === 'culprit');
-  if (!culprit) return undefined;
+  const culprit = culpritIdOf(state.people);
+  if (culprit < 0) return undefined;
   if (state.player.pick < 0) return 'none';
-  return state.player.pick === culprit.id ? 'correct' : 'wrong';
+  return state.player.pick === culprit ? 'correct' : 'wrong';
+}
+
+/** 板の文言 @param {State} state @returns {{ text: string, lit: boolean }} */
+export function nextPlate(state) {
+  const wait = restartWait(state);
+  if (wait > 0) return { text: `あと ${Math.ceil(wait)} 秒`, lit: false };
+  return { text: state.score.reason === 'spotted' ? '次の面へ' : 'もう一度', lit: true };
+}
+
+/** at 秒から 0.3 秒で、少し下から現れる @param {Sheet} sheet @param {number} at @param {(ctx: CanvasRenderingContext2D) => void} draw */
+function appear({ ctx, age }, at, draw) {
+  const p = motionProgress((age - at) / 0.3);
+  if (p <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = p;
+  ctx.translate(0, (1 - p) ** 3 * 14);
+  draw(ctx);
+  ctx.restore();
+}
+
+/** 顔：外れは指名した人と犯人、それ以外は犯人だけ @param {Sheet} sheet @param {Verdict} verdict */
+function drawFaces(sheet, verdict) {
+  const { state, theme } = sheet;
+  const culprit = { seed: state.seed, id: culpritIdOf(state.people) };
+  if (verdict !== 'wrong') {
+    const outcome = verdict === 'correct' ? /** @type {const} */ ('hit') : 'culprit-miss';
+    appear(sheet, AT.first, (c) =>
+      drawPortrait(c, { ...culprit, outcome }, { x: CX, y: 308, size: 186, line: theme.fg }),
+    );
+    if (verdict === 'correct') drawStamp(sheet);
+    return;
+  }
+  appear(sheet, AT.first, (c) => {
+    const who = { seed: state.seed, id: state.player.pick, outcome: /** @type {const} */ ('picked-miss') };
+    drawPortrait(c, who, { x: 96, y: 324, size: 106, line: theme.fg });
+    drawDotText(c, '指名した人', { x: 96, y: 398, d: 1, color: theme.soft });
+  });
+  appear(sheet, AT.second, (c) => {
+    drawPortrait(c, { ...culprit, outcome: 'culprit-miss' }, { x: 266, y: 308, size: 166, line: theme.fg });
+    drawDotText(c, '犯人', { x: 266, y: 410, d: 1.1, color: theme.fg });
+  });
+}
+
+/** 「一致」の札 @param {Sheet} sheet */
+function drawStamp(sheet) {
+  appear(sheet, AT.stamp, (c) => {
+    c.translate(288, 386);
+    c.rotate(-0.16);
+    drawPlate(c, { x: -42, y: -20, w: 84, h: 40 }, '一致');
+  });
+}
+
+/** 靴底を 1 つ @param {CanvasRenderingContext2D} ctx @param {[number, number, number]} at 中心 x・y・幅 @param {import('../player/sole-art.js').SoleStyle} style */
+function soleAt(ctx, [x, y, w], style) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(w, w);
+  paintSole(ctx, style);
+  ctx.restore();
+}
+
+/** 自分の靴と犯人の足跡が同じ欠けであることを並べて見せる @param {Sheet} sheet */
+function drawSoleMatch(sheet) {
+  const { bg, fg, soft } = sheet.theme;
+  appear(sheet, AT.soles, (c) => {
+    soleAt(c, [138, 484, 38], { fill: bg, line: fg, cut: fg, chip: bg });
+    soleAt(c, [252, 484, 38], { fill: fg, line: fg, cut: bg, chip: bg });
+    drawDotText(c, '＝', { x: CX, y: 484, d: 1.4, color: fg });
+    drawDotText(c, '自分の靴', { x: 138, y: 534, d: 1, color: soft });
+    drawDotText(c, '犯人の足跡', { x: 252, y: 534, d: 1, color: soft });
+  });
+}
+
+/** 点数（数え上がる）と早押し @param {Sheet} sheet */
+function drawScore(sheet) {
+  const { ctx, state, age, theme } = sheet;
+  const { points, bonus = 0 } = state.score;
+  const shown = Math.round(points * clamp(motionProgress((age - AT.score) / 0.6), 0, 1));
+  ctx.fillStyle = theme.soft;
+  ctx.fillRect(40, 572, SCREEN.width - 80, 1);
+  drawDotText(ctx, '点数', { x: 40, y: 606, d: 1, align: 'left', color: theme.soft });
+  drawDotText(ctx, String(shown), { x: 350, y: 606, d: 2, align: 'right', color: theme.fg });
+  if (bonus > 0)
+    appear(sheet, AT.bonus, (c) =>
+      drawDotText(c, `早押し +${Math.round(bonus)}`, {
+        x: 350,
+        y: 640,
+        d: 1,
+        align: 'right',
+        color: theme.soft,
+      }),
+    );
 }
 
 /**
- * 配置の偽物の場所（名前が 'fake' の slot）か
- * @param {import('../ui/ui-draw.js').DrawItem} item
- * @returns {item is Extract<import('../ui/ui-draw.js').DrawItem, { kind: 'slot' }>}
+ * 結果画面を描く。
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {State} state
+ * @param {import('../../core/types.js').Tunables} tunables
+ * @param {number} age 結果画面が出てからの秒（種明かしの時間を除く）
  */
-function isFakeSlot(item) {
-  return item.kind === 'slot' && item.name === 'fake';
+export function drawResult(ctx, state, tunables, age) {
+  const theme = themeOf(state.score.reason === 'spotted');
+  const sheet = { ctx, state, age, theme };
+  const verdict = verdictOf(state, tunables);
+  ctx.fillStyle = theme.bg;
+  ctx.fillRect(0, 0, SCREEN.width, SCREEN.height);
+  drawEndingBoard(ctx, state, tunables, age);
+  if (verdict) {
+    drawFaces(sheet, verdict);
+    drawSoleMatch(sheet);
+  } else {
+    appear(sheet, AT.first, (c) =>
+      soleAt(c, [CX, 350, 130], { fill: UI_COLOR.paper, cut: UI_COLOR.ink2, wear: 0.7 }),
+    );
+  }
+  drawScore(sheet);
+  const plate = nextPlate(state);
+  drawPlate(ctx, NEXT_PLATE, plate.text, plate.lit);
 }

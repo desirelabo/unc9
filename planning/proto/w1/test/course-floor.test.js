@@ -1,11 +1,9 @@
 // 床の端（壁と床の境）の描き方を確認する。曲がりの近くは 0.25m 刻みで点を取るので、線が折れ線に見えない。
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createInitialState, deepFreeze } from '../src/core/state.js';
-import { CAMERA } from '../src/core/constants.js';
-import { project } from '../src/core/perspective.js';
+import { SCREEN } from '../src/core/constants.js';
 import { drawCourseFloor } from '../src/render/world/course-floor.js';
 import { GRAY } from '../src/render/shared/grays.js';
-import { NEAR_M } from '../src/render/world/track.js';
 
 /** 描画命令の数を数える偽の文脈（何でも受け取り、呼ばれた命令を記録する） */
 function countingCtx() {
@@ -94,7 +92,7 @@ function fillRecorder() {
 describe('床の描き始め（画面の下端の帯をなくす）', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('(a) 床の描き始めは 0.85m で、最も手前の床の点は画面の下端 y=633 以上（下の帯が出ない）', () => {
+  it('(a) 床は画面の下端（操作域の下まで）を覆う', () => {
     vi.stubGlobal(
       'OffscreenCanvas',
       class {
@@ -111,7 +109,6 @@ describe('床の描き始め（画面の下端の帯をなくす）', () => {
       .flatMap((f) => f.pts);
     const nearestY = Math.max(...floorPts.map((p) => p.sy));
     expect(nearestY).toBeGreaterThanOrEqual(633);
-    expect(nearestY).toBeCloseTo(project(0, NEAR_M).sy, 6);
-    expect(NEAR_M).toBeGreaterThanOrEqual(CAMERA.near);
+    expect(nearestY).toBeGreaterThanOrEqual(SCREEN.height);
   });
 });

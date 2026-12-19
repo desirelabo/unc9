@@ -23,7 +23,7 @@ const TAU = Math.PI * 2;
  * 段階ごとの静止の絵の登録名（結果画面の偽物の見本など。コマは 0 番で固定）
  * @param {ItemKind} kind @param {boolean} fake @param {'far' | 'mid' | 'near'} stage
  */
-export function itemSpriteKind(kind, fake, stage) {
+function itemSpriteKind(kind, fake, stage) {
   return `item:${kind}:${fake ? 'fake' : 'real'}:${stage}`;
 }
 

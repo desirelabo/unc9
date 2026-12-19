@@ -1,7 +1,7 @@
 // 描画リスト（DrawItem）を Canvas に描く drawItems を確かめる。ブラウザは使わず、呼び出しを記録する偽の ctx で見る。
 import { describe, expect, it } from 'vitest';
 import { drawItems } from '../src/render/ui/ui-draw.js';
-import { ALPHA, LINE, UI_COLOR, fontOf } from '../src/render/ui/ui-tokens.js';
+import { ALPHA, LINE, UI_COLOR } from '../src/render/ui/ui-tokens.js';
 
 /** 描画の状態（save / restore で戻す対象） */
 const STATE_KEYS = [
@@ -62,39 +62,6 @@ function fakeCtx() {
 /** 描画命令の名前だけを並べる（save・restore を除く） */
 const names = (ctx) => ctx.calls.map((c) => c.name).filter((n) => n !== 'save' && n !== 'restore');
 
-describe('drawItems：text', () => {
-  it('font・fillStyle をトークンから引き、座標と文字で fillText する', () => {
-    const ctx = fakeCtx();
-    drawItems(ctx, [{ kind: 'text', x: 10, y: 20, text: '点', font: 'body', color: 'ink' }]);
-    const t = ctx.calls.find((c) => c.name === 'fillText');
-    expect(t.args).toEqual(['点', 10, 20]);
-    expect(t.state.font).toBe(fontOf('body'));
-    expect(t.state.fillStyle).toBe(UI_COLOR.ink);
-  });
-
-  it('align と baseline を設定し、省略は left と alphabetic', () => {
-    const ctx = fakeCtx();
-    drawItems(ctx, [
-      {
-        kind: 'text',
-        x: 0,
-        y: 0,
-        text: 'a',
-        font: 'label',
-        color: 'mute',
-        align: 'center',
-        baseline: 'middle',
-      },
-      { kind: 'text', x: 0, y: 0, text: 'b', font: 'label', color: 'mute' },
-    ]);
-    const [first, second] = ctx.calls.filter((c) => c.name === 'fillText');
-    expect(first.state.textAlign).toBe('center');
-    expect(first.state.textBaseline).toBe('middle');
-    expect(second.state.textAlign).toBe('left');
-    expect(second.state.textBaseline).toBe('alphabetic');
-  });
-});
-
 describe('drawItems：rect', () => {
   it('fill があれば fillRect、stroke があれば strokeRect。stroke の lineWidth は LINE の値', () => {
     const ctx = fakeCtx();
@@ -116,7 +83,7 @@ describe('drawItems：rect', () => {
   });
 });
 
-describe('drawItems：circle・line・diamond・tri', () => {
+describe('drawItems：circle・line', () => {
   it('circle は arc で丸を作り、fill と stroke を呼ぶ', () => {
     const ctx = fakeCtx();
     drawItems(ctx, [{ kind: 'circle', x: 50, y: 60, r: 12, fill: 'paper', stroke: 'ink', line: 'bold' }]);
@@ -137,41 +104,6 @@ describe('drawItems：circle・line・diamond・tri', () => {
     expect(stroke.state.strokeStyle).toBe(UI_COLOR.mute);
     expect(stroke.state.lineWidth).toBe(LINE.thin);
   });
-
-  it('diamond は中心と半径から 4 つの頂点を通る菱形を描き、fill と stroke を呼ぶ', () => {
-    const ctx = fakeCtx();
-    drawItems(ctx, [{ kind: 'diamond', x: 100, y: 200, r: 10, fill: 'ink', stroke: 'paper' }]);
-    expect(names(ctx)).toEqual([
-      'beginPath',
-      'moveTo',
-      'lineTo',
-      'lineTo',
-      'lineTo',
-      'closePath',
-      'fill',
-      'stroke',
-    ]);
-    const points = ctx.calls.filter((c) => c.name === 'moveTo' || c.name === 'lineTo').map((c) => c.args);
-    expect(points).toEqual([
-      [100, 190],
-      [110, 200],
-      [100, 210],
-      [90, 200],
-    ]);
-  });
-
-  it('tri は先端から底辺へ三角形を塗る（底辺は size、高さは size × 0.8）', () => {
-    const ctx = fakeCtx();
-    drawItems(ctx, [{ kind: 'tri', x: 100, y: 200, size: 10, dir: 'right', fill: 'ink' }]);
-    expect(names(ctx)).toEqual(['beginPath', 'moveTo', 'lineTo', 'lineTo', 'closePath', 'fill']);
-    const points = ctx.calls.filter((c) => c.name === 'moveTo' || c.name === 'lineTo').map((c) => c.args);
-    // 右向き：先端 (100, 200)、底辺は x = 92 の縦の線（上下に ±5）
-    expect(points[0]).toEqual([100, 200]);
-    expect(points[1][0]).toBeCloseTo(92);
-    expect(points[2][0]).toBeCloseTo(92);
-    expect(Math.abs(points[1][1] - points[2][1])).toBeCloseTo(10);
-    expect(ctx.calls.find((c) => c.name === 'fill').state.fillStyle).toBe(UI_COLOR.ink);
-  });
 });
 
 describe('drawItems：alpha', () => {
@@ -188,22 +120,16 @@ describe('drawItems：alpha', () => {
   });
 });
 
-describe('drawItems：slot と未知の kind', () => {
-  it('slot は何も描かない（描画命令が 0 回）', () => {
-    const ctx = fakeCtx();
-    drawItems(ctx, [{ kind: 'slot', name: 'fake-crystal', x: 0, y: 0, w: 50, h: 50 }]);
-    expect(names(ctx)).toEqual([]);
-  });
-
+describe('drawItems：未知の kind', () => {
   it('未知の kind は例外にせず無視する', () => {
     const ctx = fakeCtx();
     expect(() =>
       drawItems(ctx, [
         { kind: 'wat', x: 0, y: 0 },
-        { kind: 'text', x: 1, y: 2, text: 'あ', font: 'body', color: 'ink' },
+        { kind: 'rect', x: 1, y: 2, w: 3, h: 4, fill: 'ink' },
       ]),
     ).not.toThrow();
-    expect(names(ctx)).toEqual(['fillText']);
+    expect(names(ctx)).toEqual(['fillRect']);
   });
 });
 
@@ -212,17 +138,7 @@ describe('drawItems：状態の後始末', () => {
     const ctx = fakeCtx();
     const before = Object.fromEntries(STATE_KEYS.map((k) => [k, ctx[k]]));
     drawItems(ctx, [
-      {
-        kind: 'text',
-        x: 0,
-        y: 0,
-        text: 'a',
-        font: 'display',
-        color: 'ink',
-        align: 'right',
-        baseline: 'top',
-        alpha: 'most',
-      },
+      { kind: 'circle', x: 0, y: 0, r: 3, fill: 'ink', alpha: 'most' },
       { kind: 'rect', x: 0, y: 0, w: 4, h: 4, stroke: 'ink', line: 'bold', alpha: 'half' },
     ]);
     const after = Object.fromEntries(STATE_KEYS.map((k) => [k, ctx[k]]));

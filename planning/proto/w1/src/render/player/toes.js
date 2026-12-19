@@ -1,65 +1,36 @@
-// 自分の靴（足の点に立つ、上から見た 2 足）。寸法は踏む判定の矩形（STEP_ZONE）と同じで、つま先＝奥の縁、かかと＝手前の縁。
-// 寸法は床の透視（project）で出し、靴は画面へ直接描く（縦横を別々に実寸で写すため。拡大縮小の絵は使わない）。
-// 靴底の縁は暗い線、甲は明るい面。接地の影は靴のすぐ下に濃く置く。ぼかしはかけない（床の物と同じくくっきり）。
+// 自分の靴（足の点に立つ、上から見た 2 足）。幅とつま先は踏む判定の矩形（STEP_ZONE）に合わせる。
+// 幅とつま先の位置は床の透視（project）で出す。
+// 白い面に黒い線の絵。踏むたびに甲の汚れが増える。ぼかしはかけない（床の物と同じくくっきり）。
 // 歩くと左右が交互に前後へ小さく出入りする。カメラ・床・人は揺らさない。
 import { CAMERA, STEP_ZONE, SCREEN } from '../../core/constants.js';
 import { footDepth } from '../../core/foot.js';
 import { project } from '../../core/perspective.js';
+import { UI_COLOR } from '../ui/ui-tokens.js';
+import { blobPoints } from './player-prints-view.js';
+import { smoothClosed } from './sole-art.js';
 
 /** 歩きで片足が前後に出入りする最大量 [m]（左右は反対向き） */
 const ADV_M = 0.04;
 /** 歩行の周期 [m]（この距離で左右が 1 往復する） */
 const STRIDE_M = 0.7;
-/** 前に出た靴を、わずかに薄くして明るく見せる分（最大の割合） */
-const ADV_FADE = 0.15;
-/** 接地の影：中心の不透明度（外へ向かって 0）。楕円の横の半径（靴の幅に対する比）・縦の半径と位置（靴の長さに対する比） */
-const SHADOW_ALPHA = 0.55;
-const SHADOW = Object.freeze({ rx: 0.95, ry: 0.2, dy: 0.36 });
-/**
- * 靴底の外形（上から見た形。正規化：u は横 −1〜1、v は奥行き 0（つま先）〜1（かかと））。
- * つま先は丸く広め、かかとは少し細い。
- * @type {[number, number][]}
- */
-const SOLE = [
-  [-0.45, 0],
-  [0.45, 0],
-  [0.8, 0.05],
-  [0.98, 0.2],
-  [1, 0.4],
-  [0.95, 0.6],
-  [0.85, 0.8],
-  [0.7, 0.93],
-  [0.5, 1],
-  [-0.5, 1],
-  [-0.7, 0.93],
-  [-0.85, 0.8],
-  [-0.95, 0.6],
-  [-1, 0.4],
-  [-0.98, 0.2],
-  [-0.8, 0.05],
-];
-/** 甲の位置（靴底の内側）：横は 0.9 倍（縁の黒が靴底の半分の太さ）、奥行きは縁を薄く残して詰める */
-/** @param {number} u @param {number} v @returns {[number, number]} */
-const upperAt = (u, v) => [u * 0.9, 0.035 + v * 0.93];
-/** 甲（靴底の内側の明るい面） */
-const UPPER = SOLE.map(([u, v]) => upperAt(u, v));
-/** つま先の丸いゴムの段差：つま先の丸みに沿った浅い曲線（中央がつま先寄り）。点は [u, v] */
-const RUBBER = Object.freeze(
-  [-0.75, -0.4, 0, 0.4, 0.75].map((u) => /** @type {[number, number]} */ ([u, 0.2 + 0.12 * u * u])),
-);
-/** 靴ひもの短い線 3 本の位置（v）と、横の長さ（±LACE_U） */
-const LACES_V = Object.freeze([0.42, 0.56, 0.7]);
-const LACE_U = 0.3;
+/** 靴の絵の大きさ（絵の座標。幅・長さ）。幅とつま先は判定の矩形に合わせ、かかとは手前へ少し長い（かかと側の余りは踏んだことにしない） */
+const ART = Object.freeze({ w: 43, h: 78 });
+/** 甲に付く汚れの位置（絵の座標）。踏むたびに増える */
+const STAINS = Object.freeze([
+  [-11, -26],
+  [12, -20],
+  [5, 2],
+  [-6, 24],
+  [13, 14],
+  [-13, 6],
+]);
+const STAIN = '#3a3a3a';
+const SHADE = 'rgba(0, 0, 0, 0.22)';
 
 /**
  * @typedef {{ x: number, y: number }} Pt 画面の点 [px]
  * @typedef {object} ShoePose 靴 1 足の画面上の形
  * @property {number} adv 前後の出入り（-1〜1。+1 は前＝奥へ出ている）
- * @property {number} alpha 不透明度（前に出た靴は薄く）
- * @property {Pt[]} sole 靴底の外形（閉じた順）
- * @property {Pt[]} upper 甲の明るい面（閉じた順）
- * @property {[Pt, Pt][]} laces 靴ひもの短い線（両端）
- * @property {Pt[]} rubber つま先の丸いゴムの段差（奥へ丸く反る線）
  * @property {Pt} toe つま先の中央（判定の奥の縁の高さ）
  * @property {Pt} heel かかとの中央（判定の手前の縁の高さ）
  * @property {Pt} center 靴の中心
@@ -109,17 +80,9 @@ function shoePose(depth, adv, side) {
   const far = depth + STEP_ZONE.depthHalf + shift; // つま先＝奥の縁
   const near = depth - STEP_ZONE.depthHalf + shift; // かかと＝手前の縁
   const cx = side * STEP_ZONE.shoeGap;
-  const hw = STEP_ZONE.shoeWidth / 2;
-  /** @param {number} u @param {number} v 靴の点（u 横、v 奥行き 0＝つま先〜1＝かかと） */
-  const at = (u, v) => toScreen(cx + u * hw, far - v * (far - near));
   const mid = (far + near) / 2;
   return {
     adv,
-    alpha: 1 - ADV_FADE * Math.max(0, adv),
-    sole: SOLE.map(([u, v]) => at(u, v)),
-    upper: UPPER.map(([u, v]) => at(u, v)),
-    laces: LACES_V.map((v) => /** @type {[Pt, Pt]} */ ([at(-LACE_U, v), at(LACE_U, v)])),
-    rubber: RUBBER.map(([u, v]) => at(...upperAt(u, v))),
     toe: toScreen(cx, far),
     heel: toScreen(cx, near),
     center: toScreen(cx, mid),
@@ -138,82 +101,89 @@ export function shoePoses(player) {
   return [shoePose(depth, swing.left, -1), shoePose(depth, swing.right, 1)];
 }
 
-/**
- * 靴の下の接地の影（黒の柔らかい楕円。中心が濃く、外へ向かって 0）。靴の輪郭より少し大きく、靴のすぐ下に置く。
- * @param {CanvasRenderingContext2D} ctx
- * @param {ShoePose} pose
- */
-function drawShadow(ctx, pose) {
-  const len = pose.heel.y - pose.toe.y;
-  ctx.save();
-  ctx.translate(pose.center.x, pose.center.y + SHADOW.dy * len);
-  ctx.scale(SHADOW.rx * pose.width, SHADOW.ry * len);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-  g.addColorStop(0, `rgba(0, 0, 0, ${SHADOW_ALPHA})`);
-  g.addColorStop(0.7, `rgba(0, 0, 0, ${SHADOW_ALPHA * 0.8})`);
-  g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = g;
+/** 靴の外形（絵の座標） @param {CanvasRenderingContext2D} ctx */
+function shoePath(ctx) {
   ctx.beginPath();
-  ctx.arc(0, 0, 1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-/**
- * @param {CanvasRenderingContext2D} ctx
- * @param {Pt[]} pts
- */
-function pathOf(ctx, pts) {
-  ctx.beginPath();
-  pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+  ctx.moveTo(-13, -36);
+  ctx.quadraticCurveTo(0, -43, 13, -36);
+  ctx.quadraticCurveTo(22, -26, 21, -4);
+  ctx.lineTo(18, 30);
+  ctx.quadraticCurveTo(16, 39, 8, 39);
+  ctx.lineTo(-8, 39);
+  ctx.quadraticCurveTo(-16, 39, -18, 30);
+  ctx.lineTo(-21, -4);
+  ctx.quadraticCurveTo(-22, -26, -13, -36);
   ctx.closePath();
 }
 
-/**
- * 靴 1 足を描く。靴底の縁は暗い線（外形を暗く塗る）、甲は明るい面（中央が明るく縁が暗い白黒の濃淡）、つま先のゴムの段差と靴ひもの線。
- * @param {CanvasRenderingContext2D} ctx
- * @param {ShoePose} pose
- */
-function paintShoe(ctx, pose) {
-  const xs = pose.upper.map((p) => p.x);
-  const left = Math.min(...xs);
-  const right = Math.max(...xs);
-  ctx.save();
-  ctx.globalAlpha = pose.alpha;
-  pathOf(ctx, pose.sole);
-  ctx.fillStyle = '#1e1e1e';
-  ctx.fill();
-  pathOf(ctx, pose.upper);
-  const g = ctx.createLinearGradient(left, 0, right, 0);
-  g.addColorStop(0, '#7a7a7a');
-  g.addColorStop(0.5, '#f2f2f2');
-  g.addColorStop(1, '#7a7a7a');
-  ctx.fillStyle = g;
-  ctx.fill();
+/** 踏んだ回数に応じた汚れ（左右に振り分ける） @param {number} stepped @param {number} foot 0＝左、1＝右 @returns {number[]} STAINS の番号 */
+export function stainsOf(stepped, foot) {
+  const n = Math.min(stepped, STAINS.length);
+  return Array.from({ length: n }, (_, i) => i).filter((i) => i % 2 === foot || stepped > 3);
+}
+
+/** 甲の線（つま先の段差と靴ひも） @param {CanvasRenderingContext2D} ctx */
+function shoeLines(ctx) {
+  ctx.lineWidth = 1.7;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  for (const [a, b] of pose.laces) {
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
+  ctx.moveTo(-19, -14);
+  ctx.quadraticCurveTo(0, -23, 19, -14);
+  for (const y of [0, 8, 16, 24]) {
+    ctx.moveTo(-8, y);
+    ctx.lineTo(8, y);
   }
-  ctx.strokeStyle = '#5a5a5a';
-  ctx.lineWidth = 0.6;
   ctx.stroke();
-  ctx.beginPath();
-  pose.rubber.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-  ctx.strokeStyle = '#3a3a3a';
-  ctx.lineWidth = 0.7;
+}
+
+/** 靴 1 足（前に出た靴は少し浮いて大きく見える） @param {CanvasRenderingContext2D} ctx @param {ShoePose} pose @param {number} foot @param {number} stepped */
+function paintShoe(ctx, pose, foot, stepped) {
+  const up = Math.max(0, pose.adv);
+  const grow = 1 + up * 0.05;
+  const k = pose.width / ART.w;
+  ctx.save();
+  ctx.translate(pose.center.x, pose.toe.y + (ART.h / 2) * k - up * 5);
+  ctx.scale(k * grow * (foot ? -1 : 1), k * grow);
+  shoePath(ctx);
+  ctx.fillStyle = '#f7f7f7';
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = STAIN;
+  for (const i of stainsOf(stepped, foot)) {
+    const r = 6 + i * 0.8;
+    smoothClosed(
+      ctx,
+      blobPoints(i + 1, 9).map(([x, y]) => [STAINS[i][0] + x * r, STAINS[i][1] + y * r]),
+    );
+    ctx.fill();
+  }
+  ctx.restore();
+  shoePath(ctx);
+  ctx.strokeStyle = UI_COLOR.ink;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 2.4;
   ctx.stroke();
+  shoeLines(ctx);
   ctx.restore();
 }
 
+/** 接地の影 @param {CanvasRenderingContext2D} ctx @param {ShoePose} pose */
+function paintShadow(ctx, pose) {
+  const k = pose.width / ART.w;
+  ctx.fillStyle = SHADE;
+  ctx.beginPath();
+  ctx.ellipse(pose.center.x, pose.toe.y + (ART.h - 5) * k, 24 * k, 7 * k, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 /**
- * 自分の靴を描く（影を先に、靴をそのあとに）。ぼかしはかけない。状態は読むだけ。
+ * 自分の靴を描く（影を先に、靴をそのあとに）。状態は読むだけ。
  * @param {CanvasRenderingContext2D} ctx
  * @param {Readonly<import('../../core/types.js').WorldState>} state
- * @param {import('../../core/types.js').Tunables} _tunables 呼び出し側（scene.js）の形を保つため受け取る。ぼかしは使わないので読まない
  */
-export function drawToes(ctx, state, _tunables) {
+export function drawToes(ctx, state) {
   const poses = shoePoses(state.player);
-  for (const pose of poses) drawShadow(ctx, pose);
-  for (const pose of poses) paintShoe(ctx, pose);
+  for (const pose of poses) paintShadow(ctx, pose);
+  poses.forEach((pose, foot) => paintShoe(ctx, pose, foot, state.player.stepped));
 }

@@ -10,14 +10,14 @@ import { IDENTITY, T, revealHead, seg, viewAt } from './reveal-camera.js';
 import { revealState } from './reveal-state.js';
 import { drawScene } from '../scene.js';
 import { drawItems } from '../ui/ui-draw.js';
-import { rc as box, scrim, tx as label } from '../ui/ui-parts.js';
-import { tipLayout } from '../ui/ui-layout-tips.js';
-import { GRID } from '../ui/ui-tokens.js';
+import { SCREEN } from '../../core/constants.js';
+import { drawPlate } from '../board/dot-paint.js';
+import { drawTips } from './reveal-tips.js';
 
 /** 顔の半径は頭の円の半径の何倍か（髪が頭の円を覆うくらい） */
 const FACE_FIT = 1.35;
 /** 顔の札の大きさ。結果カードに切り替える直前の暗幕の長さ [s]（2 段） */
-const TAG = Object.freeze({ w: GRID * 28, h: GRID * 6, gap: GRID * 2 });
+const TAG = Object.freeze({ w: 112, h: 28, gap: 8 });
 const VEIL_SECONDS = 0.15;
 
 /**
@@ -38,6 +38,10 @@ export const revealTime = (state) =>
 
 /** 種明かしの長さ [s]（動きを減らす設定なら短く、完成形を見せるだけ。ただし 1 面はヒント 3 枚を見せるため通常と同じ） @param {Readonly<import('../../core/types.js').WorldState>} [state] */
 export const revealDuration = (state) => (reduceMotion() && state?.score.round !== 1 ? T.endReduced : T.end);
+
+/** 結果画面が出てからの秒（種明かしがある結果は、その時間を除く） @param {Readonly<import('../../core/types.js').WorldState>} state @param {Pick<import('../../core/types.js').Tunables, 'designateSeconds'>} tunables */
+export const resultAge = (state, tunables) =>
+  revealTime(state) - (revealPlan(state, tunables) ? revealDuration(state) : 0);
 
 /**
  * 種明かしの最中か（この間は結果カードを出さない）
@@ -66,7 +70,7 @@ export function revealFaces(plan, t) {
     outcome: culpritOutcome,
     progress: motionProgress(seg(t, miss ? T.culpritFace : T.hitFace)),
     started: reduceMotion() || t >= (miss ? T.culpritFace[0] : T.hitZoom[0]),
-    tag: plan.verdict === 'correct' ? '犯人（一致）' : '本当の犯人',
+    tag: plan.verdict === 'correct' ? '犯人' : '本当の犯人',
   };
   if (!miss) return [culprit];
   const picked = {
@@ -96,12 +100,9 @@ function drawFace(ctx, state, { head, view }, f) {
     { x: cx - side / 2, y: cy - side / 2, w: side, h: side },
     f.progress,
   );
-  if (f.progress >= 1) {
-    const [tx, ty] = [cx - TAG.w / 2, cy + R * 1.5 + TAG.gap];
-    items.push(box([tx, ty], [TAG.w, TAG.h], { fill: 'ink' }));
-    items.push(label(cx, ty + TAG.h / 2, f.tag, { font: 'labelBold', color: 'paper', align: 'center' }));
-  }
   drawItems(ctx, items);
+  if (f.progress >= 1)
+    drawPlate(ctx, { x: cx - TAG.w / 2, y: cy + R * 1.5 + TAG.gap, w: TAG.w, h: TAG.h }, f.tag);
 }
 
 /**
@@ -137,19 +138,8 @@ export function drawReveal(ctx, state, tunables) {
     const head = heads.get(f.id);
     if (head && f.started) drawFace(ctx, parted, { head, view }, f);
   }
-  drawTips(ctx, state, t);
+  drawTips(ctx, t, state.score.round);
   drawVeil(ctx, state, t);
-}
-
-/**
- * 1 面の結果の種明かし（動きを減らす設定でない）のあいだだけ、下帯にヒントを 1 秒ごとに 1 枚出す（2 面以降は出さない）。動きを減らす設定でも出す（フェードインだけ止める）。
- * @param {CanvasRenderingContext2D} ctx
- * @param {Readonly<import('../../core/types.js').WorldState>} state @param {number} t
- */
-function drawTips(ctx, state, t) {
-  if (state.score.round !== 1) return;
-  const items = tipLayout(t, reduceMotion());
-  if (items.length > 0) drawItems(ctx, items);
 }
 
 /**
@@ -160,8 +150,7 @@ function drawTips(ctx, state, t) {
 function drawVeil(ctx, state, t) {
   const left = revealDuration(state) - t;
   if (left <= 0 || left > VEIL_SECONDS * 2) return;
-  drawItems(
-    ctx,
-    scrim(state.score.reason === 'spotted' ? 'light' : 'dark', left > VEIL_SECONDS ? 'half' : 'mid'),
-  );
+  const fill = state.score.reason === 'spotted' ? 'paper' : 'ink';
+  const alpha = left > VEIL_SECONDS ? 'half' : 'mid';
+  drawItems(ctx, [{ kind: 'rect', x: 0, y: 0, w: SCREEN.width, h: SCREEN.height, fill, alpha }]);
 }

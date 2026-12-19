@@ -26,13 +26,14 @@
 | `src/render/`（直下）   | `scene.js`・`screens.js` だけ。全体を組み立てる                       |
 | `src/render/shared/`    | 灰色の色見本・色と質感の準備・動きを減らす設定（`grays.js` は指揮役） |
 | `src/render/sprites/`   | 絵の作り置きとぼかし                                                  |
-| `src/render/ui/`        | 字・色・部品・各画面の配置、HUD、最初の案内                           |
+| `src/render/ui/`        | 色・線・字体のトークン、描画リスト、最初の案内                        |
+| `src/render/board/`     | 電光掲示板と、点で描く部品（板・目盛り・字）                          |
 | `src/render/people/`    | 人の形・姿勢・服装                                                    |
 | `src/render/face/`      | 顔の部品と作り置き                                                    |
 | `src/render/world/`     | 床・天井・壁・線路・横道の口                                          |
 | `src/render/items/`     | 床の物（結晶・擬態の手がかり）と犯人の跡                              |
-| `src/render/player/`    | 自分の足・足跡・踏む範囲                                              |
-| `src/render/designate/` | 指名の画面と顔の組み立て                                              |
+| `src/render/player/`    | 自分の靴・足跡・床の矢印                                              |
+| `src/render/designate/` | 指名の印・板・タップへの返事                                          |
 | `src/render/result/`    | 結果画面と種明かし                                                    |
 | `src/render/effects/`   | 手応えの表示・周辺減光と粒状感・色の仕上げ                            |
 
@@ -53,12 +54,12 @@
 | `src/input/gestures.js`            | `attachGestures(canvas, dispatch, getState) → detach()`                                                     |
 | `src/core/sim.js`                  | `advance(state, dt, tunables) → WorldState`                                                                 |
 | `src/core/rules.js`                | `applyRuleAction(state, action, tunables) → WorldState`、`evaluateRound(state, tunables) → WorldState`      |
-| `src/render/result/result.js`      | `drawResult(ctx, state, tunables?, nowMs?) → void`                                                          |
+| `src/render/result/result.js`      | `drawResult(ctx, state, tunables, age) → void`（age は結果画面が出てからの秒）                              |
 | `src/debug/panel.js`               | `createDebugPanel(container, initial, onChange) → detach()`                                                 |
 | `src/core/course.js`               | `toWorld(course, s, x) → { X, Y }`、`toCamera(course, eye, s, x) → { x, dz }`、`headingAt(course, s) → rad` |
 | `src/core/course-gen.js`           | `generateCourse(seed, curviness) → Course`（まっすぐなホームと、90°・45° で折れる連絡通路）                 |
 | `src/render/world/course-floor.js` | `drawCourseFloor(ctx, state, blurStrength?) → void`（床・ホーム端・壁・天井照明）                           |
-| `src/render/effects/post.js`       | `drawPost(ctx, time) → void`（周辺減光・粒状感）                                                            |
+| `src/render/effects/post.js`       | `drawPost(ctx, time) → void`（周辺減光・粒状感。画面全体）                                                  |
 | `tools/tune-lib.mjs`               | `runEpisode(tunables, seed, dt, player?) → metrics`、`scoreOf(metrics, targets) → number`                   |
 | `src/audio/cues.js`                | `cuesFor(prev, next, tunables) → Cue[]`（前と今の状態の差から鳴らす出来事。純粋関数）                       |
 | `src/audio/synth.js`               | `renderPatch(patch, sampleRate, seed) → Float32Array`（音色の数値表 `PATCHES` から波形。純粋関数）          |

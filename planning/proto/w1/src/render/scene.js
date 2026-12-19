@@ -1,9 +1,9 @@
-// 一人称の場面。床 → 踏む範囲 → 足跡（床の物）→ 壁と人（奥から手前へ一列に）→ つま先 → 踏んだ直後の強調の順に重ねる。
+// 一人称の場面。床 → 床の物 → 進む向きの矢印 → 足跡 → 壁と人（奥から手前へ一列に）→ 自分の靴の順に重ねる。
 // 壁と人を同じ列で並べるので、曲がり角の手前の壁が、角の向こうの人を隠す。床はコースの曲がりに合わせて描く。
 import { drawCourseFloor } from './world/course-floor.js';
 import { peopleItems } from './people/people.js';
-import { drawPrints, drawSplatBurst } from './player/player-prints-view.js';
-import { drawStepZone } from './player/step-zone.js';
+import { drawFloorArrows } from './player/floor-arrows.js';
+import { drawPrints } from './player/player-prints-view.js';
 import { drawToes } from './player/toes.js';
 import { drawTrail } from './items/culprit-trail-view.js';
 import { posterItems } from './world/wall-posters.js';
@@ -18,8 +18,8 @@ import { wallItems } from './world/walls.js';
  */
 export function drawScene(ctx, state, tunables) {
   drawCourseFloor(ctx, state, tunables.blurStrength);
-  drawStepZone(ctx, state.player);
   drawTrail(ctx, state, tunables);
+  if (state.phase === 'playing') drawFloorArrows(ctx, state);
   drawPrints(ctx, state);
   drawFarToNear(ctx, [
     ...wallItems(state),
@@ -27,8 +27,7 @@ export function drawScene(ctx, state, tunables) {
     ...signItems(state),
     ...posterItems(state),
   ]);
-  drawToes(ctx, state, tunables);
-  drawSplatBurst(ctx, state); // 踏んだ直後は、靴の手前にも出す（靴の下に隠れて見えなくならないように）
+  drawToes(ctx, state);
   ctx.filter = 'none';
 }
 

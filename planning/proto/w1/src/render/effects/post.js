@@ -1,11 +1,11 @@
 // 画面の後処理：周辺減光（ビネット）と粒状感（フィルムグレイン）。白黒写真のような空気感を足す。
-// ゲーム画面（y < THUMB_ZONE_TOP）の範囲だけに重ね、操作域（画面下 1/4）には描かない。
+// 床が画面の下端まで続くので、画面全体に重ねる。
 // 減光と粒状感を焼き込んだ「実画素の大きさの絵」4 枚を、倍率が変わったときに作り直す。
 // 毎フレームは時間で 4 枚から 1 枚を選び、拡大縮小なしで 1 回だけ drawImage する。
-import { SCREEN, THUMB_ZONE_TOP } from '../../core/constants.js';
+import { SCREEN } from '../../core/constants.js';
 
 /** ゲーム画面の大きさ（論理座標）。後処理はこの範囲だけに重ねる */
-const GAME = Object.freeze({ width: SCREEN.width, height: THUMB_ZONE_TOP });
+const GAME = Object.freeze({ width: SCREEN.width, height: SCREEN.height });
 
 /** 周辺減光：四隅で最大 35%（黒）。中心から四隅までの距離の 60% までは効かせない */
 const VIGNETTE = Object.freeze({ maxAlpha: 0.35, clearUntil: 0.6 });
@@ -137,7 +137,7 @@ function getBaked(sx, sy) {
 }
 
 /**
- * 周辺減光と粒状感を、ゲーム画面（y < THUMB_ZONE_TOP）の範囲だけに重ねる。
+ * 周辺減光と粒状感を、画面全体に重ねる。
  * 変形は、実画素の倍率（ctx の現在の変形）を読み、いったん単位行列にして拡大なしで描く。
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} time 経過時間 [s]（粒状感の切り替えに使う）

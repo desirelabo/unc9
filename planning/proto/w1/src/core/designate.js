@@ -6,8 +6,8 @@ import { sizeScaleOf } from './person-size.js';
 import { project } from './perspective.js';
 import { bodyRect, hiddenIds, paintRect } from './visibility.js';
 
-/** 確定ボタンの位置（画面の座標。ゲーム画面の下端・操作域の上）。描画と当たり判定で共通 */
-export const LOCK_BUTTON = Object.freeze({ x: 85, y: THUMB_ZONE_TOP - 64, w: 220, h: 52 });
+/** 確定ボタンの位置（画面の座標。ゲーム画面の右下・操作域の上）。描画と当たり判定で共通 */
+export const LOCK_BUTTON = Object.freeze({ x: 250, y: THUMB_ZONE_TOP - 74, w: 130, h: 60 });
 /** 人をタップしたとみなす余裕 [px]（細い胴体でも当てやすいように） */
 const HIT_SLACK = 14;
 /** タップ判定の最小の大きさの半分 [px]（幅・高さとも 44px。遠い人でも指で押せるように） */

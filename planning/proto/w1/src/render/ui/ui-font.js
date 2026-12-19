@@ -1,19 +1,15 @@
-// UI の字体（Google Fonts）を読み込む。読めるまで・読めなかったときは sans-serif のまま（描画は毎フレームなので、読めた次のフレームから切り替わる）。
-import { FAMILY, FONT_CSS_URL } from './ui-tokens.js';
+// UI の字体（Google Fonts の点の字）を読み込む。読めるまで・読めなかったときは代わりの字を点にして出す（dot-text.js が毎フレーム確かめて切り替える）。
+import { DOT_FONT, FONT_CSS_URL } from './ui-tokens.js';
 
-/** 字体のデータは文字の範囲ごとに分かれているので、画面に出す日本語の見本で読み込みを促す */
-const SAMPLE = '見抜いた取り逃がした踏みすぎ犯人まであと秒面点数拾った本物ラウンド偽物タップ次0123456789.m';
-
-/**
- * 読み込む字体（ctx.font と同じ書き方）
- * @type {ReadonlyArray<string>}
- */
-const FACES = Object.freeze([`500 16px ${FAMILY.ui}`, `700 16px ${FAMILY.ui}`, `400 40px ${FAMILY.display}`]);
+/** 字体のデータは文字の範囲ごとに分かれているので、画面に出す字を全部渡して先に読む（test/board-text.test.js が漏れを検査する） */
+export const FONT_SAMPLE =
+  '0123456789+×.＝？、。　 For Next Soon Shimei Please watch your step 普通急行秒犯人行終点は誰をタップまもなく指名次の番線発車しますただいま確認てご注意くさ遅延あと回ベチャッ靴汚れ忘物本でに変更こですか' +
+  'ドア閉り駆け込み乗やめ時間調整っ電ゆき足元落ち底欠見か掛たら駅係員知お日も利用う到着済抜逃げられ運転合わせ踏すぎ基準超え待出口面停隠なぞよると止一致自分跡数早押へもう度取消追減速選べ手前にイテムGETがざ越つ当下';
 
 /**
- * 字体の CSS を足し、使う字体の読み込みを始める。失敗しても例外にしない（false を返す）。
+ * 字体の CSS を足し、使う字の読み込みを始める。失敗しても例外にしない（false を返す）。
  * @param {Pick<Document, 'head' | 'createElement' | 'fonts'>} [doc]
- * @returns {Promise<boolean>} 全部読めたら true
+ * @returns {Promise<boolean>} 読めたら true
  */
 export function loadUiFonts(doc = document) {
   if (!doc.head || !doc.fonts) return Promise.resolve(false);
@@ -28,6 +24,6 @@ export function loadUiFonts(doc = document) {
   doc.head.appendChild(link);
   const fonts = /** @type {FontFaceSet} */ (doc.fonts);
   return sheet
-    .then((ok) => ok && Promise.all(FACES.map((face) => fonts.load(face, SAMPLE))).then(() => true))
+    .then((ok) => ok && fonts.load(`16px ${DOT_FONT}`, FONT_SAMPLE).then(() => true))
     .catch(() => false);
 }

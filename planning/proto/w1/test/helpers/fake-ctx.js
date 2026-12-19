@@ -1,47 +1,5 @@
 // 試験用の偽の 2D ctx。描画系の試験が共有する（本体の import はしない）。
 
-const noop = () => {};
-
-/** ctx が持つ描画の状態（代入するだけの値）の初期値 */
-const STYLE = {
-  fillStyle: '',
-  strokeStyle: '',
-  lineWidth: 1,
-  font: '',
-  textAlign: '',
-  textBaseline: '',
-  globalAlpha: 1,
-};
-
-/** 何もしないで済ませる描画命令（上書きしなければ呼ばれても無視する） */
-const NOOP_METHODS = [
-  'save',
-  'restore',
-  'beginPath',
-  'closePath',
-  'moveTo',
-  'lineTo',
-  'arc',
-  'translate',
-  'scale',
-  'quadraticCurveTo',
-  'fill',
-  'stroke',
-  'strokeRect',
-  'fillRect',
-  'fillText',
-];
-
-/**
- * 明示したメソッドだけを持つ偽の ctx。状態の初期値と何もしない命令を持ち、
- * overrides(ctx) が返すメソッドで差し替える（ctx.font などを読む記録用）。
- * @param {(ctx: any) => Record<string, any>} [overrides]
- */
-export function plainCtx(overrides = () => ({})) {
-  const ctx = { ...STYLE, ...Object.fromEntries(NOOP_METHODS.map((k) => [k, noop])) };
-  return Object.assign(ctx, overrides(ctx));
-}
-
 /**
  * 呼ばれた命令を [名前, ...引数(文字列)] で calls に並べる Proxy の ctx。
  * @param {{ recordSets?: boolean }} [opt] recordSets: 代入も ['set', 名前, 値] で記録する

@@ -9,11 +9,11 @@ import { drawCeilingLights, drawReflections } from './ceiling-lights.js';
 import { GRAY } from '../shared/grays.js';
 import { drawSprite, registerPainter } from '../sprites/sprites.js';
 import { drawFloorSeams } from './floor-seams.js';
-import { drawTrackBed, drawTrackEdge, edgeLine, fillStrip, NEAR_M } from './track.js';
+import { drawTrackBed, drawTrackEdge, edgeLine, fillStrip } from './track.js';
 import { cutsFrom } from './walls.js';
 
-/** 目の前から描き始める距離 [m]（線路と同じ NEAR_M。画面の下端まで床を塗る）、前方の描く範囲 [m]（dz = 40）。点の間隔は walls.js の cutsFrom（曲がりの近くは細かい） */
-const NEAR_S = NEAR_M;
+/** 目の前から描き始める距離 [m]（床が画面の下端に届く近さ）、前方の描く範囲 [m]（dz = 40）。点の間隔は walls.js の cutsFrom（曲がりの近くは細かい） */
+const NEAR_S = 0.52;
 const FAR_S = 40;
 /** 通路の床の色（GRAY.floor より少し暗い） */ const CORRIDOR_FLOOR = '#cfcfcf';
 

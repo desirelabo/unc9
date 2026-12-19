@@ -1,126 +1,98 @@
-// 指名モードの表示（ゲーム画面の上）：指名した人を囲む枠、「犯人をタップ」の案内、確定ボタン。状態は読むだけで、書き換えない。
+// 指名の時間の表示（人の上）：指名した人の足元の輪と頭の上の矢印、確定・取り消しの板、選べないタップへの返事。案内の文は掲示板（board-scene.js）が出す。
 import { PERSON_BODY } from '../../core/constants.js';
+import { clamp } from '../../core/math.js';
 import { paintHalfWidth } from '../../core/visibility.js';
 import { CANCEL_SECONDS, LOCK_BUTTON, canCancel, inDesignateWindow } from '../../core/designate.js';
-import { lockCardItems } from './montage.js';
+import { drawDotText, drawPlate } from '../board/dot-paint.js';
 import { projectOnCourse } from '../people/people.js';
 import { sizeScaleOf } from '../people/person-variant.js';
 import { reduceMotion } from '../shared/motion-pref.js';
-import { drawItems } from '../ui/ui-draw.js';
-import { banner, button } from '../ui/ui-parts.js';
+import { UI_COLOR } from '../ui/ui-tokens.js';
 
-/** @typedef {import('../ui/ui-draw.js').DrawItem} DrawItem */
+/** @typedef {Readonly<import('../../core/types.js').WorldState>} State */
 
-/** 選べないタップの返事：帯の文言を出す秒数と、タップ位置の輪を出す秒数 [s]（輪は後半を半分の濃さに） */
-const MISS_SHOW = 1;
-const MISS_RING = 0.3;
-const MISS_TEXT = Object.freeze({ hidden: '手前に隠れた人は選べない', none: 'そこに人はいない' });
-const RING_R = 14;
-
-/**
- * 返事を出している最中の「選べないタップ」（なければ null）。
- * @param {Readonly<import('../../core/types.js').WorldState>} state
- * @returns {NonNullable<import('../../core/types.js').Player['tapMiss']> | null}
- */
-function activeMiss(state) {
-  const miss = state.player.tapMiss;
-  return miss && state.time >= miss.at && state.time - miss.at < MISS_SHOW ? miss : null;
-}
+/** 板は押せる範囲（LOCK_BUTTON）より一回り小さく描く [px] */
+const PLATE_INSET = Object.freeze({ x: 4, y: 8 });
+/** 選べないタップへの返事を出す秒数 [s] */
+const MISS_SECONDS = 1;
+const MISS_TEXT = Object.freeze({ hidden: '隠れている', none: '誰もいない' });
 
 /**
- * タップ位置の細い輪（点滅なし。0.15 秒は濃く、あと 0.15 秒は半分の濃さ）。動きを減らす設定では出さない。
- * @param {Readonly<import('../../core/types.js').WorldState>} state
- * @returns {DrawItem[]}
+ * 指名した人に付ける印（指名なし・画面の外なら null）。輪は絵の外形の幅、矢印は頭の上。確定後の輪は、判定までの残りだけ弧が残る。
+ * @param {State} state
  */
-function missRingItems(state) {
-  const miss = activeMiss(state);
-  const age = miss ? state.time - miss.at : Infinity;
-  if (!miss || state.player.locked || age >= MISS_RING || reduceMotion()) return [];
-  /** @type {{ alpha?: 'half' }} */
-  const fade = age < MISS_RING / 2 ? {} : { alpha: 'half' };
-  return [
-    { kind: 'circle', x: miss.sx, y: miss.sy, r: RING_R + 2, stroke: 'paper', line: 'thin', ...fade },
-    { kind: 'circle', x: miss.sx, y: miss.sy, r: RING_R, stroke: 'ink', line: 'thin', ...fade },
-  ];
-}
-
-/**
- * 上の案内帯の文言（確定前・確定後で変わる。確定後は判定までの残り秒）
- * @param {Readonly<import('../../core/types.js').WorldState>} state
- * @param {number} left 判定までの残り秒
- * @returns {string}
- */
-function bannerLabel(state, left) {
-  const { pick, locked, lockedAt } = state.player;
-  const miss = activeMiss(state);
-  if (miss && !locked) return MISS_TEXT[miss.why];
-  // 確定は「すぐ判定」の早押し：取り消さなければ猶予が過ぎた時点（または時間切れ）で判定が出る
-  if (locked)
-    return `確定した。あと ${Math.max(1, Math.min(left, Math.ceil(CANCEL_SECONDS - (state.time - lockedAt))))} 秒で判定`;
-  return pick >= 0 ? '合っていれば「この人で確定」' : '犯人だと思う人をタップ';
-}
-
-/**
- * 指名した人を囲む二重線の枠（指名がなければ空）
- * @param {Readonly<import('../../core/types.js').WorldState>} state
- * @returns {DrawItem[]}
- */
-function pickFrameItems(state) {
+export function pickMark(state) {
   const target = state.people.find((p) => p.id === state.player.pick);
-  const it = target ? projectOnCourse(state, target.z, target.x) : null;
-  if (!target || !it) return [];
-  // 人は大きさ（小・中・大）の倍率を足元中心に掛けて描かれる（people.js）ので、枠も同じ倍率で見た目に合わせる。当たり判定（core）は倍率を知らず据え置き
+  const it = target && projectOnCourse(state, target.z, target.x);
+  if (!target || !it) return null;
   const zoom = sizeScaleOf(state.seed, target.id);
-  const hw = paintHalfWidth(it.s.scale, zoom) + 6;
-  const h = PERSON_BODY.height * it.s.scale * zoom + 12;
-  const x0 = it.s.sx - hw;
-  const y0 = it.s.sy - h + 6;
-  // 二重線：黒の太線（内側、位置・大きさは従来どおり）の外に白の細線を 2px 離して重ね、明るい背景でも消えないようにする
-  return [
-    { kind: 'rect', x: x0 - 2, y: y0 - 2, w: hw * 2 + 4, h: h + 4, stroke: 'paper', line: 'thin' },
-    { kind: 'rect', x: x0, y: y0, w: hw * 2, h, stroke: 'ink', line: 'bold' },
-  ];
+  const { locked, lockedAt } = state.player;
+  return {
+    x: it.s.sx,
+    foot: it.s.sy,
+    head: it.s.sy - PERSON_BODY.height * it.s.scale * zoom,
+    rx: (paintHalfWidth(it.s.scale, zoom) + 8) * 1.25,
+    part: locked ? clamp(1 - (state.time - lockedAt) / CANCEL_SECONDS, 0, 1) : 1,
+  };
 }
 
-/**
- * 下のボタン（確定の猶予中は「取り消す」＝secondary、指名済みの「この人で確定」＝primary、未指名の「この人で確定」＝disabled、猶予後は無し）
- * @param {Readonly<import('../../core/types.js').WorldState>} state
- * @returns {DrawItem[]}
- */
-function buttonItems(state) {
-  const { pick, locked, lockedAt } = state.player;
-  if (locked && !canCancel(state)) return [];
-  if (locked) {
-    const left = Math.max(1, Math.ceil(CANCEL_SECONDS - (state.time - lockedAt)));
-    return button({ ...LOCK_BUTTON, text: `取り消す（あと ${left} 秒）`, tone: 'secondary' });
+/** 板の文言（出さないときは null）。lit は光った地＝押して進む @param {State} state @returns {{ text: string, lit: boolean } | null} */
+export function lockPlate(state) {
+  if (canCancel(state)) return { text: '取り消す', lit: false };
+  if (state.player.locked || state.player.pick < 0) return null;
+  return { text: 'この人です', lit: true };
+}
+
+/** 選べないタップへの返事（出さないときは null） @param {State} state */
+export function missReply({ time, player }) {
+  const miss = player.tapMiss;
+  if (!miss || player.locked || time < miss.at || time - miss.at >= MISS_SECONDS) return null;
+  return { text: MISS_TEXT[miss.why], x: clamp(miss.sx, 50, 340), y: miss.sy - 24 };
+}
+
+/** @param {CanvasRenderingContext2D} ctx @param {NonNullable<ReturnType<typeof pickMark>>} m @param {number} time */
+function drawMark(ctx, m, time) {
+  const t = reduceMotion() ? 0 : time;
+  const beat = 1 + 0.03 * Math.sin(t * 6);
+  for (const [color, width] of /** @type {const} */ ([
+    [UI_COLOR.paper, 5],
+    [UI_COLOR.ink, 2],
+  ])) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.ellipse(m.x, m.foot, m.rx * beat, m.rx * 0.34 * beat, 0, 0, Math.PI * 2 * m.part);
+    ctx.stroke();
   }
-  return button({ ...LOCK_BUTTON, text: 'この人で確定', tone: pick >= 0 ? 'primary' : 'disabled' });
+  const tip = m.head - 14 - Math.abs(Math.sin(t * 4)) * 5;
+  ctx.beginPath();
+  ctx.moveTo(m.x - 8, tip - 10);
+  ctx.lineTo(m.x + 8, tip - 10);
+  ctx.lineTo(m.x, tip);
+  ctx.closePath();
+  ctx.strokeStyle = UI_COLOR.paper;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = UI_COLOR.ink;
+  ctx.fill();
 }
 
-/**
- * 指名モードの描画リスト（指名モードでなければ空）。
- * @param {Readonly<import('../../core/types.js').WorldState>} state
- * @param {import('../../core/types.js').Tunables} tunables
- * @returns {DrawItem[]}
- */
-export function designateLayout(state, tunables) {
-  if (!inDesignateWindow(state, tunables)) return [];
-  const left = Math.max(0, Math.ceil(tunables.roundSeconds - state.time));
-  return [
-    ...banner(bannerLabel(state, left)),
-    ...pickFrameItems(state),
-    ...missRingItems(state),
-    ...lockCardItems(state),
-    ...buttonItems(state),
-  ];
-}
-
-/**
- * @param {CanvasRenderingContext2D} ctx
- * @param {Readonly<import('../../core/types.js').WorldState>} state
- * @param {import('../../core/types.js').Tunables} tunables
- * @returns {void}
- */
+/** @param {CanvasRenderingContext2D} ctx @param {State} state @param {import('../../core/types.js').Tunables} tunables */
 export function drawDesignate(ctx, state, tunables) {
-  drawItems(ctx, designateLayout(state, tunables));
+  if (!inDesignateWindow(state, tunables)) return;
+  const mark = pickMark(state);
+  const plate = lockPlate(state);
+  const miss = missReply(state);
+  const { x, y, w, h } = LOCK_BUTTON;
+  const box = {
+    x: x + PLATE_INSET.x,
+    y: y + PLATE_INSET.y,
+    w: w - PLATE_INSET.x * 2,
+    h: h - PLATE_INSET.y * 2,
+  };
+  ctx.save();
+  if (mark) drawMark(ctx, mark, state.time);
+  if (plate) drawPlate(ctx, box, plate.text, plate.lit);
+  if (miss) drawDotText(ctx, miss.text, { x: miss.x, y: miss.y, d: 1.1, halo: UI_COLOR.paper });
+  ctx.restore();
 }
