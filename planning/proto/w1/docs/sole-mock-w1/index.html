@@ -244,13 +244,14 @@
         ],
       ];
       const SHOES = [
+        { id: 'C3', name: 'C3 ドットの大きさで調節（半濃淡）', parts: NEUTRAL },
         { id: 'C2', name: 'C+ 丸ドット（圧力で濃さ変化）', parts: NEUTRAL, rim: true },
         { id: 'C', name: 'C 丸ドット（前回）', parts: NEUTRAL },
         { id: 'A', name: 'A ヘリンボン', parts: NEUTRAL },
         { id: 'B', name: 'B 波線', parts: NEUTRAL },
         { id: 'D', name: 'D ミニマル', parts: NEUTRAL },
       ];
-      const MAIN = new Set(['C2', 'C']);
+      const MAIN = new Set(['C3', 'C2', 'C']);
       /** 点が輪郭の中にあるか */
       const inPoly = (pts, x, y) => {
         let c = false;
@@ -419,7 +420,8 @@
       /** 模様（靴底座標）。lod は 'big' か 'floor'。k は汚れによる線・点の太さの倍率 */
       function pattern(id, lod, T, sw, color, k, mode) {
         const big = lod === 'big';
-        const kd = 1 + (k - 1) * 0.45; // 丸は汚れでの膨らみを控えめに
+        const kd = 1 + (k - 1) * 0.45;
+        const dirtLevel = mode === 'line' ? (k - 1) / 0.9 : (1 - k) / 0.3; // 丸は汚れでの膨らみを控えめに
         const P = (pts) =>
           pts
             .map((q) => T(q))
@@ -439,7 +441,23 @@
           return `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}" fill-opacity="${f(op)}" stroke="${fill === 'none' ? color : 'none'}" stroke-width="${sw}"/>`;
         };
         let s = '';
-        if (id === 'C2') {
+        if (id === 'C3') {
+          // 輪郭は一定の線。模様は、足全体に敷いた丸の大きさだけで表す。強く踏む所は丸が大きく、土踏まずは小さい。反転では白い丸が逆になる
+          const step = big ? 0.07 : 0.1;
+          const rmax = step * 0.5;
+          const grow = mode === 'line' ? 1 + 0.18 * dirtLevel : 1 - 0.18 * dirtLevel;
+          const INS = NEUTRAL[0].map(([x, y]) => [x * 0.86, y * 0.95]);
+          let row = 0;
+          for (let y = -0.8; y <= 0.82; y += step * 0.87, row++) {
+            for (let x = -0.36 + (row % 2 ? step / 2 : 0); x <= 0.36; x += step) {
+              if (!inPoly(INS, x, y)) continue;
+              const p = pressureAt(x, y);
+              const t = mode === 'line' ? p : 1 - p;
+              const r = Math.min(rmax * 1.02, rmax * (0.1 + 0.9 * Math.pow(t, 0.8)) * grow);
+              if (r > 0.006) s += C(x, y, r, color, 1);
+            }
+          }
+        } else if (id === 'C2') {
           // 丸の大きさと線の太さ・濃さが、足の圧力で変わる。丸は前足部全体とかかとの弧に並べ、飾りの部品は置かない
           const SEG = (pts) => inkStroke(pts, T, sw, mode, color);
           const dot = (x, y, r) => {
